@@ -1,4 +1,4 @@
-# BEERPOS — REPOSITORY AUDIT
+﻿# BEERPOS — REPOSITORY AUDIT
 
 **Branch:** `refactor/repository-cleanup-optimization`
 **Base commit:** `217170f` (`fix(admin): vo thu chi tinh tu don ...`)
@@ -331,6 +331,43 @@ Cấu trúc hiện tại đã phân tách theo vùng rõ ràng: bootstrap → ra
 
 > **Quyết định:** drop index trùng **không** làm thay đổi kết quả truy vấn (index trùng chỉ tốn space + thời gian write). Tuy nhiên mọi index đều được tạo bởi migration/`database.js` → phải drop **kèm** logic tạo, nếu không migration sau sẽ tạo lại. Vì đây là thay đổi schema trên DB production, thực hiện bằng **migration mới (071)** chứ không sửa migration cũ (rule 5, 8).
 
+### 7.1b PHAN GIAI INDEX TRUNG — DA XU LY (migration 071)
+
+Audit phat hien **14 nhom index trung cot** tren cung mot bang. Ket luan cuoi:
+
+| Bang | Index trung | Xu ly |
+|---|---|---|
+| `prices` | `idx_prices_customer_product` vs `idx_prices_unique` | Drop index thuong, giu index UNIQUE |
+| `sales` | `idx_sales_date` vs `idx_sales_date_str` | Drop `idx_sales_date_str` |
+| `inventory_movements` | 5 nhom (`type`, `ref`, `request_id`, `created_at`, `product_id`) | Drop cac ban `idx_inv_movements_*` |
+| `shell_movements` | 5 nhom (`customer_id`, `type`, `ref`, `request_id`, `created_at`) | Drop cac ban `idx_shell_movements_*` |
+| `product_audit_log` | `idx_product_audit_product` vs `idx_product_audit_prod_created` | Drop index thuong |
+| `order_debts` | `sale_id`, `customer_id` | Drop index thuong, giu UNIQUE |
+
+**Migration 071** (`database/migrations/071_drop_duplicate_indexes.js`):
+- Chi DROP khi index giu lai TON TAI va co DUNG tap cot (so sanh chuoi cot chuan hoa).
+- BO QUA index UNIQUE (khong duoc xoa ràng buoc).
+- Idempotent: chay lai khong lam gi.
+- Rollback (`down`) tao lai day du 15 index goc.
+- KHONG dung du lieu — chi thao tac tren `sqlite_master`.
+
+**De xoa tri tri (quan trong):** migration 071 chay TRONG `database.js`, NHUNG
+`database.js` + `database/migration.js` lai tao lai 2 index trung o phan
+bootstrap → migration 071 se bi "triu hoi" index. Da sua 3 noi tao index:
+- `database.js` (~913): bo `idx_prices_customer_product`
+- `database.js` (~1107): bo `idx_product_audit_product`
+- `database/migration.js` (~296): bo `idx_prices_customer_product`
+
+**Bang chung kiem chung:**
+- `scripts/audit/test-migration-071.js` (chay tren BAN SAO DB): 14 nhom → 0;
+  du lieu 11 bang kinh doanh KHONG doi; chay lai idempotent; rollback khoi phuc 15 index.
+- `scripts/audit/compare-plans-071.js`: 8 truy van nong → EXPLAIN QUERY PLAN
+  GIONG HET truoc/sau → khong truy van nao bi chay hon.
+- `scripts/audit/dup-indexes.js`: `duplicate groups: 0`.
+
+> **Quyết định:** drop index trùng khong lam thay doi ket qua truy van (index trùng
+> chi ton space + thoi gian write). Thay doi schema duoc thuc hien bang **migration
+> moi (071)** chu khong sua migration cu (rule 5, 8).
 ### 7.2 EXPLAIN QUERY PLAN — kết quả
 
 `scripts/audit/explain-plans.js` (chạy trên `database.sqlite` local):
@@ -419,7 +456,7 @@ Row count: sales 576, sale_items 851, customers 41, products 14, delivery_record
 2. **N+1 query trong các view JS lớn** — cần trace runtime, không phát hiện được bằng static analysis.
 3. **Dead code trong inline `<script>` của `views/debts.html` / `customer-detail.html` / `sales-staff.html`** — chưa rà soát từng hàm.
 4. **`beerpos-zalo-gateway/`** — audit ở mức cấu trúc (giữ nguyên toàn bộ), chưa đo performance.
-5. **Rủi ro `SQLITE_BUSY`** — đề xuất thêm `busy_timeout`, nhưng **chưa áp dụng** vì cần đo trên production để tránh ảnh hưởng latency ghi.
+5. **Rui ro `SQLITE_BUSY`** — ~~de xuat them `busy_timeout`, nhung chua ap dung~~ → **DA AP DUNG**: `db.pragma('busy_timeout = 5000')` trong `database.js`. Goc: SQLite nem `SQLITE_BUSY` ngay thay vi cho, khi PM2 + node-cron `* * * * *` + script ops ghi dong thoi.
 
 ---
 
@@ -431,8 +468,71 @@ Row count: sales 576, sale_items 851, customers 41, products 14, delivery_record
 | Sửa `package.json` | 2 dòng (bỏ `build:vendor`, bỏ `@types/jest`) |
 | Sửa `.gitignore` / `.prettierignore` | chuẩn hoá rule |
 | Thêm `docs/audit/` | báo cáo + script audit + JSON evidence |
-| Sửa schema DB | **KHÔNG** (index drop chỉ khi có migration 071 riêng) |
+| Sửa schema DB | **KHÔNG** — thay doi schema duoc tach thanh 2 migration rieng: **071** (drop index trung) + **072** (don job mo coi). KHONG sua migration cu (rule 5, 8) |
+| Sửa runtime | `busy_timeout = 5000`; `leaseJobs` loai job mo coi; `DELETE /api/customers/:id` don job trong cung transaction |
+| Thêm test | `tests/debt/notifyJobOrphan.test.js` (4 test regression) |
 | Xóa migration | **KHÔNG** |
 | Xóa test | **KHÔNG** |
 | Đổi business rules | **KHÔNG** |
 | Đổi API contract | **KHÔNG** |
+
+---
+
+## 12. PHAT HIEN MOI — Job thong bao "mo coi" lam nghe hang doi (migration 072)
+
+> Phat hien trong qua kiem tra regression khi chay migration 071/072.
+
+### 12.1 Mo ta
+
+`DELETE /api/customers/:id` (routes/api/customers.js) xoa cung khach hang nhung
+KHONG don cac job thong bao cua khach do trong bang `debt_notification_jobs`.
+Job van nam o trang thai `queued` **ma mai mai**.
+
+`NotificationJobService.leaseJobs()` quet hang doi:
+
+```sql
+SELECT id FROM debt_notification_jobs
+ WHERE status IN ('queued','retry') ...
+ ORDER BY created_at ASC, id ASC
+ LIMIT ?
+```
+
+### 12.2 Hau qua (starvation)
+
+- Job moi coi co `created_at` **CU** → nam **TRUOC** job hop le trong thu tu sap xep.
+- `LIMIT` (mac dinh 10-50 job/vong) bi job moi coi chiem het.
+- Worker lease duoc toan bo job moi coi → **KHONG BAO GI** lease duoc job hop le
+  cua khach con ton tai → thong bao cong no bi tri hoan **vo han**.
+- Job moi coi lai tiep tuc sinh ra theo thoi gian → nghen ngan tang dan.
+
+### 12.3 Bang chung
+
+- DB local: **54 job `queued` mo coi** (khach da xoa) → `leaseJobs` tra ve 0 job hop le.
+- `tests/debt/notifyJob.test.js` fail 2 test (`leaseJobs` expected 1, received 0).
+- Xac nhan khong phai loi test: `scripts/audit` kiem tra `DB_PATH` → test chay tren
+  BAN SAO, DB van hanh **khong** bi test ghi vao. Loi ton tai **sau khi revert**
+  fix (baseline cung fail).
+
+### 12.4 Xu ly (3 lop)
+
+| Lop | Thay doi | File |
+|---|---|---|
+| 1 | `leaseJobs` loai job moi coi ngay o buoc quet (fail-safe) | `src/services/notify/NotificationJobService.js` |
+| 2 | `purgeOrphanJobs()` chuyen job moi coi sang `cancelled` (terminal), KHONG xoa dong du lieu | `src/services/notify/NotificationJobService.js` + `NotificationWorker.js` |
+| 3 | `DELETE /api/customers/:id` don job cua khach TRONG CUNG transaction | `routes/api/customers.js` |
+
+Migration 072 (`database/migrations/072_purge_orphan_notification_jobs.js`) don job
+mo coi ton tai trong DB hien tai. Idempotent; rollback chi hoi sinh job cua khach
+**van con ton tai**.
+
+### 12.5 Kiem chung
+
+- `tests/debt/notifyJobOrphan.test.js`: 4 test — **tat ca FAIL** khi revert fix,
+  **tat ca PASS** khi co fix.
+- Toan bo suite: **83 suites / 1673 tests PASS** (truoc do 81/82 suites, 2 test fail).
+- Migration 072 chay tren DB local: "Da huy 54 job moi coi".
+
+> **Khong doi quy tac nghiep vu:** chi bo sung job moi coi (khach da xoa).
+> Khong sua doi job cua khach con ton tai. Khong xoa du lieu kinh doanh.
+
+
