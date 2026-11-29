@@ -64,6 +64,26 @@ function makeDelivery(opts = {}) {
   return r.lastInsertRowid;
 }
 
+/** Thêm chi tiết sản phẩm cho 1 đơn (dùng cho cột "Hàng cần giao"). */
+function makeSaleItem(saleId, productName, quantity) {
+  let productId = db.prepare('SELECT id FROM products WHERE name = ?').get(productName);
+  if (!productId) {
+    const ins = db
+      .prepare(
+        `INSERT INTO products (name, slug, stock, cost_price, sell_price, type)
+         VALUES (?, ?, 0, 0, 0, 'keg')`
+      )
+      .run(productName, 'test-' + productName.toLowerCase().replace(/\s+/g, '-'));
+    productId = { id: ins.lastInsertRowid };
+  }
+  return db
+    .prepare(
+      `INSERT INTO sale_items (sale_id, product_id, quantity, price, cost_price, profit)
+       VALUES (?, ?, ?, 10000, 0, 0)`
+    )
+    .run(saleId, productId.id, quantity).lastInsertRowid;
+}
+
 /** Thêm chi tiết sản phẩm cho 1 phiếu giao (dùng cho cột "Giao hôm nay"). */
 function makeDeliveryItem(deliveryId, productName, deliveredQty) {
   return db
@@ -221,16 +241,20 @@ describe('A. Báo cáo vỏ thu - tiền mặt thu của từng tài xế', () =
     expect(row.kegsCollected).toBe(5);
   });
 
-  test('vỏ thu trên phiếu giao được tính vào báo cáo', () => {
+  test('vỏ thu trên PHIẾU GIAO không cộng vào (chỉ tính vỏ thu trên đơn)', () => {
+    // ĐỔI NGHIỆP VỤ 2026-11-29: vỏ thu = `sales.return_kegs` của đơn tạo
+    // hôm nay. Phiếu giao (kể cả của đơn hôm qua giao xong hôm nay) KHÔNG
+    // được cộng thêm → tránh gộp đôi.
     makeDelivery({ driver: DRIVER_A, kegs: 3 });
 
     const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
     const row = report.drivers.find((d) => d.username === DRIVER_A);
-    expect(row.kegsCollected).toBe(3);
-    expect(row.deliveriesCompleted).toBe(1);
+    expect(row.kegsCollected).toBe(0);
   });
 
-  test('dedupe: cùng 1 đơn có vỏ ở cả đơn + phiếu giao → không đếm trùng', () => {
+  test('KHÔNG đếm trùng: vỏ thu chỉ lấy từ đơn, không cộng thêm phiếu giao', () => {
+    // Đơn hôm nay có 4 vỏ thu, phiếu giao của đơn đó cũng ghi 4 vỏ.
+    // Không được cộng thành 8.
     const saleId = makeSale({ driver: DRIVER_A, returnKegs: 4 });
     makeDelivery({ driver: DRIVER_A, saleId, kegs: 4 });
 
@@ -303,101 +327,91 @@ describe('A. Báo cáo vỏ thu - tiền mặt thu của từng tài xế', () =
     db.prepare('DELETE FROM driver_staff WHERE username = ? AND app_user_id IS NULL').run(DRIVER_A);
   });
 
-  // ── Cột "Giao hôm nay" (dùng để xuất kho) ──────────────────────────────
-  test('chi tiết phiếu giao: khách + sản phẩm + số lít giao thực tế', () => {
-    const drId = makeDelivery({ driver: DRIVER_A, kegs: 10, liters: 120 });
-    makeDeliveryItem(drId, 'Bia Bom Vàng', 100);
-    makeDeliveryItem(drId, 'Bia Pet (Chai Nhựa)', 20);
+  // ── Cột "Hàng cần giao hôm nay" (dùng để xuất kho) ──────────────────
+  test('hàng cần giao = TỔNG từng loại sản phẩm của đơn tạo hôm nay', () => {
+    const saleId = makeSale({ driver: DRIVER_A, returnKegs: 0 });
+    makeSaleItem(saleId, 'Bia Bom Vàng', 100);
+    makeSaleItem(saleId, 'Bia Pet (Chai Nhựa)', 40);
 
     const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
     const row = report.drivers.find((d) => d.username === DRIVER_A);
-    expect(row.deliveries.length).toBe(1);
-
-    const dl = row.deliveries[0];
-    expect(dl.customer).toBe('KHÁCH TEST DASH REPORT');
-    expect(dl.kegs).toBe(10);
-    expect(dl.liters).toBe(120);
-    expect(dl.products.length).toBe(2);
-    expect(dl.products[0].name).toBe('Bia Bom Vàng');
-    expect(dl.products[0].liters).toBe(100);
-    expect(dl.products[1].name).toBe('Bia Pet (Chai Nhựa)');
-    expect(dl.products[1].liters).toBe(20);
+    expect(row.goods.length).toBe(2);
+    // Sắp xếp theo số lít giảm dần
+    expect(row.goods[0].name).toBe('Bia Bom Vàng');
+    expect(row.goods[0].qty).toBe(100);
+    expect(row.goods[1].name).toBe('Bia Pet (Chai Nhựa)');
+    expect(row.goods[1].qty).toBe(40);
+    expect(row.goodsLiters).toBe(140);
   });
 
-  test('phiếu giao không có item → fallback sang tổng lít của phiếu', () => {
-    makeDelivery({ driver: DRIVER_A, kegs: 5, liters: 70 });
+  test('nhiều đơn cùng sản phẩm → gộp thành 1 dòng tổng', () => {
+    const s1 = makeSale({ driver: DRIVER_A, returnKegs: 0 });
+    makeSaleItem(s1, 'Bia Bom Vàng', 50);
+    const s2 = makeSale({ driver: DRIVER_A, returnKegs: 0 });
+    makeSaleItem(s2, 'Bia Bom Vàng', 30);
 
     const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
     const row = report.drivers.find((d) => d.username === DRIVER_A);
-    expect(row.deliveries.length).toBe(1);
-    expect(row.deliveries[0].products.length).toBe(1);
-    expect(row.deliveries[0].products[0].liters).toBe(70);
+    expect(row.goods.length).toBe(1);
+    expect(row.goods[0].qty).toBe(80);
   });
 
-  test('tài xế CHƯA xác nhận số lít → dùng số dự kiến + đánh dấu ước tính', () => {
-    // Phiếu có item với delivered = 0 nhưng expected > 0 (dữ liệu thật).
-    const drId = makeDelivery({ driver: DRIVER_A, kegs: 100, liters: 0 });
-    db.prepare(
-      `INSERT INTO delivery_record_items
-         (delivery_id, product_name, expected_quantity, delivered_quantity)
-       VALUES (?, 'Bia Bom Vàng', 100, 0)`
-    ).run(drId);
+  test('đơn đặt trước đã RELEASED vẫn được tính vào hàng cần giao', () => {
+    const saleId = makeSale({ driver: DRIVER_A, returnKegs: 0 });
+    db.prepare("UPDATE sales SET preorder_status = 'RELEASED', preorder_date = ? WHERE id = ?")
+      .run(TEST_DATE, saleId);
+    makeSaleItem(saleId, 'Bia Bom Vàng', 60);
 
     const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
     const row = report.drivers.find((d) => d.username === DRIVER_A);
-    const dl = row.deliveries[0];
-    expect(dl.litersEstimated).toBe(true);
-    expect(dl.products[0].liters).toBe(100);
-    expect(dl.liters).toBe(100);
+    expect(row.goods.length).toBe(1);
+    expect(row.goods[0].qty).toBe(60);
   });
 
-  test('tài xế ĐÃ xác nhận số lít → không đánh dấu ước tính', () => {
-    const drId = makeDelivery({ driver: DRIVER_A, kegs: 100, liters: 120 });
-    db.prepare(
-      `INSERT INTO delivery_record_items
-         (delivery_id, product_name, expected_quantity, delivered_quantity)
-       VALUES (?, 'Bia Bom Vàng', 100, 120)`
-    ).run(drId);
+  test('đơn đặt trước còn CHỜ (SCHEDULED) KHÔNG tính vào hàng cần giao', () => {
+    const saleId = makeSale({ driver: DRIVER_A, returnKegs: 0 });
+    db.prepare("UPDATE sales SET preorder_status = 'SCHEDULED' WHERE id = ?").run(saleId);
+    makeSaleItem(saleId, 'Bia Bom Vàng', 60);
 
     const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
-    const dl = report.drivers.find((d) => d.username === DRIVER_A).deliveries[0];
-    expect(dl.litersEstimated).toBe(false);
-    expect(dl.products[0].liters).toBe(120);
-    expect(dl.liters).toBe(120);
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row.goods.length).toBe(0);
+    expect(row.goodsLiters).toBe(0);
   });
 
-  test('totals.litersDelivered cộng đúng tổng lít giao', () => {
-    const drId = makeDelivery({ driver: DRIVER_A, kegs: 3, liters: 50 });
-    makeDeliveryItem(drId, 'Bia Bom Vàng', 50);
-    makeDelivery({ driver: DRIVER_B, kegs: 4, liters: 90 });
-    makeDeliveryItem(drId + 1, 'Bia Bom Đen', 90);
+  test('đơn của ngày khác không lọt vào hàng cần giao', () => {
+    const saleId = makeSale({
+      driver: DRIVER_A,
+      date: '2026-01-01',
+      createdOn: '2026-01-01',
+      returnKegs: 0,
+    });
+    makeSaleItem(saleId, 'Bia Bom Vàng', 99);
 
     const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
-    expect(report.totals.litersDelivered).toBe(140);
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row.goods.length).toBe(0);
   });
 
-  test('tài xế CHỈ có phiếu giao (không đơn / tiền mặt) vẫn hiện trong báo cáo', () => {
-    const drId = makeDelivery({ driver: DRIVER_B, kegs: 2, liters: 30 });
-    makeDeliveryItem(drId, 'Bia Bom Vàng', 30);
+  test('totals.litersToDeliver cộng đúng tổng lít cần giao', () => {
+    const s1 = makeSale({ driver: DRIVER_A, returnKegs: 0 });
+    makeSaleItem(s1, 'Bia Bom Vàng', 100);
+    const s2 = makeSale({ driver: DRIVER_B, returnKegs: 0 });
+    makeSaleItem(s2, 'Bia Bom Đen', 50);
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    expect(report.totals.litersToDeliver).toBe(150);
+  });
+
+  test('tài xế CHỈ có hàng cần giao (không vỏ thu / tiền mặt) vẫn hiện', () => {
+    const saleId = makeSale({ driver: DRIVER_B, returnKegs: 0 });
+    makeSaleItem(saleId, 'Bia Bom Vàng', 30);
 
     const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
     const row = report.drivers.find((d) => d.username === DRIVER_B);
     expect(row).toBeTruthy();
-    // Vỏ thu lấy từ `delivery_records.collected_kegs` (nguồn B).
-    expect(row.kegsCollected).toBe(2);
-    // Không có lần thu tiền mặt nào.
-    expect(row.cashCollected).toBe(0);
-    expect(row.deliveries.length).toBe(1);
-    expect(row.deliveries[0].liters).toBe(30);
-  });
-
-  test('phiếu giao của ngày khác không lọt vào báo cáo', () => {
-    const drId = makeDelivery({ driver: DRIVER_A, date: '2026-01-01', kegs: 9, liters: 99 });
-    makeDeliveryItem(drId, 'Bia Bom Vàng', 99);
-
-    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
-    const row = report.drivers.find((d) => d.username === DRIVER_A);
-    expect(row.deliveries.length).toBe(0);
+    expect(row.kegsCollected).toBe(0);
+    expect(row.goods.length).toBe(1);
   });
 });
 
@@ -511,14 +525,15 @@ describe('C. Giao diện dashboard', () => {
     expect(html).toContain('Giao hôm nay');
     expect(html).not.toContain('Số lần thu');
     expect(html).not.toContain('Chuyến giao');
-    // KPI thứ 3 đổi sang tổng lít giao
+    // KPI thứ 3 đổi sang tổng lít cần giao
     expect(html).toContain('driverReportTotalLiters');
     expect(html).not.toContain('driverReportTotalDeliveries');
   });
 
-  test('dashboard.js render danh sách phiếu giao (khách + sản phẩm + lít)', () => {
-    expect(js).toContain('renderDriverDeliveries');
-    expect(js).toContain("d.deliveries");
+  test('dashboard.js render TỔNG từng loại hàng cần giao', () => {
+    expect(js).toContain('renderDriverGoods');
+    expect(js).toContain('d.goods');
+    expect(js).not.toContain('renderDriverDeliveries');
   });
 
   test('sales-staff.html có nút xoá tài xế đã khoá', () => {

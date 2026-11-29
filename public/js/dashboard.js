@@ -266,7 +266,7 @@ function initDashboard(data) {
 }
 
 /**
- * Render báo cáo "Vỏ thu - Tiền mặt thu - Giao hàng" của từng tài xế.
+ * Render báo cáo "Vỏ thu - Tiền mặt - Hàng cần giao" của từng tài xế.
  * Thay thế chart doanh thu + mục "Bán gần đây" (2026-11-29).
  *
  * @param {object} report - data.driverCollectionReport từ /dashboard/data
@@ -305,7 +305,7 @@ function renderDriverCollectionReport(report) {
   }
 
   var totalLiters = document.getElementById('driverReportTotalLiters');
-  if (totalLiters) totalLiters.textContent = Format.number(totals.litersDelivered || 0);
+  if (totalLiters) totalLiters.textContent = Format.number(totals.litersToDeliver || 0);
 
   if (!drivers.length) {
     body.innerHTML =
@@ -333,44 +333,27 @@ function renderDriverCollectionReport(report) {
       '<td style="text-align:right;font-weight:600;color:' + (cash > 0 ? 'var(--primary)' : 'var(--text-muted)') + ';">' +
         Format.number(cash) + ' đ' +
       '</td>' +
-      '<td style="text-align:left;">' + renderDriverDeliveries(d.deliveries || []) + '</td>' +
+      '<td style="text-align:left;">' + renderDriverGoods(d.goods || []) + '</td>' +
     '</tr>';
   }).join('');
 }
 
 /**
- * Render danh sách phiếu giao của tài xế — "giao đi những gì" (để xuất kho).
- * Mỗi phiếu: tên khách + sản phẩm đã giao (số lít) + số vỏ thu về.
+ * Render TỔNG TỪNG LOẠI HÀNG cần giao hôm nay của tài xế (để xuất kho).
+ * Ví dụ: "Bia Bom Vàng 350l · Bia Bom Đen 50l · Bia Pet (Chai Nhựa) 80l"
  *
- * @param {Array} list - mảng phiếu giao (từ data.deliveries)
+ * @param {Array} goods - mảng {name, slug, type, qty}
  * @returns {string} HTML
  */
-function renderDriverDeliveries(list) {
-  if (!list || !list.length) {
+function renderDriverGoods(goods) {
+  if (!goods || !goods.length) {
     return '<span style="color:var(--text-muted);font-size:12px;">—</span>';
   }
 
-  return list.map(function (dl) {
-    var products = (dl.products || []).map(function (p) {
-      return escapeHtml(p.name) + ' ' + Format.number(p.liters || 0) + 'l';
-    }).join(' + ');
-
-    var statusBadge = '';
-    if (dl.status && dl.status !== 'DELIVERED') {
-      statusBadge = ' <span class="badge badge-warning">' + escapeHtml(dl.status) + '</span>';
-    }
-    // Tài xế chưa xác nhận số lít → số liệu lấy từ đơn (ước tính).
-    if (dl.litersEstimated) {
-      statusBadge += ' <span class="badge badge-warning" title="Tài xế chưa xác nhận số lít giao thực tế — số liệu lấy từ đơn">ước tính</span>';
-    }
-
-    return '<div style="margin-bottom:4px;font-size:12px;line-height:1.4;">' +
-      '<span style="font-weight:600;color:var(--text-secondary);">' + escapeHtml(dl.customer) + '</span>' +
-      statusBadge +
-      '<div style="color:var(--text-muted);">' +
-        (products || 'Không ghi nhận sản phẩm') +
-        (dl.kegs ? ' · thu ' + Format.number(dl.kegs) + ' vỏ' : '') +
-      '</div>' +
+  return goods.map(function (g) {
+    return '<div style="font-size:12px;line-height:1.5;">' +
+      '<span style="font-weight:600;color:var(--text-secondary);">' + escapeHtml(g.name) + '</span> ' +
+      '<span style="color:var(--warning);font-weight:700;">' + Format.number(g.qty || 0) + 'l</span>' +
     '</div>';
   }).join('');
 }

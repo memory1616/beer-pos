@@ -1,19 +1,21 @@
 /**
- * DriverCollectionReportService — Báo cáo "Vỏ thu - Tiền mặt thu" của từng tài xế
+ * DriverCollectionReportService — Báo cáo vỏ thu / tiền mặt / hàng cần giao
  * ─────────────────────────────────────────────────────────────────────────────
  * MỤC ĐÍCH:
  *  Admin cần 1 bảng tổng hợp theo ngày (mặc định hôm nay) cho biết:
- *   • Vỏ thu về      — số vỏ rỗng tài xế thu được từ khách trong ngày.
- *   • Tiền mặt thu   — số tiền mặt tài xế thu hộ trong ngày.
- *   • Giao hôm nay   — CHI TIẾT từng phiếu giao: khách + sản phẩm + số lít
- *                      giao thực tế → dùng để XUẤT KHO.
+ *   • VỎ THU VỀ      — số vỏ rỗng khách trả lại cho tài xế trong ngày.
+ *   • TIỀN MẶT THU   — số tiền mặt tài xế thu hộ trong ngày.
+ *   • HÀNG CẦN GIAO  — tổng số lít từng loại sản phẩm của các đơn đã bán
+ *                      + được phân công cho tài xế → dùng để XUẤT KHO.
  *
- * NGUỒN DỮ LIỆU (giống hệt logic Driver Portal để số liệu khớp):
- *  • VỎ THU — 3 nguồn, DEDUPE theo đơn (MAX) để không đếm trùng:
- *      A) `sales.return_kegs`            — vỏ thu trên đơn của chính tài xế.
- *      B) `delivery_records.collected_kegs` — vỏ thu trên phiếu giao.
- *      C) `driver_keg_receipts.kegs`     — phiếu thu vỏ độc lập (không gắn đơn).
+ * NGUỒN DỮ LIỆU:
+ *  • VỎ THU VỀ — `sales.return_kegs` của các đơn TẠO HÔM NAY của tài xế
+ *                + `driver_keg_receipts.kegs` (phiếu thu vỏ độc lập).
+ *                ⚠ KHÔNG cộng `delivery_records.collected_kegs` — phiếu giao
+ *                của đơn hôm qua giao xong hôm nay làm số liệu gộp đôi.
  *  • TIỀN MẶT — `driver_cash_collections` (ngày NGHIỆP VỤ, status != 'reversed').
+ *  • HÀNG CẦN GIAO — `sale_items.quantity` của các đơn tạo hôm nay
+ *                (kể cả đơn đặt trước đã release), gom theo sản phẩm.
  *
  * AN TOÀN:
  *  - READ-ONLY — không ghi/xoá gì.
@@ -106,81 +108,117 @@ function listDrivers() {
 }
 
 /**
- * Vỏ thu theo tài xế trong ngày — DEDUPE theo đơn.
+ * VỎ THU VỀ theo tài xế trong ngày.
  *
- * Chiến lược: lấy 3 nguồn riêng, gộp theo (driver_username, order_key),
- * lấy MAX để 1 đơn chỉ tính 1 lần (khớp logic Driver Portal).
+ * ⚠ ĐỔI NGHIỆP VỤ (2026-11-29): chỉ tính VỎ THU VỀ (khách trả lại vỏ rỗng)
+ * trên CÁC ĐƠN TẠO HÔM NAY của tài xế → `sales.return_kegs`.
+ * KHÔNG cộng `delivery_records.collected_kegs` nữa vì:
+ *   - phiếu giao của đơn HÔM QUA giao xong HÔM NAY cũng được tính → gộp đôi,
+ *   - và số vỏ thu đã có trong `sales.return_kegs` của chính đơn đó.
+ * (Trước đây dùng 3 nguồn + dedupe MAX → ra 471 thay vì 392.)
  *
  * @param {string} date - YYYY-MM-DD
  * @returns {Map<string, number>} username → số vỏ thu
  */
 function getCollectedKegsByDriver(date) {
-  // order_key: sale_id (>0) cho đơn, -id cho phiếu giao không gắn đơn,
-  //            -1000000000-id cho phiếu thu vỏ độc lập (không trùng nhau).
-  const perDriverOrder = new Map(); // key: username + '|' + order_key → số vỏ
-
-  const put = (username, orderKey, kegs) => {
-    if (!username) return;
-    const k = username + '|' + orderKey;
-    const prev = perDriverOrder.get(k);
-    if (prev === undefined || kegs > prev) perDriverOrder.set(k, kegs);
-  };
-
-  // ── A) Vỏ thu trên đơn của chính tài xế ────────────────────────────────
-  const salesRows = db
+  const rows = db
     .prepare(
-      `SELECT s.id AS sale_id,
-              s.driver_username AS username,
-              COALESCE(s.return_kegs, 0) AS kegs
+      `SELECT s.driver_username AS username,
+              COALESCE(SUM(s.return_kegs), 0) AS kegs
        FROM sales s
        WHERE s.type IN ('sale', 'replacement')
          AND s.archived = 0
          AND s.deleted = 0
          AND COALESCE(s.driver_username, '') != ''
          AND COALESCE(DATE(s.created_on), DATE(s.date)) = ?
-         AND COALESCE(s.preorder_status, '') != 'SCHEDULED'`
+         AND COALESCE(s.preorder_status, '') != 'SCHEDULED'
+       GROUP BY s.driver_username`
     )
     .all(date);
-  salesRows.forEach((r) => put(r.username, r.sale_id, Number(r.kegs) || 0));
 
-  // ── B) Vỏ thu trên phiếu giao của tài xế ───────────────────────────────
-  const deliveryRows = db
-    .prepare(
-      `SELECT dr.id AS delivery_id,
-              dr.sale_id AS sale_id,
-              dr.driver_username AS username,
-              COALESCE(dr.collected_kegs, 0) AS kegs
-       FROM delivery_records dr
-       WHERE COALESCE(dr.collected_kegs, 0) > 0
-         AND COALESCE(dr.driver_username, '') != ''
-         AND DATE(COALESCE(NULLIF(dr.completed_at, ''), dr.updated_at, dr.scheduled_date)) = ?`
-    )
-    .all(date);
-  deliveryRows.forEach((r) => {
-    const key = r.sale_id ? r.sale_id : -r.delivery_id;
-    put(r.username, key, Number(r.kegs) || 0);
-  });
-
-  // ── C) Phiếu thu vỏ độc lập (không gắn đơn) ────────────────────────────
-  const receiptRows = db
-    .prepare(
-      `SELECT r.id AS receipt_id,
-              r.driver_username AS username,
-              COALESCE(r.kegs, 0) AS kegs
-       FROM driver_keg_receipts r
-       WHERE COALESCE(r.kegs, 0) > 0
-         AND COALESCE(r.driver_username, '') != ''
-         AND DATE(r.created_at) = ?`
-    )
-    .all(date);
-  receiptRows.forEach((r) => put(r.username, -1000000000 - r.receipt_id, Number(r.kegs) || 0));
-
-  // ── Tổng theo tài xế ───────────────────────────────────────────────────
   const map = new Map();
-  perDriverOrder.forEach((kegs, compositeKey) => {
-    const username = compositeKey.split('|')[0];
-    map.set(username, (map.get(username) || 0) + kegs);
+  rows.forEach((r) => {
+    if (!r.username) return;
+    map.set(r.username, Number(r.kegs) || 0);
   });
+  return map;
+}
+
+/**
+ * VỎ THU VỀ riêng từ PHIẾU THU VỎ độc lập (`driver_keg_receipts`)
+ * — tài xế thu vỏ rỗng ngoài chuyến giao (không gắn đơn).
+ * @param {string} date - YYYY-MM-DD
+ * @returns {Map<string, number>}
+ */
+function getKegReceiptsByDriver(date) {
+  const rows = db
+    .prepare(
+      `SELECT driver_username, COALESCE(SUM(kegs), 0) AS kegs
+       FROM driver_keg_receipts
+       WHERE COALESCE(kegs, 0) > 0
+         AND COALESCE(driver_username, '') != ''
+         AND DATE(created_at) = ?
+       GROUP BY driver_username`
+    )
+    .all(date);
+
+  const map = new Map();
+  rows.forEach((r) => {
+    if (!r.driver_username) return;
+    map.set(r.driver_username, Number(r.kegs) || 0);
+  });
+  return map;
+}
+
+/**
+ * HÀNG CẦN GIAO HÔM NAY của tài xế — TỔNG theo TỪNG LOẠI SẢN PHẨM.
+ *
+ * Phạm vi: CÁC ĐƠN ĐÃ BÁN + được phân công cho tài xế, tạo hôm nay.
+ *   - Bao gồm đơn ĐẶT TRƯỚC đã release (preorder_status = 'RELEASED').
+ *   - Loại đơn đặt trước còn chờ ('SCHEDULED') — chưa giao.
+ *   - Loại đơn đã huỷ / lưu trữ.
+ *
+ * Số lít lấy từ `sale_items.quantity` (số lít bán trên đơn) — dùng để
+ * xuất kho. Gom theo sản phẩm (product slug/name) cho từng tài xế.
+ *
+ * @param {string} date - YYYY-MM-DD
+ * @returns {Map<string, Array<{name:string, slug:string, type:string, qty:number}>>}
+ */
+function getGoodsToDeliverByDriver(date) {
+  const rows = db
+    .prepare(
+      `SELECT s.driver_username AS username,
+              COALESCE(p.slug, '') AS slug,
+              COALESCE(p.name, si.product_slug, 'Sản phẩm') AS name,
+              COALESCE(p.type, 'keg') AS ptype,
+              SUM(COALESCE(si.quantity, 0)) AS qty
+       FROM sales s
+       JOIN sale_items si ON si.sale_id = s.id
+       LEFT JOIN products p ON p.id = si.product_id
+       WHERE s.type IN ('sale', 'replacement')
+         AND s.archived = 0
+         AND s.deleted = 0
+         AND COALESCE(s.driver_username, '') != ''
+         AND COALESCE(DATE(s.created_on), DATE(s.date)) = ?
+         AND COALESCE(s.preorder_status, '') != 'SCHEDULED'
+       GROUP BY s.driver_username, slug, name, ptype`
+    )
+    .all(date);
+
+  const map = new Map();
+  rows.forEach((r) => {
+    if (!r.username) return;
+    if (!map.has(r.username)) map.set(r.username, []);
+    map.get(r.username).push({
+      name: r.name,
+      slug: r.slug || '',
+      type: r.ptype || 'keg',
+      qty: Number(r.qty) || 0,
+    });
+  });
+
+  // Sắp xếp: sản phẩm giao nhiều nhất trước.
+  map.forEach((list) => list.sort((a, b) => b.qty - a.qty));
   return map;
 }
 
@@ -242,102 +280,13 @@ function getDeliveriesByDriver(date) {
 }
 
 /**
- * CHI TIẾT PHIẾU GIAO TRONG NGÀY của từng tài xế — "giao đi những gì".
+ * Báo cáo tổng hợp theo tài xế (ngày mặc định = ngày nghiệp vụ hôm nay).
  *
- * Mỗi phiếu giao = 1 dòng: tên khách + danh sách sản phẩm đã giao (số lít)
- * + số vỏ thu về. Đây là thông tin admin dùng để XUẤT KHO.
- *
- * Số lít: ưu tiên `delivery_record_items.delivered_quantity` (tài xế đã xác
- * nhận giao thực tế). Nếu tài xế CHƯA xác nhận số lít (= 0) → dùng
- * `expected_quantity` (số lít dự kiến trên đơn) và đánh dấu
- * `litersEstimated = true` để admin biết đây là số liệu ước tính.
- *
- * @param {string} date - YYYY-MM-DD
- * @returns {Map<string, Array<{customer, products:Array, kegs:number, status:string}>>}
- */
-function getDeliveryDetailsByDriver(date) {
-  // 1. Phiếu giao trong ngày
-  const deliveries = db
-    .prepare(
-      `SELECT dr.id, dr.driver_username, dr.status, dr.collected_kegs, dr.delivered_liters,
-              COALESCE(c.name, 'Khách lẻ') AS customer_name
-       FROM delivery_records dr
-       LEFT JOIN customers c ON c.id = dr.customer_id
-       WHERE COALESCE(dr.driver_username, '') != ''
-         AND DATE(COALESCE(NULLIF(dr.completed_at, ''), dr.updated_at, dr.scheduled_date)) = ?
-       ORDER BY dr.id`
-    )
-    .all(date);
-
-  if (!deliveries.length) return new Map();
-
-  // 2. Chi tiết sản phẩm từng phiếu
-  const ids = deliveries.map((d) => d.id);
-  const placeholders = ids.map(() => '?').join(',');
-  let items = [];
-  try {
-    items = db
-      .prepare(
-        `SELECT delivery_id, product_name, expected_quantity, delivered_quantity
-         FROM delivery_record_items
-         WHERE delivery_id IN (${placeholders})`
-      )
-      .all(...ids);
-  } catch (_) {
-    items = [];
-  }
-
-  const itemsByDelivery = new Map();
-  items.forEach((it) => {
-    if (!itemsByDelivery.has(it.delivery_id)) itemsByDelivery.set(it.delivery_id, []);
-    const delivered = Number(it.delivered_quantity) || 0;
-    const expected = Number(it.expected_quantity) || 0;
-    itemsByDelivery.get(it.delivery_id).push({
-      name: it.product_name || 'Sản phẩm',
-      // Tài xế chưa xác nhận số lít → dùng số dự kiến (để xuất kho).
-      liters: delivered > 0 ? delivered : expected,
-      confirmed: delivered > 0,
-    });
-  });
-
-  // 3. Gom theo tài xế
-  const map = new Map();
-  deliveries.forEach((d) => {
-    if (!d.driver_username) return;
-    if (!map.has(d.driver_username)) map.set(d.driver_username, []);
-
-    let products = itemsByDelivery.get(d.id) || [];
-    let estimated = false;
-
-    // Không có item → dùng tổng lít của phiếu (không rõ sản phẩm)
-    if (!products.length && Number(d.delivered_liters) > 0) {
-      products = [{ name: 'Tổng lít giao', liters: Number(d.delivered_liters) || 0, confirmed: true }];
-    }
-
-    // Có item nhưng tất cả đều chưa xác nhận → tổng lít phiếu = 0 → dùng
-    // tổng số lít dự kiến của các item.
-    const hasConfirmed = products.some((p) => p.confirmed);
-    if (products.length && !hasConfirmed) estimated = true;
-
-    const totalLiters = hasConfirmed
-      ? products.filter((p) => p.confirmed).reduce((s, p) => s + p.liters, 0)
-      : products.reduce((s, p) => s + p.liters, 0);
-
-    map.get(d.driver_username).push({
-      customer: d.customer_name,
-      status: d.status,
-      kegs: Number(d.collected_kegs) || 0,
-      liters: totalLiters,
-      litersEstimated: estimated,
-      products,
-    });
-  });
-
-  return map;
-}
-
-/**
- * Báo cáo tổng hợp "Vỏ thu - Tiền mặt thu" của từng tài xế.
+ * Mỗi tài xế có:
+ *   • `kegsCollected` — VỎ THU VỀ hôm nay (khách trả lại vỏ rỗng).
+ *   • `cashCollected` — TIỀN MẶT thu hộ hôm nay.
+ *   • `goods`        — HÀNG CẦN GIAO hôm nay, TỔNG theo từng loại sản phẩm
+ *                      (số lít) — dùng để xuất kho.
  *
  * @param {object} [opts]
  * @param {string} [opts.date] - YYYY-MM-DD (mặc định ngày nghiệp vụ hôm nay)
@@ -349,84 +298,56 @@ function getReport(opts = {}) {
   try {
     const drivers = listDrivers();
     const kegMap = getCollectedKegsByDriver(date);
+    const receiptMap = getKegReceiptsByDriver(date);
     const cashMap = getCashByDriver(date);
-    const deliveryMap = getDeliveriesByDriver(date);
-    const detailMap = getDeliveryDetailsByDriver(date);
+    const goodsMap = getGoodsToDeliverByDriver(date);
 
     const rows = drivers.map((d) => {
       const kegs = kegMap.get(d.username) || 0;
+      const receiptKegs = receiptMap.get(d.username) || 0;
       const cash = cashMap.get(d.username) || { amount: 0, count: 0 };
-      const deliveries = deliveryMap.get(d.username) || { delivered: 0, total: 0 };
+      const goods = goodsMap.get(d.username) || [];
       return {
         username: d.username,
         fullName: d.fullName,
         locked: d.locked,
-        kegsCollected: kegs,
+        // Vỏ thu = vỏ trên đơn + phiếu thu vỏ độc lập (không gắn đơn).
+        kegsCollected: kegs + receiptKegs,
         cashCollected: Math.round((cash.amount || 0) * 100) / 100,
         cashCount: cash.count || 0,
-        deliveriesCompleted: deliveries.delivered || 0,
-        deliveriesTotal: deliveries.total || 0,
-        deliveries: detailMap.get(d.username) || [],
+        // Hàng cần giao hôm nay (tổng theo từng loại).
+        goods,
+        goodsLiters: goods.reduce((s, g) => s + g.qty, 0),
       };
     });
 
     // Tài xế có phát sinh nhưng không có hồ sơ (dữ liệu cũ) → vẫn phải hiện.
     const known = new Set(rows.map((r) => r.username));
-    kegMap.forEach((kegs, username) => {
+    const addOrphan = (username) => {
       if (known.has(username)) return;
       known.add(username);
       const cash = cashMap.get(username) || { amount: 0, count: 0 };
-      const deliveries = deliveryMap.get(username) || { delivered: 0, total: 0 };
+      const goods = goodsMap.get(username) || [];
       rows.push({
         username,
         fullName: username,
         locked: false,
-        kegsCollected: kegs,
+        kegsCollected: (kegMap.get(username) || 0) + (receiptMap.get(username) || 0),
         cashCollected: Math.round((cash.amount || 0) * 100) / 100,
         cashCount: cash.count || 0,
-        deliveriesCompleted: deliveries.delivered || 0,
-        deliveriesTotal: deliveries.total || 0,
-        deliveries: detailMap.get(username) || [],
+        goods,
+        goodsLiters: goods.reduce((s, g) => s + g.qty, 0),
       });
-    });
-    cashMap.forEach((_cash, username) => {
-      if (known.has(username)) return;
-      known.add(username);
-      const deliveries = deliveryMap.get(username) || { delivered: 0, total: 0 };
-      rows.push({
-        username,
-        fullName: username,
-        locked: false,
-        kegsCollected: 0,
-        cashCollected: Math.round((cashMap.get(username).amount || 0) * 100) / 100,
-        cashCount: cashMap.get(username).count || 0,
-        deliveriesCompleted: deliveries.delivered || 0,
-        deliveriesTotal: deliveries.total || 0,
-        deliveries: detailMap.get(username) || [],
-      });
-    });
-    // Tài xế chỉ có phiếu giao (không có vỏ thu / tiền mặt) → vẫn phải hiện.
-    detailMap.forEach((list, username) => {
-      if (known.has(username)) return;
-      known.add(username);
-      const deliveries = deliveryMap.get(username) || { delivered: 0, total: 0 };
-      rows.push({
-        username,
-        fullName: username,
-        locked: false,
-        kegsCollected: 0,
-        cashCollected: 0,
-        cashCount: 0,
-        deliveriesCompleted: deliveries.delivered || 0,
-        deliveriesTotal: deliveries.total || 0,
-        deliveries: list,
-      });
-    });
+    };
+    kegMap.forEach((_v, username) => addOrphan(username));
+    receiptMap.forEach((_v, username) => addOrphan(username));
+    cashMap.forEach((_v, username) => addOrphan(username));
+    goodsMap.forEach((_v, username) => addOrphan(username));
 
-    // Sắp xếp: tài xế có phát sinh trước, theo tiền mặt giảm dần.
+    // Sắp xếp: tài xế có phát sinh trước (vỏ + tiền mặt + hàng), rồi theo tên.
     rows.sort((a, b) => {
-      const aAct = a.kegsCollected + a.cashCollected + a.deliveriesTotal;
-      const bAct = b.kegsCollected + b.cashCollected + b.deliveriesTotal;
+      const aAct = a.kegsCollected + a.cashCollected + a.goodsLiters;
+      const bAct = b.kegsCollected + b.cashCollected + b.goodsLiters;
       if (aAct !== bAct) return bAct - aAct;
       return String(a.fullName).localeCompare(String(b.fullName), 'vi');
     });
@@ -436,18 +357,14 @@ function getReport(opts = {}) {
         acc.kegsCollected += r.kegsCollected;
         acc.cashCollected = Math.round((acc.cashCollected + r.cashCollected) * 100) / 100;
         acc.cashCount += r.cashCount;
-        acc.deliveriesCompleted += r.deliveriesCompleted;
-        (r.deliveries || []).forEach((dl) => {
-          acc.litersDelivered += dl.liters || 0;
-        });
+        acc.litersToDeliver += r.goodsLiters;
         return acc;
       },
       {
         kegsCollected: 0,
         cashCollected: 0,
         cashCount: 0,
-        deliveriesCompleted: 0,
-        litersDelivered: 0,
+        litersToDeliver: 0,
       }
     );
 
@@ -463,8 +380,9 @@ module.exports = {
   getBusinessDate,
   listDrivers,
   getCollectedKegsByDriver,
+  getKegReceiptsByDriver,
   getCashByDriver,
+  getGoodsToDeliverByDriver,
   getDeliveriesByDriver,
-  getDeliveryDetailsByDriver,
   getReport,
 };
