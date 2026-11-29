@@ -1281,14 +1281,6 @@
     ]
   },
   {
-    "file": "database/migrations/072_purge_orphan_notification_jobs.js",
-    "refs": 2,
-    "refFiles": [
-      "docs/audit/REPOSITORY_AUDIT.md",
-      "docs/audit/js-reference-map.json"
-    ]
-  },
-  {
     "file": "public/js/dark-mode.js",
     "refs": 2,
     "refFiles": [
@@ -1350,6 +1342,14 @@
     "refFiles": [
       "docs/audit/js-reference-map.json",
       "views/dashboard.html"
+    ]
+  },
+  {
+    "file": "scripts/audit/css-dedupe.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
     ]
   },
   {
@@ -1545,14 +1545,6 @@
     ]
   },
   {
-    "file": "tests/debt/notifyJobOrphan.test.js",
-    "refs": 2,
-    "refFiles": [
-      "docs/audit/REPOSITORY_AUDIT.md",
-      "docs/audit/js-reference-map.json"
-    ]
-  },
-  {
     "file": "tests/debt/reconciliation.test.js",
     "refs": 2,
     "refFiles": [
@@ -1730,6 +1722,15 @@
     ]
   },
   {
+    "file": "database/migrations/072_purge_orphan_notification_jobs.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
     "file": "middleware/validation.js",
     "refs": 3,
     "refFiles": [
@@ -1811,7 +1812,7 @@
     ]
   },
   {
-    "file": "scripts/audit/compare-plans-071.js",
+    "file": "scripts/audit/css-dupes-safe.js",
     "refs": 3,
     "refFiles": [
       "docs/audit/REPOSITORY_AUDIT.md",
@@ -1829,7 +1830,7 @@
     ]
   },
   {
-    "file": "scripts/audit/dup-indexes.js",
+    "file": "scripts/audit/dup-code.js",
     "refs": 3,
     "refFiles": [
       "docs/audit/REPOSITORY_AUDIT.md",
@@ -1848,24 +1849,6 @@
   },
   {
     "file": "scripts/audit/reference-scan.js",
-    "refs": 3,
-    "refFiles": [
-      "docs/audit/REPOSITORY_AUDIT.md",
-      "docs/audit/js-reference-map.json",
-      "scripts/audit/README.md"
-    ]
-  },
-  {
-    "file": "scripts/audit/test-migration-071.js",
-    "refs": 3,
-    "refFiles": [
-      "docs/audit/REPOSITORY_AUDIT.md",
-      "docs/audit/js-reference-map.json",
-      "scripts/audit/README.md"
-    ]
-  },
-  {
-    "file": "scripts/audit/unused-exports.js",
     "refs": 3,
     "refFiles": [
       "docs/audit/REPOSITORY_AUDIT.md",
@@ -1946,15 +1929,6 @@
     ]
   },
   {
-    "file": "src/services/ZaloOAuthService.js",
-    "refs": 3,
-    "refFiles": [
-      "docs/audit/js-reference-map.json",
-      "docs/audit/unused-exports.json",
-      "routes/api/reportNotify.js"
-    ]
-  },
-  {
     "file": "src/services/notify/provider/OmniCallAdapter.js",
     "refs": 3,
     "refFiles": [
@@ -1991,10 +1965,10 @@
     ]
   },
   {
-    "file": "tests/debt/notifyJob.test.js",
+    "file": "tests/debt/notifyJobOrphan.test.js",
     "refs": 3,
     "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "docs/audit/PULL_REQUEST.md",
       "docs/audit/REPOSITORY_AUDIT.md",
       "docs/audit/js-reference-map.json"
     ]
@@ -2045,16 +2019,6 @@
       "tests/auto-dispatch.test.js",
       "tests/customer-regions.test.js",
       "tests/dispatch-queue.test.js"
-    ]
-  },
-  {
-    "file": "database/migrations/071_drop_duplicate_indexes.js",
-    "refs": 4,
-    "refFiles": [
-      "docs/audit/REPOSITORY_AUDIT.md",
-      "docs/audit/js-reference-map.json",
-      "scripts/audit/compare-plans-071.js",
-      "scripts/audit/test-migration-071.js"
     ]
   },
   {
@@ -2178,6 +2142,66 @@
     ]
   },
   {
+    "file": "scripts/audit/compare-plans-071.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/css-verify.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/dup-indexes.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/test-migration-071.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/unused-assets.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/unused-exports.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
     "file": "scripts/create-driver.js",
     "refs": 4,
     "refFiles": [
@@ -2185,16 +2209,6 @@
       "docs/DRIVER-STAFF-MANAGEMENT.md",
       "docs/audit/js-reference-map.json",
       "src/services/UserService.js"
-    ]
-  },
-  {
-    "file": "scripts/smoke-test.js",
-    "refs": 4,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/audit/REPOSITORY_AUDIT.md",
-      "docs/audit/js-reference-map.json",
-      "package.json"
     ]
   },
   {
@@ -2258,6 +2272,16 @@
     ]
   },
   {
+    "file": "src/services/ZaloOAuthService.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/reportNotify.js",
+      "src/utils/settings.js"
+    ]
+  },
+  {
     "file": "src/services/notify/provider/MockZaloAdapter.js",
     "refs": 4,
     "refFiles": [
@@ -2265,6 +2289,16 @@
       "docs/audit/REPOSITORY_AUDIT.md",
       "docs/audit/js-reference-map.json",
       "tests/debt/notifyJob.test.js"
+    ]
+  },
+  {
+    "file": "tests/debt/notifyJob.test.js",
+    "refs": 4,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
@@ -2301,6 +2335,17 @@
     ]
   },
   {
+    "file": "database/migrations/071_drop_duplicate_indexes.js",
+    "refs": 5,
+    "refFiles": [
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/compare-plans-071.js",
+      "scripts/audit/test-migration-071.js"
+    ]
+  },
+  {
     "file": "public/db.js",
     "refs": 5,
     "refFiles": [
@@ -2319,17 +2364,6 @@
       "docs/PUSH_NOTIFY_DRIVER.md",
       "docs/audit/js-reference-map.json",
       "tests/driver-portal.test.js",
-      "tests/realtime-keg-sync.test.js"
-    ]
-  },
-  {
-    "file": "public/sw.v2.js",
-    "refs": 5,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/audit/REPOSITORY_AUDIT.md",
-      "docs/audit/js-reference-map.json",
       "tests/realtime-keg-sync.test.js"
     ]
   },
@@ -2389,6 +2423,17 @@
     ]
   },
   {
+    "file": "scripts/smoke-test.js",
+    "refs": 5,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "package.json"
+    ]
+  },
+  {
     "file": "src/services/AuditRetentionService.js",
     "refs": 5,
     "refFiles": [
@@ -2419,17 +2464,6 @@
       "routes/api/driver.js",
       "routes/api/driverStaff.js",
       "tests/driver-cash.test.js"
-    ]
-  },
-  {
-    "file": "src/services/NotificationService.js",
-    "refs": 5,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/audit/js-reference-map.json",
-      "docs/audit/unused-exports.json",
-      "routes/api/reportNotify.js",
-      "server.js"
     ]
   },
   {
@@ -2572,6 +2606,18 @@
     ]
   },
   {
+    "file": "public/sw.v2.js",
+    "refs": 6,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "tests/realtime-keg-sync.test.js"
+    ]
+  },
+  {
     "file": "routes/api/batch.js",
     "refs": 6,
     "refFiles": [
@@ -2641,6 +2687,18 @@
       "routes/api/geocode.js",
       "scripts/ops/backfill-customer-address.js",
       "tests/geocode-auto.test.js"
+    ]
+  },
+  {
+    "file": "src/services/NotificationService.js",
+    "refs": 6,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/reportNotify.js",
+      "server.js",
+      "src/utils/settings.js"
     ]
   },
   {
@@ -3288,22 +3346,6 @@
     ]
   },
   {
-    "file": "tests/setup.js",
-    "refs": 10,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/package.json",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/audit/js-reference-map.json",
-      "package.json",
-      "scripts/cleanup-test-data.js",
-      "tests/daily-report-notify.test.js",
-      "tests/promotion_integration.test.js",
-      "tests/socket-auth-integration.test.js"
-    ]
-  },
-  {
     "file": "public/js/dashboard.js",
     "refs": 11,
     "refFiles": [
@@ -3439,6 +3481,24 @@
       "server.js",
       "tests/debt/gatewayIntegration.test.js",
       "tests/debt/notifyJob.test.js"
+    ]
+  },
+  {
+    "file": "tests/setup.js",
+    "refs": 12,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/package.json",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/audit/PULL_REQUEST.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "package.json",
+      "scripts/cleanup-test-data.js",
+      "tests/daily-report-notify.test.js",
+      "tests/promotion_integration.test.js",
+      "tests/socket-auth-integration.test.js"
     ]
   },
   {
@@ -3601,27 +3661,6 @@
     ]
   },
   {
-    "file": "src/services/OmiCallService.js",
-    "refs": 15,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
-      "beerpos-zalo-gateway/docs/INTEGRATION.md",
-      "beerpos-zalo-gateway/docs/PLAN.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "docs/audit/js-reference-map.json",
-      "routes/api/debtLedger.js",
-      "src/services/notify/provider/OmniCallAdapter.js",
-      "tests/debt/autoAssignAgent.test.js",
-      "tests/debt/notify.test.js",
-      "tests/debt/notifyApi.test.js",
-      "tests/debt/omiConversations.test.js",
-      "tests/debt/omiStaleDedup.test.js",
-      "tests/debt/omiStaleGroup.test.js"
-    ]
-  },
-  {
     "file": "src/services/debt/DebtPaymentService.js",
     "refs": 15,
     "refFiles": [
@@ -3640,27 +3679,6 @@
       "tests/debt/kpi-today.test.js",
       "tests/debt/notifyJob.test.js",
       "tests/debt/on-create.test.js"
-    ]
-  },
-  {
-    "file": "src/services/debt/DebtSepayService.js",
-    "refs": 15,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/docs/INTEGRATION.md",
-      "beerpos-zalo-gateway/docs/PLAN.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "docs/audit/js-reference-map.json",
-      "docs/audit/unused-exports.json",
-      "routes/api/customers.js",
-      "routes/api/sepay.js",
-      "routes/sepayWebhook.js",
-      "server.js",
-      "src/services/debt/DebtNotifyService.js",
-      "tests/debt/sepay.test.js",
-      "tests/debt/sepaySmartMatch.test.js",
-      "tests/debt/sepayWebhook.test.js"
     ]
   },
   {
@@ -3771,6 +3789,50 @@
       "src/services/KegReceiptService.js",
       "src/services/debt/DebtPaymentService.js",
       "tests/debt/ledger.test.js"
+    ]
+  },
+  {
+    "file": "src/services/OmiCallService.js",
+    "refs": 16,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "beerpos-zalo-gateway/docs/INTEGRATION.md",
+      "beerpos-zalo-gateway/docs/PLAN.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "routes/api/debtLedger.js",
+      "src/services/notify/provider/OmniCallAdapter.js",
+      "src/utils/settings.js",
+      "tests/debt/autoAssignAgent.test.js",
+      "tests/debt/notify.test.js",
+      "tests/debt/notifyApi.test.js",
+      "tests/debt/omiConversations.test.js",
+      "tests/debt/omiStaleDedup.test.js",
+      "tests/debt/omiStaleGroup.test.js"
+    ]
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "refs": 16,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/docs/INTEGRATION.md",
+      "beerpos-zalo-gateway/docs/PLAN.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/customers.js",
+      "routes/api/sepay.js",
+      "routes/sepayWebhook.js",
+      "server.js",
+      "src/services/debt/DebtNotifyService.js",
+      "src/utils/settings.js",
+      "tests/debt/sepay.test.js",
+      "tests/debt/sepaySmartMatch.test.js",
+      "tests/debt/sepayWebhook.test.js"
     ]
   },
   {
@@ -3945,6 +4007,32 @@
     ]
   },
   {
+    "file": "src/utils/settings.js",
+    "refs": 20,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "beerpos-zalo-gateway/docs/INTEGRATION.md",
+      "beerpos-zalo-gateway/public/index.html",
+      "database/migrations/067_sepay_smart_matching.js",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "middleware/auditLog.js",
+      "src/services/NotificationService.js",
+      "src/services/OmiCallService.js",
+      "src/services/PushService.js",
+      "src/services/ReportNotifyService.js",
+      "src/services/debt/DebtSepayService.js",
+      "src/services/notify/GatewayClient.js",
+      "src/services/notify/provider/MockZaloAdapter.js"
+    ]
+  },
+  {
     "file": "src/services/DeliveryService.js",
     "refs": 22,
     "refFiles": [
@@ -4059,37 +4147,6 @@
     ]
   },
   {
-    "file": "routes/api/settings.js",
-    "refs": 25,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
-      "beerpos-zalo-gateway/docs/INTEGRATION.md",
-      "beerpos-zalo-gateway/public/index.html",
-      "database/migrations/067_sepay_smart_matching.js",
-      "deploy/deploy.sh",
-      "deploy/deploy_qr_pool.sh",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
-      "docs/ZALO_OA_REPORT_SETUP.md",
-      "docs/audit/js-reference-map.json",
-      "middleware/auditLog.js",
-      "routes/api/driverSale.js",
-      "server.js",
-      "src/services/NotificationService.js",
-      "src/services/OmiCallService.js",
-      "src/services/PushService.js",
-      "src/services/ReportNotifyService.js",
-      "src/services/debt/DebtSepayService.js",
-      "src/services/notify/GatewayClient.js",
-      "src/services/notify/provider/MockZaloAdapter.js",
-      "tests/driver-portal.test.js"
-    ]
-  },
-  {
     "file": "src/services/index.js",
     "refs": 25,
     "refFiles": [
@@ -4118,6 +4175,38 @@
       "tests/newshop_bonus_source.test.js",
       "tests/newshop_no_immediate_gift.test.js",
       "views/report.html"
+    ]
+  },
+  {
+    "file": "routes/api/settings.js",
+    "refs": 26,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "beerpos-zalo-gateway/docs/INTEGRATION.md",
+      "beerpos-zalo-gateway/public/index.html",
+      "database/migrations/067_sepay_smart_matching.js",
+      "deploy/deploy.sh",
+      "deploy/deploy_qr_pool.sh",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/js-reference-map.json",
+      "middleware/auditLog.js",
+      "routes/api/driverSale.js",
+      "server.js",
+      "src/services/NotificationService.js",
+      "src/services/OmiCallService.js",
+      "src/services/PushService.js",
+      "src/services/ReportNotifyService.js",
+      "src/services/debt/DebtSepayService.js",
+      "src/services/notify/GatewayClient.js",
+      "src/services/notify/provider/MockZaloAdapter.js",
+      "src/utils/settings.js",
+      "tests/driver-portal.test.js"
     ]
   },
   {
@@ -4190,7 +4279,7 @@
   },
   {
     "file": "database/migration.js",
-    "refs": 29,
+    "refs": 30,
     "refFiles": [
       ".github/workflows/deploy.yml",
       "beerpos-zalo-gateway/docs/ARCHITECTURE.md",
@@ -4212,6 +4301,7 @@
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
       "docs/PUSH_NOTIFY_DRIVER.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/PULL_REQUEST.md",
       "docs/audit/REPOSITORY_AUDIT.md",
       "docs/audit/js-reference-map.json",
       "src/services/AuditService.js",
@@ -4448,7 +4538,7 @@
   },
   {
     "file": "routes/sales.js",
-    "refs": 39,
+    "refs": 40,
     "refFiles": [
       "database.js",
       "database/migration.js",
@@ -4465,6 +4555,7 @@
       "docs/DRIVER-PORTAL-DEPLOY.md",
       "docs/MonthlyBonus_Audit.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/PULL_REQUEST.md",
       "docs/audit/REPOSITORY_AUDIT.md",
       "docs/audit/js-reference-map.json",
       "public/db.js",
@@ -4639,7 +4730,7 @@
   },
   {
     "file": "public/js/sales.js",
-    "refs": 45,
+    "refs": 46,
     "refFiles": [
       "database.js",
       "database/migration.js",
@@ -4660,6 +4751,7 @@
       "docs/MonthlyBonus_Audit.md",
       "docs/PUSH_NOTIFY_DRIVER.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/PULL_REQUEST.md",
       "docs/audit/REPOSITORY_AUDIT.md",
       "docs/audit/js-reference-map.json",
       "public/db.js",
@@ -4810,7 +4902,7 @@
   },
   {
     "file": "routes/api/sales.js",
-    "refs": 60,
+    "refs": 61,
     "refFiles": [
       "database.js",
       "database/migration.js",
@@ -4831,6 +4923,7 @@
       "docs/MonthlyBonus_Audit.md",
       "docs/PUSH_NOTIFY_DRIVER.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/PULL_REQUEST.md",
       "docs/audit/REPOSITORY_AUDIT.md",
       "docs/audit/js-reference-map.json",
       "public/db.js",
@@ -4876,7 +4969,7 @@
   },
   {
     "file": "server.js",
-    "refs": 151,
+    "refs": 152,
     "refFiles": [
       ".eslintrc.cjs",
       ".github/workflows/deploy.yml",
@@ -4913,6 +5006,7 @@
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
       "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/PULL_REQUEST.md",
       "docs/audit/REPOSITORY_AUDIT.md",
       "docs/audit/js-reference-map.json",
       "docs/openapi.yaml",
@@ -5033,7 +5127,7 @@
   },
   {
     "file": "database.js",
-    "refs": 275,
+    "refs": 278,
     "refFiles": [
       ".eslintrc.cjs",
       ".github/workflows/deploy.yml",
@@ -5092,6 +5186,7 @@
       "docs/PUSH_NOTIFY_DRIVER.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
       "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/PULL_REQUEST.md",
       "docs/audit/REPOSITORY_AUDIT.md",
       "docs/audit/js-reference-map.json",
       "ecosystem.config.js",
@@ -5149,6 +5244,7 @@
       "scripts/audit/README.md",
       "scripts/audit/bench-queries.js",
       "scripts/audit/compare-plans-071.js",
+      "scripts/audit/dup-code.js",
       "scripts/audit/dup-indexes.js",
       "scripts/audit/explain-plans.js",
       "scripts/audit/orphan-tables.js",
@@ -5252,6 +5348,7 @@
       "src/services/salesStaff.js",
       "src/services/session.js",
       "src/utils/dbWriteGuard.js",
+      "src/utils/settings.js",
       "tests/audit-log.test.js",
       "tests/audit-service.test.js",
       "tests/auto-dispatch.test.js",
