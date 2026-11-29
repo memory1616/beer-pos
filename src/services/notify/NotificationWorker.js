@@ -162,6 +162,9 @@ class NotificationWorker {
       // 1. Phục hồi job bị kẹt.
       NotificationJobService.recoverStaleJobs();
 
+      // 1b. Dọn job mồ côi (khách đã bị xoá) — tránh nghẽn hàng đợi.
+      NotificationJobService.purgeOrphanJobs();
+
       // 2. Lease job.
       const jobs = NotificationJobService.leaseJobs({
         limit: this.batchSize,

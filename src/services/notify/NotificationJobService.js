@@ -395,12 +395,23 @@ function leaseJobs(opts = {}) {
     //  - status = 'queued' (chờ) hoặc 'retry' (đã tới giờ thử lại)
     //  - next_retry_at NULL hoặc <= now
     //  - KHÔNG bị lock còn hiệu lực
+    //  - KHÁCH HÀNG vẫn còn tồn tại.
+    //
+    // ⚠️ Điều kiện cuối cùng rất quan trọng: khi khách bị XOÁ cứng, các job
+    //    của họ vẫn nằm ở trạng thái 'queued' mãi mãi. Vì ORDER BY created_at
+    //    ASC, các job mồ côi cũ nằm TRƯỚC → chúng chiếm hết LIMIT → worker
+    //    KHÔNG BAO GIỜ lease được job mới → hàng đợi bị nghẽn (starvation).
+    //    → Loại job mồ côi ngay tại bước quét (fail-safe, không gửi nhầm).
     candidates = db
       .prepare(
         `SELECT id FROM debt_notification_jobs
           WHERE status IN ('queued', 'retry')
             AND (next_retry_at IS NULL OR next_retry_at <= ?)
             AND (locked_until IS NULL OR locked_until <= ?)
+            AND (
+              customer_id IS NULL
+              OR EXISTS (SELECT 1 FROM customers c WHERE c.id = debt_notification_jobs.customer_id)
+            )
           ORDER BY created_at ASC, id ASC
           LIMIT ?`
       )
@@ -698,6 +709,49 @@ function recoverStaleJobs() {
 }
 
 /**
+ * Dọn job MỒ CÔI — job mà khách hàng đã bị xoá.
+ *
+ * ⚠️ Bối cảnh: DELETE /api/customers/:id xoá cứng khách hàng nhưng các job
+ *    thông báo của họ vẫn nằm ở trạng thái 'queued'. Vì leaseJobs sắp xếp theo
+ *    created_at ASC, các job mồ côi cũ chiếm hết LIMIT → worker không bao giờ
+ *    lease được job mới → hàng đợi bị nghẽn và các job hợp lệ bị trì hoãn.
+ *
+ * Hành động: chuyển job mồ côi sang trạng thái 'cancelled' (KHÔNG xoá dòng
+ * dữ liệu → giữ nguyên lịch sử & idempotency_key).
+ *
+ * @returns {number} số job đã dọn
+ */
+function purgeOrphanJobs() {
+  try {
+    const res = db
+      .prepare(
+        `UPDATE debt_notification_jobs
+            SET status = 'cancelled',
+                last_error = 'Khách hàng không còn tồn tại',
+                last_error_code = 'ORPHAN_CUSTOMER',
+                locked_until = NULL,
+                locked_by = NULL,
+                updated_at = CURRENT_TIMESTAMP
+          WHERE status IN ('queued', 'retry', 'no_group')
+            AND customer_id IS NOT NULL
+            AND NOT EXISTS (
+              SELECT 1 FROM customers c WHERE c.id = debt_notification_jobs.customer_id
+            )`
+      )
+      .run();
+    if (res.changes > 0) {
+      logger.warn('[NOTIFY_JOB] Đã dọn job mồ côi (khách đã bị xoá)', {
+        count: res.changes,
+      });
+    }
+    return res.changes;
+  } catch (e) {
+    logger.error('[NOTIFY_JOB] purgeOrphanJobs error', { error: e.message });
+    return 0;
+  }
+}
+
+/**
  * Liệt kê job (cho UI).
  */
 function listJobs(filters = {}) {
@@ -821,6 +875,7 @@ module.exports = {
   cancelJob,
   retryJob,
   recoverStaleJobs,
+  purgeOrphanJobs,
   listJobs,
   getSummary,
   hasHistoryRow,

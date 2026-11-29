@@ -1050,6 +1050,24 @@ function runDropDuplicateIndexesMigration(db) {
   }
 }
 
+// ── Purge orphan notification jobs migration (072) ─────────────────────────
+// Dọn job thông báo của khách hàng ĐÃ BỊ XOÁ cứng. Job mồ côi nằm ở
+// trạng thái 'queued' mãi mãi và (do ORDER BY created_at ASC) chiếm hết
+// LIMIT của leaseJobs → nghẽn hàng đợi, job hợp lệ của khách còn tồn tại
+// không bao giờ được gửi.
+// Chuyển sang 'cancelled' (terminal) — KHÔNG xoá dòng dữ liệu.
+function runPurgeOrphanNotificationJobsMigration(db) {
+  try {
+    const migration = require('./migrations/072_purge_orphan_notification_jobs');
+    migration.up(db);
+    log('[PURGE_ORPHAN_JOBS] Migration 072 applied');
+    return { success: true };
+  } catch (e) {
+    log('[PURGE_ORPHAN_JOBS] Migration error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1096,6 +1114,7 @@ module.exports = {
   runDebtNotificationJobsMigration,
   runDriverCashCollectionsMigration,
   runDropDuplicateIndexesMigration,
+  runPurgeOrphanNotificationJobsMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,
