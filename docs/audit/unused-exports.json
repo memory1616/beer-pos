@@ -1,0 +1,474 @@
+[
+  {
+    "file": "middleware/auth.js",
+    "symbol": "findAppUser"
+  },
+  {
+    "file": "middleware/errorHandler.js",
+    "symbol": "ApiError"
+  },
+  {
+    "file": "middleware/permissions.js",
+    "symbol": "DRIVER_DENIED_PERMISSIONS"
+  },
+  {
+    "file": "middleware/permissions.js",
+    "symbol": "canAccessSale"
+  },
+  {
+    "file": "middleware/permissions.js",
+    "symbol": "requireRegionAccess"
+  },
+  {
+    "file": "middleware/permissions.js",
+    "symbol": "getSessionRole"
+  },
+  {
+    "file": "routes/api/products.js",
+    "symbol": "findProduct"
+  },
+  {
+    "file": "src/cache/index.js",
+    "symbol": "batchCache"
+  },
+  {
+    "file": "src/constants/businessRegions.js",
+    "symbol": "REGION_NAME_KEYWORDS"
+  },
+  {
+    "file": "src/services/AuditRetentionService.js",
+    "symbol": "scheduleRetention"
+  },
+  {
+    "file": "src/services/AuditService.js",
+    "symbol": "businessTimestamp"
+  },
+  {
+    "file": "src/services/AuditService.js",
+    "symbol": "resolveActor"
+  },
+  {
+    "file": "src/services/CustomerClosureService.js",
+    "symbol": "DEBT_MODES"
+  },
+  {
+    "file": "src/services/CustomerClosureService.js",
+    "symbol": "_getCustomerProductPrices"
+  },
+  {
+    "file": "src/services/CustomerClosureService.js",
+    "symbol": "_getCustomerDevices"
+  },
+  {
+    "file": "src/services/CustomerClosureService.js",
+    "symbol": "_nextClosureNo"
+  },
+  {
+    "file": "src/services/DeliveryService.js",
+    "symbol": "ALLOWED_TRANSITIONS"
+  },
+  {
+    "file": "src/services/DeliveryService.js",
+    "symbol": "MANAGEMENT_ROLES"
+  },
+  {
+    "file": "src/services/DeliveryService.js",
+    "symbol": "CONFIRMED_STATUSES"
+  },
+  {
+    "file": "src/services/DeliveryService.js",
+    "symbol": "EDIT_LOCK_DAYS"
+  },
+  {
+    "file": "src/services/DriverAttendanceService.js",
+    "symbol": "DAY_NAMES"
+  },
+  {
+    "file": "src/services/DriverCashService.js",
+    "symbol": "COLLECTION_STATUS"
+  },
+  {
+    "file": "src/services/DriverCashService.js",
+    "symbol": "generateCollectionNo"
+  },
+  {
+    "file": "src/services/DriverCollectionReportService.js",
+    "symbol": "getBusinessDate"
+  },
+  {
+    "file": "src/services/DriverCollectionReportService.js",
+    "symbol": "listDrivers"
+  },
+  {
+    "file": "src/services/DriverCollectionReportService.js",
+    "symbol": "getCollectedKegsByDriver"
+  },
+  {
+    "file": "src/services/DriverCollectionReportService.js",
+    "symbol": "getKegReceiptsByDriver"
+  },
+  {
+    "file": "src/services/DriverCollectionReportService.js",
+    "symbol": "getCashByDriver"
+  },
+  {
+    "file": "src/services/DriverCollectionReportService.js",
+    "symbol": "getGoodsToDeliverByDriver"
+  },
+  {
+    "file": "src/services/DriverCollectionReportService.js",
+    "symbol": "getDeliveriesByDriver"
+  },
+  {
+    "file": "src/services/DriverSalaryCalculator.js",
+    "symbol": "listWorkingDays"
+  },
+  {
+    "file": "src/services/DriverSalaryCalculator.js",
+    "symbol": "firstDayOfMonth"
+  },
+  {
+    "file": "src/services/DriverSalaryCalculator.js",
+    "symbol": "lastDayOfMonth"
+  },
+  {
+    "file": "src/services/DriverSalaryCalculator.js",
+    "symbol": "STANDARD_WORK_DAYS"
+  },
+  {
+    "file": "src/services/DriverStaffService.js",
+    "symbol": "SALARY_STATUS"
+  },
+  {
+    "file": "src/services/DriverStaffService.js",
+    "symbol": "normalizeStartDate"
+  },
+  {
+    "file": "src/services/DuplicateSaleCheck.js",
+    "symbol": "findDuplicateSale"
+  },
+  {
+    "file": "src/services/NotificationService.js",
+    "symbol": "sendVia"
+  },
+  {
+    "file": "src/services/PreOrderSQL.js",
+    "symbol": "PENDING_FILTER_NO_ALIAS"
+  },
+  {
+    "file": "src/services/PreOrderSQL.js",
+    "symbol": "REVENUE_FILTER_NO_ALIAS"
+  },
+  {
+    "file": "src/services/PreOrderService.js",
+    "symbol": "PREORDER_STATUS"
+  },
+  {
+    "file": "src/services/PreOrderService.js",
+    "symbol": "DEFAULT_RELEASE_HOUR"
+  },
+  {
+    "file": "src/services/PreOrderService.js",
+    "symbol": "resolveDriver"
+  },
+  {
+    "file": "src/services/RegionService.js",
+    "symbol": "normalizeUsername"
+  },
+  {
+    "file": "src/services/RegionService.js",
+    "symbol": "getRegionByName"
+  },
+  {
+    "file": "src/services/RegionService.js",
+    "symbol": "getDriverAssignedRegionIds"
+  },
+  {
+    "file": "src/services/RegionService.js",
+    "symbol": "getDispatchEraStart"
+  },
+  {
+    "file": "src/services/RegionService.js",
+    "symbol": "setSaleDispatchStatus"
+  },
+  {
+    "file": "src/services/RegionService.js",
+    "symbol": "driverRegionScopeClause"
+  },
+  {
+    "file": "src/services/UserService.js",
+    "symbol": "VALID_ROLES"
+  },
+  {
+    "file": "src/services/ZaloOAuthService.js",
+    "symbol": "clearOAuthSession"
+  },
+  {
+    "file": "src/services/ZaloOAuthService.js",
+    "symbol": "generatePkce"
+  },
+  {
+    "file": "src/services/debt/DebtAccountService.js",
+    "symbol": "getTotals"
+  },
+  {
+    "file": "src/services/debt/DebtAccountService.js",
+    "symbol": "listWithoutAccount"
+  },
+  {
+    "file": "src/services/debt/DebtCommandService.js",
+    "symbol": "COMMAND_REGEX"
+  },
+  {
+    "file": "src/services/debt/DebtCommandService.js",
+    "symbol": "logBridgeEvent"
+  },
+  {
+    "file": "src/services/debt/DebtCommandService.js",
+    "symbol": "updateBridgeStatus"
+  },
+  {
+    "file": "src/services/debt/DebtCommandService.js",
+    "symbol": "buildHelpReply"
+  },
+  {
+    "file": "src/services/debt/DebtLedgerService.js",
+    "symbol": "getAccount"
+  },
+  {
+    "file": "src/services/debt/DebtNotifyService.js",
+    "symbol": "CHANNEL"
+  },
+  {
+    "file": "src/services/debt/DebtNotifyService.js",
+    "symbol": "isGatewayProvider"
+  },
+  {
+    "file": "src/services/debt/DebtNotifyService.js",
+    "symbol": "enqueueManualDebtNotification"
+  },
+  {
+    "file": "src/services/debt/DebtOnCreateService.js",
+    "symbol": "isRecordOnCreateEnabled"
+  },
+  {
+    "file": "src/services/debt/DebtOrderIntegration.js",
+    "symbol": "CLEAN_DELIVERED_STATUS"
+  },
+  {
+    "file": "src/services/debt/DebtOrderIntegration.js",
+    "symbol": "findActiveOrderDebt"
+  },
+  {
+    "file": "src/services/debt/DebtOrderIntegration.js",
+    "symbol": "getOrderDebtBalance"
+  },
+  {
+    "file": "src/services/debt/DebtOrderIntegration.js",
+    "symbol": "isCreditSale"
+  },
+  {
+    "file": "src/services/debt/DebtPermissionService.js",
+    "symbol": "ROLE_STAFF"
+  },
+  {
+    "file": "src/services/debt/DebtPermissionService.js",
+    "symbol": "ROLE_CUSTOMER"
+  },
+  {
+    "file": "src/services/debt/DebtPermissionService.js",
+    "symbol": "canDriverRecordPayment"
+  },
+  {
+    "file": "src/services/debt/DebtPermissionService.js",
+    "symbol": "canViewCustomer"
+  },
+  {
+    "file": "src/services/debt/DebtReconciliationService.js",
+    "symbol": "ISSUE_TYPES"
+  },
+  {
+    "file": "src/services/debt/DebtReconciliationService.js",
+    "symbol": "ISSUE_SEVERITY"
+  },
+  {
+    "file": "src/services/debt/DebtReconciliationService.js",
+    "symbol": "findMissingOrderDebts"
+  },
+  {
+    "file": "src/services/debt/DebtReconciliationService.js",
+    "symbol": "findDuplicateOrderDebts"
+  },
+  {
+    "file": "src/services/debt/DebtReconciliationService.js",
+    "symbol": "findMirrorMismatches"
+  },
+  {
+    "file": "src/services/debt/DebtReconciliationService.js",
+    "symbol": "findOrderProjectionMismatches"
+  },
+  {
+    "file": "src/services/debt/DebtReconciliationService.js",
+    "symbol": "findOrphanTransactions"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "TX_STATUS"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "SEPAY_API_BASE"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "normalizeWithSeparators"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "matchDebtCodeIn"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "findCustomerByDebtCode"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "generateDebtCode"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "findCustomerByBankAccount"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "findCustomersByName"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "findCustomersByAmount"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "fetchTransactions"
+  },
+  {
+    "file": "src/services/debt/DebtSepayService.js",
+    "symbol": "buildTransferContent"
+  },
+  {
+    "file": "src/services/debt/DebtZaloBridge.js",
+    "symbol": "BRIDGE_STATE"
+  },
+  {
+    "file": "src/services/debt/DebtZaloBridge.js",
+    "symbol": "resetAdapter"
+  },
+  {
+    "file": "src/services/debt/constants.js",
+    "symbol": "SIGN_BY_TYPE"
+  },
+  {
+    "file": "src/services/debt/constants.js",
+    "symbol": "signOf"
+  },
+  {
+    "file": "src/services/debt/constants.js",
+    "symbol": "DEFAULT_PARTIAL_DELIVERY_POLICY"
+  },
+  {
+    "file": "src/services/notify/CustomerGroupService.js",
+    "symbol": "customerExists"
+  },
+  {
+    "file": "src/services/notify/GatewayClient.js",
+    "symbol": "DEFAULT_URL"
+  },
+  {
+    "file": "src/services/notify/NotificationJobService.js",
+    "symbol": "JOB_EVENT_TYPES"
+  },
+  {
+    "file": "src/services/notify/NotificationJobService.js",
+    "symbol": "TERMINAL_STATUSES"
+  },
+  {
+    "file": "src/services/notify/NotificationJobService.js",
+    "symbol": "PROVIDER_GATEWAY"
+  },
+  {
+    "file": "src/services/notify/NotificationJobService.js",
+    "symbol": "leaseMsDefault"
+  },
+  {
+    "file": "src/services/notify/NotificationWorker.js",
+    "symbol": "getWorker"
+  },
+  {
+    "file": "src/services/notify/NotificationWorker.js",
+    "symbol": "stopWorker"
+  },
+  {
+    "file": "src/services/notify/provider/index.js",
+    "symbol": "getConfiguredProviderName"
+  },
+  {
+    "file": "src/services/promotionCalc.js",
+    "symbol": "TIER_THRESHOLDS"
+  },
+  {
+    "file": "src/services/routingService.js",
+    "symbol": "decodePolyline"
+  },
+  {
+    "file": "src/services/saleDelete.js",
+    "symbol": "shouldReverseProductStock"
+  },
+  {
+    "file": "src/services/session.js",
+    "symbol": "getTodayDate"
+  },
+  {
+    "file": "src/services/session.js",
+    "symbol": "generateSessionId"
+  },
+  {
+    "file": "src/services/session.js",
+    "symbol": "createTodaySession"
+  },
+  {
+    "file": "src/services/session.js",
+    "symbol": "refreshSessionData"
+  },
+  {
+    "file": "src/services/session.js",
+    "symbol": "addOrderToSession"
+  },
+  {
+    "file": "src/services/session.js",
+    "symbol": "addExpenseToSession"
+  },
+  {
+    "file": "src/socket/socketAuth.js",
+    "symbol": "SESSION_COOKIE_NAMES"
+  },
+  {
+    "file": "src/socket/socketAuth.js",
+    "symbol": "isSensitiveKey"
+  },
+  {
+    "file": "src/socket/socketServer.js",
+    "symbol": "emitToAdmin"
+  },
+  {
+    "file": "src/socket/socketServer.js",
+    "symbol": "emitToPublic"
+  },
+  {
+    "file": "src/socket/socketServer.js",
+    "symbol": "forceRefetchDrivers"
+  },
+  {
+    "file": "src/socket/socketServer.js",
+    "symbol": "flushCoalesced"
+  }
+]
