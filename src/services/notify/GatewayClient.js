@@ -19,6 +19,8 @@
  */
 
 const db = require('../../../database');
+const { setSetting } = require('../../utils/settings');
+const { getSettingStringKeepEmpty: getSetting } = require('../../utils/settings');
 const logger = require('../../utils/logger');
 
 const DEFAULT_URL = 'http://localhost:3100';
@@ -27,15 +29,6 @@ const DEFAULT_MAX_MESSAGE_LENGTH = 2000;
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function getSetting(key, fallback = '') {
-  try {
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-    return row && row.value !== null && row.value !== undefined ? String(row.value) : fallback;
-  } catch (_) {
-    return fallback;
-  }
-}
-
 /** Bỏ dấu "/" cuối base URL. */
 function normalizeBaseUrl(raw) {
   const base = String(raw || '').trim() || DEFAULT_URL;
@@ -43,17 +36,6 @@ function normalizeBaseUrl(raw) {
 }
 
 /** Ghi 1 setting. */
-function setSetting(key, value) {
-  try {
-    db.prepare(
-      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-    ).run(key, value === null || value === undefined ? '' : String(value));
-    return true;
-  } catch (e) {
-    logger.error('[NOTIFY_GATEWAY] setSetting error', { key, error: e.message });
-    return false;
-  }
-}
 
 /** Cấu hình hiện tại (KHÔNG chứa api key dạng rõ). */
 function getConfig() {

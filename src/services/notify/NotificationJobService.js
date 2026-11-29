@@ -28,6 +28,7 @@
  */
 
 const db = require('../../../database');
+const { getSettingRaw: getSetting } = require('../../utils/settings');
 const logger = require('../../utils/logger');
 const { PLATFORMS } = require('../debt/constants');
 
@@ -85,14 +86,6 @@ function buildIdempotencyKey(opts = {}) {
 }
 
 /** Đọc setting. */
-function getSetting(key, fallback = null) {
-  try {
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-    return row && row.value !== undefined && row.value !== null ? row.value : fallback;
-  } catch (_) {
-    return fallback;
-  }
-}
 
 // ── Truy vấn ─────────────────────────────────────────────────────────────────
 

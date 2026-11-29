@@ -32,6 +32,8 @@
  */
 
 const db = require('../../database');
+const { setSetting } = require('../utils/settings');
+const { getSettingStringKeepEmpty: getSetting } = require('../utils/settings');
 const logger = require('../utils/logger');
 
 const DEFAULT_BASE_URL = 'https://public-v1.omicall.com';
@@ -51,27 +53,6 @@ const tokenCache = new Map();
 const channelIdCache = new Map();
 const CHANNEL_ID_TTL_MS = 30 * 60 * 1000;
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function getSetting(key, fallback = '') {
-  try {
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-    return row && row.value !== null && row.value !== undefined ? String(row.value) : fallback;
-  } catch (_) {
-    return fallback;
-  }
-}
-
-function setSetting(key, value) {
-  try {
-    db.prepare(
-      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-    ).run(key, value === null || value === undefined ? '' : String(value));
-    return true;
-  } catch (e) {
-    logger.error('[OMICALL] setSetting error', { key, error: e.message });
-    return false;
-  }
-}
 
 /** fetch có timeout (Node 18+ có fetch global). */
 async function fetchWithTimeout(url, options = {}) {

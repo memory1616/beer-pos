@@ -10,23 +10,13 @@
  */
 
 const logger = require('../utils/logger');
+const { getSettingStringKeepEmpty: getSetting } = require('../utils/settings');
 const DailyReportService = require('./DailyReportService');
 
 // Timeout cho mọi request ra ngoài (tránh treo cron job).
 const REQUEST_TIMEOUT_MS = 15000;
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function getSetting(key, fallback = '') {
-  try {
-    const row = require('../../database')
-      .prepare('SELECT value FROM settings WHERE key = ?')
-      .get(key);
-    return row && row.value !== null ? String(row.value) : fallback;
-  } catch (_) {
-    return fallback;
-  }
-}
 
 /** fetch có timeout. */
 async function fetchWithTimeout(url, options = {}) {
