@@ -16,6 +16,9 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 CHECK_ONLY = "--check" in sys.argv
 
 SHELL_SCRIPTS = [
+    "deploy/deploy.sh",
+    "deploy/post-receive",
+    "server/setup-webhook.sh",
     "scripts/gen-secrets.sh",
     "scripts/server-backup.sh",
     "scripts/pm2-start.sh",
@@ -25,12 +28,17 @@ SHELL_SCRIPTS = [
     "scripts/fix-env-prod.sh",
     "scripts/harden-ssh.sh",
     "scripts/nginx-setup.sh",
-    "scripts/test-login-local.sh",
+    "scripts/rotate-secrets.sh",
     "scripts/verify-web.sh",
     "scripts/wait-and-verify.sh",
-    "server-backup.sh",
-    "ssh-check.sh",
     "scripts/ops/watchdog.sh",
+    "scripts/ops/backup-prod-db.sh",
+    "scripts/ops/cleanup-debug-users.sh",
+    "scripts/ops/cleanup-orphans.sh",
+    "scripts/ops/deploy-debt-oncreate.sh",
+    "scripts/ops/rewrite-history.sh",
+    "scripts/ops/smoke-prod.sh",
+    "scripts/ops/verify-prod-deploy.sh",
 ]
 
 fixed = []
