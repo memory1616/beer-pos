@@ -53,28 +53,54 @@ function getBusinessDate() {
 /**
  * Danh sách tài xế (hồ sơ + tài khoản đăng nhập), gồm cả tài xế đã khoá
  * để báo cáo vẫn hiển thị lịch sử thu vỏ / tiền mặt của họ.
+ *
+ * GHI CHÚ: dữ liệu cũ có thể có NHIỀU hồ sơ `driver_staff` cùng username
+ * → phải gom theo username, không hiện trùng dòng.
  */
 function listDrivers() {
   const rows = db
     .prepare(
-      `SELECT COALESCE(ds.username, au.username) AS username,
-              COALESCE(ds.full_name, au.full_name) AS full_name,
-              COALESCE(ds.active, 1) AS staff_active,
-              COALESCE(au.active, 1) AS account_active
+      `SELECT ds.username AS username,
+              MAX(COALESCE(ds.full_name, '')) AS full_name,
+              MIN(COALESCE(ds.active, 1)) AS staff_active,
+              MAX(COALESCE(au.active, 1)) AS account_active
        FROM driver_staff ds
        LEFT JOIN app_users au ON au.id = ds.app_user_id
+       WHERE COALESCE(ds.username, '') != ''
+       GROUP BY ds.username
        UNION
        SELECT au.username, au.full_name, 1, au.active
        FROM app_users au
-       WHERE au.role = 'DRIVER'
-       ORDER BY username`
+       WHERE au.role = 'DRIVER' AND COALESCE(au.username, '') != ''`
     )
     .all();
 
-  return rows.map((r) => ({
-    username: r.username,
-    fullName: r.full_name || r.username,
-    locked: !r.staff_active || !r.account_active,
+  // Gom lần nữa theo username (UNION đã loại trùng, nhưng driver_staff có thể
+  // trùng với app_users nếu tài khoản chưa gắn app_user_id).
+  const byUsername = new Map();
+  rows.forEach((r) => {
+    const existing = byUsername.get(r.username);
+    if (!existing) {
+      byUsername.set(r.username, {
+        username: r.username,
+        fullName: r.full_name || r.username,
+        staffActive: r.staff_active,
+        accountActive: r.account_active,
+      });
+      return;
+    }
+    // Ưu tiên hồ sơ có tên đầy đủ + gộp trạng thái khoá.
+    if (!existing.fullName || existing.fullName === existing.username) {
+      if (r.full_name) existing.fullName = r.full_name;
+    }
+    existing.staffActive = Math.min(existing.staffActive, r.staff_active);
+    existing.accountActive = Math.min(existing.accountActive, r.account_active);
+  });
+
+  return Array.from(byUsername.values()).map((d) => ({
+    username: d.username,
+    fullName: d.fullName || d.username,
+    locked: !d.staffActive || !d.accountActive,
   }));
 }
 

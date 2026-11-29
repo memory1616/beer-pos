@@ -274,6 +274,22 @@ describe('A. Báo cáo vỏ thu - tiền mặt thu của từng tài xế', () =
     expect(report.totals.kegsCollected).toBe(5);
     expect(report.totals.cashCollected).toBe(70000);
   });
+
+  test('nhiều hồ sơ cùng username → chỉ hiện 1 dòng trong báo cáo', () => {
+    // Dữ liệu cũ có thể có 2 hồ sơ `driver_staff` cùng username.
+    db.prepare(
+      `INSERT INTO driver_staff (app_user_id, username, full_name, monthly_salary, active)
+       VALUES (NULL, ?, 'Tài xế A (hồ sơ 2)', 0, 0)`
+    ).run(DRIVER_A);
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const rows = report.drivers.filter((d) => d.username === DRIVER_A);
+    expect(rows.length).toBe(1);
+    // Có 1 hồ sơ đang khoá → báo cáo phải đánh dấu locked.
+    expect(rows[0].locked).toBe(true);
+
+    db.prepare('DELETE FROM driver_staff WHERE username = ? AND app_user_id IS NULL').run(DRIVER_A);
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════
@@ -386,5 +402,31 @@ describe('C. Giao diện dashboard', () => {
     const staff = fs.readFileSync(path.join(ROOT, 'views/sales-staff.html'), 'utf8');
     expect(staff).toContain('purgeDriver');
     expect(staff).toContain('/purge');
+  });
+
+  test('purgeDriver được export ra window (onclick gọi được)', () => {
+    // Hồi quy 2026-11-29: hàm nằm trong IIFE → onclick gọi "purgeDriver is not defined".
+    const staff = fs.readFileSync(path.join(ROOT, 'views/sales-staff.html'), 'utf8');
+    expect(staff).toMatch(/Object\.assign\(\s*window\s*,/);
+    expect(staff).toMatch(/purgeDriver:\s*purgeDriver/);
+  });
+
+  test('MỌI hàm được gọi từ onclick phải được export ra window', () => {
+    // Quét toàn bộ onclick="fn(...)" trong sales-staff.html → fn phải có trong
+    // khối Object.assign(window, {...}).
+    const staff = fs.readFileSync(path.join(ROOT, 'views/sales-staff.html'), 'utf8');
+    const onclickFns = new Set();
+    const re = /onclick="([A-Za-z_$][\w$]*)\s*\(/g;
+    let m;
+    while ((m = re.exec(staff)) !== null) onclickFns.add(m[1]);
+
+    const exportBlock = staff.match(/Object\.assign\(\s*window\s*,\s*\{([\s\S]*?)\}\s*\)/);
+    expect(exportBlock).toBeTruthy();
+
+    const missing = [];
+    onclickFns.forEach((fn) => {
+      if (!new RegExp('(^|[\\s,{])' + fn + '\\s*:').test(exportBlock[1])) missing.push(fn);
+    });
+    expect(missing).toEqual([]);
   });
 });
