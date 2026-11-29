@@ -23,22 +23,12 @@
  */
 
 const db = require('../../../database');
+const { getSettingString: getSetting } = require('../../utils/settings');
 const logger = require('../../utils/logger');
 const DebtLedgerService = require('./DebtLedgerService');
 const { TRANSACTION_TYPES, SOURCES, REFERENCE_TYPES } = require('./constants');
 
 /** Đọc setting (trả về fallback nếu thiếu/lỗi). */
-function getSetting(key, fallback = null) {
-  try {
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-    if (!row || row.value === null || row.value === undefined || row.value === '') {
-      return fallback;
-    }
-    return String(row.value);
-  } catch (_) {
-    return fallback;
-  }
-}
 
 /**
  * Cờ bật/tắt ghi nợ khi tạo đơn.

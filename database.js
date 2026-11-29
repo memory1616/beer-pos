@@ -7,9 +7,109 @@ const logger = console;
 // Cho phép trỏ sang DB khác qua env DB_PATH (dùng cho test/script kiểm thử
 // trên bản sao, tránh ghi nhầm vào DB thật).
 const dbPath = process.env.DB_PATH
-  ? path.resolve(process.env.DB_PATH)
+    ? path.resolve(process.env.DB_PATH)
   : path.join(__dirname, 'database.sqlite');
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ĐÓNG KẾT NỐI CŨ KHI ĐƯỢC REQUIRE LẠI
+// ─────────────────────────────────────────────────────────────────────────────
+// Jest reset module registry giữa mỗi test file → `database.js` được `require`
+// lại → tạo handle `better-sqlite3` MỚI, nhưng handle native CŨ vẫn mở (JS GC
+// không đóng file descriptor của better-sqlite3).
+//
+// Hậu quả: mỗi test file giữ 1 handle tới 1 file DB riêng → sau 83 test file
+// là 83 handle. Trên Windows, file đang bị handle giữ → KHÔNG xoá được →
+// mỗi lần chạy test tích tụ ~11 MB × số test file vào thư mục tạm → nhanh
+// chóng đầy ổ đĩa (`ENOSPC`) → test fail-closed dừng cả suite.
+//
+// Giải pháp: giữ registry handle trên module builtin `fs` — là singleton
+// thật của Node, DÙNG CHUNG giữa mọi vm context của Jest.
+//
+// (Không dùng `globalThis` hay `process`: Jest tạo context mới cho mỗi test
+// file → mỗi lần require lại `database.js` sẽ thấy registry RỖNG → handle cũ
+// không bao giờ được đóng. Đã kiểm chứng bằng probe test.)
+//
+// Chỉ áp dụng khi `DB_PATH` được set (tức là trong test/script) — ở production
+// `database.js` chỉ được require 1 lần nên không có thay đổi hành vi.
+const REG_KEY = '__beerOpenDbHandles';
+
+if (process.env.DB_PATH) {
+  const prev = fs[REG_KEY];
+  if (Array.isArray(prev)) {
+    for (const h of prev) {
+      try {
+        if (h && typeof h.close === 'function' && h.open) h.close();
+      } catch (_) {
+        /* handle đã đóng hoặc lỗi — bỏ qua */
+      }
+      // Xoá file DB của handle vừa đóng (nếu chưa bị xoá).
+      try {
+        if (h && h.__beerDbPath) {
+          fs.rmSync(h.__beerDbPath, { force: true });
+          fs.rmSync(h.__beerDbPath + '-wal', { force: true });
+          fs.rmSync(h.__beerDbPath + '-shm', { force: true });
+        }
+      } catch (_) {
+        /* file đang bị khoá hoặc đã xoá — không sao */
+      }
+    }
+  }
+  fs[REG_KEY] = [];
+}
+
 const db = new Database(dbPath);
+
+if (process.env.DB_PATH) {
+  // Đăng ký handle này để lần require sau có thể đóng.
+  if (!Array.isArray(fs[REG_KEY])) fs[REG_KEY] = [];
+  db.__beerDbPath = dbPath;
+  fs[REG_KEY].push(db);
+
+  // Worker Jest kết thúc → đóng handle + xoá file DB test.
+  // `process.on('exit')` chạy SAU CÙNG (sau mọi test + cleanup) → an toàn.
+  //
+  // Lưu ý: Jest dùng `process.exit()` để kết thúc worker → hook `exit` KHÔNG
+  // chạy. Vì vậy đăng ký THÊM hook `beforeExit` (fires khi event loop rỗng)
+  // và hook `SIGINT`/`SIGTERM` (khi worker bị kill).
+  if (!fs.__beerDbExitHookInstalled) {
+    fs.__beerDbExitHookInstalled = true;
+
+    const cleanupHandles = () => {
+      const handles = fs[REG_KEY];
+      if (!Array.isArray(handles)) return;
+      for (const h of handles) {
+        try {
+          if (h && typeof h.close === 'function' && h.open) h.close();
+        } catch (_) {
+          /* ignore */
+        }
+        try {
+          if (h && h.__beerDbPath) {
+            fs.rmSync(h.__beerDbPath, { force: true });
+            fs.rmSync(h.__beerDbPath + '-wal', { force: true });
+            fs.rmSync(h.__beerDbPath + '-shm', { force: true });
+          }
+        } catch (_) {
+          /* ignore */
+        }
+      }
+      fs[REG_KEY] = [];
+    };
+
+    // Ghi registry ra biến module-level của `fs` để `globalTeardown` (process
+    // cha) cũng có thể gọi cleanup nếu cần.
+    fs.__beerDbCleanup = cleanupHandles;
+
+    process.on('exit', cleanupHandles);
+    process.on('beforeExit', cleanupHandles);
+    for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+      process.on(sig, () => {
+        cleanupHandles();
+        process.exit(0);
+      });
+    }
+  }
+}
 
 if (process.env.DB_PATH) {
   logger.log(`[DB] Using custom database path: ${dbPath}`);
@@ -32,7 +132,8 @@ try {
 // Run database migrations
 try {
   const { runMigrations, runBusinessFeaturesMigration } = require('./database/migration');
-  const migrationResult = runMigrations(db);  if (migrationResult.success && !migrationResult.skipped) {
+  const migrationResult = runMigrations(db);
+  if (migrationResult.success && !migrationResult.skipped) {
     logger.log('[MIGRATION] Database migrations completed successfully');
   }
 
@@ -43,7 +144,7 @@ try {
   }
 
   // Run driver portal migration (idempotent, chạy độc lập version gate)
-  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration } = require('./database/migration');
+  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration, runPurgeOrphanNotificationJobsMigration } = require('./database/migration');
   const driverResult = runDriverPortalMigration(db);
   if (driverResult.success) {
     logger.log('[MIGRATION] Driver portal schema ready');
@@ -219,6 +320,22 @@ try {
   if (driverCashResult.success) {
     logger.log('[MIGRATION] Driver cash collections schema ready');
   }
+
+  // Run drop duplicate indexes migration (071)
+  // - Dọn index trùng cột (14 nhóm) phát hiện trong audit repo
+  // - Chỉ DROP index phụ trợ, KHÔNG đụng dữ liệu
+  const dropDupIndexResult = runDropDuplicateIndexesMigration(db);
+  if (dropDupIndexResult.success) {
+    logger.log('[MIGRATION] Duplicate indexes cleaned');
+  }
+
+  // Run purge orphan notification jobs migration (072)
+  // - Dọn job thông báo mồ côi (khách đã bị xoá cứng)
+  // - Tránh nghẽn hàng đợi lease (job mồ côi chiếm LIMIT → job hợp lệ bị trì hoãn)
+  const purgeOrphanJobsResult = runPurgeOrphanNotificationJobsMigration(db);
+  if (purgeOrphanJobsResult.success) {
+    logger.log('[MIGRATION] Orphan notification jobs cleaned');
+  }
 } catch (error) {
   logger.error('[MIGRATION] Migration error:', error.message);
 }
@@ -373,6 +490,13 @@ db.pragma('synchronous = NORMAL');
 db.pragma('cache_size = -64000');
 db.pragma('temp_store = MEMORY');
 db.pragma('legacy_file_format = OFF');
+
+// busy_timeout: khi 2 tiến trình ghi đồng thời (PM2 + node-cron '* * * * *'
+// + script ops chạy nền), SQLite mặc định ném SQLITE_BUSY NGAY thay vì chờ.
+// 5000ms = chờ tối đa 5s rồi mới lỗi → giảm rủi ro "database is locked"
+// khi cron chạy trùng với request của tài xế. (better-sqlite3 mặc định đã đặt
+// 5000 cho connection mới, nhưng đặt tường minh để không phụ thuộc mặc định.)
+db.pragma('busy_timeout = 5000');
 
 // ========== KEG TRANSACTIONS LOG — single table for all keg movements ==========
 // Create FIRST so migration (below) can use it on existing DB
@@ -886,8 +1010,9 @@ try {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(date)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_sales_customer ON sales(customer_id)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_sale_items_sale ON sale_items(sale_id)`);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_prices_customer_product ON prices(customer_id, product_id)`);
   // Unique index để tránh trùng giá cho cùng khách-sản phẩm
+  // ⚠️ KHÔNG tạo thêm index thường trùng cột (customer_id, product_id) —
+  // index UNIQUE này đã phục vụ đúng tra cứu. Xem migration 071.
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_prices_unique ON prices(customer_id, product_id)`);
 } catch (e) {
 }
@@ -1080,7 +1205,10 @@ try {
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
   `);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_product_audit_product ON product_audit_log(product_id, created_at DESC)`);
+  // ⚠️ KHÔNG tạo `idx_product_audit_product` ở đây: index
+  // `idx_product_audit_prod_created` (product_id, created_at DESC) đã phục vụ
+  // đúng tra cứu → tạo thêm index trùng cột chỉ tốn disk + chậm ghi.
+  // Xem migration 071 (drop_duplicate_indexes) và migration 056.
 
   // Create index for faster date queries
   db.exec(`CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date)`);

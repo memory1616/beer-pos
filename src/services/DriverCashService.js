@@ -19,6 +19,7 @@
  */
 
 const db = require('../../database');
+const { getSettingString: getSetting } = require('../utils/settings');
 const logger = require('../utils/logger');
 const DebtLedgerService = require('./debt/DebtLedgerService');
 const DebtNotifyService = require('./debt/DebtNotifyService');
@@ -34,18 +35,6 @@ const COLLECTION_STATUS = {
 /** Làm tròn 2 chữ số thập phân (tiền VND). */
 function roundMoney(n) {
   return Math.round((Number(n) || 0) * 100) / 100;
-}
-
-function getSetting(key, fallback = null) {
-  try {
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-    if (!row || row.value === null || row.value === undefined || row.value === '') {
-      return fallback;
-    }
-    return String(row.value);
-  } catch (_) {
-    return fallback;
-  }
 }
 
 /**
@@ -424,7 +413,6 @@ function getDailySummary(driverUsername, date) {
           ORDER BY id DESC`
       )
       .all(driver, businessDate);
-
 
     return {
       success: true,

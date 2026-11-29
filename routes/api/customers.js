@@ -759,7 +759,26 @@ router.get('/:id/closures', (req, res) => {
 // DELETE /api/customers/:id
 router.delete('/:id', (req, res) => {
   const id = req.params.id;
-  db.prepare('DELETE FROM customers WHERE id = ?').run(id);
+
+  // Xoá khách + dọn job thông báo mồ côi TRONG CÙNG transaction.
+  // ⚠️ Job thông báo của khách đã xoá phải bị huỷ ngay, nếu không chúng nằm
+  //    ở trạng thái 'queued' mãi mãi và chặn đầu hàng đợi lease (starvation).
+  const tx = db.transaction(() => {
+    db.prepare('DELETE FROM customers WHERE id = ?').run(id);
+    db.prepare(
+      `UPDATE debt_notification_jobs
+          SET status = 'cancelled',
+              last_error = 'Khách hàng không còn tồn tại',
+              last_error_code = 'ORPHAN_CUSTOMER',
+              locked_until = NULL,
+              locked_by = NULL,
+              updated_at = CURRENT_TIMESTAMP
+        WHERE customer_id = ?
+          AND status IN ('queued', 'retry', 'no_group')`
+    ).run(id);
+  });
+  tx();
+
   emitCustomer({ id, deleted: true });
   res.json({ success: true });
 });

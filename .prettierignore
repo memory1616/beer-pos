@@ -5,3 +5,6 @@ scripts/debug/
 docs/
 package-lock.json
 *.min.js
+
+# Scratch tạm của phiên audit
+.tmp-*.txt

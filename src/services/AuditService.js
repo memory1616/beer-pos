@@ -27,6 +27,7 @@
  */
 
 const db = require('../../database');
+const { getSettingString: getSetting } = require('../utils/settings');
 const logger = require('../utils/logger');
 
 // ── Ngưỡng ──────────────────────────────────────────────────────────────────
@@ -36,17 +37,6 @@ const MAX_NOTE = 1000;
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
 /** Đọc setting (fallback nếu thiếu / lỗi). */
-function getSetting(key, fallback = null) {
-  try {
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-    if (!row || row.value === null || row.value === undefined || row.value === '') {
-      return fallback;
-    }
-    return String(row.value);
-  } catch (_) {
-    return fallback;
-  }
-}
 
 /** Ngày nghiệp vụ hiện tại (YYYY-MM-DD, cutoff 19:00 giờ VN). */
 function businessDate() {

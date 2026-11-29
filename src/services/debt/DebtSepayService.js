@@ -23,6 +23,8 @@
 
 const crypto = require('crypto');
 const db = require('../../../database');
+const { setSetting } = require('../../utils/settings');
+const { getSettingRaw: getSetting } = require('../../utils/settings');
 const logger = require('../../utils/logger');
 const DebtLedgerService = require('./DebtLedgerService');
 const DebtAuditService = require('./DebtAuditService');
@@ -1670,26 +1672,6 @@ async function autoReconcile(opts = {}) {
 }
 
 /** Đọc/ghi setting dạng key-value (bảng `settings`). */
-function getSetting(key, fallback = null) {
-  try {
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-    return row && row.value !== undefined && row.value !== null ? row.value : fallback;
-  } catch (_) {
-    return fallback;
-  }
-}
-
-function setSetting(key, value) {
-  try {
-    db.prepare(
-      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-    ).run(key, value === null || value === undefined ? '' : String(value));
-    return true;
-  } catch (e) {
-    logger.error('[SEPAY] setSetting error', { key, error: e.message });
-    return false;
-  }
-}
 
 /** Chờ (ms) — dùng để giữ nhịp rate limit của SePay (3 req/giây). */
 function sleep(ms) {

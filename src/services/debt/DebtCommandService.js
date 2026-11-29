@@ -19,6 +19,7 @@
  */
 
 const db = require('../../../database');
+const { getSettingString: getSetting } = require('../../utils/settings');
 const logger = require('../../utils/logger');
 const DebtLedgerService = require('./DebtLedgerService');
 const DebtPermissionService = require('./DebtPermissionService');
@@ -55,17 +56,6 @@ const ERROR_CODES = {
 /**
  * Lấy setting (có fallback).
  */
-function getSetting(key, fallback = null) {
-  try {
-    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
-    if (!row || row.value === null || row.value === undefined || row.value === '') {
-      return fallback;
-    }
-    return String(row.value);
-  } catch (_) {
-    return fallback;
-  }
-}
 
 /** Đơn vị quy đổi: 1 đơn vị lệnh = `unit` nghìn đồng. */
 function getCommandUnit() {

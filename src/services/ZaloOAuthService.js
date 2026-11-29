@@ -12,6 +12,7 @@
  */
 
 const crypto = require('crypto');
+const { getSettingStringKeepEmpty: getSetting } = require('../utils/settings');
 const logger = require('../utils/logger');
 
 const OA_AUTH_URL = 'https://oauth.zaloapp.com/v4/oa/permission';
@@ -19,17 +20,6 @@ const OA_TOKEN_URL = 'https://oauth.zaloapp.com/v4/oa/access_token';
 const REQUEST_TIMEOUT_MS = 15000;
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
-
-function getSetting(key, fallback = '') {
-  try {
-    const row = require('../../database')
-      .prepare('SELECT value FROM settings WHERE key = ?')
-      .get(key);
-    return row && row.value !== null ? String(row.value) : fallback;
-  } catch (_) {
-    return fallback;
-  }
-}
 
 function setSetting(key, value) {
   const db = require('../../database');

@@ -293,7 +293,10 @@ function migrateCreateIndexes(db) {
     { sql: `CREATE INDEX IF NOT EXISTS idx_sale_items_product ON sale_items(product_id)` },
 
     // Prices
-    { sql: `CREATE INDEX IF NOT EXISTS idx_prices_customer_product ON prices(customer_id, product_id)` },
+    // ⚠️ KHÔNG tạo `idx_prices_customer_product` ở đây: index UNIQUE
+    // `idx_prices_unique` (customer_id, product_id) đã phục vụ đúng tra cứu.
+    // Tạo thêm index thường trùng cột → tốn disk + chậm ghi (audit repo).
+    // Xem migration 071 (drop_duplicate_indexes).
   ];
 
   let created = 0;
@@ -1029,6 +1032,42 @@ function runDriverCashCollectionsMigration(db) {
   }
 }
 
+// ── Drop duplicate indexes migration (071) ─────────────────────────────────
+// Dọn 14 nhóm index TRÙNG CỘT phát hiện trong audit repo (mỗi nhóm = 2 cây
+// index cho cùng một tập cột → tốn disk + chậm ghi). Migration cũ giữ nguyên;
+// index UNIQUE và index đang được test yêu cầu đều được giữ.
+// Chạy ĐỘC LẬP, idempotent: chỉ DROP index khi index giữ lại tồn tại và có
+// đúng cột. KHÔNG đụng dữ liệu.
+function runDropDuplicateIndexesMigration(db) {
+  try {
+    const migration = require('./migrations/071_drop_duplicate_indexes');
+    migration.up(db);
+    log('[DROP_DUP_INDEX] Migration 071 applied');
+    return { success: true };
+  } catch (e) {
+    log('[DROP_DUP_INDEX] Migration error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+// ── Purge orphan notification jobs migration (072) ─────────────────────────
+// Dọn job thông báo của khách hàng ĐÃ BỊ XOÁ cứng. Job mồ côi nằm ở
+// trạng thái 'queued' mãi mãi và (do ORDER BY created_at ASC) chiếm hết
+// LIMIT của leaseJobs → nghẽn hàng đợi, job hợp lệ của khách còn tồn tại
+// không bao giờ được gửi.
+// Chuyển sang 'cancelled' (terminal) — KHÔNG xoá dòng dữ liệu.
+function runPurgeOrphanNotificationJobsMigration(db) {
+  try {
+    const migration = require('./migrations/072_purge_orphan_notification_jobs');
+    migration.up(db);
+    log('[PURGE_ORPHAN_JOBS] Migration 072 applied');
+    return { success: true };
+  } catch (e) {
+    log('[PURGE_ORPHAN_JOBS] Migration error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1074,6 +1113,8 @@ module.exports = {
   runDeliveryReconciliationLockMigration,
   runDebtNotificationJobsMigration,
   runDriverCashCollectionsMigration,
+  runDropDuplicateIndexesMigration,
+  runPurgeOrphanNotificationJobsMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,
