@@ -1,7 +1,7 @@
 ﻿# PULL REQUEST — Full Repository Cleanup & Performance Optimization
 
 **Branch:** `refactor/repository-cleanup-optimization` → `main`
-**Base:** `main` · **Commits:** 12 · **Files changed:** 92 (+8.229 / −8.618)
+**Base:** `main` · **Commits:** 15 · **Files changed:** 92 (+8.229 / −8.618)
 
 ---
 
@@ -19,7 +19,7 @@ chay hon**, va **1 bug production thuoc ve hinh thuc phat hien va sua**.
 
 ---
 
-## 2. Cac commit (12)
+## 2. Cac commit (15)
 
 | Commit | Noi dung |
 |---|---|
@@ -35,6 +35,21 @@ chay hon**, va **1 bug production thuoc ve hinh thuc phat hien va sua**.
 | `refactor(backend): consolidate duplicated settings accessors into shared helper` | Gộp 12 bản `getSetting`/`setSetting` |
 | `refactor(frontend): remove verified duplicate CSS rules` | Xoá 71 rule CSS trùng (có kiểm chứng) |
 | `fix(test): fail closed instead of writing to production database when disk is full` | Sửa lỗi test ghi vào DB thật |
+| `docs(audit): add pull request summary with evidence and rollback guide` | Tài liệu PR (bằng chứng + rollback) |
+| `docs(audit): add supplementary findings section and audit tool usage guide` | Bổ sung phát hiện + hướng dẫn dùng script audit |
+| `chore(audit): regenerate reference map after backend refactor` | Sinh lại reference map sau refactor backend |
+
+---
+
+## 2b. Phạm vi thay đổi
+
+| Chỉ số | Giá trị |
+|---|---|
+| Commit | 15 |
+| File bị xoá | 46 (toàn bộ là file tạm/one-off đã chứng minh không dùng) |
+| Migration mới | 2 (`071_drop_duplicate_indexes`, `072_purge_orphan_notification_jobs`) |
+| File JS trong repo | 434 — syntax check 0 lỗi |
+| Test | 83 suites / 1673 tests PASS |
 
 ---
 
