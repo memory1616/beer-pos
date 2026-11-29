@@ -1,5 +1,6 @@
 /* eslint-disable */
 // Audit helper: detect duplicate/redundant indexes on the same table+columns.
+// Prints the FULL index SQL so column lists are unambiguous.
 const Database = require('better-sqlite3');
 const path = require('path');
 
@@ -14,11 +15,8 @@ const rows = db
 
 const map = {};
 for (const r of rows) {
-  const cols = r.sql
-    .replace(/^CREATE\s+(UNIQUE\s+)?INDEX\s+\S+\s+ON\s+\S+\s*\(/i, '')
-    .replace(/\)\s*;?\s*$/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const m = r.sql.match(/\(([^)]*)\)\s*$/);
+  const cols = m ? m[1].replace(/\s+/g, ' ').trim() : '?';
   const key = r.tbl_name + ' | ' + cols;
   (map[key] = map[key] || []).push(r.name);
 }

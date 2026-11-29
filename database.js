@@ -32,7 +32,8 @@ try {
 // Run database migrations
 try {
   const { runMigrations, runBusinessFeaturesMigration } = require('./database/migration');
-  const migrationResult = runMigrations(db);  if (migrationResult.success && !migrationResult.skipped) {
+  const migrationResult = runMigrations(db);
+  if (migrationResult.success && !migrationResult.skipped) {
     logger.log('[MIGRATION] Database migrations completed successfully');
   }
 
@@ -43,7 +44,7 @@ try {
   }
 
   // Run driver portal migration (idempotent, chạy độc lập version gate)
-  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration } = require('./database/migration');
+  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration } = require('./database/migration');
   const driverResult = runDriverPortalMigration(db);
   if (driverResult.success) {
     logger.log('[MIGRATION] Driver portal schema ready');
@@ -219,6 +220,14 @@ try {
   if (driverCashResult.success) {
     logger.log('[MIGRATION] Driver cash collections schema ready');
   }
+
+  // Run drop duplicate indexes migration (071)
+  // - Dọn index trùng cột (14 nhóm) phát hiện trong audit repo
+  // - Chỉ DROP index phụ trợ, KHÔNG đụng dữ liệu
+  const dropDupIndexResult = runDropDuplicateIndexesMigration(db);
+  if (dropDupIndexResult.success) {
+    logger.log('[MIGRATION] Duplicate indexes cleaned');
+  }
 } catch (error) {
   logger.error('[MIGRATION] Migration error:', error.message);
 }
@@ -373,6 +382,13 @@ db.pragma('synchronous = NORMAL');
 db.pragma('cache_size = -64000');
 db.pragma('temp_store = MEMORY');
 db.pragma('legacy_file_format = OFF');
+
+// busy_timeout: khi 2 tiến trình ghi đồng thời (PM2 + node-cron '* * * * *'
+// + script ops chạy nền), SQLite mặc định ném SQLITE_BUSY NGAY thay vì chờ.
+// 5000ms = chờ tối đa 5s rồi mới lỗi → giảm rủi ro "database is locked"
+// khi cron chạy trùng với request của tài xế. (better-sqlite3 mặc định đã đặt
+// 5000 cho connection mới, nhưng đặt tường minh để không phụ thuộc mặc định.)
+db.pragma('busy_timeout = 5000');
 
 // ========== KEG TRANSACTIONS LOG — single table for all keg movements ==========
 // Create FIRST so migration (below) can use it on existing DB
@@ -886,8 +902,9 @@ try {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_sales_date ON sales(date)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_sales_customer ON sales(customer_id)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_sale_items_sale ON sale_items(sale_id)`);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_prices_customer_product ON prices(customer_id, product_id)`);
   // Unique index để tránh trùng giá cho cùng khách-sản phẩm
+  // ⚠️ KHÔNG tạo thêm index thường trùng cột (customer_id, product_id) —
+  // index UNIQUE này đã phục vụ đúng tra cứu. Xem migration 071.
   db.exec(`CREATE UNIQUE INDEX IF NOT EXISTS idx_prices_unique ON prices(customer_id, product_id)`);
 } catch (e) {
 }
@@ -1080,7 +1097,10 @@ try {
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
   `);
-  db.exec(`CREATE INDEX IF NOT EXISTS idx_product_audit_product ON product_audit_log(product_id, created_at DESC)`);
+  // ⚠️ KHÔNG tạo `idx_product_audit_product` ở đây: index
+  // `idx_product_audit_prod_created` (product_id, created_at DESC) đã phục vụ
+  // đúng tra cứu → tạo thêm index trùng cột chỉ tốn disk + chậm ghi.
+  // Xem migration 071 (drop_duplicate_indexes) và migration 056.
 
   // Create index for faster date queries
   db.exec(`CREATE INDEX IF NOT EXISTS idx_expenses_date ON expenses(date)`);
