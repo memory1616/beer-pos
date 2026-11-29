@@ -210,3 +210,44 @@ describe('ƯU TIÊN đơn trong ngày', () => {
     expect(ids.indexOf(idEvening)).toBeLessThan(ids.indexOf(idMorning));
   });
 });
+
+// ═══════════════════════════════════════════════════════════════════════════
+// HÀNH VI MẶC ĐỊNH — ĐƠN GẦN ĐÂY = HÔM NAY, CHỌN THÁNG MỚI XEM THÁNG
+// (2026-11-29)
+// ═══════════════════════════════════════════════════════════════════════════
+describe('Hành vi mặc định của bộ lọc', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const salesJs = fs.readFileSync(path.join(__dirname, '../public/js/sales.js'), 'utf8');
+
+  test('mặc định saleHistoryOnlyToday = TRUE (mở trang = đơn hôm nay)', () => {
+    expect(salesJs).toMatch(/let saleHistoryOnlyToday = true;/);
+  });
+
+  test('populateSaleHistoryMonthFilter: option đầu là "Hôm nay" và được chọn mặc định', () => {
+    expect(salesJs).toMatch(/label:\s*'Hôm nay',\s*value:\s*'today'/);
+    expect(salesJs).toMatch(/sel\.value = 'today';/);
+  });
+
+  test('chọn THÁNG → tắt lọc hôm nay (xem trong tháng)', () => {
+    expect(salesJs).toMatch(
+      /function filterSaleHistoryByMonth\(year, month\)[\s\S]*?saleHistoryOnlyToday = !\(year && month\);/
+    );
+  });
+
+  test('chọn lại "Hôm nay" → bật lọc hôm nay', () => {
+    expect(salesJs).toMatch(
+      /function onSaleHistoryMonthChange\(value\)[\s\S]*?value === 'today'[\s\S]*?filterSaleHistoryByMonth\(null, null\);/
+    );
+  });
+
+  test('dropdown không còn option "Tất cả" hardcode trong HTML (do JS sinh)', () => {
+    const adminHtml = fs.readFileSync(path.join(__dirname, '../views/sales.html'), 'utf8');
+    const driverHtml = fs.readFileSync(path.join(__dirname, '../views/driver/sale.html'), 'utf8');
+    for (const html of [adminHtml, driverHtml]) {
+      const selectBlock = html.match(/<select id="saleHistoryMonth"[\s\S]*?<\/select>/);
+      expect(selectBlock).toBeTruthy();
+      expect(selectBlock[0]).not.toMatch(/<option/);
+    }
+  });
+});

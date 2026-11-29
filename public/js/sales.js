@@ -253,7 +253,6 @@ function initSalesPage(data) {
   _rebuildMaps();
   renderProducts();
   populateSaleHistoryMonthFilter();
-  syncSaleHistoryTodayButton();
   loadSaleHistory();
 }
 
@@ -324,7 +323,8 @@ let saleHistoryYear = null;
 let saleHistoryMonth = null;
 let saleHistoryTotalPages = 1;
 // Lọc "HÔM NAY" (2026-11-29): chỉ hiện đơn lập trong ngày hôm nay.
-let saleHistoryOnlyToday = false;
+// MẶC ĐỊNH = BẬT. Chỉ tắt khi người dùng CHỌN THÁNG trong dropdown.
+let saleHistoryOnlyToday = true;
 
 function loadSaleHistory() {
   var page = saleHistoryPage || 1;
@@ -366,11 +366,15 @@ function filterSaleHistoryByMonth(year, month) {
   saleHistoryYear = year;
   saleHistoryMonth = month;
   saleHistoryPage = 1;
+  // Chọn THÁNG → tắt lọc "HÔM NAY" (xem trong tháng).
+  // Chọn "HÔM NAY" / "Tất cả" → bật lọc "HÔM NAY" (mặc định của trang).
+  saleHistoryOnlyToday = !(year && month);
   loadSaleHistory();
 }
 
 function onSaleHistoryMonthChange(value) {
-  if (!value) {
+  // "HÔM NAY" (mặc định) và "Tất cả" → xem đơn hôm nay.
+  if (!value || value === 'today' || value === 'all') {
     filterSaleHistoryByMonth(null, null);
     return;
   }
@@ -381,40 +385,29 @@ function onSaleHistoryMonthChange(value) {
 /**
  * Bật/tắt bộ lọc "HÔM NAY" cho danh sách ĐƠN GẦN ĐÂY.
  *
- * Khi bật: chỉ hiện đơn lập trong ngày hôm nay (lọc theo `created_on` —
- * ngày LẬP đơn thực tế, KHÔNG phải `sales.date` vì đơn đặt trước có `date`
- * là ngày GIAO tương lai).
- *
- * Khi tắt: quay lại bộ lọc tháng đang chọn.
- *
  * @param {boolean} [force] - bật (true) / tắt (false). Bỏ trống → toggle.
+ *   (Giữ lại để các nơi khác gọi được; dropdown dùng onSaleHistoryMonthChange.)
  */
 function toggleSaleHistoryToday(force) {
   var next = (typeof force === 'boolean') ? force : !saleHistoryOnlyToday;
   saleHistoryOnlyToday = next;
   saleHistoryPage = 1;
-  syncSaleHistoryTodayButton();
   loadSaleHistory();
 }
 
-/** Đồng bộ trạng thái active của nút "Hôm nay". */
-function syncSaleHistoryTodayButton() {
-  var btn = document.getElementById('saleHistoryToday');
-  if (!btn) return;
-  if (saleHistoryOnlyToday) {
-    btn.classList.add('is-active');
-    btn.setAttribute('aria-pressed', 'true');
-  } else {
-    btn.classList.remove('is-active');
-    btn.setAttribute('aria-pressed', 'false');
-  }
-}
-
+/**
+ * Đổ danh sách bộ lọc "ĐƠN GẦN ĐÂY".
+ *
+ * ⚠️ MẶC ĐỊNH = "HÔM NAY" (2026-11-29):
+ *   Trang Bán hàng phải luôn mở ra bằng đơn CỦA HÔM NAY. Khi người dùng
+ *   chọn tháng → xem đơn trong tháng đó; chọn lại "Hôm nay" → về ngày.
+ */
 function populateSaleHistoryMonthFilter() {
   var sel = document.getElementById('saleHistoryMonth');
   if (!sel) return;
   var now = new Date();
-  var options = [{ label: 'Tất cả', value: '' }];
+  // Option đầu tiên = HÔM NAY (mặc định).
+  var options = [{ label: 'Hôm nay', value: 'today' }];
   for (var i = 0; i < 12; i++) {
     var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     var y = d.getFullYear();
@@ -423,23 +416,22 @@ function populateSaleHistoryMonthFilter() {
     var val = y + '-' + String(m).padStart(2, '0');
     options.push({ label: label, value: val });
   }
+  options.push({ label: 'Tất cả', value: 'all' });
   sel.innerHTML = options.map(function(o) {
     return '<option value="' + o.value + '">' + o.label + '</option>';
   }).join('');
-  // Default to current month (not "Tất cả")
-  var y = now.getFullYear();
-  var m = now.getMonth() + 1;
-  var defaultVal = y + '-' + String(m).padStart(2, '0');
-  sel.value = defaultVal;
+  // Mặc định chọn "HÔM NAY".
+  sel.value = 'today';
   // Also add event listener as backup
   sel.addEventListener('change', function(e) {
     onSaleHistoryMonthChange(e.target.value);
   });
   // ⚠️ CHỈ set state, KHÔNG gọi loadSaleHistory() ở đây.
   // initSalesPage() gọi loadSaleHistory() ngay sau → tránh fetch trùng 2 lần.
-  saleHistoryYear = y;
-  saleHistoryMonth = m;
+  saleHistoryYear = null;
+  saleHistoryMonth = null;
   saleHistoryPage = 1;
+  saleHistoryOnlyToday = true;
 }
 
 function renderSaleHistory(sales, page, totalPages) {
