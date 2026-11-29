@@ -536,3 +536,70 @@ mo coi ton tai trong DB hien tai. Idempotent; rollback chi hoi sinh job cua khac
 > Khong sua doi job cua khach con ton tai. Khong xoa du lieu kinh doanh.
 
 
+### 13. PHAT HIEN BO SUNG (giai doan cuoi)
+
+### 13.1 Test co the ghi vao DB van hanh (fail-open) — DA SUA
+
+`tests/setup.js` copy `database.sqlite` sang thu muc tam de moi test file co DB
+rieng. KHI COPY THAT BAI, catch block chi `console.warn` va **KHONG set
+`DB_PATH`** → `database.js` mo dung `database.sqlite` **THAT** → test ghi de du
+lieu van hanh.
+
+Da xay ra that tren may dev: o dia C: chi con **6.7 MB** free →
+`ENOSPC: no space left on device, copyfile 'D:\Beer\database.sqlite'`.
+
+**Sua:** fail-closed — khong tao duoc DB test rieng → `THROW` + dung test.
+
+### 13.2 Script audit tu tham chieu (false negative) — DA SUA
+
+`scripts/audit/unused-exports.js` doc corpus tu `git ls-files`. File
+`docs/audit/unused-exports.json` **da duoc commit** va chua ten cua chinh cac
+symbol "khong dung" → moi symbol deu co "tham chieu" → script luon bao **0**.
+
+**Sua:** loai file ket qua khoi corpus → script bao dung **103** export thuc su
+khong co tham chieu ngoai file (truoc do bao sai 0).
+
+### 13.3 Rule CSS trung — phan loai an toan
+
+`scripts/audit/css-dupes.js` bao 82 nhom trung (cung selector + cung body).
+**Khong phai nhom nao cung xoa duoc**: thu tu cascade quyet dinh rule nao thang,
+va 2 ban cua `.gap-2` bi 1 rule khac (khac selector) o giua → xoa ban truoc se
+lam rule do ap dung truoc → ket qua UI doi.
+
+Da dung 2 cong cu:
+- `scripts/audit/css-dupes-safe.js` — phan loai theo ngu canh `@media` +
+  rule khac cung selector chen giua.
+- `scripts/audit/css-verify.js` — kiem chung sau khi sua: so sanh voi `git HEAD`,
+  khong duoc xuat hien rule moi, moi nhom phai con ≥1 ban, thu tu rule giu
+  nguyen.
+
+**Ket qua:** rut gon **71 rule** trong `unified.css` + `driver-system.css`,
+`0 van de` — CSS behavior giong nguyen.
+
+Con 1 nhom giu lai: `.page-enter` (×3) — co rule cung selector + body khac o
+ngu canh `@media` khac → ca 3 ban deu co y nghia rieng.
+
+### 13.4 Code backend trung lap
+
+`scripts/audit/dup-code.js` phat hien **28 nhom** function trung lap body.
+Lon nhat: **12 ban** cua `getSetting`/`setSetting`.
+
+⚠️ 4 bien the hoat dong KHAC NHAU (ep String hay raw, chuoi rong co lai
+fallback hay khong). Gop viet se doi hanh vi nghiep vu.
+
+**Sua:** `src/utils/settings.js` phoi bi the hien ro rang — 3 bien the doc
+(`getSettingString`, `getSettingRaw`, `getSettingStringKeepEmpty`) + 1 ham ghi
+(`setSetting`). Gop **11 file**, xoa **114 dong** trung lap, giu nguyen public
+API (`DebtSepayService.getSetting`, `AuditService.getSetting`...).
+
+### 13.5 Asset frontend khong dung
+
+`scripts/audit/unused-assets.js` → **0 asset** trong `public/` khong tim thay
+tham chieu (da kiem chung script bang cach them 1 file gia).
+
+---
+
+## 14. TAI LIEU PULL REQUEST
+
+Xem `docs/audit/PULL_REQUEST.md` — tom tat 13 commit, bang chung kiem chung,
+huong dan rollback database va cac han chuc.
