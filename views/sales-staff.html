@@ -1524,6 +1524,11 @@
               ? '<button type="button" class="ss-btn ss-btn--success ss-btn--sm ss-btn--block" onclick="toggleDriverActive(' + d.id + ', 1)">🔓 Mở khoá</button>'
               : '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm ss-btn--block" onclick="toggleDriverActive(' + d.id + ', 0)">🔒 Khoá tài xế</button>') +
           '</div>' +
+          ((locked)
+            ? '<div class="ss-actions" style="margin-top: 6px;">' +
+                '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm ss-btn--block" onclick="purgeDriver(' + d.id + ')">🗑️ Xoá tài xế đã khoá</button>' +
+              '</div>'
+            : '') +
         '</div>';
       }).join('');
     }
@@ -1616,6 +1621,52 @@
           toast(active ? 'Đã mở khoá tài xế' : 'Đã khoá tài xế', 'success');
         } else {
           toast(data.error || 'Lỗi', 'error');
+        }
+      } catch (e) {
+        toast('Lỗi kết nối', 'error');
+      }
+    }
+
+    /**
+     * Xoá tài xế đã khoá (xoá hồ sơ + tài khoản đăng nhập, GIỮ lịch sử
+     * kinh doanh: đơn, vỏ thu, tiền mặt).
+     */
+    async function purgeDriver(id) {
+      var d = driverList.find(function (x) { return x.id === id; });
+      if (!d) return;
+      var name = d.full_name || d.username;
+
+      // Xem trước số lượng lịch sử sẽ được giữ lại
+      var history = null;
+      try {
+        var prevRes = await authFetch('/api/admin/driver-staff/' + id + '/delete-preview');
+        var prevData = await prevRes.json();
+        if (prevData && prevData.success) history = prevData.data.history;
+      } catch (e) { /* bỏ qua — vẫn cho xoá */ }
+
+      var msg = 'XOÁ TÀI XẾ "' + name + '"?\n\n';
+      msg += '• Xoá hồ sơ tài xế (lương, chấm công, ứng lương)\n';
+      msg += '• Xoá tài khoản đăng nhập & huỷ phiên\n';
+      msg += '• Gỡ phân công khu vực\n\n';
+      if (history) {
+        msg += 'LỊCH SỬ SẼ ĐƯỢC GIỮ NGUYÊN:\n';
+        msg += '• ' + history.sales + ' đơn hàng\n';
+        msg += '• ' + history.deliveries + ' phiếu giao\n';
+        msg += '• ' + history.kegReceipts + ' phiếu thu vỏ\n';
+        msg += '• ' + history.cashCollections + ' lần thu tiền mặt\n\n';
+      }
+      msg += 'Không thể hoàn tác. Xác nhận xoá?';
+      if (!confirm(msg)) return;
+
+      try {
+        var res = await authFetch('/api/admin/driver-staff/' + id + '/purge', { method: 'DELETE' });
+        var data = await res.json();
+        if (data.success) {
+          loadDriverList();
+          loadDriverSalarySummary();
+          toast('Đã xoá tài xế "' + name + '" (giữ nguyên lịch sử)', 'success');
+        } else {
+          toast(data.error || 'Lỗi khi xoá tài xế', 'error');
         }
       } catch (e) {
         toast('Lỗi kết nối', 'error');

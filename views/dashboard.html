@@ -28,7 +28,6 @@
 
   <!-- PERFORMANCE: Preload critical path — layout.js needed for first paint -->
   <link rel="preload" href="/js/layout.js?v=20260411-design-system" as="script">
-  <link rel="preload" href="/js/vendor/chart.umd.min.js?v=09c3fcd" as="script">
   <link rel="preload" href="/css/unified.css?v=20261121b" as="style">
 
   <!-- PERFORMANCE: Prefetch next-page modules (download in background) -->
@@ -47,14 +46,12 @@
   <script src="/js/vendor/dexie.min.js" defer></script>
   <script src="/js/format.js" defer></script>
   <script src="/js/utils.js" defer></script>
-  <!-- Chart.js (70KB minified) — needed for initial canvas render, load after auth -->
-  <script src="/js/vendor/chart.umd.min.js"></script>
   <!-- Socket.IO for real-time updates -->
   <script src="/socket.io/socket.io.js"></script>
   <!-- Fuse.js for fuzzy search -->
   <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
   <!-- Real-time client + dashboard updates -->
-  <script src="/js/dashboard.js?v=20261115a"></script>
+  <script src="/js/dashboard.js?v=20261129a"></script>
 
   <!-- CLS Prevention: Inline skeleton for header (matches layout.js getHeader dimensions) -->
   <!-- Splash overlay — auto-hidden when app is ready -->
@@ -1240,18 +1237,50 @@
               </div>
             </div>
 
-            <!-- Doanh thu 14 ngày -->
+            <!-- BÁO CÁO VỎ THU - TIỀN MẶT THU CỦA TỪNG TÀI XẾ -->
             <div class="mb-4">
+              <div class="section-title">Báo cáo vỏ thu - tiền mặt thu của từng tài xế</div>
               <div class="card">
-                <canvas id="revenueChart" style="height:140px;"></canvas>
-              </div>
-            </div>
+                <div class="flex items-center justify-between gap-2 mb-3" style="flex-wrap:wrap;">
+                  <input type="date" id="driverReportDate"
+                         class="text-sm"
+                         style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text-primary);">
+                  <div class="text-xs" style="color:var(--text-muted);" id="driverReportLabel"></div>
+                </div>
 
-            <!-- Bán gần đây -->
-            <div class="mb-4">
-              <div class="section-title">Bán gần đây</div>
-              <div class="card">
-                <div id="recentSales"></div>
+                <!-- Tổng khoản thu -->
+                <div class="grid grid-cols-3 gap-3 mb-3">
+                  <div class="kpi-card" style="--card-accent:var(--green);--card-accent-dim:var(--green-dim);">
+                    <div class="kpi-card-label">🥤 Vỏ thu</div>
+                    <div class="kpi-card-value green" id="driverReportTotalKegs" style="font-size:20px;">0</div>
+                  </div>
+                  <div class="kpi-card" style="--card-accent:var(--primary);--card-accent-dim:var(--primary-dim);">
+                    <div class="kpi-card-label">💵 Tiền mặt thu</div>
+                    <div class="kpi-card-value" id="driverReportTotalCash" style="font-size:20px;">0</div>
+                  </div>
+                  <div class="kpi-card" style="--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);">
+                    <div class="kpi-card-label">🚚 Chuyến giao</div>
+                    <div class="kpi-card-value" id="driverReportTotalDeliveries" style="font-size:20px;">0</div>
+                  </div>
+                </div>
+
+                <!-- Bảng chi tiết từng tài xế -->
+                <div style="overflow-x:auto;">
+                  <table class="table" id="driverReportTable">
+                    <thead>
+                      <tr>
+                        <th style="text-align:left;">Tài xế</th>
+                        <th style="text-align:right;">Vỏ thu</th>
+                        <th style="text-align:right;">Tiền mặt</th>
+                        <th style="text-align:right;">Số lần thu</th>
+                        <th style="text-align:right;">Chuyến giao</th>
+                      </tr>
+                    </thead>
+                    <tbody id="driverReportBody">
+                      <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:16px;">Đang tải...</td></tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
 

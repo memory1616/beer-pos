@@ -23,16 +23,6 @@ function getVietnamMonthStart() {
     String(vn.getUTCMonth() + 1).padStart(2, '0') + '-01';
 }
 
-// Get N days ago date string in Vietnam timezone
-function getVietnamDaysAgo(days) {
-  const now = new Date();
-  const vn = new Date(now.getTime() + 7 * 60 * 60 * 1000);
-  vn.setUTCDate(vn.getUTCDate() - days);
-  return vn.getUTCFullYear() + '-' +
-    String(vn.getUTCMonth() + 1).padStart(2, '0') + '-' +
-    String(vn.getUTCDate()).padStart(2, '0');
-}
-
 // GET /dashboard - Redirect to /
 router.get('/dashboard', (req, res) => {
   res.redirect('/');
@@ -66,7 +56,6 @@ router.get('/data', (req, res) => {
   // Đơn tạo sau 19:00 đã lưu `sales.date` = ngày mai → không tính vào hôm nay.
   const businessToday = db.getBusinessDateStr();
   const monthStartStr = getVietnamMonthStart();
-  const fourteenDaysAgoStr = getVietnamDaysAgo(13); // 13 days ago = last 14 days
 
   // Get today's stats — loại trừ returned + timezone +7h (bao gồm MONTHLY_BONUS vì có doanh thu thực)
   const todayStats = db.prepare(`
@@ -111,73 +100,18 @@ router.get('/data', (req, res) => {
     total: inventoryRaw.total + emptyCollected + customerHolding
   };
   
-  // Get recent sales (loại trừ returned)
-  const recentSales = db.prepare(`
-    SELECT s.id, s.date, s.total, s.type, s.promo_type, COALESCE(c.name, 'Khách lẻ') as customer_name
-    FROM sales s
-    LEFT JOIN customers c ON c.id = s.customer_id
-    WHERE s.archived = 0 AND (s.status IS NULL OR s.status != 'returned')
-    ORDER BY s.date DESC
-    LIMIT 10
-  `).all();
-  
-  // Get monthly revenue for chart (last 6 months)
-  const sixMonthsAgoDate = new Date();
-  sixMonthsAgoDate.setMonth(sixMonthsAgoDate.getMonth() - 5);
-  sixMonthsAgoDate.setDate(1);
-  const sixMonthsAgoStr = `${sixMonthsAgoDate.getFullYear()}-${String(sixMonthsAgoDate.getMonth() + 1).padStart(2, '0')}-01`;
+  // ── Báo cáo "Vỏ thu - Tiền mặt thu" của từng tài xế ──────────────────
+  // Thay thế chart doanh thu + mục "Bán gần đây" trên Dashboard.
+  const driverCollectionReport = (function() {
+    try {
+      const DriverCollectionReportService = require('../src/services/DriverCollectionReportService');
+      return DriverCollectionReportService.getReport({ date: businessToday });
+    } catch (e) {
+      console.error('[/dashboard/data] driver collection report error:', e.message);
+      return { success: false, date: businessToday, drivers: [], totals: {} };
+    }
+  })();
 
-  const monthlyRevenue = db.prepare(`
-    SELECT
-      strftime('%Y-%m', date(datetime(date, '+7 hours'))) as month,
-      COALESCE(SUM(total), 0) as revenue,
-      COALESCE(SUM(profit), 0) as profit
-    FROM sales
-    WHERE type = 'sale' AND archived = 0 AND (status IS NULL OR status != 'returned') AND date(datetime(date, '+7 hours')) >= ?
-    GROUP BY strftime('%Y-%m', date(datetime(date, '+7 hours')))
-    ORDER BY month
-  `).all(sixMonthsAgoStr);
-
-  // Get monthly expenses for the same period
-  const monthlyExpenses = db.prepare(`
-    SELECT strftime('%Y-%m', date(datetime(date, '+7 hours'))) as month, COALESCE(SUM(amount), 0) as total
-    FROM expenses
-    WHERE date(datetime(date, '+7 hours')) >= ?
-    GROUP BY strftime('%Y-%m', date(datetime(date, '+7 hours')))
-    ORDER BY month
-  `).all(sixMonthsAgoStr);
-
-  // Merge monthly expenses into monthlyRevenue
-  const monthExpenseMap = {};
-  monthlyExpenses.forEach(e => { monthExpenseMap[e.month] = e.total; });
-  monthlyRevenue.forEach(d => { d.expenses = monthExpenseMap[d.month] || 0; });
-  
-  // Get daily revenue for chart (last 14 days) — loại trừ returned + timezone +7h
-  const dailyRevenue = db.prepare(`
-    SELECT
-      date(datetime(date, '+7 hours')) as day,
-      COALESCE(SUM(total), 0) as revenue,
-      COALESCE(SUM(profit), 0) as profit
-    FROM sales
-    WHERE type = 'sale' AND archived = 0 AND (status IS NULL OR status != 'returned') AND date(datetime(date, '+7 hours')) >= ?
-    GROUP BY date(datetime(date, '+7 hours'))
-    ORDER BY day
-  `).all(fourteenDaysAgoStr);
-
-  // Get daily expenses for the same period (for net profit calculation)
-  const dailyExpenses = db.prepare(`
-    SELECT date(datetime(date, '+7 hours')) as day, COALESCE(SUM(amount), 0) as total
-    FROM expenses
-    WHERE date(datetime(date, '+7 hours')) >= ?
-    GROUP BY date(datetime(date, '+7 hours'))
-    ORDER BY day
-  `).all(fourteenDaysAgoStr);
-
-  // Merge daily expenses into dailyRevenue
-  const expenseMap = {};
-  dailyExpenses.forEach(e => { expenseMap[e.day] = e.total; });
-  dailyRevenue.forEach(d => { d.expenses = expenseMap[d.day] || 0; });
-  
   // Get top products this month - optimized query (loại trừ items free/price=0)
   const topProducts = db.prepare(`
     SELECT p.name, SUM(si.quantity) as total_qty
@@ -302,9 +236,7 @@ router.get('/data', (req, res) => {
     prevMonthEnd,     // Tháng trước - ngày cuối
     kpiAlerts,        // Cảnh báo: khách tháng trước dưới mức kỳ vọng
     kegState,
-    recentSales,
-    monthlyRevenue,
-    dailyRevenue,
+    driverCollectionReport,
     topCustomers,
     customerAlerts,
     expenses: {

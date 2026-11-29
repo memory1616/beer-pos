@@ -1,0 +1,390 @@
+/**
+ * Dashboard: báo cáo "Vỏ thu - Tiền mặt thu" + xoá tài xế đã khoá
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Yêu cầu (2026-11-29):
+ *  1. Bỏ chart + mục "Bán gần đây" khỏi dashboard admin.
+ *  2. Thay bằng báo cáo vỏ thu / tiền mặt thu của TỪNG TÀI XẾ (theo ngày).
+ *  3. Thêm chức năng xoá tài xế đã khoá (xoá hồ sơ + tài khoản, GIỮ lịch sử).
+ */
+
+process.env.NODE_ENV = 'test';
+
+const fs = require('fs');
+const path = require('path');
+const db = require('../database');
+const DriverCollectionReportService = require('../src/services/DriverCollectionReportService');
+const DriverDeleteService = require('../src/services/DriverDeleteService');
+
+jest.setTimeout(20000);
+
+const ROOT = path.join(__dirname, '..');
+const TEST_DATE = '2026-11-29';
+
+const DRIVER_A = 'test_dash_report_a';
+const DRIVER_B = 'test_dash_report_b';
+const LOCKED_DRIVER = 'test_dash_report_locked';
+
+let custId;
+let driverAProfileId = null;
+let lockedProfileId = null;
+
+function makeSale(opts = {}) {
+  const r = db
+    .prepare(
+      `INSERT INTO sales (customer_id, total, type, date, created_on, sale_time,
+                          driver_username, archived, deleted, return_kegs)
+       VALUES (?, 100000, 'sale', ?, ?, '10:00:00', ?, 0, 0, ?)`
+    )
+    .run(
+      custId,
+      opts.date || TEST_DATE,
+      opts.createdOn || TEST_DATE,
+      opts.driver === undefined ? DRIVER_A : opts.driver,
+      opts.returnKegs || 0
+    );
+  return r.lastInsertRowid;
+}
+
+function makeDelivery(opts = {}) {
+  const r = db
+    .prepare(
+      `INSERT INTO delivery_records (sale_id, customer_id, driver_username, status,
+                                     scheduled_date, completed_at, collected_kegs)
+       VALUES (?, ?, ?, 'DELIVERED', ?, ?, ?)`
+    )
+    .run(
+      opts.saleId || null,
+      custId,
+      opts.driver || DRIVER_A,
+      opts.date || TEST_DATE,
+      opts.date || TEST_DATE,
+      opts.kegs || 0
+    );
+  return r.lastInsertRowid;
+}
+
+function makeCashCollection(opts = {}) {
+  const r = db
+    .prepare(
+      `INSERT INTO driver_cash_collections
+         (collection_no, driver_username, customer_id, customer_name, amount,
+          applied_amount, credit_amount, business_date, status)
+       VALUES (?, ?, ?, 'KHÁCH TEST', ?, ?, 0, ?, 'recorded')`
+    )
+    .run(
+      opts.collectionNo,
+      opts.driver || DRIVER_A,
+      custId,
+      opts.amount || 0,
+      opts.amount || 0,
+      opts.date || TEST_DATE
+    );
+  return r.lastInsertRowid;
+}
+
+function cleanup() {
+  try {
+    db.prepare('DELETE FROM driver_cash_collections WHERE driver_username IN (?, ?, ?)').run(
+      DRIVER_A,
+      DRIVER_B,
+      LOCKED_DRIVER
+    );
+    db.prepare('DELETE FROM driver_keg_receipts WHERE driver_username IN (?, ?, ?)').run(
+      DRIVER_A,
+      DRIVER_B,
+      LOCKED_DRIVER
+    );
+    db.prepare('DELETE FROM delivery_records WHERE driver_username IN (?, ?, ?)').run(
+      DRIVER_A,
+      DRIVER_B,
+      LOCKED_DRIVER
+    );
+    db.prepare('DELETE FROM sales WHERE customer_id = ?').run(custId);
+  } catch (_) {
+    /* best-effort */
+  }
+}
+
+beforeAll(() => {
+  const cust = db
+    .prepare(
+      `INSERT INTO customers (name, phone, address, keg_balance, debt, created_at)
+       VALUES ('KHÁCH TEST DASH REPORT', '0900000777', 'Địa chỉ', 0, 0, datetime('now'))`
+    )
+    .run();
+  custId = cust.lastInsertRowid;
+
+  const { hashPassword } = require('../src/utils/password');
+  const hash = hashPassword('DashReport123');
+
+  const mkUser = (username, fullName, active) => {
+    db.prepare(
+      `INSERT OR REPLACE INTO app_users (username, password_hash, full_name, role, active)
+       VALUES (?, ?, ?, 'DRIVER', ?)`
+    ).run(username, hash, fullName, active);
+    return db.prepare('SELECT id FROM app_users WHERE username = ?').get(username).id;
+  };
+
+  const idA = mkUser(DRIVER_A, 'Tài xế A', 1);
+  const idB = mkUser(DRIVER_B, 'Tài xế B', 1);
+  const idLocked = mkUser(LOCKED_DRIVER, 'Tài xế Đã Khoá', 0);
+
+  const mkProfile = (appUserId, username, fullName, active) => {
+    db.prepare(
+      `INSERT INTO driver_staff (app_user_id, username, full_name, monthly_salary, active)
+       VALUES (?, ?, ?, 0, ?)`
+    ).run(appUserId, username, fullName, active);
+    return db.prepare('SELECT id FROM driver_staff WHERE username = ?').get(username).id;
+  };
+
+  driverAProfileId = mkProfile(idA, DRIVER_A, 'Tài xế A', 1);
+  mkProfile(idB, DRIVER_B, 'Tài xế B', 1);
+  lockedProfileId = mkProfile(idLocked, LOCKED_DRIVER, 'Tài xế Đã Khoá', 0);
+});
+
+/**
+ * Tái tạo lại hồ sơ + tài khoản của tài xế đã khoá.
+ * Bắt buộc: test "xoá tài xế đã khoá" xoá hẳn hồ sơ → test sau cần có
+ * lại dữ liệu để xoá tiếp.
+ */
+function resetLockedDriver() {
+  const { hashPassword } = require('../src/utils/password');
+  const hash = hashPassword('DashReport123');
+  db.prepare(
+    `INSERT OR REPLACE INTO app_users (username, password_hash, full_name, role, active)
+     VALUES (?, ?, ?, 'DRIVER', 0)`
+  ).run(LOCKED_DRIVER, hash, 'Tài xế Đã Khoá');
+  const userId = db.prepare('SELECT id FROM app_users WHERE username = ?').get(LOCKED_DRIVER).id;
+  db.prepare(
+    `INSERT OR REPLACE INTO driver_staff (app_user_id, username, full_name, monthly_salary, active)
+     VALUES (?, ?, ?, 0, 0)`
+  ).run(userId, LOCKED_DRIVER, 'Tài xế Đã Khoá');
+  lockedProfileId = db
+    .prepare('SELECT id FROM driver_staff WHERE username = ?')
+    .get(LOCKED_DRIVER).id;
+}
+
+beforeEach(() => {
+  cleanup();
+  resetLockedDriver();
+});
+
+afterAll(() => {
+  cleanup();
+  try {
+    db.prepare('DELETE FROM driver_staff WHERE username IN (?, ?, ?)').run(
+      DRIVER_A,
+      DRIVER_B,
+      LOCKED_DRIVER
+    );
+    db.prepare('DELETE FROM app_users WHERE username IN (?, ?, ?)').run(
+      DRIVER_A,
+      DRIVER_B,
+      LOCKED_DRIVER
+    );
+    db.prepare('DELETE FROM customers WHERE id = ?').run(custId);
+  } catch (_) {
+    /* best-effort */
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// A. DriverCollectionReportService
+// ═══════════════════════════════════════════════════════════════════════
+describe('A. Báo cáo vỏ thu - tiền mặt thu của từng tài xế', () => {
+  test('normalizeDate chỉ nhận YYYY-MM-DD hợp lệ', () => {
+    expect(DriverCollectionReportService.normalizeDate('2026-11-29')).toBe('2026-11-29');
+    expect(DriverCollectionReportService.normalizeDate('2026-13-01')).toBeNull();
+    expect(DriverCollectionReportService.normalizeDate('abc')).toBeNull();
+    expect(DriverCollectionReportService.normalizeDate(null)).toBeNull();
+  });
+
+  test('vỏ thu trên đơn của tài xế được tính vào báo cáo', () => {
+    makeSale({ driver: DRIVER_A, returnKegs: 5 });
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    expect(report.success).toBe(true);
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row).toBeTruthy();
+    expect(row.kegsCollected).toBe(5);
+  });
+
+  test('vỏ thu trên phiếu giao được tính vào báo cáo', () => {
+    makeDelivery({ driver: DRIVER_A, kegs: 3 });
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row.kegsCollected).toBe(3);
+    expect(row.deliveriesCompleted).toBe(1);
+  });
+
+  test('dedupe: cùng 1 đơn có vỏ ở cả đơn + phiếu giao → không đếm trùng', () => {
+    const saleId = makeSale({ driver: DRIVER_A, returnKegs: 4 });
+    makeDelivery({ driver: DRIVER_A, saleId, kegs: 4 });
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row.kegsCollected).toBe(4);
+  });
+
+  test('tiền mặt thu được tổng hợp theo tài xế', () => {
+    makeCashCollection({ driver: DRIVER_A, amount: 100000, collectionNo: 'TT-TEST-A-1' });
+    makeCashCollection({ driver: DRIVER_A, amount: 50000, collectionNo: 'TT-TEST-A-2' });
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row.cashCollected).toBe(150000);
+    expect(row.cashCount).toBe(2);
+  });
+
+  test('phiếu thu vỏ độc lập (driver_keg_receipts) được tính vào vỏ thu', () => {
+    db.prepare(
+      `INSERT INTO driver_keg_receipts
+         (receipt_no, customer_id, customer_name, driver_username, kegs,
+          balance_before, balance_after, created_at)
+       VALUES ('PT-TEST-1', ?, 'KHÁCH TEST', ?, 2, 0, -2, ?)`
+    ).run(custId, DRIVER_B, TEST_DATE + ' 09:00:00');
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === DRIVER_B);
+    expect(row.kegsCollected).toBe(2);
+  });
+
+  test('tài xế đã khoá vẫn xuất hiện trong báo cáo (lịch sử được giữ)', () => {
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === LOCKED_DRIVER);
+    expect(row).toBeTruthy();
+    expect(row.locked).toBe(true);
+  });
+
+  test('báo cáo của ngày khác không lấy số liệu của ngày này', () => {
+    makeSale({ driver: DRIVER_A, returnKegs: 7 });
+
+    const report = DriverCollectionReportService.getReport({ date: '2026-01-01' });
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row.kegsCollected).toBe(0);
+  });
+
+  test('totals cộng đúng tổng của các tài xế', () => {
+    makeSale({ driver: DRIVER_A, returnKegs: 2 });
+    makeSale({ driver: DRIVER_B, returnKegs: 3 });
+    makeCashCollection({ driver: DRIVER_A, amount: 70000, collectionNo: 'TT-TEST-T-1' });
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    expect(report.totals.kegsCollected).toBe(5);
+    expect(report.totals.cashCollected).toBe(70000);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// B. DriverDeleteService — xoá tài xế đã khoá
+// ═══════════════════════════════════════════════════════════════════════
+describe('B. Xoá tài xế đã khoá', () => {
+  test('từ chối xoá tài xế ĐANG HOẠT ĐỘNG', () => {
+    const res = DriverDeleteService.deleteLockedDriver(driverAProfileId);
+    expect(res.success).toBe(false);
+    expect(res.code).toBe('NOT_LOCKED');
+  });
+
+  test('xoá hồ sơ + tài khoản của tài xế đã khoá', () => {
+    const res = DriverDeleteService.deleteLockedDriver(lockedProfileId);
+    expect(res.success).toBe(true);
+    expect(res.deleted.username).toBe(LOCKED_DRIVER);
+
+    const profile = db
+      .prepare('SELECT * FROM driver_staff WHERE username = ?')
+      .get(LOCKED_DRIVER);
+    expect(profile).toBeUndefined();
+
+    const user = db
+      .prepare('SELECT * FROM app_users WHERE username = ?')
+      .get(LOCKED_DRIVER);
+    expect(user).toBeUndefined();
+  });
+
+  test('xoá tài xế nhưng GIỮ lịch sử kinh doanh (đơn, phiếu giao, tiền mặt)', () => {
+    makeSale({ driver: LOCKED_DRIVER, returnKegs: 2 });
+    makeDelivery({ driver: LOCKED_DRIVER, kegs: 1 });
+    makeCashCollection({ driver: LOCKED_DRIVER, amount: 50000, collectionNo: 'TT-TEST-L-1' });
+
+    const before = DriverDeleteService.getHistoryCounts(LOCKED_DRIVER);
+    expect(before.sales).toBe(1);
+    expect(before.deliveries).toBe(1);
+    expect(before.cashCollections).toBe(1);
+
+    const res = DriverDeleteService.deleteLockedDriver(lockedProfileId);
+    expect(res.success).toBe(true);
+
+    const after = DriverDeleteService.getHistoryCounts(LOCKED_DRIVER);
+    expect(after.sales).toBe(1);
+    expect(after.deliveries).toBe(1);
+    expect(after.cashCollections).toBe(1);
+  });
+
+  test('xoá tài khoản → huỷ luôn phiên đăng nhập', () => {
+    const userId = db
+      .prepare('SELECT id FROM app_users WHERE username = ?')
+      .get(LOCKED_DRIVER).id;
+    db.prepare(
+      `INSERT INTO auth_sessions (token, username, created_at, expires_at, last_active, role, app_user_id)
+       VALUES (?, ?, datetime('now'), ?, ?, 'DRIVER', ?)`
+    ).run('tok-test-purge', LOCKED_DRIVER, Date.now() + 60000, Date.now(), userId);
+
+    const res = DriverDeleteService.deleteLockedDriver(lockedProfileId);
+    expect(res.success).toBe(true);
+
+    const sess = db
+      .prepare('SELECT COUNT(*) AS c FROM auth_sessions WHERE username = ?')
+      .get(LOCKED_DRIVER).c;
+    expect(sess).toBe(0);
+  });
+
+  test('ID không tồn tại → báo lỗi NOT_FOUND', () => {
+    const res = DriverDeleteService.deleteLockedDriver(999999);
+    expect(res.success).toBe(false);
+    expect(res.code).toBe('NOT_FOUND');
+  });
+
+  test('ID không hợp lệ → báo lỗi', () => {
+    const res = DriverDeleteService.deleteLockedDriver('abc');
+    expect(res.success).toBe(false);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════
+// C. Giao diện — dashboard không còn chart / "Bán gần đây"
+// ═══════════════════════════════════════════════════════════════════════
+describe('C. Giao diện dashboard', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'views/dashboard.html'), 'utf8');
+  const js = fs.readFileSync(path.join(ROOT, 'public/js/dashboard.js'), 'utf8');
+
+  test('KHÔNG còn canvas revenueChart trong dashboard', () => {
+    expect(html).not.toContain('id="revenueChart"');
+  });
+
+  test('KHÔNG còn khối "Bán gần đây"', () => {
+    expect(html).not.toContain('Bán gần đây');
+    expect(js).not.toContain("getElementById('recentSales')");
+  });
+
+  test('KHÔNG load Chart.js trên dashboard (bỏ chart)', () => {
+    expect(html).not.toContain('chart.umd.min.js');
+  });
+
+  test('CÓ khối báo cáo vỏ thu - tiền mặt thu của từng tài xế', () => {
+    expect(html).toContain('driverReportBody');
+    expect(html).toContain('driverReportDate');
+    expect(html).toContain('Báo cáo vỏ thu - tiền mặt thu của từng tài xế');
+  });
+
+  test('dashboard.js có hàm render báo cáo tài xế + không còn renderRevenueChart', () => {
+    expect(js).toContain('renderDriverCollectionReport');
+    expect(js).not.toContain('renderRevenueChart');
+  });
+
+  test('sales-staff.html có nút xoá tài xế đã khoá', () => {
+    const staff = fs.readFileSync(path.join(ROOT, 'views/sales-staff.html'), 'utf8');
+    expect(staff).toContain('purgeDriver');
+    expect(staff).toContain('/purge');
+  });
+});

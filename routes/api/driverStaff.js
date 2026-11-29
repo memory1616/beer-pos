@@ -19,6 +19,8 @@ const logger = require('../../src/utils/logger');
 const DriverStaffService = require('../../src/services/DriverStaffService');
 const DriverAttendanceService = require('../../src/services/DriverAttendanceService');
 const DriverCashService = require('../../src/services/DriverCashService');
+const DriverCollectionReportService = require('../../src/services/DriverCollectionReportService');
+const DriverDeleteService = require('../../src/services/DriverDeleteService');
 const { requireAdmin } = require('./admin');
 
 // ── Helper: parse year/month an toàn ────────────────────────────────────────
@@ -83,6 +85,74 @@ router.get('/cash/summary', requireAdmin, (req, res) => {
   } catch (err) {
     logger.error('[admin/driver-staff] cash summary error', { error: err.message });
     res.status(500).json({ error: 'Lỗi khi tải báo cáo tiền mặt' });
+  }
+});
+
+// GET /api/admin/driver-staff/collection-report?date=YYYY-MM-DD
+// Báo cáo "Vỏ thu - Tiền mặt thu" của TỪNG TÀI XẾ (mặc định hôm nay).
+router.get('/collection-report', requireAdmin, (req, res) => {
+  try {
+    const result = DriverCollectionReportService.getReport({ date: req.query.date || null });
+    if (!result.success) return res.status(400).json({ error: result.error });
+    res.json(result);
+  } catch (err) {
+    logger.error('[admin/driver-staff] collection report error', { error: err.message });
+    res.status(500).json({ error: 'Lỗi khi tải báo cáo vỏ thu & tiền mặt' });
+  }
+});
+
+// GET /api/admin/driver-staff/:id/delete-preview
+// Số bản ghi lịch sử của tài xế (để admin biết trước khi xoá).
+router.get('/:id/delete-preview', requireAdmin, (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const driver = DriverStaffService.getById(id);
+    if (!driver) return res.status(404).json({ error: 'Không tìm thấy tài xế' });
+    const history = DriverDeleteService.getHistoryCounts(driver.username);
+    res.json({
+      success: true,
+      data: {
+        id: driver.id,
+        username: driver.username,
+        fullName: driver.full_name,
+        locked: !driver.active || driver.account_active === 0,
+        history,
+      },
+    });
+  } catch (err) {
+    logger.error('[admin/driver-staff] delete preview error', { error: err.message });
+    res.status(500).json({ error: 'Lỗi khi tải thông tin xoá tài xế' });
+  }
+});
+
+// DELETE /api/admin/driver-staff/:id/purge — XOÁ TÀI XẾ ĐÃ KHOÁ
+// Xoá hồ sơ + tài khoản đăng nhập, GIỮ NGUYÊN lịch sử kinh doanh.
+router.delete('/:id/purge', requireAdmin, (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const result = DriverDeleteService.deleteLockedDriver(id, { user: req.user });
+    if (!result.success) {
+      const status = result.code === 'NOT_FOUND' ? 404 : 400;
+      return res.status(status).json({ error: result.error, code: result.code });
+    }
+
+    // Ghi nhận ký hệ thống (fail-open — không làm hỏng thao tác xoá).
+    try {
+      const AuditLogService = require('../../src/services/AuditLogService');
+      AuditLogService.recordFromRequest(req, 'driver_purged', {
+        entity: 'driver_staff',
+        entityId: id,
+        description: `Xoá tài xế đã khoá: ${result.deleted.fullName || result.deleted.username}`,
+        changes: { history: result.deleted.history },
+      });
+    } catch (e) {
+      logger.error('[admin/driver-staff] audit log error', { error: e.message });
+    }
+
+    res.json({ success: true, deleted: result.deleted });
+  } catch (err) {
+    logger.error('[admin/driver-staff] purge error', { error: err.message });
+    res.status(500).json({ error: 'Lỗi khi xoá tài xế' });
   }
 });
 

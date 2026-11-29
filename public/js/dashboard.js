@@ -2,7 +2,6 @@
 // Tách riêng để dễ bảo trì và cache
 // formatVND đã được định nghĩa trong format.js
 
-let revenueChart = null;
 let _warningOpen = false;
 
 function toggleWarning() {
@@ -235,41 +234,8 @@ function initDashboard(data) {
     }
   }
   
-  // Render recent sales
-  const recentSales = document.getElementById('recentSales');
-  if (recentSales) {
-    if (data.recentSales && data.recentSales.length > 0) {
-      recentSales.innerHTML = data.recentSales.slice(0, 5).map(s => {
-        const date = new Date(s.date).toLocaleDateString('vi-VN');
-
-        if (s.type === 'replacement') {
-          return '<div class="dsh-sale-row">' +
-            '<div class="dsh-sale-row-left">' +
-              '<div class="dsh-customer-name">' + (s.customer_name || 'Khách vãng lai') + '</div>' +
-              '<div class="dsh-sale-date">' + date + '</div>' +
-            '</div>' +
-            '<div class="dsh-sale-money"><span class="badge badge-warning">Đổi lỗi</span></div>' +
-          '</div>';
-        }
-
-        return '<div class="dsh-sale-row">' +
-          '<div class="dsh-sale-row-left">' +
-            '<div class="dsh-customer-name">' + (s.customer_name || 'Khách vãng lai') + '</div>' +
-            '<div class="dsh-sale-date">' + date + '</div>' +
-          '</div>' +
-          '<div class="dsh-sale-money">' +
-            '<span class="dsh-money-val">' + Format.number(s.total) + '</span>' +
-            '<span class="dsh-money-unit">đ</span>' +
-          '</div>' +
-        '</div>';
-      }).join('');
-    } else {
-      recentSales.innerHTML = '<div class="text-muted text-sm text-center py-4">Chưa có bán hàng nào</div>';
-    }
-  }
-  
-  // Render revenue chart - daily data for last 14 days
-  renderRevenueChart(data.dailyRevenue);
+  // Render báo cáo vỏ thu - tiền mặt thu của từng tài xế
+  renderDriverCollectionReport(data.driverCollectionReport);
 
   // Render promotion widgets
   if (data.promoStats) {
@@ -299,130 +265,134 @@ function initDashboard(data) {
   }
 }
 
-function renderRevenueChart(dailyData) {
-  const canvas = document.getElementById('revenueChart');
-  if (!canvas) return;
+/**
+ * Render báo cáo "Vỏ thu - Tiền mặt thu" của từng tài xế.
+ * Thay thế chart doanh thu + mục "Bán gần đây" (2026-11-29).
+ *
+ * @param {object} report - data.driverCollectionReport từ /dashboard/data
+ */
+function renderDriverCollectionReport(report) {
+  var body = document.getElementById('driverReportBody');
+  if (!body) return;
 
-  const ctx = canvas.getContext('2d');
+  var data = report || {};
+  var drivers = data.drivers || [];
+  var totals = data.totals || {};
 
-  // Filter to current month only
-  const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth() + 1; // 1-indexed
-  const monthData = (dailyData || []).filter(function(d) {
-    if (!d.day) return false;
-    var parts = d.day.split('-');
-    return parseInt(parts[0]) === currentYear && parseInt(parts[1]) === currentMonth;
-  });
+  // Ô chọn ngày — mặc định là ngày trong báo cáo (ngày nghiệp vụ hôm nay)
+  var dateInput = document.getElementById('driverReportDate');
+  if (dateInput && !dateInput.value) {
+    dateInput.value = data.date || '';
+  }
+  bindDriverReportDatePicker();
 
-  const revenues = monthData.map(function(d) { return d.revenue || 0; });
-  const netProfits = monthData.map(function(d) {
-    return Math.max(0, (d.profit || 0) - (d.expenses || 0));
-  });
-  const labels = monthData.map(function(d) {
-    var parts = d.day.split('-');
-    return parseInt(parts[2]) + '/' + parseInt(parts[1]);
-  });
-
-  if (revenueChart) {
-    revenueChart.destroy();
+  var label = document.getElementById('driverReportLabel');
+  if (label) {
+    label.textContent = data.date ? ('Ngày ' + data.date) : '';
   }
 
-  if (!monthData || monthData.length === 0) {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.font = '13px Inter';
-    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#848E9C';
-    ctx.textAlign = 'center';
-    ctx.fillText('Chưa có dữ liệu tháng ' + currentMonth + '/' + currentYear, canvas.width / 2, canvas.height / 2);
+  // Tổng
+  var totalKegs = document.getElementById('driverReportTotalKegs');
+  if (totalKegs) totalKegs.textContent = Format.number(totals.kegsCollected || 0);
+
+  var totalCash = document.getElementById('driverReportTotalCash');
+  if (totalCash) {
+    totalCash.innerHTML =
+      '<div class="money money--kpi-stat money-chart-primary">' +
+        '<span class="value">' + Format.number(totals.cashCollected || 0) + '</span>' +
+        '<span class="unit">đ</span>' +
+      '</div>';
+  }
+
+  var totalDeliveries = document.getElementById('driverReportTotalDeliveries');
+  if (totalDeliveries) totalDeliveries.textContent = Format.number(totals.deliveriesCompleted || 0);
+
+  if (!drivers.length) {
+    body.innerHTML =
+      '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:16px;">' +
+      'Chưa có dữ liệu thu vỏ / tiền mặt trong ngày này</td></tr>';
     return;
   }
 
-  var root = document.documentElement;
-  var textColor = getComputedStyle(root).getPropertyValue('--text-muted').trim() || '#848E9C';
-  var gridColor = getComputedStyle(root).getPropertyValue('--border').trim() || '#2B3139';
-  var primaryColor = getComputedStyle(root).getPropertyValue('--primary').trim() || '#FCD535';
-  var greenColor = getComputedStyle(root).getPropertyValue('--green').trim() || '#0ECB81';
-  var tooltipBg = getComputedStyle(root).getPropertyValue('--card').trim() || '#1E2329';
-  var tooltipText = getComputedStyle(root).getPropertyValue('--text-primary').trim() || '#EAECEF';
+  body.innerHTML = drivers.map(function (d) {
+    var name = d.fullName || d.username;
+    var lockedBadge = d.locked
+      ? ' <span class="badge badge-warning">Đã khoá</span>'
+      : '';
+    var kegs = d.kegsCollected || 0;
+    var cash = d.cashCollected || 0;
+    var deliveries = d.deliveriesCompleted || 0;
 
-  revenueChart = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: labels,
-      datasets: [
-        {
-          label: 'Doanh thu',
-          data: revenues,
-          borderColor: primaryColor,
-          backgroundColor: 'rgba(252,213,53,0.08)',
-          borderWidth: 2,
-          fill: true,
-          tension: 0.4,
-          pointRadius: 3,
-          pointHoverRadius: 5,
-          pointBackgroundColor: primaryColor,
-          yAxisID: 'y'
-        },
-        {
-          label: 'Lợi nhuận',
-          data: netProfits,
-          borderColor: greenColor,
-          backgroundColor: 'rgba(14,203,129,0.06)',
-          borderWidth: 2,
-          fill: true,
-          tension: 0.4,
-          pointRadius: 3,
-          pointHoverRadius: 5,
-          pointBackgroundColor: greenColor,
-          yAxisID: 'y'
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          backgroundColor: tooltipBg,
-          titleColor: tooltipText,
-          bodyColor: textColor,
-          borderColor: gridColor,
-          borderWidth: 1,
-          padding: 10,
-          callbacks: {
-            label: function(ctx) {
-              return ' ' + ctx.dataset.label + ': ' + formatVND(ctx.raw);
-            }
-          }
-        }
-      },
-      scales: {
-        x: {
-          ticks: {
-            color: textColor,
-            font: { size: 10 },
-            maxTicksLimit: 15
-          },
-          grid: { display: false }
-        },
-        y: {
-          position: 'left',
-          grid: { color: gridColor },
-          ticks: {
-            callback: function(value) { return formatVND(value); },
-            font: { size: 10 },
-            color: textColor
-          }
-        }
+    return '<tr>' +
+      '<td style="text-align:left;">' +
+        '<div style="font-weight:600;color:var(--text-primary);">' + escapeHtml(name) + lockedBadge + '</div>' +
+        '<div style="font-size:11px;color:var(--text-muted);">@' + escapeHtml(d.username) + '</div>' +
+      '</td>' +
+      '<td style="text-align:right;font-weight:600;color:' + (kegs > 0 ? 'var(--green)' : 'var(--text-muted)') + ';">' +
+        Format.number(kegs) + ' vỏ' +
+      '</td>' +
+      '<td style="text-align:right;font-weight:600;color:' + (cash > 0 ? 'var(--primary)' : 'var(--text-muted)') + ';">' +
+        Format.number(cash) + ' đ' +
+      '</td>' +
+      '<td style="text-align:right;color:var(--text-secondary);">' + Format.number(d.cashCount || 0) + '</td>' +
+      '<td style="text-align:right;color:var(--text-secondary);">' +
+        Format.number(deliveries) +
+        (d.deliveriesTotal > deliveries ? ' / ' + Format.number(d.deliveriesTotal) : '') +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+/** Escape HTML (tên tài xế / username có thể chứa ký tự lạ). */
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/**
+ * Tải lại báo cáo vỏ thu - tiền mặt thu theo ngày được chọn.
+ * @param {string} date - YYYY-MM-DD
+ */
+function loadDriverCollectionReport(date) {
+  var body = document.getElementById('driverReportBody');
+  if (body && !body.dataset.loaded) {
+    body.innerHTML =
+      '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:16px;">Đang tải...</td></tr>';
+  }
+  var url = '/api/admin/driver-staff/collection-report';
+  if (date) url += '?date=' + encodeURIComponent(date);
+
+  fetch(url, { cache: 'no-store' })
+    .then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    })
+    .then(function (data) {
+      renderDriverCollectionReport(data);
+    })
+    .catch(function () {
+      var b = document.getElementById('driverReportBody');
+      if (b) {
+        b.innerHTML =
+          '<tr><td colspan="5" style="text-align:center;color:var(--red);padding:16px;">' +
+          'Lỗi tải báo cáo</td></tr>';
       }
-    }
-  });
+    });
 }
 
 let _dashboardRefreshTimer = null;
 let _dashboardRefreshInFlight = false;
+
+// Ô chọn ngày của báo cáo tài xế — đổi ngày → tải lại báo cáo.
+function bindDriverReportDatePicker() {
+  var dateInput = document.getElementById('driverReportDate');
+  if (!dateInput || dateInput.dataset.bound === '1') return;
+  dateInput.dataset.bound = '1';
+  dateInput.addEventListener('change', function () {
+    loadDriverCollectionReport(dateInput.value);
+  });
+}
 
 function shouldRefreshDashboardEntity(entity) {
   if (!entity) return true;
