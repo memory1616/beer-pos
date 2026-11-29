@@ -1764,6 +1764,23 @@ body.ds-app .sale-history-filter select {
   font-size: var(--ds-f-sm) !important;
 }
 
+/* ── Nút lọc "HÔM NAY" (2026-11-29) ───────────────────────────────── */
+body.ds-app .sale-history-today-btn {
+  min-height: var(--ds-touch-sm);
+  border-radius: var(--ds-r-xs) !important;
+  border: 1px solid var(--ds-line-strong) !important;
+  background: var(--ds-surface-2) !important;
+  color: var(--ds-text-1) !important;
+  font-size: var(--ds-f-sm) !important;
+  font-weight: 700 !important;
+}
+
+body.ds-app .sale-history-today-btn.is-active {
+  background: var(--ds-brand-500) !important;
+  border-color: var(--ds-brand-500) !important;
+  color: #fff !important;
+}
+
 /* ── Ô tổng tiền: giá trị nổi bật ───────────────────────────────── */
 body.ds-app .sale-checkout-value {
   font-size: var(--ds-f-lg) !important;

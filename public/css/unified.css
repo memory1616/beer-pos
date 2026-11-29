@@ -5918,6 +5918,14 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   padding: 0;
 }
 
+.sale-history-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 .sale-history-filter select {
   padding: 4px 8px;
   border-radius: 6px;
@@ -5927,6 +5935,31 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   font-size: 16px;
   outline: none;
   cursor: pointer;
+}
+
+/* ── Nút lọc "HÔM NAY" (2026-11-29) ─────────────────────────────────── */
+.sale-history-today-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.sale-history-today-btn:hover {
+  border-color: var(--color-primary, var(--brand-500, #f97316));
+}
+
+.sale-history-today-btn.is-active {
+  background: var(--color-primary, var(--brand-500, #f97316));
+  border-color: var(--color-primary, var(--brand-500, #f97316));
+  color: #fff;
 }
 
 .sale-history-pagination {

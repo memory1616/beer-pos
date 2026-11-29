@@ -253,6 +253,7 @@ function initSalesPage(data) {
   _rebuildMaps();
   renderProducts();
   populateSaleHistoryMonthFilter();
+  syncSaleHistoryTodayButton();
   loadSaleHistory();
 }
 
@@ -322,15 +323,23 @@ let saleHistoryPage = 1;
 let saleHistoryYear = null;
 let saleHistoryMonth = null;
 let saleHistoryTotalPages = 1;
+// Lọc "HÔM NAY" (2026-11-29): chỉ hiện đơn lập trong ngày hôm nay.
+let saleHistoryOnlyToday = false;
 
 function loadSaleHistory() {
   var page = saleHistoryPage || 1;
   var year = saleHistoryYear;
   var month = saleHistoryMonth;
+  var onlyToday = saleHistoryOnlyToday;
 
   var url = '/sale/history?page=' + page;
-  if (year && month) {
+  // Khi lọc "HÔM NAY" → bỏ qua bộ lọc tháng (ngày hôm nay luôn thuộc
+  // tháng hiện tại; giữ cả 2 sẽ tạo giao nhau rỗng khi đang xem tháng khác).
+  if (!onlyToday && year && month) {
     url += '&year=' + year + '&month=' + month;
+  }
+  if (onlyToday) {
+    url += '&today=1';
   }
 
   fetch(url, { cache: 'no-store' })
@@ -367,6 +376,38 @@ function onSaleHistoryMonthChange(value) {
   }
   var parts = value.split('-');
   filterSaleHistoryByMonth(parseInt(parts[0]), parseInt(parts[1]));
+}
+
+/**
+ * Bật/tắt bộ lọc "HÔM NAY" cho danh sách ĐƠN GẦN ĐÂY.
+ *
+ * Khi bật: chỉ hiện đơn lập trong ngày hôm nay (lọc theo `created_on` —
+ * ngày LẬP đơn thực tế, KHÔNG phải `sales.date` vì đơn đặt trước có `date`
+ * là ngày GIAO tương lai).
+ *
+ * Khi tắt: quay lại bộ lọc tháng đang chọn.
+ *
+ * @param {boolean} [force] - bật (true) / tắt (false). Bỏ trống → toggle.
+ */
+function toggleSaleHistoryToday(force) {
+  var next = (typeof force === 'boolean') ? force : !saleHistoryOnlyToday;
+  saleHistoryOnlyToday = next;
+  saleHistoryPage = 1;
+  syncSaleHistoryTodayButton();
+  loadSaleHistory();
+}
+
+/** Đồng bộ trạng thái active của nút "Hôm nay". */
+function syncSaleHistoryTodayButton() {
+  var btn = document.getElementById('saleHistoryToday');
+  if (!btn) return;
+  if (saleHistoryOnlyToday) {
+    btn.classList.add('is-active');
+    btn.setAttribute('aria-pressed', 'true');
+  } else {
+    btn.classList.remove('is-active');
+    btn.setAttribute('aria-pressed', 'false');
+  }
 }
 
 function populateSaleHistoryMonthFilter() {

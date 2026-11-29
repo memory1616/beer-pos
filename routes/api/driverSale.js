@@ -297,6 +297,17 @@ router.get('/history', requireDriver, (req, res) => {
       params.push(yStr + '-' + mStr);
     }
 
+    // ── BỘ LỌC "HÔM NAY" (2026-11-29) ──────────────────────────────────
+    // Lọc theo `created_on` = ngày LẬP đơn thực tế (giờ VN), KHÔNG phải
+    // `sales.date` — vì `date` của đơn ĐẶT TRƯỚC là ngày GIAO (tương lai).
+    const today = db.getVietnamDateStr();
+    const onlyToday =
+      req.query.today === '1' || req.query.today === 'true' || req.query.today === 'today';
+    if (onlyToday) {
+      whereClause += " AND s.created_on = ?";
+      params.push(today);
+    }
+
     const total = db
       .prepare(
         `SELECT COUNT(*) as count FROM sales s
@@ -317,10 +328,13 @@ router.get('/history', requireDriver, (req, res) => {
          FROM sales s
          LEFT JOIN customers c ON s.customer_id = c.id
          ${whereClause}
-         ORDER BY datetime(s.date || ' ' || COALESCE(s.sale_time, '00:00:00')) DESC, s.id DESC
+         ORDER BY
+           CASE WHEN s.created_on = ? THEN 0 ELSE 1 END,
+           datetime(COALESCE(s.created_on, s.date) || ' ' || COALESCE(s.sale_time, '00:00:00')) DESC,
+           s.id DESC
          LIMIT ? OFFSET ?`
       )
-      .all(...params, limit, offset);
+      .all(...params, today, limit, offset);
 
     const salesWithItems = sales.map((s) => {
       const items = db
