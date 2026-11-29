@@ -1,7 +1,7 @@
 ﻿# PULL REQUEST — Full Repository Cleanup & Performance Optimization
 
 **Branch:** `refactor/repository-cleanup-optimization` → `main`
-**Base:** `main` · **Commits:** 15 · **Files changed:** 92 (+8.229 / −8.618)
+**Base:** `main` · **Commits:** 17 · **Files changed:** 99 (+8.570 / −8.630)
 
 ---
 
@@ -19,7 +19,7 @@ chay hon**, va **1 bug production thuoc ve hinh thuc phat hien va sua**.
 
 ---
 
-## 2. Cac commit (15)
+## 2. Cac commit (16)
 
 | Commit | Noi dung |
 |---|---|
@@ -38,6 +38,7 @@ chay hon**, va **1 bug production thuoc ve hinh thuc phat hien va sua**.
 | `docs(audit): add pull request summary with evidence and rollback guide` | Tài liệu PR (bằng chứng + rollback) |
 | `docs(audit): add supplementary findings section and audit tool usage guide` | Bổ sung phát hiện + hướng dẫn dùng script audit |
 | `chore(audit): regenerate reference map after backend refactor` | Sinh lại reference map sau refactor backend |
+| `fix(test): prevent test DB accumulation from filling the disk` | Dọn file DB test tích tụ làm đầy ổ đĩa |
 
 ---
 
@@ -45,7 +46,7 @@ chay hon**, va **1 bug production thuoc ve hinh thuc phat hien va sua**.
 
 | Chỉ số | Giá trị |
 |---|---|
-| Commit | 15 |
+| Commit | 16 |
 | File bị xoá | 46 (toàn bộ là file tạm/one-off đã chứng minh không dùng) |
 | Migration mới | 2 (`071_drop_duplicate_indexes`, `072_purge_orphan_notification_jobs`) |
 | File JS trong repo | 434 — syntax check 0 lỗi |
@@ -86,7 +87,27 @@ job của khách **vẫn còn tồn tại**.
 
 Sửa: **fail-closed** — không tạo được DB test riêng thì `THROW` và dừng test.
 
-### 3.3 Bug tu tham chieu trong script audit
+### 3.3 Test lam day o dia (file DB test bi giu file handle)
+
+Mỗi test file tạo 1 bản copy `database.sqlite` (~11 MB) trong thư mục tạm.
+Ba lỗi cộng dồn khiến ổ đĩa đầy:
+
+| Lỗi | Nguyên nhân | Sửa |
+|---|---|---|
+| Handle không bao giờ đóng | Jest reset module registry mỗi test file → `database.js` require lại → handle `better-sqlite3` MỚI, handle native CŨ vẫn mở | Registry handle trên module builtin `fs` (singleton thật của Node, dùng chung giữa mọi vm context) → đóng handle cũ + xoá file cũ trước khi mở handle mới |
+| File không xoá được | Windows: file đang bị handle giữ → `rmSync` fail | Đóng handle trước khi xoá; retry vòng thay vì `maxRetries` (mỗi file khoá busy-wait 300ms × 83 file × N vòng → treo 250s) |
+| Thư mục tạm trên ổ C: | `os.tmpdir()` → ổ C: chỉ còn ~2 GB | Chọn ổ nhiều dung lượng trống nhất (ưu tiên ổ chứa repo), dọn file cũ > 24h, kiểm tra free-space tối thiểu trước khi copy |
+| Worker thoát không dọn | Jest kết thúc worker bằng `process.exit()` → hook `exit` **không fire** | `globalSetup` dọn thư mục test DB **trước** mỗi lần chạy |
+
+Kết quả: file sót **83 → 1** (và file còn lại bị xoá ở lần chạy sau → **không
+còn tích tụ**). Thời gian chạy test: **405s → 65s**.
+
+Ghi đè vị trí bằng biến môi trường `BEER_TEST_DB_DIR` nếu cần.
+
+> `database.js` chỉ đăng ký registry khi `DB_PATH` được set (test/script).
+> Ở production `database.js` được require đúng 1 lần → **không đổi hành vi**.
+
+### 3.4 Bug tu tham chieu trong script audit
 
 `docs/audit/unused-exports.json` đã được commit chứa tên của chính các symbol
 "không dùng" → script tự tham chiếu và **luôn báo 0** (false negative). Đã loại
