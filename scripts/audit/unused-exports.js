@@ -15,8 +15,14 @@ const tracked = execSync('git ls-files', { cwd: root, encoding: 'utf8' })
 const textFiles = tracked.filter((f) =>
   /\.(js|cjs|html|md|json|sh|ps1|py|yml|yaml)$/i.test(f)
 );
+// ⚠️ Loại chính file KẾT QUẢ audit ra khỏi corpus.
+//    Nếu không, file `docs/audit/unused-exports.json` (đã được commit) chứa
+//    tên của chính các symbol "không dùng" → script tự tham chiếu và luôn
+//    báo 0 (false negative). Đây là bug đã xảy ra thật trong repo.
+const SELF_REFERENTIAL = /^docs\/audit\/(unused-exports|js-reference-map)\.json$/;
 const corpus = new Map();
 for (const f of textFiles) {
+  if (SELF_REFERENTIAL.test(f)) continue;
   try {
     corpus.set(f, fs.readFileSync(path.join(root, f), 'utf8'));
   } catch (_) {}

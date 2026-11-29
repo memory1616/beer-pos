@@ -22,7 +22,6 @@ for (const f of textFiles) {
     corpus.set(f, fs.readFileSync(path.join(root, f), 'utf8'));
   } catch (_) {}
 }
-
 // build index of basenames
 const byBase = new Map();
 for (const f of tracked) {

@@ -53,23 +53,7 @@
   },
   {
     "file": "src/services/CustomerClosureService.js",
-    "symbol": "_getCustomerProductPrices"
-  },
-  {
-    "file": "src/services/CustomerClosureService.js",
     "symbol": "_getCustomerDevices"
-  },
-  {
-    "file": "src/services/CustomerClosureService.js",
-    "symbol": "_nextClosureNo"
-  },
-  {
-    "file": "src/services/DeliveryService.js",
-    "symbol": "ALLOWED_TRANSITIONS"
-  },
-  {
-    "file": "src/services/DeliveryService.js",
-    "symbol": "MANAGEMENT_ROLES"
   },
   {
     "file": "src/services/DeliveryService.js",
@@ -93,31 +77,11 @@
   },
   {
     "file": "src/services/DriverCollectionReportService.js",
-    "symbol": "getBusinessDate"
-  },
-  {
-    "file": "src/services/DriverCollectionReportService.js",
-    "symbol": "listDrivers"
-  },
-  {
-    "file": "src/services/DriverCollectionReportService.js",
-    "symbol": "getCollectedKegsByDriver"
-  },
-  {
-    "file": "src/services/DriverCollectionReportService.js",
     "symbol": "getKegReceiptsByDriver"
   },
   {
     "file": "src/services/DriverCollectionReportService.js",
     "symbol": "getCashByDriver"
-  },
-  {
-    "file": "src/services/DriverCollectionReportService.js",
-    "symbol": "getGoodsToDeliverByDriver"
-  },
-  {
-    "file": "src/services/DriverCollectionReportService.js",
-    "symbol": "getDeliveriesByDriver"
   },
   {
     "file": "src/services/DriverSalaryCalculator.js",
@@ -161,10 +125,6 @@
   },
   {
     "file": "src/services/PreOrderService.js",
-    "symbol": "PREORDER_STATUS"
-  },
-  {
-    "file": "src/services/PreOrderService.js",
     "symbol": "DEFAULT_RELEASE_HOUR"
   },
   {
@@ -194,10 +154,6 @@
   {
     "file": "src/services/RegionService.js",
     "symbol": "driverRegionScopeClause"
-  },
-  {
-    "file": "src/services/UserService.js",
-    "symbol": "VALID_ROLES"
   },
   {
     "file": "src/services/ZaloOAuthService.js",
@@ -232,14 +188,6 @@
     "symbol": "buildHelpReply"
   },
   {
-    "file": "src/services/debt/DebtLedgerService.js",
-    "symbol": "getAccount"
-  },
-  {
-    "file": "src/services/debt/DebtNotifyService.js",
-    "symbol": "CHANNEL"
-  },
-  {
     "file": "src/services/debt/DebtNotifyService.js",
     "symbol": "isGatewayProvider"
   },
@@ -269,10 +217,6 @@
   },
   {
     "file": "src/services/debt/DebtPermissionService.js",
-    "symbol": "ROLE_STAFF"
-  },
-  {
-    "file": "src/services/debt/DebtPermissionService.js",
     "symbol": "ROLE_CUSTOMER"
   },
   {
@@ -282,10 +226,6 @@
   {
     "file": "src/services/debt/DebtPermissionService.js",
     "symbol": "canViewCustomer"
-  },
-  {
-    "file": "src/services/debt/DebtReconciliationService.js",
-    "symbol": "ISSUE_TYPES"
   },
   {
     "file": "src/services/debt/DebtReconciliationService.js",

@@ -1,1634 +1,2137 @@
 [
   {
     "file": "beerpos-zalo-gateway/ecosystem.config.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/public/js/page-dashboard.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/public/js/page-groups.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/public/js/page-import.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/public/js/page-queue.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/public/js/page-settings.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/public/js/ui.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/controllers/accountController.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/controllers/groupController.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/controllers/messageController.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/database/migrator.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/database/repositories/AccountRepository.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/database/repositories/AuditRepository.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/database/repositories/GroupRepository.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/database/repositories/MessageRepository.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/database/repositories/SettingsRepository.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/middleware/asyncHandler.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/src/middleware/rateLimit.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/tests/groups/groups.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/tests/groups/import.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/tests/helpers.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/tests/messages/send.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/tests/providers/mock.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/tests/queue/worker.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/tests/security/auth.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "beerpos-zalo-gateway/tests/setup.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/045_driver_keg_receipt.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/046_driver_salary_workdays.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/047_driver_salary_advance.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/052_zalo_oa_oauth_v4.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/055_business_day_cutoff.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/059_sale_dispatch_status.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/060_sale_region_dispatch_backfill.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/061_sepay_debt_settlement.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/062_debt_zalo_notify_omicall.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/063_sepay_auto_poll.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/064_customer_closure.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/065_customer_closure_devices.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/066_sale_preorder.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/067_sepay_smart_matching.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "database/migrations/070_driver_cash_collections.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "deploy/verify_theme_contrast.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "public/js/delivery-recon.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "public/js/fuzzy-search.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "public/js/install-prompt.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "public/js/map-tiles.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "public/js/numfmt.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "public/js/toast.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "public/sync-orders.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/audit-notify-schema.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": "scripts/check-inline-handlers.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": "scripts/cleanup-debt-test-data.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/e2e-notify-api.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/e2e-notify-flow.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": "scripts/fetch-fonts.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/fix-responsive-names.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": "scripts/gen-home-art.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": "scripts/gen-responsive-images.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": "scripts/hash-home-images.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/audit-driver-actions.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/audit-driver-pc.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/backfill-customer-address.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/backfill-delivery-expected-kegs.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/backfill-delivery-recon-lock.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/backfill-preorder-delivery-date.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/backfill-preorder-sale-time.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/check-archived-audit.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/check-delivery-recon-lock.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/check-driver-token.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/check-neg-stock.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/check-order-1145.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/check-reload-loop-401.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/check-reward-history.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/check_devices.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/cleanup-smoke-debt.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/cleanup-test-customers.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/debug-debts-html.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/fix_device_customer.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/inspect-debt-by-customer.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/inspect-debt-detail.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/inspect-debt-legacy.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/inspect-debt-state.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/inspect-promo-snapshot.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/inspect-promo-snapshot2.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/inspect-sales-schema.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/inspect-today-ledger.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/list-active-customers.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/preview-landing.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/reset-debt-to-zero.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/run-debt-reconciliation.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/shot-driver-pc.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/shot-qa-actions.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/smoke-debt-oncreate.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/sync-debt-mirror.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/sync_devices.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/trace-driver-auth.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/trace-driver-http.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/trace-redirect-chain.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/verify-debt-oncreate.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/ops/verify-kpi-today.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/responsive-interaction-test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/responsive-qa.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/set-zalo-credentials.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/verify-driver-keg-receipts.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "scripts/verify-driver-staff-production.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/asset_version.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/audit-service.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/auto-dispatch.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/b18_thang_pattern.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/b7_promotion_start_date.test.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": "tests/brand_logo.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/business-day-cutoff.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/customer-closure-api.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/customer-closure.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/customer-debt-consistency.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/customer-regions.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/dashboard-alerts-exclude-new-shop.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/dashboard-driver-collection-report.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/db-write-guard.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/autoAssignAgent.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/kpi-today.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/notifyRetry.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/omiConversations.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/omiErrorOccurred.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/omiStaleDedup.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/omiStaleGroup.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/on-create.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/sepay.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/sepaySmartMatch.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt/sepayWebhook.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/debt_pages_layout.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/delivery-edit-date-lock.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/delivery-preorder-duplicate-pending.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/dispatch-queue.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/driver-attendance.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/driver-cash.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/driver-kegs-auto-deliver.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/driver-salary-advance.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/driver-salary-workdays.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/geocode-auto.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/keg-balance-negative.test.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": "tests/keg-sync-repro.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/landing-optimization.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/newshop_accumulation_notice.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/newshop_customer_optout.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/preorder-delivery-date.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/preorder-sale-time.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/preorder.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/promotion_calc.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/promotion_edge_cases.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/promotion_first_month_reward.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/promotion_full_flow.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/promotion_integration.test.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": "tests/pwa-ios.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/realtime-keg-sync.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/sale-history-today-filter.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/services/DebtService.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/services/InventoryService.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/services/SaleService.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/sessions-api.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/socket-auth-integration.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/socket-auth.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/sw_asset_cache.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/sw_update_enforcement.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/theme_contrast.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/validation.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/version-json-route.test.js",
-    "refs": 0,
-    "refFiles": []
+    "refs": 1,
+    "refFiles": [
+      "docs/audit/js-reference-map.json"
+    ]
   },
   {
     "file": "tests/volume-promo-snapshot.test.js",
-    "refs": 0,
-    "refFiles": []
-  },
-  {
-    "file": ".eslintrc.cjs",
     "refs": 1,
     "refFiles": [
-      "docs/DEV_SETUP.md"
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/scripts/migrate.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "beerpos-zalo-gateway/package.json"
+      "beerpos-zalo-gateway/package.json",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/scripts/seed.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "beerpos-zalo-gateway/package.json"
+      "beerpos-zalo-gateway/package.json",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/controllers/healthController.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/database/connection.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "src/socket/socketServer.js"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/database/migrations/001_init.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/database/repositories/JobRepository.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/middleware/auth.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "tests/driver-push.test.js"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/middleware/errorHandler.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md"
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/services/AuditService.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/services/MessageService.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/services/QueueService.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/services/SettingsService.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/services/WorkerService.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/utils/csv.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "beerpos-zalo-gateway/docs/API.md"
+      "beerpos-zalo-gateway/docs/API.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/043_driver_portal.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DRIVER-PORTAL-DEPLOY.md"
+      "docs/DRIVER-PORTAL-DEPLOY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/049_daily_report_notify.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md"
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/050_audit_log.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md"
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/051_driver_push_notifications.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/PUSH_NOTIFY_DRIVER.md"
+      "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/054_debt_sale_credit_flag.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md"
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/056_audit_log_unification.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "tests/audit-service.test.js"
     ]
   },
   {
     "file": "database/migrations/057_driver_attendance.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "tests/driver-attendance.test.js"
     ]
   },
   {
-    "file": "public/js/dark-mode.js",
-    "refs": 1,
+    "file": "database/migrations/072_purge_orphan_notification_jobs.js",
+    "refs": 2,
     "refFiles": [
-      "docs/BEER_PROJECT_AUDIT.md"
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "public/js/dark-mode.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "public/js/driver/keg-receipt.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "tests/driver-portal.test.js"
     ]
   },
   {
     "file": "public/js/driver/push-sw.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/PUSH_NOTIFY_DRIVER.md"
+      "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "public/js/driver/receipt-print.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "tests/driver-portal.test.js"
     ]
   },
   {
     "file": "public/js/driver/receipt-view.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "tests/driver-portal.test.js"
     ]
   },
   {
     "file": "public/js/driver/shell.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "tests/driver-portal.test.js"
     ]
   },
   {
-    "file": "public/js/format.js",
-    "refs": 1,
-    "refFiles": [
-      "package.json"
-    ]
-  },
-  {
     "file": "public/js/product-grid.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "views/stock.html"
     ]
   },
   {
     "file": "public/js/regions.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "views/dashboard.html"
     ]
   },
   {
-    "file": "scripts/bump-version.js",
-    "refs": 1,
+    "file": "scripts/audit/orphan-tables.js",
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/show-indexes.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/bump-version.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
       "package.json"
     ]
   },
   {
     "file": "scripts/check-debt-data.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md"
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
-    "file": "scripts/cleanup-test-data.js",
-    "refs": 1,
+    "file": "scripts/check-inline-handlers.js",
+    "refs": 2,
     "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md"
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "scripts/cleanup-debt-test-data.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "scripts/e2e-gateway-integration.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md"
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
-    "file": "scripts/gen-app-icons.js",
-    "refs": 1,
+    "file": "scripts/fetch-fonts.js",
+    "refs": 2,
     "refFiles": [
-      "package.json"
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "scripts/gen-home-art.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "scripts/gen-responsive-images.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "scripts/hash-home-images.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "scripts/migrate-debt-opening-balance.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md"
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "scripts/ops/backfill-newshop-immediate-gift.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md"
+      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "scripts/ops/check-reload-loop.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "scripts/ops/check-reload-loop-401.js"
     ]
   },
   {
-    "file": "scripts/ops/setup-github-deploy-secrets.js",
-    "refs": 1,
-    "refFiles": [
-      "package.json"
-    ]
-  },
-  {
     "file": "scripts/ops/verify-newshop-fix.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md"
-    ]
-  },
-  {
-    "file": "scripts/render-home-images.js",
-    "refs": 1,
-    "refFiles": [
-      "scripts/gen-home-art.js"
+      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "scripts/rollback-debt-test-tx.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md"
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "scripts/verify-driver-staff-endpoints.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DRIVER-STAFF-MANAGEMENT.md"
-    ]
-  },
-  {
-    "file": "src/services/ZaloOAuthService.js",
-    "refs": 1,
-    "refFiles": [
-      "routes/api/reportNotify.js"
+      "docs/DRIVER-STAFF-MANAGEMENT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/audit-log.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md"
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "tests/brand_logo.test.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/daily-report-notify.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md"
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/dashboard-hub-order.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "views/dashboard.html"
     ]
   },
   {
     "file": "tests/debt/api.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md"
-    ]
-  },
-  {
-    "file": "tests/debt/gatewayIntegration.test.js",
-    "refs": 1,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md"
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/debt/notify.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md"
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/debt/notifyApi.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "scripts/e2e-notify-api.js"
     ]
   },
   {
-    "file": "tests/debt/notifyJob.test.js",
-    "refs": 1,
+    "file": "tests/debt/notifyJobOrphan.test.js",
+    "refs": 2,
     "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md"
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/debt/reconciliation.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md"
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/debts-view.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md"
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/delivery-reconciliation-lock.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DELIVERY-RECONCILIATION-LOCK.md"
+      "docs/DELIVERY-RECONCILIATION-LOCK.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/driver-portal.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DRIVER-PORTAL-DEPLOY.md"
+      "docs/DRIVER-PORTAL-DEPLOY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/driver-push.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/PUSH_NOTIFY_DRIVER.md"
+      "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/driver-staff.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DRIVER-STAFF-MANAGEMENT.md"
+      "docs/DRIVER-STAFF-MANAGEMENT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/helpers/contrast.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "deploy/verify_theme_contrast.js"
+      "deploy/verify_theme_contrast.js",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "tests/keg-sync-repro.test.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/newshop_bonus_source.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md"
+      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/newshop_monthly_reward.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md"
+      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/newshop_no_immediate_gift.test.js",
-    "refs": 1,
+    "refs": 2,
     "refFiles": [
-      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md"
+      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "tests/pwa-ios.test.js",
+    "refs": 2,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": ".eslintrc.cjs",
+    "refs": 3,
+    "refFiles": [
+      "docs/DEV_SETUP.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/scripts/sync-groups-from-beerpos.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md"
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/server.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "deploy/AUTO_DEPLOY.md",
+      "docs/audit/js-reference-map.json",
       "src/socket/socketServer.js"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/services/GroupService.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/utils/errors.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "beerpos-zalo-gateway/docs/API.md",
-      "beerpos-zalo-gateway/src/middleware/errorHandler.js"
+      "beerpos-zalo-gateway/src/middleware/errorHandler.js",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/044_driver_staff_salary.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "deploy/deploy.sh",
-      "docs/DRIVER-STAFF-MANAGEMENT.md"
+      "docs/DRIVER-STAFF-MANAGEMENT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/048_missing_business_tables.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md"
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/068_delivery_reconciliation_lock.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "docs/DELIVERY-RECONCILIATION-LOCK.md",
+      "docs/audit/js-reference-map.json",
       "tests/delivery-reconciliation-lock.test.js"
     ]
   },
   {
     "file": "database/migrations/069_debt_notification_jobs.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "middleware/validation.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "tests/validation.test.js"
     ]
   },
   {
     "file": "public/js/driver/api-shim.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "routes/api/driverSale.js",
       "server.js"
     ]
   },
   {
-    "file": "public/js/utils.js",
-    "refs": 2,
+    "file": "public/js/format.js",
+    "refs": 3,
     "refFiles": [
-      "tests/asset_version.test.js",
-      "tests/db-write-guard.test.js"
-    ]
-  },
-  {
-    "file": "public/js/vendor/chart.umd.min.js",
-    "refs": 2,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md"
-    ]
-  },
-  {
-    "file": "public/js/vendor/dexie.min.js",
-    "refs": 2,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md"
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "package.json"
     ]
   },
   {
     "file": "routes/api/geocode.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/geocode-auto.test.js"
     ]
   },
   {
     "file": "routes/api/regionCatalog.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/customer-regions.test.js"
     ]
   },
   {
     "file": "routes/mapTiles.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "public/js/map-tiles.js",
       "server.js"
     ]
   },
   {
     "file": "routes/regions.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "server.js",
       "views/dashboard.html"
     ]
   },
   {
     "file": "routes/sepayWebhook.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/debt/sepayWebhook.test.js"
     ]
   },
   {
-    "file": "scripts/ops/guard.js",
-    "refs": 2,
+    "file": "scripts/audit/bench-queries.js",
+    "refs": 3,
     "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/compare-plans-071.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/css-dupes.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/dup-indexes.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/explain-plans.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/reference-scan.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/test-migration-071.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/audit/unused-exports.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/README.md"
+    ]
+  },
+  {
+    "file": "scripts/cleanup-test-data.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "scripts/gen-app-icons.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "package.json"
+    ]
+  },
+  {
+    "file": "scripts/ops/guard.js",
+    "refs": 3,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
       "scripts/ops/README.md",
       "tests/db-write-guard.test.js"
     ]
   },
   {
-    "file": "scripts/smoke-test.js",
-    "refs": 2,
+    "file": "scripts/ops/setup-github-deploy-secrets.js",
+    "refs": 3,
     "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "package.json"
     ]
   },
   {
-    "file": "scripts/test-driver-staff.js",
-    "refs": 2,
+    "file": "scripts/render-home-images.js",
+    "refs": 3,
     "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/DRIVER-STAFF-MANAGEMENT.md"
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/gen-home-art.js"
     ]
   },
   {
     "file": "server/webhook-deploy.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "CLOUD_SYNC_SETUP.md",
+      "docs/audit/js-reference-map.json",
       "server/setup-webhook.sh"
     ]
   },
   {
-    "file": "src/constants/businessRegions.js",
-    "refs": 2,
-    "refFiles": [
-      "database/migrations/058_business_regions.js",
-      "tests/customer-regions.test.js"
-    ]
-  },
-  {
-    "file": "src/services/CustomerClosureService.js",
-    "refs": 2,
-    "refFiles": [
-      "routes/api/customers.js",
-      "tests/customer-closure.test.js"
-    ]
-  },
-  {
     "file": "src/services/DriverDeleteService.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "routes/api/driverStaff.js",
       "tests/dashboard-driver-collection-report.test.js"
     ]
   },
   {
-    "file": "src/services/DuplicateSaleCheck.js",
-    "refs": 2,
-    "refFiles": [
-      "routes/api/sales.js",
-      "tests/delivery-preorder-duplicate-pending.test.js"
-    ]
-  },
-  {
     "file": "src/services/InventoryService.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "tests/services/InventoryService.test.js"
     ]
   },
   {
-    "file": "src/services/notify/provider/MockZaloAdapter.js",
-    "refs": 2,
+    "file": "src/services/ZaloOAuthService.js",
+    "refs": 3,
     "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "tests/debt/notifyJob.test.js"
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/reportNotify.js"
     ]
   },
   {
     "file": "src/services/notify/provider/OmniCallAdapter.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "src/utils/assetVersion.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/asset_version.test.js"
     ]
   },
   {
+    "file": "tests/debt/gatewayIntegration.test.js",
+    "refs": 3,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
     "file": "tests/debt/ledger.test.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md"
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "tests/debt/notifyJob.test.js",
+    "refs": 3,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/debt/order-integration.test.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md"
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "tests/globalTeardown.js",
-    "refs": 2,
+    "refs": 3,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "package.json"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/src/logger.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md"
-    ]
-  },
-  {
-    "file": "beerpos-zalo-gateway/src/providers/MessageProvider.js",
-    "refs": 3,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/004_business_features.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "database/migrations/048_missing_business_tables.js",
       "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md"
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "database/migrations/058_business_regions.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "tests/auto-dispatch.test.js",
       "tests/customer-regions.test.js",
       "tests/dispatch-queue.test.js"
     ]
   },
   {
+    "file": "database/migrations/071_drop_duplicate_indexes.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "scripts/audit/compare-plans-071.js",
+      "scripts/audit/test-migration-071.js"
+    ]
+  },
+  {
     "file": "public/js/auth.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "routes/login.js",
       "tests/driver-push.test.js"
     ]
   },
   {
     "file": "public/js/driver/notify.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json",
       "tests/debt_pages_layout.test.js",
       "views/debts.html"
     ]
   },
   {
     "file": "public/js/login.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "src/services/AuditLogService.js"
     ]
   },
   {
-    "file": "public/sw.v2.js",
-    "refs": 3,
+    "file": "public/js/utils.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "tests/asset_version.test.js",
+      "tests/db-write-guard.test.js"
+    ]
+  },
+  {
+    "file": "public/js/vendor/chart.umd.min.js",
+    "refs": 4,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
-      "tests/realtime-keg-sync.test.js"
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "public/js/vendor/dexie.min.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "routes/analytics.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/batch.js",
       "server.js"
     ]
   },
   {
     "file": "routes/api/preorders.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/preorder.test.js",
       "views/dashboard.html"
@@ -1636,176 +2139,206 @@
   },
   {
     "file": "routes/api/reportNotify.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "server.js",
       "views/dashboard.html"
     ]
   },
   {
     "file": "routes/api/routing.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "server.js"
     ]
   },
   {
     "file": "routes/api/sales-staff.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "server.js"
     ]
   },
   {
     "file": "routes/api/segments.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "server.js"
     ]
   },
   {
     "file": "scripts/create-driver.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/DRIVER-PORTAL-DEPLOY.md",
       "docs/DRIVER-STAFF-MANAGEMENT.md",
+      "docs/audit/js-reference-map.json",
       "src/services/UserService.js"
     ]
   },
   {
-    "file": "src/services/AuditRetentionService.js",
-    "refs": 3,
+    "file": "scripts/smoke-test.js",
+    "refs": 4,
     "refFiles": [
-      "routes/api/auditLog.js",
-      "server.js",
-      "tests/audit-service.test.js"
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "package.json"
     ]
   },
   {
-    "file": "src/services/DriverAttendanceService.js",
-    "refs": 3,
+    "file": "scripts/test-driver-staff.js",
+    "refs": 4,
     "refFiles": [
-      "routes/api/driver.js",
-      "routes/api/driverStaff.js",
-      "tests/driver-attendance.test.js"
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/DRIVER-STAFF-MANAGEMENT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
-    "file": "src/services/DriverCashService.js",
-    "refs": 3,
+    "file": "src/constants/businessRegions.js",
+    "refs": 4,
     "refFiles": [
-      "routes/api/driver.js",
-      "routes/api/driverStaff.js",
-      "tests/driver-cash.test.js"
+      "database/migrations/058_business_regions.js",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "tests/customer-regions.test.js"
     ]
   },
   {
-    "file": "src/services/DriverCollectionReportService.js",
-    "refs": 3,
+    "file": "src/services/CustomerClosureService.js",
+    "refs": 4,
     "refFiles": [
-      "routes/api/driverStaff.js",
-      "routes/dashboard.js",
-      "tests/dashboard-driver-collection-report.test.js"
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/customers.js",
+      "tests/customer-closure.test.js"
+    ]
+  },
+  {
+    "file": "src/services/DuplicateSaleCheck.js",
+    "refs": 4,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/sales.js",
+      "tests/delivery-preorder-duplicate-pending.test.js"
     ]
   },
   {
     "file": "src/services/KegReceiptService.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "routes/api/driver.js",
       "tests/driver-portal.test.js",
       "tests/keg-balance-negative.test.js"
     ]
   },
   {
-    "file": "src/services/NotificationService.js",
-    "refs": 3,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "routes/api/reportNotify.js",
-      "server.js"
-    ]
-  },
-  {
     "file": "src/services/SaleService.js",
-    "refs": 3,
+    "refs": 4,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "tests/services/SaleService.test.js"
     ]
   },
   {
-    "file": "src/services/routingService.js",
-    "refs": 3,
+    "file": "src/services/notify/provider/MockZaloAdapter.js",
+    "refs": 4,
     "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "routes/api/routing.js"
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "tests/debt/notifyJob.test.js"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/scripts/reset.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "beerpos-zalo-gateway/package.json",
+      "docs/audit/js-reference-map.json",
       "public/js/vendor/chart.umd.min.js",
       "scripts/check-inline-handlers.js",
       "tests/debts-view.test.js"
     ]
   },
   {
+    "file": "beerpos-zalo-gateway/src/providers/MessageProvider.js",
+    "refs": 5,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
     "file": "database/migrations/053_debt_management.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/OMICALL_CONNECTION_AUDIT.md",
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md"
-    ]
-  },
-  {
-    "file": "middleware/errorHandler.js",
-    "refs": 4,
-    "refFiles": [
-      "beerpos-zalo-gateway/src/app.js",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "server.js"
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json"
     ]
   },
   {
     "file": "public/db.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "public/js/vendor/dexie.min.js"
     ]
   },
   {
     "file": "public/js/driver/core.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json",
       "tests/driver-portal.test.js",
       "tests/realtime-keg-sync.test.js"
     ]
   },
   {
+    "file": "public/sw.v2.js",
+    "refs": 5,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "tests/realtime-keg-sync.test.js"
+    ]
+  },
+  {
     "file": "routes/api/analytics.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/batch.js",
       "server.js",
       "tests/driver-portal.test.js"
@@ -1813,9 +2346,10 @@
   },
   {
     "file": "routes/api/auditLog.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/audit-log.test.js",
       "views/dashboard.html"
@@ -1823,8 +2357,9 @@
   },
   {
     "file": "routes/api/regions.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/customer-regions.test.js",
       "tests/dispatch-queue.test.js",
@@ -1833,8 +2368,9 @@
   },
   {
     "file": "routes/api/sepay.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "server.js",
       "src/services/debt/DebtSepayService.js",
       "tests/debt_pages_layout.test.js",
@@ -1843,142 +2379,156 @@
   },
   {
     "file": "routes/driverAuth.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DRIVER-PORTAL-DEPLOY.md",
+      "docs/audit/js-reference-map.json",
       "server.js"
     ]
   },
   {
-    "file": "src/services/DriverSalaryCalculator.js",
-    "refs": 4,
+    "file": "src/services/AuditRetentionService.js",
+    "refs": 5,
     "refFiles": [
-      "docs/BEER_PROJECT_AUDIT.md",
-      "routes/api/driver.js",
-      "tests/driver-attendance.test.js",
-      "tests/driver-salary-workdays.test.js"
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/auditLog.js",
+      "server.js",
+      "tests/audit-service.test.js"
     ]
   },
   {
-    "file": "src/services/PushService.js",
-    "refs": 4,
+    "file": "src/services/DriverAttendanceService.js",
+    "refs": 5,
     "refFiles": [
-      "docs/PUSH_NOTIFY_DRIVER.md",
-      "routes/api/push.js",
-      "routes/api/sales.js",
-      "tests/driver-push.test.js"
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/driver.js",
+      "routes/api/driverStaff.js",
+      "tests/driver-attendance.test.js"
+    ]
+  },
+  {
+    "file": "src/services/DriverCashService.js",
+    "refs": 5,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/driver.js",
+      "routes/api/driverStaff.js",
+      "tests/driver-cash.test.js"
+    ]
+  },
+  {
+    "file": "src/services/NotificationService.js",
+    "refs": 5,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/reportNotify.js",
+      "server.js"
     ]
   },
   {
     "file": "src/services/UserService.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/DRIVER-PORTAL-DEPLOY.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/admin.js",
       "scripts/create-driver.js"
     ]
   },
   {
-    "file": "src/services/debt/DebtPermissionService.js",
-    "refs": 4,
-    "refFiles": [
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
-      "routes/api/debtLedger.js",
-      "routes/api/sepay.js"
-    ]
-  },
-  {
     "file": "src/services/notify/provider/NotificationProvider.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "src/services/notify/provider/OmniCallAdapter.js",
       "tests/debt/gatewayIntegration.test.js"
     ]
   },
   {
-    "file": "src/services/salesStaff.js",
-    "refs": 4,
+    "file": "src/services/routingService.js",
+    "refs": 5,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/routing.js"
+    ]
+  },
+  {
+    "file": "src/services/salesStaff.js",
+    "refs": 5,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/customers.js",
       "routes/api/sales-staff.js"
     ]
   },
   {
-    "file": "src/services/session.js",
-    "refs": 4,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "routes/api/session.js",
-      "routes/api/sessions.js"
-    ]
-  },
-  {
-    "file": "src/socket/socketAuth.js",
-    "refs": 4,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/PUSH_NOTIFY_DRIVER.md",
-      "tests/driver-push.test.js",
-      "tests/socket-auth.test.js"
-    ]
-  },
-  {
     "file": "src/utils/appMode.js",
-    "refs": 4,
+    "refs": 5,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/DRIVER-PORTAL-DEPLOY.md",
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/driver-portal.test.js"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/scripts/backup.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "beerpos-zalo-gateway/package.json",
       "deploy/deploy_local.ps1",
+      "docs/audit/js-reference-map.json",
       "ecosystem.config.js",
       "scripts/cleanup-test-data.js",
       "server.js"
     ]
   },
   {
-    "file": "beerpos-zalo-gateway/src/providers/MockProvider.js",
-    "refs": 5,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
-      "beerpos-zalo-gateway/tests/providers/mock.test.js",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md"
-    ]
-  },
-  {
     "file": "middleware/auditLog.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/audit-log.test.js",
       "views/dashboard.html"
     ]
   },
   {
+    "file": "middleware/errorHandler.js",
+    "refs": 6,
+    "refFiles": [
+      "beerpos-zalo-gateway/src/app.js",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "server.js"
+    ]
+  },
+  {
     "file": "public/js/driver/push.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json",
       "public/js/driver/push-sw.js",
       "public/js/vendor/chart.umd.min.js",
       "server.js",
@@ -1987,21 +2537,23 @@
   },
   {
     "file": "public/js/layout.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "beerpos-zalo-gateway/public/index.html",
       "deploy/deploy.sh",
       "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "public/js/vendor/chart.umd.min.js",
       "tests/realtime-keg-sync.test.js"
     ]
   },
   {
     "file": "public/js/purchases.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "database.js",
       "database/migration.js",
+      "docs/audit/js-reference-map.json",
       "routes/api/sync.js",
       "tests/dashboard-hub-order.test.js",
       "views/report.html"
@@ -2009,8 +2561,9 @@
   },
   {
     "file": "public/js/stock.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "middleware/auditLog.js",
       "middleware/validation.js",
       "public/js/purchases.js",
@@ -2020,41 +2573,69 @@
   },
   {
     "file": "routes/api/batch.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "REFACTOR_STEP1.md",
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/MonthlyBonus_Audit.md",
+      "docs/audit/js-reference-map.json",
       "server.js"
     ]
   },
   {
     "file": "routes/login.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DRIVER-PORTAL-DEPLOY.md",
+      "docs/audit/js-reference-map.json",
       "server.js",
       "src/services/AuditLogService.js"
     ]
   },
   {
     "file": "src/services/DailyReportService.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
       "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/reportNotify.js",
       "tests/daily-report-notify.test.js"
     ]
   },
   {
-    "file": "src/services/GeocodeService.js",
-    "refs": 5,
+    "file": "src/services/DriverCollectionReportService.js",
+    "refs": 6,
     "refFiles": [
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/driverStaff.js",
+      "routes/dashboard.js",
+      "tests/dashboard-driver-collection-report.test.js"
+    ]
+  },
+  {
+    "file": "src/services/DriverSalaryCalculator.js",
+    "refs": 6,
+    "refFiles": [
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/driver.js",
+      "tests/driver-attendance.test.js",
+      "tests/driver-salary-workdays.test.js"
+    ]
+  },
+  {
+    "file": "src/services/GeocodeService.js",
+    "refs": 6,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
       "routes/api/customers.js",
       "routes/api/driver.js",
       "routes/api/geocode.js",
@@ -2063,22 +2644,24 @@
     ]
   },
   {
-    "file": "src/services/PreOrderService.js",
-    "refs": 5,
+    "file": "src/services/PushService.js",
+    "refs": 6,
     "refFiles": [
-      "routes/api/preorders.js",
+      "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "routes/api/push.js",
       "routes/api/sales.js",
-      "server.js",
-      "tests/preorder-sale-time.test.js",
-      "tests/preorder.test.js"
+      "tests/driver-push.test.js"
     ]
   },
   {
     "file": "src/services/ReportNotifyService.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/reportNotify.js",
       "server.js",
       "tests/daily-report-notify.test.js"
@@ -2086,33 +2669,73 @@
   },
   {
     "file": "src/services/debt/DebtAuditService.js",
-    "refs": 5,
+    "refs": 6,
     "refFiles": [
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/debtLedger.js",
       "scripts/ops/sync-debt-mirror.js",
       "tests/debt/ledger.test.js"
     ]
   },
   {
-    "file": "src/services/debt/DebtOnCreateService.js",
-    "refs": 5,
+    "file": "src/services/debt/DebtPermissionService.js",
+    "refs": 6,
     "refFiles": [
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
-      "routes/api/sales.js",
-      "tests/business-day-cutoff.test.js",
-      "tests/debt/kpi-today.test.js",
-      "tests/debt/on-create.test.js"
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/debtLedger.js",
+      "routes/api/sepay.js"
     ]
   },
   {
-    "file": "public/js/realtime.js",
+    "file": "src/services/session.js",
     "refs": 6,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/session.js",
+      "routes/api/sessions.js"
+    ]
+  },
+  {
+    "file": "src/socket/socketAuth.js",
+    "refs": 6,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
       "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "tests/driver-push.test.js",
+      "tests/socket-auth.test.js"
+    ]
+  },
+  {
+    "file": "beerpos-zalo-gateway/src/providers/MockProvider.js",
+    "refs": 7,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "beerpos-zalo-gateway/tests/providers/mock.test.js",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json"
+    ]
+  },
+  {
+    "file": "public/js/realtime.js",
+    "refs": 7,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json",
       "public/js/driver/sync.js",
       "scripts/ops/verify-prod-deploy.sh",
       "tests/realtime-keg-sync.test.js"
@@ -2120,10 +2743,11 @@
   },
   {
     "file": "routes/api/backup.js",
-    "refs": 6,
+    "refs": 7,
     "refFiles": [
       "beerpos-zalo-gateway/package.json",
       "deploy/deploy_local.ps1",
+      "docs/audit/js-reference-map.json",
       "ecosystem.config.js",
       "scripts/cleanup-test-data.js",
       "server.js",
@@ -2132,10 +2756,11 @@
   },
   {
     "file": "routes/api/devices.js",
-    "refs": 6,
+    "refs": 7,
     "refFiles": [
       "database.js",
       "database/migration.js",
+      "docs/audit/js-reference-map.json",
       "routes/api/sync.js",
       "server.js",
       "src/services/CustomerClosureService.js",
@@ -2144,8 +2769,9 @@
   },
   {
     "file": "routes/api/orders.js",
-    "refs": 6,
+    "refs": 7,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "public/js/driver/sync.js",
       "public/js/realtime.js",
       "public/js/sales.js",
@@ -2156,9 +2782,10 @@
   },
   {
     "file": "routes/api/push.js",
-    "refs": 6,
+    "refs": 7,
     "refFiles": [
       "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json",
       "public/js/driver/push-sw.js",
       "public/js/vendor/chart.umd.min.js",
       "server.js",
@@ -2168,10 +2795,11 @@
   },
   {
     "file": "routes/api/session.js",
-    "refs": 6,
+    "refs": 7,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/sessions.js",
       "server.js",
       "tests/audit-log.test.js",
@@ -2180,10 +2808,11 @@
   },
   {
     "file": "routes/api/sessions.js",
-    "refs": 6,
+    "refs": 7,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "server.js",
       "tests/audit-log.test.js",
       "tests/sessions-api.test.js",
@@ -2192,10 +2821,11 @@
   },
   {
     "file": "routes/devices.js",
-    "refs": 6,
+    "refs": 7,
     "refFiles": [
       "database.js",
       "database/migration.js",
+      "docs/audit/js-reference-map.json",
       "routes/api/sync.js",
       "server.js",
       "src/services/CustomerClosureService.js",
@@ -2203,21 +2833,36 @@
     ]
   },
   {
-    "file": "src/services/debt/DebtOrderIntegration.js",
-    "refs": 6,
+    "file": "src/services/PreOrderService.js",
+    "refs": 7,
     "refFiles": [
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/preorders.js",
       "routes/api/sales.js",
+      "server.js",
+      "tests/preorder-sale-time.test.js",
+      "tests/preorder.test.js"
+    ]
+  },
+  {
+    "file": "src/services/debt/DebtOnCreateService.js",
+    "refs": 7,
+    "refFiles": [
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/sales.js",
+      "tests/business-day-cutoff.test.js",
       "tests/debt/kpi-today.test.js",
-      "tests/debt/on-create.test.js",
-      "tests/debt/order-integration.test.js"
+      "tests/debt/on-create.test.js"
     ]
   },
   {
     "file": "beerpos-zalo-gateway/public/js/api.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "scripts/e2e-notify-api.js",
       "tests/audit-service.test.js",
       "tests/dashboard-alerts-exclude-new-shop.test.js",
@@ -2229,11 +2874,12 @@
   },
   {
     "file": "public/js/expenses.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "database.js",
       "database/migration.js",
       "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "public/js/realtime.js",
       "routes/api/state.js",
       "routes/api/sync.js",
@@ -2242,11 +2888,12 @@
   },
   {
     "file": "routes/api/debts.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/batch.js",
       "server.js",
       "tests/customer-debt-consistency.test.js",
@@ -2255,9 +2902,10 @@
   },
   {
     "file": "routes/api/driverSale.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/sales.js",
       "server.js",
       "tests/auto-dispatch.test.js",
@@ -2267,26 +2915,14 @@
     ]
   },
   {
-    "file": "routes/api/driverStaff.js",
-    "refs": 7,
-    "refFiles": [
-      "deploy/deploy.sh",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/DRIVER-STAFF-MANAGEMENT.md",
-      "server.js",
-      "tests/driver-attendance.test.js",
-      "tests/driver-salary-advance.test.js",
-      "tests/driver-staff.test.js"
-    ]
-  },
-  {
     "file": "routes/api/promotions.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "REFACTOR_STEP1.md",
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/MonthlyBonus_Audit.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/batch.js",
       "server.js",
       "src/services/promotionCalc.js"
@@ -2294,10 +2930,11 @@
   },
   {
     "file": "routes/api/purchases.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "database.js",
       "database/migration.js",
+      "docs/audit/js-reference-map.json",
       "routes/api/sync.js",
       "server.js",
       "tests/dashboard-hub-order.test.js",
@@ -2307,12 +2944,13 @@
   },
   {
     "file": "routes/api/state.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "database/migrations/056_audit_log_unification.js",
       "deploy/AUTO_DEPLOY.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/js-reference-map.json",
       "server.js",
       "src/services/GeocodeService.js",
       "src/services/ZaloOAuthService.js"
@@ -2320,11 +2958,12 @@
   },
   {
     "file": "routes/reportData.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/MonthlyBonus_Audit.md",
+      "docs/audit/js-reference-map.json",
       "server.js",
       "src/services/DailyReportService.js",
       "src/services/promotionCalc.js",
@@ -2333,7 +2972,7 @@
   },
   {
     "file": "src/services/DebtService.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "database/migrations/053_debt_management.js",
       "docs/BEER_CLEANUP_PLAN.md",
@@ -2341,90 +2980,41 @@
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/DRIVER-PORTAL-DEPLOY.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
       "tests/services/DebtService.test.js"
     ]
   },
   {
-    "file": "src/services/debt/DebtAccountService.js",
-    "refs": 7,
-    "refFiles": [
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
-      "scripts/migrate-debt-opening-balance.js",
-      "scripts/ops/sync-debt-mirror.js",
-      "tests/debt/api.test.js",
-      "tests/debt/ledger.test.js",
-      "tests/debt/reconciliation.test.js"
-    ]
-  },
-  {
     "file": "src/services/debt/DebtManualService.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "beerpos-zalo-gateway/docs/INTEGRATION.md",
       "beerpos-zalo-gateway/docs/PLAN.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/debtLedger.js",
       "scripts/rollback-debt-test-tx.js"
     ]
   },
   {
-    "file": "src/services/debt/DebtReconciliationService.js",
-    "refs": 7,
+    "file": "src/services/debt/DebtOrderIntegration.js",
+    "refs": 8,
     "refFiles": [
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
-      "routes/api/debtLedger.js",
-      "scripts/check-debt-data.js",
-      "scripts/ops/run-debt-reconciliation.js",
-      "tests/debt/api.test.js",
-      "tests/debt/reconciliation.test.js"
-    ]
-  },
-  {
-    "file": "src/services/debt/DebtZaloBridge.js",
-    "refs": 7,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/docs/PLAN.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
-      "routes/api/debtLedger.js"
-    ]
-  },
-  {
-    "file": "src/services/notify/CustomerGroupService.js",
-    "refs": 7,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "routes/api/debtLedger.js",
-      "scripts/e2e-gateway-integration.js",
-      "scripts/e2e-notify-flow.js",
-      "tests/debt/notifyJob.test.js"
-    ]
-  },
-  {
-    "file": "src/services/notify/NotificationJobService.js",
-    "refs": 7,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "routes/api/debtLedger.js",
-      "scripts/e2e-gateway-integration.js",
-      "scripts/e2e-notify-flow.js",
-      "tests/debt/notifyJob.test.js"
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/sales.js",
+      "tests/debt/kpi-today.test.js",
+      "tests/debt/on-create.test.js",
+      "tests/debt/order-integration.test.js"
     ]
   },
   {
     "file": "src/services/notify/provider/GatewayAdapter.js",
-    "refs": 7,
+    "refs": 8,
     "refFiles": [
       "beerpos-zalo-gateway/docs/ARCHITECTURE.md",
       "beerpos-zalo-gateway/docs/AUDIT.md",
@@ -2432,13 +3022,15 @@
       "beerpos-zalo-gateway/docs/INTEGRATION.md",
       "beerpos-zalo-gateway/docs/PLAN.md",
       "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "tests/debt/gatewayIntegration.test.js"
     ]
   },
   {
     "file": "public/js/sw-register.js",
-    "refs": 8,
+    "refs": 9,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "public/js/layout.js",
       "views/analytics.html",
       "views/customer-detail.html",
@@ -2450,10 +3042,26 @@
     ]
   },
   {
+    "file": "routes/api/driverStaff.js",
+    "refs": 9,
+    "refFiles": [
+      "deploy/deploy.sh",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/DRIVER-STAFF-MANAGEMENT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "server.js",
+      "tests/driver-attendance.test.js",
+      "tests/driver-salary-advance.test.js",
+      "tests/driver-staff.test.js"
+    ]
+  },
+  {
     "file": "routes/delivery.js",
-    "refs": 8,
+    "refs": 9,
     "refFiles": [
       "database.js",
+      "docs/audit/js-reference-map.json",
       "middleware/auditLog.js",
       "public/js/driver/core.js",
       "public/js/driver/shell.js",
@@ -2465,10 +3073,11 @@
   },
   {
     "file": "routes/expenses.js",
-    "refs": 8,
+    "refs": 9,
     "refFiles": [
       "database.js",
       "database/migration.js",
+      "docs/audit/js-reference-map.json",
       "public/js/expenses.js",
       "public/js/realtime.js",
       "routes/api/state.js",
@@ -2479,12 +3088,13 @@
   },
   {
     "file": "routes/purchases.js",
-    "refs": 8,
+    "refs": 9,
     "refFiles": [
       "database.js",
       "database/migration.js",
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/sync.js",
       "server.js",
       "tests/dashboard-hub-order.test.js",
@@ -2493,11 +3103,12 @@
   },
   {
     "file": "routes/report.js",
-    "refs": 8,
+    "refs": 9,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/MonthlyBonus_Audit.md",
+      "docs/audit/js-reference-map.json",
       "middleware/auditLog.js",
       "server.js",
       "src/services/DailyReportService.js",
@@ -2507,8 +3118,9 @@
   },
   {
     "file": "src/services/KegBalanceService.js",
-    "refs": 8,
+    "refs": 9,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "routes/api/kegs.js",
       "routes/api/purchases.js",
       "routes/api/sales.js",
@@ -2520,68 +3132,72 @@
     ]
   },
   {
-    "file": "src/services/debt/DebtCommandService.js",
-    "refs": 8,
+    "file": "src/services/debt/DebtAccountService.js",
+    "refs": 9,
+    "refFiles": [
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "scripts/migrate-debt-opening-balance.js",
+      "scripts/ops/sync-debt-mirror.js",
+      "tests/debt/api.test.js",
+      "tests/debt/ledger.test.js",
+      "tests/debt/reconciliation.test.js"
+    ]
+  },
+  {
+    "file": "src/services/debt/DebtReconciliationService.js",
+    "refs": 9,
+    "refFiles": [
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/debtLedger.js",
+      "scripts/check-debt-data.js",
+      "scripts/ops/run-debt-reconciliation.js",
+      "tests/debt/api.test.js",
+      "tests/debt/reconciliation.test.js"
+    ]
+  },
+  {
+    "file": "src/services/debt/DebtZaloBridge.js",
+    "refs": 9,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/docs/INTEGRATION.md",
       "beerpos-zalo-gateway/docs/PLAN.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/OMICALL_CONNECTION_AUDIT.md",
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "routes/api/debtLedger.js"
     ]
   },
   {
-    "file": "src/services/notify/GatewayClient.js",
-    "refs": 8,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/ARCHITECTURE.md",
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
-      "beerpos-zalo-gateway/docs/INTEGRATION.md",
-      "beerpos-zalo-gateway/docs/PLAN.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "routes/api/debtLedger.js",
-      "tests/debt/gatewayIntegration.test.js"
-    ]
-  },
-  {
-    "file": "src/services/promotionCalc.js",
-    "refs": 8,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "routes/api/promotions.js",
-      "routes/dashboard.js",
-      "routes/reportData.js",
-      "src/services/index.js",
-      "tests/promotion_calc.test.js"
-    ]
-  },
-  {
-    "file": "public/js/dashboard.js",
+    "file": "src/services/notify/CustomerGroupService.js",
     "refs": 9,
     "refFiles": [
-      "REFACTOR_STEP1.md",
-      "beerpos-zalo-gateway/public/index.html",
-      "beerpos-zalo-gateway/public/js/app.js",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "public/js/realtime.js",
-      "routes/api/batch.js",
-      "src/socket/socketServer.js",
-      "tests/dashboard-driver-collection-report.test.js",
-      "tests/keg-balance-negative.test.js"
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/debtLedger.js",
+      "scripts/e2e-gateway-integration.js",
+      "scripts/e2e-notify-flow.js",
+      "tests/debt/notifyJob.test.js"
     ]
   },
   {
     "file": "routes/api/expenses.js",
-    "refs": 9,
+    "refs": 10,
     "refFiles": [
       "database.js",
       "database/migration.js",
+      "docs/audit/js-reference-map.json",
       "public/js/expenses.js",
       "public/js/realtime.js",
       "routes/api/state.js",
@@ -2593,10 +3209,11 @@
   },
   {
     "file": "routes/stock.js",
-    "refs": 9,
+    "refs": 10,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "middleware/auditLog.js",
       "middleware/validation.js",
       "public/js/purchases.js",
@@ -2608,10 +3225,11 @@
   },
   {
     "file": "src/services/AuditLogService.js",
-    "refs": 9,
+    "refs": 10,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
       "middleware/auditLog.js",
       "routes/api/auditLog.js",
       "routes/api/driverStaff.js",
@@ -2622,43 +3240,62 @@
     ]
   },
   {
-    "file": "src/services/PreOrderSQL.js",
-    "refs": 9,
+    "file": "src/services/debt/DebtCommandService.js",
+    "refs": 10,
     "refFiles": [
-      "routes/api/customers.js",
-      "routes/api/driver.js",
-      "routes/api/sales.js",
-      "routes/api/state.js",
-      "routes/dashboard.js",
-      "routes/delivery.js",
-      "tests/dashboard-alerts-exclude-new-shop.test.js",
-      "tests/preorder-delivery-date.test.js",
-      "tests/preorder.test.js"
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/docs/INTEGRATION.md",
+      "beerpos-zalo-gateway/docs/PLAN.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/debtLedger.js"
     ]
   },
   {
-    "file": "src/services/debt/DebtNotifyService.js",
-    "refs": 9,
+    "file": "src/services/notify/GatewayClient.js",
+    "refs": 10,
     "refFiles": [
+      "beerpos-zalo-gateway/docs/ARCHITECTURE.md",
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
       "beerpos-zalo-gateway/docs/INTEGRATION.md",
       "beerpos-zalo-gateway/docs/PLAN.md",
       "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "routes/api/debtLedger.js",
-      "tests/debt/notify.test.js",
-      "tests/debt/notifyRetry.test.js"
+      "tests/debt/gatewayIntegration.test.js"
+    ]
+  },
+  {
+    "file": "src/services/promotionCalc.js",
+    "refs": 10,
+    "refFiles": [
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/promotions.js",
+      "routes/dashboard.js",
+      "routes/reportData.js",
+      "src/services/index.js",
+      "tests/promotion_calc.test.js"
     ]
   },
   {
     "file": "tests/setup.js",
-    "refs": 9,
+    "refs": 10,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "beerpos-zalo-gateway/package.json",
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "package.json",
       "scripts/cleanup-test-data.js",
       "tests/daily-report-notify.test.js",
@@ -2667,9 +3304,27 @@
     ]
   },
   {
-    "file": "public/js/driver/home.js",
-    "refs": 10,
+    "file": "public/js/dashboard.js",
+    "refs": 11,
     "refFiles": [
+      "REFACTOR_STEP1.md",
+      "beerpos-zalo-gateway/public/index.html",
+      "beerpos-zalo-gateway/public/js/app.js",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "public/js/realtime.js",
+      "routes/api/batch.js",
+      "src/socket/socketServer.js",
+      "tests/dashboard-driver-collection-report.test.js",
+      "tests/keg-balance-negative.test.js"
+    ]
+  },
+  {
+    "file": "public/js/driver/home.js",
+    "refs": 11,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
       "public/js/driver/core.js",
       "public/js/driver/shell.js",
       "public/js/layout.js",
@@ -2684,10 +3339,11 @@
   },
   {
     "file": "routes/api/stock.js",
-    "refs": 10,
+    "refs": 11,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "middleware/auditLog.js",
       "middleware/validation.js",
       "public/js/purchases.js",
@@ -2699,12 +3355,65 @@
     ]
   },
   {
+    "file": "src/services/PreOrderSQL.js",
+    "refs": 11,
+    "refFiles": [
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/customers.js",
+      "routes/api/driver.js",
+      "routes/api/sales.js",
+      "routes/api/state.js",
+      "routes/dashboard.js",
+      "routes/delivery.js",
+      "tests/dashboard-alerts-exclude-new-shop.test.js",
+      "tests/preorder-delivery-date.test.js",
+      "tests/preorder.test.js"
+    ]
+  },
+  {
+    "file": "src/services/debt/DebtNotifyService.js",
+    "refs": 11,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "beerpos-zalo-gateway/docs/INTEGRATION.md",
+      "beerpos-zalo-gateway/docs/PLAN.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/debtLedger.js",
+      "tests/debt/notify.test.js",
+      "tests/debt/notifyRetry.test.js"
+    ]
+  },
+  {
+    "file": "src/services/notify/NotificationJobService.js",
+    "refs": 11,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/debtLedger.js",
+      "scripts/e2e-gateway-integration.js",
+      "scripts/e2e-notify-flow.js",
+      "tests/debt/notifyJob.test.js",
+      "tests/debt/notifyJobOrphan.test.js"
+    ]
+  },
+  {
     "file": "src/services/DriverStaffService.js",
-    "refs": 10,
+    "refs": 12,
     "refFiles": [
       "deploy/deploy.sh",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DRIVER-STAFF-MANAGEMENT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "routes/api/driver.js",
       "routes/api/driverStaff.js",
       "scripts/create-driver.js",
@@ -2716,13 +3425,15 @@
   },
   {
     "file": "src/services/notify/NotificationWorker.js",
-    "refs": 10,
+    "refs": 12,
     "refFiles": [
       "beerpos-zalo-gateway/docs/ARCHITECTURE.md",
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
       "docs/OMICALL_CONNECTION_AUDIT.md",
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "scripts/e2e-gateway-integration.js",
       "scripts/e2e-notify-flow.js",
       "server.js",
@@ -2731,96 +3442,11 @@
     ]
   },
   {
-    "file": "beerpos-zalo-gateway/src/config/index.js",
-    "refs": 11,
-    "refFiles": [
-      "public/js/vendor/chart.umd.min.js",
-      "scripts/audit-notify-schema.js",
-      "tests/audit-log.test.js",
-      "tests/audit-service.test.js",
-      "tests/customer-regions.test.js",
-      "tests/debt/ledger.test.js",
-      "tests/debt/notifyJob.test.js",
-      "tests/driver-attendance.test.js",
-      "tests/driver-cash.test.js",
-      "tests/driver-push.test.js",
-      "views/report.html"
-    ]
-  },
-  {
-    "file": "beerpos-zalo-gateway/src/routes/index.js",
-    "refs": 11,
-    "refFiles": [
-      "public/js/vendor/chart.umd.min.js",
-      "scripts/audit-notify-schema.js",
-      "tests/audit-log.test.js",
-      "tests/audit-service.test.js",
-      "tests/customer-regions.test.js",
-      "tests/debt/ledger.test.js",
-      "tests/debt/notifyJob.test.js",
-      "tests/driver-attendance.test.js",
-      "tests/driver-cash.test.js",
-      "tests/driver-push.test.js",
-      "views/report.html"
-    ]
-  },
-  {
-    "file": "beerpos-zalo-gateway/src/validators/index.js",
-    "refs": 11,
-    "refFiles": [
-      "public/js/vendor/chart.umd.min.js",
-      "scripts/audit-notify-schema.js",
-      "tests/audit-log.test.js",
-      "tests/audit-service.test.js",
-      "tests/customer-regions.test.js",
-      "tests/debt/ledger.test.js",
-      "tests/debt/notifyJob.test.js",
-      "tests/driver-attendance.test.js",
-      "tests/driver-cash.test.js",
-      "tests/driver-push.test.js",
-      "views/report.html"
-    ]
-  },
-  {
-    "file": "src/services/AuditService.js",
-    "refs": 11,
-    "refFiles": [
-      "beerpos-zalo-gateway/tests/security/auth.test.js",
-      "database.js",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "routes/api/auditLog.js",
-      "routes/api/customers.js",
-      "routes/api/kegs.js",
-      "routes/api/payments.js",
-      "routes/api/purchases.js",
-      "routes/api/sales.js",
-      "routes/api/stock.js",
-      "tests/audit-service.test.js"
-    ]
-  },
-  {
-    "file": "beerpos-zalo-gateway/src/providers/index.js",
-    "refs": 12,
-    "refFiles": [
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "public/js/vendor/chart.umd.min.js",
-      "scripts/audit-notify-schema.js",
-      "tests/audit-log.test.js",
-      "tests/audit-service.test.js",
-      "tests/customer-regions.test.js",
-      "tests/debt/ledger.test.js",
-      "tests/debt/notifyJob.test.js",
-      "tests/driver-attendance.test.js",
-      "tests/driver-cash.test.js",
-      "tests/driver-push.test.js",
-      "views/report.html"
-    ]
-  },
-  {
     "file": "public/js/driver/sync.js",
-    "refs": 12,
+    "refs": 13,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "public/db.js",
       "public/js/customers.js",
       "public/js/dashboard.js",
@@ -2836,10 +3462,11 @@
   },
   {
     "file": "routes/api/kegs.js",
-    "refs": 12,
+    "refs": 13,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "public/js/driver/sync.js",
       "public/js/realtime.js",
       "public/js/sales.js",
@@ -2853,8 +3480,27 @@
     ]
   },
   {
+    "file": "src/services/AuditService.js",
+    "refs": 13,
+    "refFiles": [
+      "beerpos-zalo-gateway/tests/security/auth.test.js",
+      "database.js",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/auditLog.js",
+      "routes/api/customers.js",
+      "routes/api/kegs.js",
+      "routes/api/payments.js",
+      "routes/api/purchases.js",
+      "routes/api/sales.js",
+      "routes/api/stock.js",
+      "tests/audit-service.test.js"
+    ]
+  },
+  {
     "file": "routes/dashboard.js",
-    "refs": 12,
+    "refs": 14,
     "refFiles": [
       "REFACTOR_STEP1.md",
       "beerpos-zalo-gateway/public/index.html",
@@ -2862,6 +3508,8 @@
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/MonthlyBonus_Audit.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "public/js/realtime.js",
       "routes/api/batch.js",
       "server.js",
@@ -2872,8 +3520,10 @@
   },
   {
     "file": "src/services/RegionService.js",
-    "refs": 12,
+    "refs": 14,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "middleware/permissions.js",
       "routes/api/customers.js",
       "routes/api/driver.js",
@@ -2890,12 +3540,14 @@
   },
   {
     "file": "src/services/saleDelete.js",
-    "refs": 12,
+    "refs": 14,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/MonthlyBonus_Audit.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "routes/api/sales.js",
       "routes/api/sync.js",
       "scripts/cleanup-test-data.js",
@@ -2908,7 +3560,7 @@
   },
   {
     "file": "ecosystem.config.js",
-    "refs": 13,
+    "refs": 15,
     "refFiles": [
       ".github/workflows/deploy.yml",
       "CLOUD_SYNC_SETUP.md",
@@ -2919,6 +3571,8 @@
       "deploy/deploy.sh",
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "scripts/gen-secrets.sh",
       "scripts/ops/rotate-webhook-secret.py",
       "scripts/pm2-start.sh",
@@ -2926,46 +3580,8 @@
     ]
   },
   {
-    "file": "src/cache/index.js",
-    "refs": 13,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "public/js/vendor/chart.umd.min.js",
-      "scripts/audit-notify-schema.js",
-      "tests/audit-log.test.js",
-      "tests/audit-service.test.js",
-      "tests/customer-regions.test.js",
-      "tests/debt/ledger.test.js",
-      "tests/debt/notifyJob.test.js",
-      "tests/driver-attendance.test.js",
-      "tests/driver-cash.test.js",
-      "tests/driver-push.test.js",
-      "views/report.html"
-    ]
-  },
-  {
-    "file": "src/services/debt/DebtSepayService.js",
-    "refs": 13,
-    "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/docs/INTEGRATION.md",
-      "beerpos-zalo-gateway/docs/PLAN.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
-      "routes/api/customers.js",
-      "routes/api/sepay.js",
-      "routes/sepayWebhook.js",
-      "server.js",
-      "src/services/debt/DebtNotifyService.js",
-      "tests/debt/sepay.test.js",
-      "tests/debt/sepaySmartMatch.test.js",
-      "tests/debt/sepayWebhook.test.js"
-    ]
-  },
-  {
     "file": "routes/api/debtLedger.js",
-    "refs": 14,
+    "refs": 15,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
@@ -2975,6 +3591,7 @@
       "docs/OMICALL_CONNECTION_AUDIT.md",
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
       "scripts/e2e-notify-api.js",
       "server.js",
       "tests/business-day-cutoff.test.js",
@@ -2985,7 +3602,7 @@
   },
   {
     "file": "src/services/OmiCallService.js",
-    "refs": 14,
+    "refs": 15,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
@@ -2993,6 +3610,7 @@
       "beerpos-zalo-gateway/docs/PLAN.md",
       "docs/OMICALL_CONNECTION_AUDIT.md",
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/debtLedger.js",
       "src/services/notify/provider/OmniCallAdapter.js",
       "tests/debt/autoAssignAgent.test.js",
@@ -3005,7 +3623,7 @@
   },
   {
     "file": "src/services/debt/DebtPaymentService.js",
-    "refs": 14,
+    "refs": 15,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
@@ -3015,6 +3633,7 @@
       "docs/OMICALL_CONNECTION_AUDIT.md",
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/debtLedger.js",
       "scripts/e2e-gateway-integration.js",
       "scripts/e2e-notify-flow.js",
@@ -3024,10 +3643,143 @@
     ]
   },
   {
+    "file": "src/services/debt/DebtSepayService.js",
+    "refs": 15,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/docs/INTEGRATION.md",
+      "beerpos-zalo-gateway/docs/PLAN.md",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "routes/api/customers.js",
+      "routes/api/sepay.js",
+      "routes/sepayWebhook.js",
+      "server.js",
+      "src/services/debt/DebtNotifyService.js",
+      "tests/debt/sepay.test.js",
+      "tests/debt/sepaySmartMatch.test.js",
+      "tests/debt/sepayWebhook.test.js"
+    ]
+  },
+  {
+    "file": "beerpos-zalo-gateway/src/config/index.js",
+    "refs": 16,
+    "refFiles": [
+      "database/migrations/071_drop_duplicate_indexes.js",
+      "docs/audit/js-reference-map.json",
+      "public/js/vendor/chart.umd.min.js",
+      "scripts/audit-notify-schema.js",
+      "scripts/audit/dup-indexes.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
+      "tests/audit-log.test.js",
+      "tests/audit-service.test.js",
+      "tests/customer-regions.test.js",
+      "tests/debt/ledger.test.js",
+      "tests/debt/notifyJob.test.js",
+      "tests/driver-attendance.test.js",
+      "tests/driver-cash.test.js",
+      "tests/driver-push.test.js",
+      "views/report.html"
+    ]
+  },
+  {
+    "file": "beerpos-zalo-gateway/src/routes/index.js",
+    "refs": 16,
+    "refFiles": [
+      "database/migrations/071_drop_duplicate_indexes.js",
+      "docs/audit/js-reference-map.json",
+      "public/js/vendor/chart.umd.min.js",
+      "scripts/audit-notify-schema.js",
+      "scripts/audit/dup-indexes.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
+      "tests/audit-log.test.js",
+      "tests/audit-service.test.js",
+      "tests/customer-regions.test.js",
+      "tests/debt/ledger.test.js",
+      "tests/debt/notifyJob.test.js",
+      "tests/driver-attendance.test.js",
+      "tests/driver-cash.test.js",
+      "tests/driver-push.test.js",
+      "views/report.html"
+    ]
+  },
+  {
+    "file": "beerpos-zalo-gateway/src/validators/index.js",
+    "refs": 16,
+    "refFiles": [
+      "database/migrations/071_drop_duplicate_indexes.js",
+      "docs/audit/js-reference-map.json",
+      "public/js/vendor/chart.umd.min.js",
+      "scripts/audit-notify-schema.js",
+      "scripts/audit/dup-indexes.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
+      "tests/audit-log.test.js",
+      "tests/audit-service.test.js",
+      "tests/customer-regions.test.js",
+      "tests/debt/ledger.test.js",
+      "tests/debt/notifyJob.test.js",
+      "tests/driver-attendance.test.js",
+      "tests/driver-cash.test.js",
+      "tests/driver-push.test.js",
+      "views/report.html"
+    ]
+  },
+  {
+    "file": "public/sync.js",
+    "refs": 16,
+    "refFiles": [
+      "CLOUD_SYNC_SETUP.md",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/audit/js-reference-map.json",
+      "public/db.js",
+      "public/js/customers.js",
+      "public/js/dashboard.js",
+      "public/js/driver/sync.js",
+      "public/js/expenses.js",
+      "public/js/purchases.js",
+      "public/js/realtime.js",
+      "public/js/stock.js",
+      "public/sw.v2.js",
+      "views/purchases.html",
+      "views/report.html"
+    ]
+  },
+  {
+    "file": "routes/api/payments.js",
+    "refs": 16,
+    "refFiles": [
+      "REFACTOR_STEP1.md",
+      "database.js",
+      "database/migration.js",
+      "database/migrations/053_debt_management.js",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "routes/api/sync.js",
+      "server.js",
+      "src/services/DebtService.js",
+      "src/services/DriverCashService.js",
+      "src/services/KegReceiptService.js",
+      "src/services/debt/DebtPaymentService.js",
+      "tests/debt/ledger.test.js"
+    ]
+  },
+  {
     "file": "src/services/debt/constants.js",
-    "refs": 14,
+    "refs": 16,
     "refFiles": [
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "routes/api/debtLedger.js",
       "scripts/e2e-gateway-integration.js",
       "scripts/e2e-notify-flow.js",
@@ -3044,75 +3796,36 @@
     ]
   },
   {
-    "file": "public/sync.js",
-    "refs": 15,
+    "file": "beerpos-zalo-gateway/src/providers/index.js",
+    "refs": 17,
     "refFiles": [
-      "CLOUD_SYNC_SETUP.md",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "public/db.js",
-      "public/js/customers.js",
-      "public/js/dashboard.js",
-      "public/js/driver/sync.js",
-      "public/js/expenses.js",
-      "public/js/purchases.js",
-      "public/js/realtime.js",
-      "public/js/stock.js",
-      "public/sw.v2.js",
-      "views/purchases.html",
-      "views/report.html"
-    ]
-  },
-  {
-    "file": "routes/api/payments.js",
-    "refs": 15,
-    "refFiles": [
-      "REFACTOR_STEP1.md",
-      "database.js",
-      "database/migration.js",
-      "database/migrations/053_debt_management.js",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
-      "routes/api/sync.js",
-      "server.js",
-      "src/services/DebtService.js",
-      "src/services/DriverCashService.js",
-      "src/services/KegReceiptService.js",
-      "src/services/debt/DebtPaymentService.js",
-      "tests/debt/ledger.test.js"
-    ]
-  },
-  {
-    "file": "routes/products.js",
-    "refs": 15,
-    "refFiles": [
-      "REFACTOR_STEP1.md",
-      "database.js",
-      "database/migration.js",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "public/db.js",
-      "public/js/driver/sync.js",
-      "public/js/realtime.js",
-      "public/js/sales.js",
-      "routes/api/batch.js",
-      "routes/api/state.js",
-      "routes/api/sync.js",
-      "server.js",
-      "src/socket/socketServer.js",
+      "database/migrations/071_drop_duplicate_indexes.js",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "public/js/vendor/chart.umd.min.js",
+      "scripts/audit-notify-schema.js",
+      "scripts/audit/dup-indexes.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
+      "tests/audit-log.test.js",
+      "tests/audit-service.test.js",
+      "tests/customer-regions.test.js",
+      "tests/debt/ledger.test.js",
+      "tests/debt/notifyJob.test.js",
+      "tests/driver-attendance.test.js",
+      "tests/driver-cash.test.js",
+      "tests/driver-push.test.js",
       "views/report.html"
     ]
   },
   {
     "file": "routes/api/sync.js",
-    "refs": 17,
+    "refs": 18,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/audit/js-reference-map.json",
       "public/db.js",
       "public/js/customers.js",
       "public/js/dashboard.js",
@@ -3130,17 +3843,44 @@
     ]
   },
   {
-    "file": "src/services/notify/provider/index.js",
-    "refs": 17,
+    "file": "routes/products.js",
+    "refs": 19,
     "refFiles": [
-      "beerpos-zalo-gateway/docs/AUDIT.md",
-      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
-      "beerpos-zalo-gateway/docs/INTEGRATION.md",
-      "beerpos-zalo-gateway/docs/PLAN.md",
-      "docs/OMICALL_CONNECTION_AUDIT.md",
-      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "REFACTOR_STEP1.md",
+      "database.js",
+      "database/migration.js",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "public/db.js",
+      "public/js/driver/sync.js",
+      "public/js/realtime.js",
+      "public/js/sales.js",
+      "routes/api/batch.js",
+      "routes/api/state.js",
+      "routes/api/sync.js",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/test-migration-071.js",
+      "server.js",
+      "src/socket/socketServer.js",
+      "views/report.html"
+    ]
+  },
+  {
+    "file": "src/cache/index.js",
+    "refs": 19,
+    "refFiles": [
+      "database/migrations/071_drop_duplicate_indexes.js",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "public/js/vendor/chart.umd.min.js",
       "scripts/audit-notify-schema.js",
+      "scripts/audit/dup-indexes.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
       "tests/audit-log.test.js",
       "tests/audit-service.test.js",
       "tests/customer-regions.test.js",
@@ -3153,34 +3893,11 @@
     ]
   },
   {
-    "file": "routes/api/products.js",
-    "refs": 18,
-    "refFiles": [
-      "REFACTOR_STEP1.md",
-      "database.js",
-      "database/migration.js",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "public/db.js",
-      "public/js/driver/sync.js",
-      "public/js/realtime.js",
-      "public/js/sales.js",
-      "routes/api/batch.js",
-      "routes/api/state.js",
-      "routes/api/sync.js",
-      "server.js",
-      "src/socket/socketServer.js",
-      "tests/driver-portal.test.js",
-      "tests/keg-sync-repro.test.js",
-      "views/report.html"
-    ]
-  },
-  {
     "file": "beerpos-zalo-gateway/src/utils/crypto.js",
-    "refs": 19,
+    "refs": 20,
     "refFiles": [
       "beerpos-zalo-gateway/src/services/WorkerService.js",
+      "docs/audit/js-reference-map.json",
       "middleware/auth.js",
       "scripts/gen-responsive-images.js",
       "scripts/gen-secrets.sh",
@@ -3203,9 +3920,10 @@
   },
   {
     "file": "src/utils/dbWriteGuard.js",
-    "refs": 19,
+    "refs": 20,
     "refFiles": [
       "database.js",
+      "docs/audit/js-reference-map.json",
       "scripts/ops/README.md",
       "scripts/ops/backfill-delivery-expected-kegs.js",
       "scripts/ops/backfill-delivery-recon-lock.js",
@@ -3228,12 +3946,14 @@
   },
   {
     "file": "src/services/DeliveryService.js",
-    "refs": 20,
+    "refs": 22,
     "refFiles": [
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/DRIVER-PORTAL-DEPLOY.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "routes/api/admin.js",
       "routes/api/driver.js",
       "routes/api/kegs.js",
@@ -3253,39 +3973,15 @@
     ]
   },
   {
-    "file": "src/services/index.js",
-    "refs": 20,
-    "refFiles": [
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
-      "docs/MONTHLY_BONUS_TEST_NOTES.md",
-      "docs/MonthlyBonus_Audit.md",
-      "public/js/vendor/chart.umd.min.js",
-      "routes/api/sales.js",
-      "scripts/audit-notify-schema.js",
-      "tests/audit-log.test.js",
-      "tests/audit-service.test.js",
-      "tests/customer-regions.test.js",
-      "tests/debt/ledger.test.js",
-      "tests/debt/notifyJob.test.js",
-      "tests/driver-attendance.test.js",
-      "tests/driver-cash.test.js",
-      "tests/driver-push.test.js",
-      "tests/newshop_bonus_source.test.js",
-      "tests/newshop_no_immediate_gift.test.js",
-      "views/report.html"
-    ]
-  },
-  {
     "file": "src/socket/socketServer.js",
-    "refs": 20,
+    "refs": 22,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "routes/api/customers.js",
       "routes/api/devices.js",
       "routes/api/expenses.js",
@@ -3305,37 +4001,66 @@
     ]
   },
   {
-    "file": "public/js/driver/customers.js",
+    "file": "routes/api/products.js",
     "refs": 23,
     "refFiles": [
       "REFACTOR_STEP1.md",
       "database.js",
       "database/migration.js",
-      "database/migrations/053_debt_management.js",
-      "database/migrations/058_business_regions.js",
-      "database/migrations/061_sepay_debt_settlement.js",
-      "database/migrations/067_sepay_smart_matching.js",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "public/db.js",
-      "public/js/driver/shell.js",
+      "public/js/driver/sync.js",
       "public/js/realtime.js",
+      "public/js/sales.js",
       "routes/api/batch.js",
       "routes/api/state.js",
       "routes/api/sync.js",
-      "src/services/CustomerClosureService.js",
-      "src/services/RegionService.js",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/test-migration-071.js",
+      "server.js",
       "src/socket/socketServer.js",
-      "tests/debt/ledger.test.js",
-      "tests/debt_pages_layout.test.js",
       "tests/driver-portal.test.js",
-      "views/debts.html",
+      "tests/keg-sync-repro.test.js",
+      "views/report.html"
+    ]
+  },
+  {
+    "file": "src/services/notify/provider/index.js",
+    "refs": 23,
+    "refFiles": [
+      "beerpos-zalo-gateway/docs/AUDIT.md",
+      "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
+      "beerpos-zalo-gateway/docs/INTEGRATION.md",
+      "beerpos-zalo-gateway/docs/PLAN.md",
+      "database/migrations/071_drop_duplicate_indexes.js",
+      "docs/OMICALL_CONNECTION_AUDIT.md",
+      "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
+      "public/js/vendor/chart.umd.min.js",
+      "scripts/audit-notify-schema.js",
+      "scripts/audit/dup-indexes.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
+      "tests/audit-log.test.js",
+      "tests/audit-service.test.js",
+      "tests/customer-regions.test.js",
+      "tests/debt/ledger.test.js",
+      "tests/debt/notifyJob.test.js",
+      "tests/driver-attendance.test.js",
+      "tests/driver-cash.test.js",
+      "tests/driver-push.test.js",
       "views/report.html"
     ]
   },
   {
     "file": "routes/api/settings.js",
-    "refs": 24,
+    "refs": 25,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "beerpos-zalo-gateway/docs/IMPLEMENTATION_REPORT.md",
@@ -3350,6 +4075,7 @@
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
       "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/js-reference-map.json",
       "middleware/auditLog.js",
       "routes/api/driverSale.js",
       "server.js",
@@ -3364,8 +4090,39 @@
     ]
   },
   {
-    "file": "middleware/auth.js",
+    "file": "src/services/index.js",
     "refs": 25,
+    "refFiles": [
+      "database/migrations/071_drop_duplicate_indexes.js",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
+      "docs/MONTHLY_BONUS_TEST_NOTES.md",
+      "docs/MonthlyBonus_Audit.md",
+      "docs/audit/js-reference-map.json",
+      "public/js/vendor/chart.umd.min.js",
+      "routes/api/sales.js",
+      "scripts/audit-notify-schema.js",
+      "scripts/audit/dup-indexes.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
+      "tests/audit-log.test.js",
+      "tests/audit-service.test.js",
+      "tests/customer-regions.test.js",
+      "tests/debt/ledger.test.js",
+      "tests/debt/notifyJob.test.js",
+      "tests/driver-attendance.test.js",
+      "tests/driver-cash.test.js",
+      "tests/driver-push.test.js",
+      "tests/newshop_bonus_source.test.js",
+      "tests/newshop_no_immediate_gift.test.js",
+      "views/report.html"
+    ]
+  },
+  {
+    "file": "middleware/auth.js",
+    "refs": 28,
     "refFiles": [
       "beerpos-zalo-gateway/docs/ARCHITECTURE.md",
       "beerpos-zalo-gateway/docs/AUDIT.md",
@@ -3376,6 +4133,9 @@
       "docs/DRIVER-PORTAL-DEPLOY.md",
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "routes/driverAuth.js",
       "routes/login.js",
       "server.js",
@@ -3395,8 +4155,8 @@
     ]
   },
   {
-    "file": "public/js/customers.js",
-    "refs": 26,
+    "file": "public/js/driver/customers.js",
+    "refs": 28,
     "refFiles": [
       "REFACTOR_STEP1.md",
       "database.js",
@@ -3405,17 +4165,19 @@
       "database/migrations/058_business_regions.js",
       "database/migrations/061_sepay_debt_settlement.js",
       "database/migrations/067_sepay_smart_matching.js",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
+      "database/migrations/072_purge_orphan_notification_jobs.js",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "public/db.js",
-      "public/js/driver/customers.js",
       "public/js/driver/shell.js",
       "public/js/realtime.js",
       "routes/api/batch.js",
       "routes/api/state.js",
       "routes/api/sync.js",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/test-migration-071.js",
       "src/services/CustomerClosureService.js",
       "src/services/RegionService.js",
       "src/socket/socketServer.js",
@@ -3428,7 +4190,7 @@
   },
   {
     "file": "database/migration.js",
-    "refs": 27,
+    "refs": 29,
     "refFiles": [
       ".github/workflows/deploy.yml",
       "beerpos-zalo-gateway/docs/ARCHITECTURE.md",
@@ -3450,6 +4212,8 @@
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
       "docs/PUSH_NOTIFY_DRIVER.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "src/services/AuditService.js",
       "tests/audit-service.test.js",
       "tests/auto-dispatch.test.js",
@@ -3460,47 +4224,16 @@
     ]
   },
   {
-    "file": "routes/customers.js",
-    "refs": 27,
-    "refFiles": [
-      "REFACTOR_STEP1.md",
-      "database.js",
-      "database/migration.js",
-      "database/migrations/053_debt_management.js",
-      "database/migrations/058_business_regions.js",
-      "database/migrations/061_sepay_debt_settlement.js",
-      "database/migrations/067_sepay_smart_matching.js",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
-      "public/db.js",
-      "public/js/driver/customers.js",
-      "public/js/driver/shell.js",
-      "public/js/realtime.js",
-      "routes/api/batch.js",
-      "routes/api/state.js",
-      "routes/api/sync.js",
-      "server.js",
-      "src/services/CustomerClosureService.js",
-      "src/services/RegionService.js",
-      "src/socket/socketServer.js",
-      "tests/customer-regions.test.js",
-      "tests/debt/ledger.test.js",
-      "tests/debt_pages_layout.test.js",
-      "tests/driver-portal.test.js",
-      "views/debts.html",
-      "views/report.html"
-    ]
-  },
-  {
     "file": "middleware/permissions.js",
-    "refs": 28,
+    "refs": 30,
     "refFiles": [
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/DRIVER-PORTAL-DEPLOY.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
+      "docs/audit/unused-exports.json",
       "routes/api/admin.js",
       "routes/api/auditLog.js",
       "routes/api/driver.js",
@@ -3528,8 +4261,9 @@
   },
   {
     "file": "beerpos-zalo-gateway/public/js/app.js",
-    "refs": 30,
+    "refs": 31,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "public/js/driver/receipt-print.js",
       "public/js/driver/shell.js",
       "tests/driver-portal.test.js",
@@ -3564,8 +4298,9 @@
   },
   {
     "file": "beerpos-zalo-gateway/src/app.js",
-    "refs": 30,
+    "refs": 31,
     "refFiles": [
+      "docs/audit/js-reference-map.json",
       "public/js/driver/receipt-print.js",
       "public/js/driver/shell.js",
       "tests/driver-portal.test.js",
@@ -3599,14 +4334,90 @@
     ]
   },
   {
-    "file": "src/services/debt/DebtLedgerService.js",
+    "file": "public/js/customers.js",
     "refs": 31,
+    "refFiles": [
+      "REFACTOR_STEP1.md",
+      "database.js",
+      "database/migration.js",
+      "database/migrations/053_debt_management.js",
+      "database/migrations/058_business_regions.js",
+      "database/migrations/061_sepay_debt_settlement.js",
+      "database/migrations/067_sepay_smart_matching.js",
+      "database/migrations/072_purge_orphan_notification_jobs.js",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "public/db.js",
+      "public/js/driver/customers.js",
+      "public/js/driver/shell.js",
+      "public/js/realtime.js",
+      "routes/api/batch.js",
+      "routes/api/state.js",
+      "routes/api/sync.js",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/test-migration-071.js",
+      "src/services/CustomerClosureService.js",
+      "src/services/RegionService.js",
+      "src/socket/socketServer.js",
+      "tests/debt/ledger.test.js",
+      "tests/debt_pages_layout.test.js",
+      "tests/driver-portal.test.js",
+      "views/debts.html",
+      "views/report.html"
+    ]
+  },
+  {
+    "file": "routes/customers.js",
+    "refs": 32,
+    "refFiles": [
+      "REFACTOR_STEP1.md",
+      "database.js",
+      "database/migration.js",
+      "database/migrations/053_debt_management.js",
+      "database/migrations/058_business_regions.js",
+      "database/migrations/061_sepay_debt_settlement.js",
+      "database/migrations/067_sepay_smart_matching.js",
+      "database/migrations/072_purge_orphan_notification_jobs.js",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "public/db.js",
+      "public/js/driver/customers.js",
+      "public/js/driver/shell.js",
+      "public/js/realtime.js",
+      "routes/api/batch.js",
+      "routes/api/state.js",
+      "routes/api/sync.js",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/test-migration-071.js",
+      "server.js",
+      "src/services/CustomerClosureService.js",
+      "src/services/RegionService.js",
+      "src/socket/socketServer.js",
+      "tests/customer-regions.test.js",
+      "tests/debt/ledger.test.js",
+      "tests/debt_pages_layout.test.js",
+      "tests/driver-portal.test.js",
+      "views/debts.html",
+      "views/report.html"
+    ]
+  },
+  {
+    "file": "src/services/debt/DebtLedgerService.js",
+    "refs": 32,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "beerpos-zalo-gateway/docs/INTEGRATION.md",
       "beerpos-zalo-gateway/docs/PLAN.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
       "routes/api/customers.js",
       "routes/api/debtLedger.js",
       "routes/api/debts.js",
@@ -3637,7 +4448,7 @@
   },
   {
     "file": "routes/sales.js",
-    "refs": 33,
+    "refs": 39,
     "refFiles": [
       "database.js",
       "database/migration.js",
@@ -3647,18 +4458,24 @@
       "database/migrations/059_sale_dispatch_status.js",
       "database/migrations/060_sale_region_dispatch_backfill.js",
       "database/migrations/066_sale_preorder.js",
+      "database/migrations/071_drop_duplicate_indexes.js",
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/DRIVER-PORTAL-DEPLOY.md",
       "docs/MonthlyBonus_Audit.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "public/db.js",
       "public/js/driver/sync.js",
       "public/js/realtime.js",
       "public/js/sales.js",
       "routes/api/state.js",
       "routes/api/sync.js",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
       "server.js",
       "src/services/DeliveryService.js",
       "src/services/DriverDeleteService.js",
@@ -3676,7 +4493,7 @@
   },
   {
     "file": "routes/api/customers.js",
-    "refs": 35,
+    "refs": 41,
     "refFiles": [
       "REFACTOR_STEP1.md",
       "database.js",
@@ -3685,10 +4502,13 @@
       "database/migrations/058_business_regions.js",
       "database/migrations/061_sepay_debt_settlement.js",
       "database/migrations/067_sepay_smart_matching.js",
+      "database/migrations/072_purge_orphan_notification_jobs.js",
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "public/db.js",
       "public/js/driver/customers.js",
       "public/js/driver/shell.js",
@@ -3697,6 +4517,8 @@
       "routes/api/driver.js",
       "routes/api/state.js",
       "routes/api/sync.js",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/test-migration-071.js",
       "server.js",
       "src/services/CustomerClosureService.js",
       "src/services/RegionService.js",
@@ -3707,6 +4529,7 @@
       "tests/customer-regions.test.js",
       "tests/dashboard-alerts-exclude-new-shop.test.js",
       "tests/debt/ledger.test.js",
+      "tests/debt/notifyJobOrphan.test.js",
       "tests/debt_pages_layout.test.js",
       "tests/driver-portal.test.js",
       "tests/geocode-auto.test.js",
@@ -3716,101 +4539,8 @@
     ]
   },
   {
-    "file": "public/js/sales.js",
-    "refs": 39,
-    "refFiles": [
-      "database.js",
-      "database/migration.js",
-      "database/migrations/043_driver_portal.js",
-      "database/migrations/053_debt_management.js",
-      "database/migrations/058_business_regions.js",
-      "database/migrations/059_sale_dispatch_status.js",
-      "database/migrations/060_sale_region_dispatch_backfill.js",
-      "database/migrations/066_sale_preorder.js",
-      "deploy/deploy.sh",
-      "deploy/deploy_qr_pool.sh",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
-      "docs/DRIVER-PORTAL-DEPLOY.md",
-      "docs/MonthlyBonus_Audit.md",
-      "docs/PUSH_NOTIFY_DRIVER.md",
-      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
-      "public/db.js",
-      "public/js/driver/api-shim.js",
-      "public/js/driver/sync.js",
-      "public/js/realtime.js",
-      "routes/api/driverSale.js",
-      "routes/api/state.js",
-      "routes/api/sync.js",
-      "server.js",
-      "src/services/DeliveryService.js",
-      "src/services/DriverDeleteService.js",
-      "src/services/DuplicateSaleCheck.js",
-      "src/services/PreOrderSQL.js",
-      "src/services/RegionService.js",
-      "src/services/index.js",
-      "src/socket/socketAuth.js",
-      "src/socket/socketServer.js",
-      "tests/debt/ledger.test.js",
-      "tests/newshop_no_immediate_gift.test.js",
-      "tests/sale-history-today-filter.test.js",
-      "views/dashboard.html",
-      "views/sales-staff.html"
-    ]
-  },
-  {
-    "file": "routes/api/driver.js",
-    "refs": 42,
-    "refFiles": [
-      "deploy/deploy.sh",
-      "deploy/nginx/beerpos.conf",
-      "docs/BEER_CLEANUP_PLAN.md",
-      "docs/BEER_PROJECT_AUDIT.md",
-      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
-      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
-      "docs/DRIVER-PORTAL-DEPLOY.md",
-      "docs/DRIVER-STAFF-MANAGEMENT.md",
-      "middleware/auditLog.js",
-      "public/js/layout.js",
-      "public/js/realtime.js",
-      "public/js/sales.js",
-      "routes/api/sales.js",
-      "scripts/ops/check-reload-loop.js",
-      "server.js",
-      "src/socket/socketAuth.js",
-      "src/socket/socketServer.js",
-      "src/utils/appMode.js",
-      "tests/auto-dispatch.test.js",
-      "tests/brand_logo.test.js",
-      "tests/business-day-cutoff.test.js",
-      "tests/customer-regions.test.js",
-      "tests/delivery-edit-date-lock.test.js",
-      "tests/delivery-preorder-duplicate-pending.test.js",
-      "tests/delivery-reconciliation-lock.test.js",
-      "tests/dispatch-queue.test.js",
-      "tests/driver-attendance.test.js",
-      "tests/driver-kegs-auto-deliver.test.js",
-      "tests/driver-portal.test.js",
-      "tests/driver-push.test.js",
-      "tests/driver-salary-advance.test.js",
-      "tests/driver-salary-workdays.test.js",
-      "tests/driver-staff.test.js",
-      "tests/keg-sync-repro.test.js",
-      "tests/newshop_accumulation_notice.test.js",
-      "tests/newshop_no_immediate_gift.test.js",
-      "tests/realtime-keg-sync.test.js",
-      "tests/sale-history-today-filter.test.js",
-      "tests/socket-auth-integration.test.js",
-      "tests/socket-auth.test.js",
-      "views/audit-log.html",
-      "views/sales-staff.html"
-    ]
-  },
-  {
     "file": "src/utils/password.js",
-    "refs": 42,
+    "refs": 43,
     "refFiles": [
       "beerpos-zalo-gateway/public/js/app.js",
       "beerpos-zalo-gateway/src/controllers/accountController.js",
@@ -3820,6 +4550,7 @@
       "docs/DRIVER-PORTAL-DEPLOY.md",
       "docs/DRIVER-STAFF-MANAGEMENT.md",
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "middleware/auth.js",
       "public/js/login.js",
       "scripts/ops/trace-driver-auth.js",
@@ -3857,8 +4588,109 @@
     ]
   },
   {
+    "file": "routes/api/driver.js",
+    "refs": 44,
+    "refFiles": [
+      "deploy/deploy.sh",
+      "deploy/nginx/beerpos.conf",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
+      "docs/DRIVER-PORTAL-DEPLOY.md",
+      "docs/DRIVER-STAFF-MANAGEMENT.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "middleware/auditLog.js",
+      "public/js/layout.js",
+      "public/js/realtime.js",
+      "public/js/sales.js",
+      "routes/api/sales.js",
+      "scripts/ops/check-reload-loop.js",
+      "server.js",
+      "src/socket/socketAuth.js",
+      "src/socket/socketServer.js",
+      "src/utils/appMode.js",
+      "tests/auto-dispatch.test.js",
+      "tests/brand_logo.test.js",
+      "tests/business-day-cutoff.test.js",
+      "tests/customer-regions.test.js",
+      "tests/delivery-edit-date-lock.test.js",
+      "tests/delivery-preorder-duplicate-pending.test.js",
+      "tests/delivery-reconciliation-lock.test.js",
+      "tests/dispatch-queue.test.js",
+      "tests/driver-attendance.test.js",
+      "tests/driver-kegs-auto-deliver.test.js",
+      "tests/driver-portal.test.js",
+      "tests/driver-push.test.js",
+      "tests/driver-salary-advance.test.js",
+      "tests/driver-salary-workdays.test.js",
+      "tests/driver-staff.test.js",
+      "tests/keg-sync-repro.test.js",
+      "tests/newshop_accumulation_notice.test.js",
+      "tests/newshop_no_immediate_gift.test.js",
+      "tests/realtime-keg-sync.test.js",
+      "tests/sale-history-today-filter.test.js",
+      "tests/socket-auth-integration.test.js",
+      "tests/socket-auth.test.js",
+      "views/audit-log.html",
+      "views/sales-staff.html"
+    ]
+  },
+  {
+    "file": "public/js/sales.js",
+    "refs": 45,
+    "refFiles": [
+      "database.js",
+      "database/migration.js",
+      "database/migrations/043_driver_portal.js",
+      "database/migrations/053_debt_management.js",
+      "database/migrations/058_business_regions.js",
+      "database/migrations/059_sale_dispatch_status.js",
+      "database/migrations/060_sale_region_dispatch_backfill.js",
+      "database/migrations/066_sale_preorder.js",
+      "database/migrations/071_drop_duplicate_indexes.js",
+      "deploy/deploy.sh",
+      "deploy/deploy_qr_pool.sh",
+      "docs/BEER_CLEANUP_PLAN.md",
+      "docs/BEER_PROJECT_AUDIT.md",
+      "docs/DEBT_MANAGEMENT_AUDIT_AND_PLAN.md",
+      "docs/DELIVERY-NEWSHOP-IMMEDIATE-GIFT-FIX.md",
+      "docs/DRIVER-PORTAL-DEPLOY.md",
+      "docs/MonthlyBonus_Audit.md",
+      "docs/PUSH_NOTIFY_DRIVER.md",
+      "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
+      "public/db.js",
+      "public/js/driver/api-shim.js",
+      "public/js/driver/sync.js",
+      "public/js/realtime.js",
+      "routes/api/driverSale.js",
+      "routes/api/state.js",
+      "routes/api/sync.js",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
+      "server.js",
+      "src/services/DeliveryService.js",
+      "src/services/DriverDeleteService.js",
+      "src/services/DuplicateSaleCheck.js",
+      "src/services/PreOrderSQL.js",
+      "src/services/RegionService.js",
+      "src/services/index.js",
+      "src/socket/socketAuth.js",
+      "src/socket/socketServer.js",
+      "tests/debt/ledger.test.js",
+      "tests/newshop_no_immediate_gift.test.js",
+      "tests/sale-history-today-filter.test.js",
+      "views/dashboard.html",
+      "views/sales-staff.html"
+    ]
+  },
+  {
     "file": "routes/api/admin.js",
-    "refs": 53,
+    "refs": 54,
     "refFiles": [
       "beerpos-zalo-gateway/src/middleware/auth.js",
       "beerpos-zalo-gateway/src/routes/index.js",
@@ -3867,6 +4699,7 @@
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/DRIVER-PORTAL-DEPLOY.md",
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "middleware/auditLog.js",
       "middleware/auth.js",
       "public/js/realtime.js",
@@ -3917,13 +4750,14 @@
   },
   {
     "file": "src/utils/logger.js",
-    "refs": 53,
+    "refs": 54,
     "refFiles": [
       "beerpos-zalo-gateway/docs/AUDIT.md",
       "database/migration.js",
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/js-reference-map.json",
       "middleware/errorHandler.js",
       "middleware/permissions.js",
       "routes/api/admin.js",
@@ -3976,7 +4810,7 @@
   },
   {
     "file": "routes/api/sales.js",
-    "refs": 54,
+    "refs": 60,
     "refFiles": [
       "database.js",
       "database/migration.js",
@@ -3987,6 +4821,7 @@
       "database/migrations/059_sale_dispatch_status.js",
       "database/migrations/060_sale_region_dispatch_backfill.js",
       "database/migrations/066_sale_preorder.js",
+      "database/migrations/071_drop_duplicate_indexes.js",
       "deploy/deploy.sh",
       "docs/BEER_CLEANUP_PLAN.md",
       "docs/BEER_PROJECT_AUDIT.md",
@@ -3996,6 +4831,8 @@
       "docs/MonthlyBonus_Audit.md",
       "docs/PUSH_NOTIFY_DRIVER.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "public/db.js",
       "public/js/driver/sync.js",
       "public/js/realtime.js",
@@ -4004,6 +4841,9 @@
       "routes/api/driverSale.js",
       "routes/api/state.js",
       "routes/api/sync.js",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
       "scripts/ops/backfill-newshop-immediate-gift.js",
       "server.js",
       "src/services/DeliveryService.js",
@@ -4036,7 +4876,7 @@
   },
   {
     "file": "server.js",
-    "refs": 149,
+    "refs": 151,
     "refFiles": [
       ".eslintrc.cjs",
       ".github/workflows/deploy.yml",
@@ -4073,6 +4913,8 @@
       "docs/OMNICALL_REPLACEMENT_FEASIBILITY_AUDIT.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
       "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "docs/openapi.yaml",
       "ecosystem.config.js",
       "fix_eol.py",
@@ -4191,7 +5033,7 @@
   },
   {
     "file": "database.js",
-    "refs": 263,
+    "refs": 275,
     "refFiles": [
       ".eslintrc.cjs",
       ".github/workflows/deploy.yml",
@@ -4227,6 +5069,7 @@
       "beerpos-zalo-gateway/tests/setup.js",
       "database/migrations/004_business_features.js",
       "database/migrations/048_missing_business_tables.js",
+      "database/migrations/071_drop_duplicate_indexes.js",
       "deploy/AUTO_DEPLOY.md",
       "deploy/DEPLOY.md",
       "deploy/deploy.sh",
@@ -4249,6 +5092,8 @@
       "docs/PUSH_NOTIFY_DRIVER.md",
       "docs/SỔ-CÔNG-NỢ-GIA-HUY.md",
       "docs/ZALO_OA_REPORT_SETUP.md",
+      "docs/audit/REPOSITORY_AUDIT.md",
+      "docs/audit/js-reference-map.json",
       "ecosystem.config.js",
       "middleware/auth.js",
       "middleware/permissions.js",
@@ -4301,6 +5146,14 @@
       "routes/sales.js",
       "routes/stock.js",
       "scripts/audit-notify-schema.js",
+      "scripts/audit/README.md",
+      "scripts/audit/bench-queries.js",
+      "scripts/audit/compare-plans-071.js",
+      "scripts/audit/dup-indexes.js",
+      "scripts/audit/explain-plans.js",
+      "scripts/audit/orphan-tables.js",
+      "scripts/audit/show-indexes.js",
+      "scripts/audit/test-migration-071.js",
       "scripts/check-debt-data.js",
       "scripts/cleanup-debt-test-data.js",
       "scripts/cleanup-test-data.js",
@@ -4418,6 +5271,7 @@
       "tests/debt/notify.test.js",
       "tests/debt/notifyApi.test.js",
       "tests/debt/notifyJob.test.js",
+      "tests/debt/notifyJobOrphan.test.js",
       "tests/debt/notifyRetry.test.js",
       "tests/debt/on-create.test.js",
       "tests/debt/order-integration.test.js",
