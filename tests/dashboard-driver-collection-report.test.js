@@ -334,6 +334,38 @@ describe('A. Báo cáo vỏ thu - tiền mặt thu của từng tài xế', () =
     expect(row.deliveries[0].products[0].liters).toBe(70);
   });
 
+  test('tài xế CHƯA xác nhận số lít → dùng số dự kiến + đánh dấu ước tính', () => {
+    // Phiếu có item với delivered = 0 nhưng expected > 0 (dữ liệu thật).
+    const drId = makeDelivery({ driver: DRIVER_A, kegs: 100, liters: 0 });
+    db.prepare(
+      `INSERT INTO delivery_record_items
+         (delivery_id, product_name, expected_quantity, delivered_quantity)
+       VALUES (?, 'Bia Bom Vàng', 100, 0)`
+    ).run(drId);
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    const dl = row.deliveries[0];
+    expect(dl.litersEstimated).toBe(true);
+    expect(dl.products[0].liters).toBe(100);
+    expect(dl.liters).toBe(100);
+  });
+
+  test('tài xế ĐÃ xác nhận số lít → không đánh dấu ước tính', () => {
+    const drId = makeDelivery({ driver: DRIVER_A, kegs: 100, liters: 120 });
+    db.prepare(
+      `INSERT INTO delivery_record_items
+         (delivery_id, product_name, expected_quantity, delivered_quantity)
+       VALUES (?, 'Bia Bom Vàng', 100, 120)`
+    ).run(drId);
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const dl = report.drivers.find((d) => d.username === DRIVER_A).deliveries[0];
+    expect(dl.litersEstimated).toBe(false);
+    expect(dl.products[0].liters).toBe(120);
+    expect(dl.liters).toBe(120);
+  });
+
   test('totals.litersDelivered cộng đúng tổng lít giao', () => {
     const drId = makeDelivery({ driver: DRIVER_A, kegs: 3, liters: 50 });
     makeDeliveryItem(drId, 'Bia Bom Vàng', 50);

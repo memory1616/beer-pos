@@ -359,6 +359,10 @@ function renderDriverDeliveries(list) {
     if (dl.status && dl.status !== 'DELIVERED') {
       statusBadge = ' <span class="badge badge-warning">' + escapeHtml(dl.status) + '</span>';
     }
+    // Tài xế chưa xác nhận số lít → số liệu lấy từ đơn (ước tính).
+    if (dl.litersEstimated) {
+      statusBadge += ' <span class="badge badge-warning" title="Tài xế chưa xác nhận số lít giao thực tế — số liệu lấy từ đơn">ước tính</span>';
+    }
 
     return '<div style="margin-bottom:4px;font-size:12px;line-height:1.4;">' +
       '<span style="font-weight:600;color:var(--text-secondary);">' + escapeHtml(dl.customer) + '</span>' +

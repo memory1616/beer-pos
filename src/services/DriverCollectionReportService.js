@@ -244,12 +244,13 @@ function getDeliveriesByDriver(date) {
 /**
  * CHI TIẾT PHIẾU GIAO TRONG NGÀY của từng tài xế — "giao đi những gì".
  *
- * Mỗi phiếu giao = 1 dòng: tên khách + danh sách sản phẩm đã giao (số lít
- * thực tế) + số vỏ thu về. Đây là thông tin admin dùng để XUẤT KHO.
+ * Mỗi phiếu giao = 1 dòng: tên khách + danh sách sản phẩm đã giao (số lít)
+ * + số vỏ thu về. Đây là thông tin admin dùng để XUẤT KHO.
  *
- * Nguồn số lít giao: `delivery_record_items.delivered_quantity` (chi tiết
- * từng sản phẩm). Nếu phiếu không có item → fallback sang
- * `delivery_records.delivered_liters`.
+ * Số lít: ưu tiên `delivery_record_items.delivered_quantity` (tài xế đã xác
+ * nhận giao thực tế). Nếu tài xế CHƯA xác nhận số lít (= 0) → dùng
+ * `expected_quantity` (số lít dự kiến trên đơn) và đánh dấu
+ * `litersEstimated = true` để admin biết đây là số liệu ước tính.
  *
  * @param {string} date - YYYY-MM-DD
  * @returns {Map<string, Array<{customer, products:Array, kegs:number, status:string}>>}
@@ -277,7 +278,7 @@ function getDeliveryDetailsByDriver(date) {
   try {
     items = db
       .prepare(
-        `SELECT delivery_id, product_name, delivered_quantity
+        `SELECT delivery_id, product_name, expected_quantity, delivered_quantity
          FROM delivery_record_items
          WHERE delivery_id IN (${placeholders})`
       )
@@ -289,9 +290,13 @@ function getDeliveryDetailsByDriver(date) {
   const itemsByDelivery = new Map();
   items.forEach((it) => {
     if (!itemsByDelivery.has(it.delivery_id)) itemsByDelivery.set(it.delivery_id, []);
+    const delivered = Number(it.delivered_quantity) || 0;
+    const expected = Number(it.expected_quantity) || 0;
     itemsByDelivery.get(it.delivery_id).push({
       name: it.product_name || 'Sản phẩm',
-      liters: Number(it.delivered_quantity) || 0,
+      // Tài xế chưa xác nhận số lít → dùng số dự kiến (để xuất kho).
+      liters: delivered > 0 ? delivered : expected,
+      confirmed: delivered > 0,
     });
   });
 
@@ -302,16 +307,28 @@ function getDeliveryDetailsByDriver(date) {
     if (!map.has(d.driver_username)) map.set(d.driver_username, []);
 
     let products = itemsByDelivery.get(d.id) || [];
+    let estimated = false;
+
     // Không có item → dùng tổng lít của phiếu (không rõ sản phẩm)
     if (!products.length && Number(d.delivered_liters) > 0) {
-      products = [{ name: 'Tổng lít giao', liters: Number(d.delivered_liters) || 0 }];
+      products = [{ name: 'Tổng lít giao', liters: Number(d.delivered_liters) || 0, confirmed: true }];
     }
+
+    // Có item nhưng tất cả đều chưa xác nhận → tổng lít phiếu = 0 → dùng
+    // tổng số lít dự kiến của các item.
+    const hasConfirmed = products.some((p) => p.confirmed);
+    if (products.length && !hasConfirmed) estimated = true;
+
+    const totalLiters = hasConfirmed
+      ? products.filter((p) => p.confirmed).reduce((s, p) => s + p.liters, 0)
+      : products.reduce((s, p) => s + p.liters, 0);
 
     map.get(d.driver_username).push({
       customer: d.customer_name,
       status: d.status,
       kegs: Number(d.collected_kegs) || 0,
-      liters: Number(d.delivered_liters) || 0,
+      liters: totalLiters,
+      litersEstimated: estimated,
       products,
     });
   });
