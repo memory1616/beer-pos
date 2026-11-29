@@ -236,3 +236,9 @@ deploy/_gen_*.py
 
 # Scratch tạm của phiên audit (output của script audit)
 /.tmp-*.txt
+
+# Thư mục DB test tạm (tests/setup.js tự chọn ổ nhiều dung lượng trống nhất,
+# thường là D:\beer-tests hoặc %TEMP%\beer-tests) — TUYỆT ĐỐI không commit
+/beer-tests/
+*.sqlite-wal
+*.sqlite-shm

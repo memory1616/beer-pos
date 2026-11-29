@@ -21,7 +21,8 @@
       "src/services/**/*.js",
       "middleware/**/*.js"
     ],
-    "testTimeout": 30000
+    "testTimeout": 30000,
+    "globalSetup": "<rootDir>/tests/globalSetup.js"
   },
   "scripts": {
     "start": "node server.js",

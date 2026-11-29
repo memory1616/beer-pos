@@ -7,9 +7,109 @@ const logger = console;
 // Cho phép trỏ sang DB khác qua env DB_PATH (dùng cho test/script kiểm thử
 // trên bản sao, tránh ghi nhầm vào DB thật).
 const dbPath = process.env.DB_PATH
-  ? path.resolve(process.env.DB_PATH)
+    ? path.resolve(process.env.DB_PATH)
   : path.join(__dirname, 'database.sqlite');
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ĐÓNG KẾT NỐI CŨ KHI ĐƯỢC REQUIRE LẠI
+// ─────────────────────────────────────────────────────────────────────────────
+// Jest reset module registry giữa mỗi test file → `database.js` được `require`
+// lại → tạo handle `better-sqlite3` MỚI, nhưng handle native CŨ vẫn mở (JS GC
+// không đóng file descriptor của better-sqlite3).
+//
+// Hậu quả: mỗi test file giữ 1 handle tới 1 file DB riêng → sau 83 test file
+// là 83 handle. Trên Windows, file đang bị handle giữ → KHÔNG xoá được →
+// mỗi lần chạy test tích tụ ~11 MB × số test file vào thư mục tạm → nhanh
+// chóng đầy ổ đĩa (`ENOSPC`) → test fail-closed dừng cả suite.
+//
+// Giải pháp: giữ registry handle trên module builtin `fs` — là singleton
+// thật của Node, DÙNG CHUNG giữa mọi vm context của Jest.
+//
+// (Không dùng `globalThis` hay `process`: Jest tạo context mới cho mỗi test
+// file → mỗi lần require lại `database.js` sẽ thấy registry RỖNG → handle cũ
+// không bao giờ được đóng. Đã kiểm chứng bằng probe test.)
+//
+// Chỉ áp dụng khi `DB_PATH` được set (tức là trong test/script) — ở production
+// `database.js` chỉ được require 1 lần nên không có thay đổi hành vi.
+const REG_KEY = '__beerOpenDbHandles';
+
+if (process.env.DB_PATH) {
+  const prev = fs[REG_KEY];
+  if (Array.isArray(prev)) {
+    for (const h of prev) {
+      try {
+        if (h && typeof h.close === 'function' && h.open) h.close();
+      } catch (_) {
+        /* handle đã đóng hoặc lỗi — bỏ qua */
+      }
+      // Xoá file DB của handle vừa đóng (nếu chưa bị xoá).
+      try {
+        if (h && h.__beerDbPath) {
+          fs.rmSync(h.__beerDbPath, { force: true });
+          fs.rmSync(h.__beerDbPath + '-wal', { force: true });
+          fs.rmSync(h.__beerDbPath + '-shm', { force: true });
+        }
+      } catch (_) {
+        /* file đang bị khoá hoặc đã xoá — không sao */
+      }
+    }
+  }
+  fs[REG_KEY] = [];
+}
+
 const db = new Database(dbPath);
+
+if (process.env.DB_PATH) {
+  // Đăng ký handle này để lần require sau có thể đóng.
+  if (!Array.isArray(fs[REG_KEY])) fs[REG_KEY] = [];
+  db.__beerDbPath = dbPath;
+  fs[REG_KEY].push(db);
+
+  // Worker Jest kết thúc → đóng handle + xoá file DB test.
+  // `process.on('exit')` chạy SAU CÙNG (sau mọi test + cleanup) → an toàn.
+  //
+  // Lưu ý: Jest dùng `process.exit()` để kết thúc worker → hook `exit` KHÔNG
+  // chạy. Vì vậy đăng ký THÊM hook `beforeExit` (fires khi event loop rỗng)
+  // và hook `SIGINT`/`SIGTERM` (khi worker bị kill).
+  if (!fs.__beerDbExitHookInstalled) {
+    fs.__beerDbExitHookInstalled = true;
+
+    const cleanupHandles = () => {
+      const handles = fs[REG_KEY];
+      if (!Array.isArray(handles)) return;
+      for (const h of handles) {
+        try {
+          if (h && typeof h.close === 'function' && h.open) h.close();
+        } catch (_) {
+          /* ignore */
+        }
+        try {
+          if (h && h.__beerDbPath) {
+            fs.rmSync(h.__beerDbPath, { force: true });
+            fs.rmSync(h.__beerDbPath + '-wal', { force: true });
+            fs.rmSync(h.__beerDbPath + '-shm', { force: true });
+          }
+        } catch (_) {
+          /* ignore */
+        }
+      }
+      fs[REG_KEY] = [];
+    };
+
+    // Ghi registry ra biến module-level của `fs` để `globalTeardown` (process
+    // cha) cũng có thể gọi cleanup nếu cần.
+    fs.__beerDbCleanup = cleanupHandles;
+
+    process.on('exit', cleanupHandles);
+    process.on('beforeExit', cleanupHandles);
+    for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+      process.on(sig, () => {
+        cleanupHandles();
+        process.exit(0);
+      });
+    }
+  }
+}
 
 if (process.env.DB_PATH) {
   logger.log(`[DB] Using custom database path: ${dbPath}`);
