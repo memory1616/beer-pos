@@ -20,6 +20,7 @@ const request = require('supertest');
 const db = require('../database');
 const { hashPassword } = require('../src/utils/password');
 const DeliveryService = require('../src/services/DeliveryService');
+const { vietnamToday } = require('./helpers/vietnamDate');
 
 jest.setTimeout(20000);
 
@@ -54,12 +55,16 @@ let testProductId;
 const PASSWORD = 'ReconPass123';
 
 function makeSale(customerId, driverUsername, total = 100000) {
+  // ⚠️ Dùng ngày VIỆT NAM (không phải `date('now')` của SQLite = giờ UTC).
+  // Nghiệp vụ khoá theo `db.getVietnamDateStr()` → lệch 1 ngày giữa 00:00–07:00
+  // giờ VN sẽ khiến phiếu bị khoá nhầm (EDIT_LOCKED_PAST_DAY).
+  const today = vietnamToday();
   const sale = db
     .prepare(
       `INSERT INTO sales (customer_id, total, type, date, created_on, driver_username, archived, deleted)
-       VALUES (?, ?, 'sale', date('now'), date('now'), ?, 0, 0)`
+       VALUES (?, ?, 'sale', ?, ?, ?, 0, 0)`
     )
-    .run(customerId, total, driverUsername);
+    .run(customerId, total, today, today, driverUsername);
   const saleId = sale.lastInsertRowid;
 
   db.prepare(
@@ -75,9 +80,9 @@ function makeDelivery(saleId, customerId, driverUsername, status = 'PENDING') {
     .prepare(
       `INSERT INTO delivery_records
          (sale_id, customer_id, driver_username, status, scheduled_date, expected_kegs)
-       VALUES (?, ?, ?, ?, date('now'), 10)`
+       VALUES (?, ?, ?, ?, ?, 10)`
     )
-    .run(saleId, customerId, driverUsername, status);
+    .run(saleId, customerId, driverUsername, status, vietnamToday());
   const deliveryId = rec.lastInsertRowid;
 
   db.prepare(

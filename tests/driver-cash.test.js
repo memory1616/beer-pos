@@ -13,6 +13,7 @@ const db = require('../database');
 const DeliveryService = require('../src/services/DeliveryService');
 const DriverCashService = require('../src/services/DriverCashService');
 const DebtLedgerService = require('../src/services/debt/DebtLedgerService');
+const { vietnamToday } = require('./helpers/vietnamDate');
 
 jest.setTimeout(20000);
 
@@ -61,13 +62,14 @@ function makeSale(customerId, driverUsername, total) {
 }
 
 function makeDelivery(saleId, customerId, driverUsername) {
+  // ⚠️ Ngày VIỆT NAM (không phải `date('now')` = giờ UTC) — khớp nghiệp vụ.
   const info = db
     .prepare(
       `INSERT INTO delivery_records (sale_id, customer_id, driver_username, status,
                                      scheduled_date, expected_kegs, created_at, updated_at)
-       VALUES (?, ?, ?, 'PENDING', date('now'), 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+       VALUES (?, ?, ?, 'PENDING', ?, 5, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
     )
-    .run(saleId, customerId, driverUsername);
+    .run(saleId, customerId, driverUsername, vietnamToday());
   createdDeliveries.push(info.lastInsertRowid);
   return info.lastInsertRowid;
 }

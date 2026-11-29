@@ -20,6 +20,7 @@ const {
   ROLE_DRIVER,
   ROLE_ADMIN,
 } = require('../middleware/permissions');
+const { vietnamToday } = require('./helpers/vietnamDate');
 
 jest.setTimeout(20000);
 
@@ -625,7 +626,9 @@ describe('Driver Portal — RBAC & Data Protection', () => {
     let syncDeliveryId;
 
     beforeAll(() => {
-      const today = new Date().toISOString().split('T')[0];
+      // ⚠️ Ngày VIỆT NAM — `toISOString()` là giờ UTC nên lệch 1 ngày so với
+      // nghiệp vụ (lọc đơn "hôm nay" theo giờ VN) → đơn không hiện ra.
+      const today = vietnamToday();
       const s = db
         .prepare(
           `INSERT INTO sales (customer_id, date, type, total, driver_username, created_at)
@@ -766,7 +769,9 @@ describe('Driver Portal — RBAC & Data Protection', () => {
     let otherDriverSaleId;
 
     beforeAll(() => {
-      const today = new Date().toISOString().split('T')[0];
+      // ⚠️ Ngày VIỆT NAM — `toISOString()` là giờ UTC nên lệch 1 ngày so với
+      // nghiệp vụ (lọc đơn "hôm nay" theo giờ VN) → đơn không hiện ra.
+      const today = vietnamToday();
 
       // Đơn Admin tạo — CHƯA gán tài xế
       const s1 = db

@@ -19,6 +19,7 @@ const db = require('../../database');
 const DebtLedgerService = require('../../src/services/debt/DebtLedgerService');
 const DebtOrderIntegration = require('../../src/services/debt/DebtOrderIntegration');
 const { TRANSACTION_TYPES, EVENT_TYPES } = require('../../src/services/debt/constants');
+const { vietnamToday } = require('../helpers/vietnamDate');
 
 jest.setTimeout(20000);
 
@@ -52,10 +53,11 @@ function makeSale(customerId, total, opts = {}) {
     .prepare(
       `INSERT INTO sales (customer_id, date, total, profit, type, status, payment_status,
                           delivery_status, is_credit, created_at)
-       VALUES (?, date('now'), ?, 0, 'sale', 'completed', ?, ?, ?, CURRENT_TIMESTAMP)`
+       VALUES (?, ?, ?, 0, 'sale', 'completed', ?, ?, ?, CURRENT_TIMESTAMP)`
     )
     .run(
       customerId,
+      vietnamToday(),
       total,
       opts.paymentStatus || 'unpaid',
       opts.deliveryStatus || null,
@@ -70,9 +72,9 @@ function _makeDelivery(saleId, customerId, status = 'PENDING') {
     .prepare(
       `INSERT INTO delivery_records (sale_id, customer_id, driver_username, status,
                                      scheduled_date, expected_kegs, created_at, updated_at)
-       VALUES (?, ?, '__test_driver', ?, date('now'), 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+       VALUES (?, ?, '__test_driver', ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
     )
-    .run(saleId, customerId, status);
+    .run(saleId, customerId, status, vietnamToday());
   createdDeliveries.push(info.lastInsertRowid);
   return info.lastInsertRowid;
 }

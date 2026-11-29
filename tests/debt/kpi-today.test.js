@@ -25,6 +25,7 @@ const DebtLedgerService = require('../../src/services/debt/DebtLedgerService');
 const DebtOnCreateService = require('../../src/services/debt/DebtOnCreateService');
 const DebtPaymentService = require('../../src/services/debt/DebtPaymentService');
 const DebtOrderIntegration = require('../../src/services/debt/DebtOrderIntegration');
+const { vietnamToday } = require('../helpers/vietnamDate');
 
 jest.setTimeout(20000);
 
@@ -47,14 +48,16 @@ function makeCustomer() {
 }
 
 function makeSale(customerId, total) {
+  // ⚠️ Ngày VIỆT NAM (không phải `date('now')` = giờ UTC) — KPI "hôm nay"
+  // tính theo giờ VN nên lệch 1 ngày sẽ cho kết quả sai.
   const info = db
     .prepare(
       `INSERT INTO sales (customer_id, date, total, profit, type, status, payment_status,
                           delivery_status, is_credit, created_at)
-       VALUES (?, date('now'), ?, 0, 'sale', 'completed', 'unpaid', NULL, 1,
+       VALUES (?, ?, ?, 0, 'sale', 'completed', 'unpaid', NULL, 1,
                CURRENT_TIMESTAMP)`
     )
-    .run(customerId, total);
+    .run(customerId, vietnamToday(), total);
   createdSales.push(info.lastInsertRowid);
   return info.lastInsertRowid;
 }

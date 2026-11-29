@@ -20,6 +20,7 @@ const db = require('../database');
 const CustomerClosureService = require('../src/services/CustomerClosureService');
 const DebtLedgerService = require('../src/services/debt/DebtLedgerService');
 const { TRANSACTION_TYPES } = require('../src/services/debt/constants');
+const { vietnamToday } = require('./helpers/vietnamDate');
 
 jest.setTimeout(20000);
 
@@ -82,9 +83,9 @@ function makeDelivery(customerId, status = 'PENDING') {
   const info = db
     .prepare(
       `INSERT INTO delivery_records (customer_id, driver_username, status, scheduled_date, created_at, updated_at)
-       VALUES (?, '__test_driver__', ?, date('now'), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+       VALUES (?, '__test_driver__', ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
     )
-    .run(customerId, status);
+    .run(customerId, status, vietnamToday());
   createdDeliveries.push(info.lastInsertRowid);
   return info.lastInsertRowid;
 }

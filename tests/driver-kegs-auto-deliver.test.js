@@ -18,6 +18,7 @@ const request = require('supertest');
 const express = require('express');
 const db = require('../database');
 const DeliveryService = require('../src/services/DeliveryService');
+const { vietnamToday } = require('./helpers/vietnamDate');
 
 jest.setTimeout(25000);
 
@@ -57,14 +58,17 @@ function makeSale(customerId, driverUsername, deliverKegs) {
 }
 
 function makeDelivery(saleId, customerId, driverUsername, expectedKegs) {
+  // ⚠️ Dùng ngày VIỆT NAM (không phải `date('now')` của SQLite = giờ UTC).
+  // Nghiệp vụ lọc phiếu theo ngày giao theo giờ VN → lệch 1 ngày giữa
+  // 00:00–07:00 giờ VN sẽ khiến phiếu không được xử lý.
   const info = db
     .prepare(
       `INSERT INTO delivery_records (sale_id, customer_id, driver_username, status,
                                      scheduled_date, expected_kegs, collected_kegs,
                                      created_at, updated_at)
-       VALUES (?, ?, ?, 'PENDING', date('now'), ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+       VALUES (?, ?, ?, 'PENDING', ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
     )
-    .run(saleId, customerId, driverUsername, expectedKegs);
+    .run(saleId, customerId, driverUsername, vietnamToday(), expectedKegs);
   createdDeliveries.push(info.lastInsertRowid);
   return info.lastInsertRowid;
 }

@@ -21,6 +21,7 @@ const DebtLedgerService = require('../../src/services/debt/DebtLedgerService');
 const DebtAccountService = require('../../src/services/debt/DebtAccountService');
 const DebtAuditService = require('../../src/services/debt/DebtAuditService');
 const { TRANSACTION_TYPES, SOURCES, REFERENCE_TYPES } = require('../../src/services/debt/constants');
+const { vietnamToday } = require('../helpers/vietnamDate');
 
 jest.setTimeout(20000);
 
@@ -46,9 +47,9 @@ function _makeSale(customerId, total) {
   const info = db
     .prepare(
       `INSERT INTO sales (customer_id, date, total, profit, type, status, payment_status, created_at)
-       VALUES (?, date('now'), ?, 0, 'sale', 'completed', 'unpaid', CURRENT_TIMESTAMP)`
+       VALUES (?, ?, ?, 0, 'sale', 'completed', 'unpaid', CURRENT_TIMESTAMP)`
     )
-    .run(customerId, total);
+    .run(customerId, vietnamToday(), total);
   createdSales.push(info.lastInsertRowid);
   return info.lastInsertRowid;
 }
