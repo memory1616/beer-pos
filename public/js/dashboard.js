@@ -266,7 +266,7 @@ function initDashboard(data) {
 }
 
 /**
- * Render báo cáo "Vỏ thu - Tiền mặt thu" của từng tài xế.
+ * Render báo cáo "Vỏ thu - Tiền mặt thu - Giao hàng" của từng tài xế.
  * Thay thế chart doanh thu + mục "Bán gần đây" (2026-11-29).
  *
  * @param {object} report - data.driverCollectionReport từ /dashboard/data
@@ -304,12 +304,12 @@ function renderDriverCollectionReport(report) {
       '</div>';
   }
 
-  var totalDeliveries = document.getElementById('driverReportTotalDeliveries');
-  if (totalDeliveries) totalDeliveries.textContent = Format.number(totals.deliveriesCompleted || 0);
+  var totalLiters = document.getElementById('driverReportTotalLiters');
+  if (totalLiters) totalLiters.textContent = Format.number(totals.litersDelivered || 0);
 
   if (!drivers.length) {
     body.innerHTML =
-      '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:16px;">' +
+      '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:16px;">' +
       'Chưa có dữ liệu thu vỏ / tiền mặt trong ngày này</td></tr>';
     return;
   }
@@ -321,7 +321,6 @@ function renderDriverCollectionReport(report) {
       : '';
     var kegs = d.kegsCollected || 0;
     var cash = d.cashCollected || 0;
-    var deliveries = d.deliveriesCompleted || 0;
 
     return '<tr>' +
       '<td style="text-align:left;">' +
@@ -334,12 +333,41 @@ function renderDriverCollectionReport(report) {
       '<td style="text-align:right;font-weight:600;color:' + (cash > 0 ? 'var(--primary)' : 'var(--text-muted)') + ';">' +
         Format.number(cash) + ' đ' +
       '</td>' +
-      '<td style="text-align:right;color:var(--text-secondary);">' + Format.number(d.cashCount || 0) + '</td>' +
-      '<td style="text-align:right;color:var(--text-secondary);">' +
-        Format.number(deliveries) +
-        (d.deliveriesTotal > deliveries ? ' / ' + Format.number(d.deliveriesTotal) : '') +
-      '</td>' +
+      '<td style="text-align:left;">' + renderDriverDeliveries(d.deliveries || []) + '</td>' +
     '</tr>';
+  }).join('');
+}
+
+/**
+ * Render danh sách phiếu giao của tài xế — "giao đi những gì" (để xuất kho).
+ * Mỗi phiếu: tên khách + sản phẩm đã giao (số lít) + số vỏ thu về.
+ *
+ * @param {Array} list - mảng phiếu giao (từ data.deliveries)
+ * @returns {string} HTML
+ */
+function renderDriverDeliveries(list) {
+  if (!list || !list.length) {
+    return '<span style="color:var(--text-muted);font-size:12px;">—</span>';
+  }
+
+  return list.map(function (dl) {
+    var products = (dl.products || []).map(function (p) {
+      return escapeHtml(p.name) + ' ' + Format.number(p.liters || 0) + 'l';
+    }).join(' + ');
+
+    var statusBadge = '';
+    if (dl.status && dl.status !== 'DELIVERED') {
+      statusBadge = ' <span class="badge badge-warning">' + escapeHtml(dl.status) + '</span>';
+    }
+
+    return '<div style="margin-bottom:4px;font-size:12px;line-height:1.4;">' +
+      '<span style="font-weight:600;color:var(--text-secondary);">' + escapeHtml(dl.customer) + '</span>' +
+      statusBadge +
+      '<div style="color:var(--text-muted);">' +
+        (products || 'Không ghi nhận sản phẩm') +
+        (dl.kegs ? ' · thu ' + Format.number(dl.kegs) + ' vỏ' : '') +
+      '</div>' +
+    '</div>';
   }).join('');
 }
 
@@ -358,7 +386,7 @@ function loadDriverCollectionReport(date) {
   var body = document.getElementById('driverReportBody');
   if (body && !body.dataset.loaded) {
     body.innerHTML =
-      '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:16px;">Đang tải...</td></tr>';
+      '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:16px;">Đang tải...</td></tr>';
   }
   var url = '/api/admin/driver-staff/collection-report';
   if (date) url += '?date=' + encodeURIComponent(date);
@@ -375,7 +403,7 @@ function loadDriverCollectionReport(date) {
       var b = document.getElementById('driverReportBody');
       if (b) {
         b.innerHTML =
-          '<tr><td colspan="5" style="text-align:center;color:var(--red);padding:16px;">' +
+          '<tr><td colspan="4" style="text-align:center;color:var(--red);padding:16px;">' +
           'Lỗi tải báo cáo</td></tr>';
       }
     });
