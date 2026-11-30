@@ -235,3 +235,30 @@ describe('GET /report/data — không tính đơn đặt trước chưa release'
     expect(JSON.stringify(after.body.profitByCustomer)).toBe(beforeRows);
   });
 });
+
+describe('DailyReportService.queryDayStats — không tính đơn đặt trước chưa release', () => {
+  const DailyReportService = require('../src/services/DailyReportService');
+
+  test('revenue/orders KHÔNG chứa đơn SCHEDULED giao hôm nay', () => {
+    const before = DailyReportService.queryDayStats(vietnamToday());
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+    const after = DailyReportService.queryDayStats(vietnamToday());
+    expect(after.revenue).toBe(before.revenue);
+    expect(after.orders).toBe(before.orders);
+  });
+
+  test('revenue VẪN chứa đơn RELEASED giao hôm nay', () => {
+    const before = DailyReportService.queryDayStats(vietnamToday());
+    makePreorder(vietnamToday(), vietnamDate(-1), 'RELEASED');
+    const after = DailyReportService.queryDayStats(vietnamToday());
+    expect(after.revenue).toBe(before.revenue + PENDING_TOTAL);
+  });
+
+  test('liters/topProducts KHÔNG chứa đơn SCHEDULED giao hôm nay', () => {
+    const before = DailyReportService.queryDayStats(vietnamToday());
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+    const after = DailyReportService.queryDayStats(vietnamToday());
+    expect(after.liters).toBe(before.liters);
+    expect(JSON.stringify(after.topProducts)).toBe(JSON.stringify(before.topProducts));
+  });
+});
