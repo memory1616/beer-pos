@@ -2,7 +2,8 @@ const express = require('express');
 const router = express.Router();
 const db = require('../database');
 const path = require('path');
-const { newShopExcludeFilter } = require('../src/services/PreOrderSQL');
+const PreOrderSQL = require('../src/services/PreOrderSQL');
+const { newShopExcludeFilter } = PreOrderSQL;
 
 
 
@@ -58,23 +59,25 @@ router.get('/data', (req, res) => {
   const monthStartStr = getVietnamMonthStart();
 
   // Get today's stats — loại trừ returned + timezone +7h (bao gồm MONTHLY_BONUS vì có doanh thu thực)
+  // ⚠️ Đơn ĐẶT TRƯỚC chưa release (`SCHEDULED`) CHƯA giao → chưa ghi nhận
+  //    doanh thu. Và đơn giao TƯƠNG LAI không được tính vào hôm nay.
   const todayStats = db.prepare(`
     SELECT
       COALESCE(SUM(total), 0) as revenue,
       COALESCE(SUM(profit), 0) as profit,
       COUNT(*) as orders,
-      COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales ss ON si.sale_id = ss.id WHERE ss.type = 'sale' AND ss.archived = 0 AND (ss.status IS NULL OR ss.status != 'returned') AND date(datetime(ss.date, '+7 hours')) = ?), 0) as units
-    FROM sales WHERE type = 'sale' AND archived = 0 AND (status IS NULL OR status != 'returned') AND date(datetime(date, '+7 hours')) = ?
-  `).get(businessToday, businessToday);
+      COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales ss ON si.sale_id = ss.id WHERE ss.type = 'sale' AND ss.archived = 0 AND (ss.status IS NULL OR ss.status != 'returned') AND date(datetime(ss.date, '+7 hours')) = ? AND ${PreOrderSQL.COUNTED_FILTER.replace(/\bs\./g, 'ss.')}), 0) as units
+    FROM sales WHERE type = 'sale' AND archived = 0 AND (status IS NULL OR status != 'returned') AND date(datetime(date, '+7 hours')) = ? AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS} AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
+  `).get(businessToday, businessToday, businessToday);
 
   // Get monthly stats — loại trừ returned + timezone +7h (bao gồm MONTHLY_BONUS)
   const monthStats = db.prepare(`
     SELECT
       COALESCE(SUM(total), 0) as revenue,
       COALESCE(SUM(profit), 0) as profit,
-      COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales ss ON si.sale_id = ss.id WHERE ss.type = 'sale' AND ss.archived = 0 AND (ss.status IS NULL OR ss.status != 'returned') AND date(datetime(ss.date, '+7 hours')) >= ?), 0) as units
-    FROM sales WHERE type = 'sale' AND archived = 0 AND (status IS NULL OR status != 'returned') AND date(datetime(date, '+7 hours')) >= ?
-  `).get(monthStartStr, monthStartStr);
+      COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales ss ON si.sale_id = ss.id WHERE ss.type = 'sale' AND ss.archived = 0 AND (ss.status IS NULL OR ss.status != 'returned') AND date(datetime(ss.date, '+7 hours')) >= ? AND date(datetime(ss.date, '+7 hours')) <= ? AND ${PreOrderSQL.COUNTED_FILTER.replace(/\bs\./g, 'ss.')} AND ${PreOrderSQL.NOT_FUTURE_FILTER.replace(/\bs\./g, 'ss.')}), 0) as units
+    FROM sales WHERE type = 'sale' AND archived = 0 AND (status IS NULL OR status != 'returned') AND date(datetime(date, '+7 hours')) >= ? AND date(datetime(date, '+7 hours')) <= ? AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS} AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
+  `).get(monthStartStr, businessToday, businessToday, monthStartStr, businessToday, businessToday);
   
   // Get low stock threshold from settings (default: 10)
   const stockThresholdSetting = db.prepare("SELECT value FROM settings WHERE key = 'stock_low_threshold'").get();
@@ -118,11 +121,11 @@ router.get('/data', (req, res) => {
     FROM sale_items si
     JOIN products p ON si.product_id = p.id
     JOIN sales s ON si.sale_id = s.id
-    WHERE s.type = 'sale' AND s.archived = 0 AND (s.status IS NULL OR s.status != 'returned') AND si.price > 0 AND date(datetime(s.date, '+7 hours')) >= ?
+    WHERE s.type = 'sale' AND s.archived = 0 AND (s.status IS NULL OR s.status != 'returned') AND si.price > 0 AND date(datetime(s.date, '+7 hours')) >= ? AND date(datetime(s.date, '+7 hours')) <= ? AND ${PreOrderSQL.COUNTED_FILTER} AND ${PreOrderSQL.NOT_FUTURE_FILTER}
     GROUP BY p.id
     ORDER BY total_qty DESC
     LIMIT 5
-  `).all(monthStartStr);
+  `).all(monthStartStr, businessToday, businessToday);
   
   // Get top customers this month - optimized query (loại trừ items free/price=0)
   const topCustomers = db.prepare(`
@@ -130,11 +133,11 @@ router.get('/data', (req, res) => {
     FROM sales s
     JOIN customers c ON s.customer_id = c.id
     JOIN sale_items si ON si.sale_id = s.id
-    WHERE s.type = 'sale' AND s.archived = 0 AND (s.status IS NULL OR s.status != 'returned') AND si.price > 0 AND date(datetime(s.date, '+7 hours')) >= ?
+    WHERE s.type = 'sale' AND s.archived = 0 AND (s.status IS NULL OR s.status != 'returned') AND si.price > 0 AND date(datetime(s.date, '+7 hours')) >= ? AND date(datetime(s.date, '+7 hours')) <= ? AND ${PreOrderSQL.COUNTED_FILTER} AND ${PreOrderSQL.NOT_FUTURE_FILTER}
     GROUP BY c.id
     ORDER BY total DESC
     LIMIT 5
-  `).all(monthStartStr);
+  `).all(monthStartStr, businessToday, businessToday);
   
   // Get customer alert days from settings (default: 7)
   const customerAlertDaysSetting = db.prepare("SELECT value FROM settings WHERE key = 'customer_alert_days'").get();
@@ -179,7 +182,7 @@ router.get('/data', (req, res) => {
       SELECT s.customer_id, SUM(si.quantity) as prev_month_qty
       FROM sales s
       JOIN sale_items si ON si.sale_id = s.id
-      WHERE s.type = 'sale' AND s.archived = 0 AND date(s.date) >= ? AND date(s.date) <= ?
+      WHERE s.type = 'sale' AND s.archived = 0 AND date(s.date) >= ? AND date(s.date) <= ? AND ${PreOrderSQL.COUNTED_FILTER}
       GROUP BY s.customer_id
     ) mc ON mc.customer_id = c.id
     WHERE c.archived = 0
@@ -264,16 +267,18 @@ router.get('/data', (req, res) => {
         // Total free liters this month
         const freeLitersMonth = db.prepare(`
           SELECT COALESCE(SUM(promo_free_liters), 0) as total FROM sales
-          WHERE date >= ? AND archived = 0
-        `).get(monthStartStr);
+          WHERE date >= ? AND date <= ? AND archived = 0
+            AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+            AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
+        `).get(monthStartStr, businessToday, businessToday);
         const freeLiters = freeLitersMonth ? freeLitersMonth.total : 0;
 
         // Promo cost this month (estimated: free liters * avg price)
         const avgPrice = db.prepare(`
           SELECT COALESCE(AVG(total /
             NULLIF((SELECT SUM(quantity) FROM sale_items WHERE sale_id = id), 0)
-          ), 0) as avg FROM sales WHERE type = 'sale' AND archived = 0 AND total > 0 AND date >= ? LIMIT 1
-        `).get(monthStartStr);
+          ), 0) as avg FROM sales WHERE type = 'sale' AND archived = 0 AND total > 0 AND date >= ? AND date <= ? AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS} AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS} LIMIT 1
+        `).get(monthStartStr, businessToday, businessToday);
         const promoCost = Math.round((freeLiters || 0) * (avgPrice && avgPrice.avg > 0 ? avgPrice.avg : 30000));
 
         // Near reward tier customers (within 50L of 300L or 500L)
