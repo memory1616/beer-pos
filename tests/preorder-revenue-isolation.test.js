@@ -163,3 +163,75 @@ describe('GET /dashboard/data — không tính đơn đặt trước chưa relea
     expect(after.body.topCustomers.map((c) => c.total)).toEqual(beforeTotals);
   });
 });
+
+describe('GET /report/data — không tính đơn đặt trước chưa release', () => {
+  test('totalRevenue KHÔNG chứa đơn SCHEDULED', async () => {
+    const before = await request(adminApp).get('/report/data');
+    const beforeRevenue = before.body.totalRevenue;
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/report/data');
+    expect(after.body.totalRevenue).toBe(beforeRevenue);
+  });
+
+  test('totalRevenue VẪN chứa đơn RELEASED', async () => {
+    const before = await request(adminApp).get('/report/data');
+    const beforeRevenue = before.body.totalRevenue;
+
+    makePreorder(vietnamToday(), vietnamDate(-1), 'RELEASED');
+
+    const after = await request(adminApp).get('/report/data');
+    expect(after.body.totalRevenue).toBe(beforeRevenue + PENDING_TOTAL);
+  });
+
+  test('totalRevenue KHÔNG chứa đơn SCHEDULED giao tháng sau', async () => {
+    const before = await request(adminApp).get('/report/data');
+    const beforeRevenue = before.body.totalRevenue;
+
+    makePreorder(vietnamDate(30), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/report/data');
+    expect(after.body.totalRevenue).toBe(beforeRevenue);
+  });
+
+  test('todayDeliveries KHÔNG chứa đơn SCHEDULED giao hôm nay', async () => {
+    const before = await request(adminApp).get('/report/data');
+    const beforeKegs = before.body.todayDeliveries.totalKegs;
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/report/data');
+    expect(after.body.todayDeliveries.totalKegs).toBe(beforeKegs);
+  });
+
+  test('daily KHÔNG chứa đơn SCHEDULED giao hôm nay', async () => {
+    const before = await request(adminApp).get('/report/data');
+    const beforeDaily = JSON.stringify(before.body.daily);
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/report/data');
+    expect(JSON.stringify(after.body.daily)).toBe(beforeDaily);
+  });
+
+  test('profitByProduct KHÔNG chứa đơn SCHEDULED giao hôm nay', async () => {
+    const before = await request(adminApp).get('/report/data');
+    const beforeRows = JSON.stringify(before.body.profitByProduct);
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/report/data');
+    expect(JSON.stringify(after.body.profitByProduct)).toBe(beforeRows);
+  });
+
+  test('profitByCustomer KHÔNG chứa đơn SCHEDULED giao hôm nay', async () => {
+    const before = await request(adminApp).get('/report/data');
+    const beforeRows = JSON.stringify(before.body.profitByCustomer);
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/report/data');
+    expect(JSON.stringify(after.body.profitByCustomer)).toBe(beforeRows);
+  });
+});
