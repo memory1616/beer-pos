@@ -15,6 +15,7 @@ const db = require('../../database');
 const logger = require('../utils/logger');
 const promotionCalc = require('./promotionCalc');
 const AuditService = require('./AuditService');
+const PreOrderSQL = require('./PreOrderSQL');
 
 // B6: Lock timezone = Asia/Ho_Chi_Minh cho toàn bộ service.
 //     Đảm bảo logic tính tháng/năm nhất quán ngay cả khi file này được
@@ -2534,9 +2535,11 @@ class AnalyticsService {
         WHERE type = 'sale'
           AND (status IS NULL OR status != 'returned')
           AND archived = 0
-          AND date(s.date) >= date(?)
-          AND date(s.date) <= date(?)
-      `).get(startDate, endDate);
+          AND date(date) >= date(?)
+          AND date(date) <= date(?)
+          AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+          AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
+      `).get(startDate, endDate, endDate);
 
       // Expenses
       const expenses = db.prepare(`
@@ -2555,10 +2558,12 @@ class AnalyticsService {
           AND (s.status IS NULL OR s.status != 'returned')
           AND date(s.date) >= date(?)
           AND date(s.date) <= date(?)
+          AND ${PreOrderSQL.COUNTED_FILTER}
+          AND ${PreOrderSQL.NOT_FUTURE_FILTER}
         GROUP BY p.id
         ORDER BY qty DESC
         LIMIT 5
-      `).all(startDate, endDate);
+      `).all(startDate, endDate, endDate);
 
       // Recent sales
       const recentSales = db.prepare(`
@@ -2567,7 +2572,7 @@ class AnalyticsService {
         LEFT JOIN customers c ON c.id = s.customer_id
         WHERE s.type = 'sale'
           AND (s.status IS NULL OR s.status != 'returned')
-          AND archived = 0
+          AND s.archived = 0
         ORDER BY datetime(s.date) DESC
         LIMIT 10
       `).all();

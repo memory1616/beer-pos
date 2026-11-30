@@ -30,6 +30,7 @@ const {
 
 const db = require('../../database');
 const { cache, cacheKeys } = require('../../src/cache');
+const PreOrderSQL = require('../../src/services/PreOrderSQL');
 
 /**
  * POST /api/batch
@@ -374,16 +375,20 @@ function getRevenueAnalytics(period) {
     FROM sales
     WHERE type = 'sale' AND (status IS NULL OR status != 'returned')
       AND date >= ? AND date <= ?
+      AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+      AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
     GROUP BY date
     ORDER BY date ASC
-  `).all(startDate, endDate);
+  `).all(startDate, endDate, endDate);
 
   const total = db.prepare(`
     SELECT SUM(total) as revenue, SUM(profit) as profit, COUNT(*) as orders
     FROM sales
     WHERE type = 'sale' AND (status IS NULL OR status != 'returned')
       AND date >= ? AND date <= ?
-  `).get(startDate, endDate);
+      AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+      AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
+  `).get(startDate, endDate, endDate);
 
   return { daily, total, period, startDate, endDate };
 }
@@ -400,10 +405,12 @@ function getProductAnalytics(period) {
     JOIN products p ON p.id = si.product_id
     WHERE s.type = 'sale' AND (s.status IS NULL OR s.status != 'returned')
       AND s.date >= ? AND s.date <= ?
+      AND ${PreOrderSQL.COUNTED_FILTER}
+      AND ${PreOrderSQL.NOT_FUTURE_FILTER}
     GROUP BY p.id
     ORDER BY qty DESC
     LIMIT 20
-  `).all(startDate, endDate);
+  `).all(startDate, endDate, endDate);
 }
 
 function getCustomerAnalytics(period) {
@@ -416,10 +423,12 @@ function getCustomerAnalytics(period) {
     JOIN sales s ON s.customer_id = c.id
     WHERE s.type = 'sale' AND (s.status IS NULL OR s.status != 'returned')
       AND s.date >= ? AND s.date <= ?
+      AND ${PreOrderSQL.COUNTED_FILTER}
+      AND ${PreOrderSQL.NOT_FUTURE_FILTER}
     GROUP BY c.id
     ORDER BY spent DESC
     LIMIT 20
-  `).all(startDate, endDate);
+  `).all(startDate, endDate, endDate);
 }
 
 function getDateRange(period) {
@@ -427,16 +436,19 @@ function getDateRange(period) {
   let startDate = today;
 
   switch (period) {
-    case 'week':
-      startDate = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    case 'week': {
+      // ⚠️ Dùng ngày VIỆT NAM (không dùng `toISOString()` — giờ UTC).
+      const d = new Date(`${today}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - 7);
+      startDate = d.toISOString().slice(0, 10);
       break;
+    }
     case 'month': {
-      const d = new Date();
-      startDate = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+      startDate = `${today.slice(0, 7)}-01`;
       break;
     }
     case 'year':
-      startDate = `${new Date().getFullYear()}-01-01`;
+      startDate = `${today.slice(0, 4)}-01-01`;
       break;
   }
 

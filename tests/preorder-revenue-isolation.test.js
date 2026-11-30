@@ -60,6 +60,7 @@ beforeAll(() => {
   adminApp.use('/report', require('../routes/reportData'));
   adminApp.use('/analytics', require('../routes/analytics'));
   adminApp.use('/api/analytics', require('../routes/api/analytics'));
+  adminApp.use('/api/batch', require('../routes/api/batch'));
 
   const cust = db
     .prepare(
@@ -316,5 +317,82 @@ describe('Analytics — không tính đơn đặt trước chưa release', () =>
 
     const after = await request(adminApp).get('/api/analytics/daily-cashflow');
     expect(after.body.summary.totalRevenue).toBe(beforeRevenue);
+  });
+});
+
+describe('Batch + AnalyticsService — không tính đơn đặt trước chưa release', () => {
+  test('AnalyticsService.getDashboardSummary("month") KHÔNG chứa đơn SCHEDULED', () => {
+    const { AnalyticsService } = require('../src/services');
+    const before = AnalyticsService.getDashboardSummary('month');
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = AnalyticsService.getDashboardSummary('month');
+    expect(after.revenue).toBe(before.revenue);
+    expect(after.orders).toBe(before.orders);
+  });
+
+  test('AnalyticsService.getDashboardSummary("month") VẪN chứa đơn RELEASED', () => {
+    const { AnalyticsService } = require('../src/services');
+    const before = AnalyticsService.getDashboardSummary('month');
+
+    makePreorder(vietnamToday(), vietnamDate(-1), 'RELEASED');
+
+    const after = AnalyticsService.getDashboardSummary('month');
+    expect(after.revenue).toBe(before.revenue + PENDING_TOTAL);
+  });
+
+  test('AnalyticsService.getDashboardSummary("month") KHÔNG chứa đơn giao tháng sau', () => {
+    const { AnalyticsService } = require('../src/services');
+    const before = AnalyticsService.getDashboardSummary('month');
+
+    makePreorder(vietnamDate(30), vietnamToday(), 'RELEASED');
+
+    const after = AnalyticsService.getDashboardSummary('month');
+    expect(after.revenue).toBe(before.revenue);
+  });
+
+  // ⚠️ Router `routes/api/batch.js` mount tại `/api/batch` và định nghĩa
+  //    `router.post('/batch')` → URL thực tế là `POST /api/batch/batch`.
+  test('POST /api/batch/batch type=analytics(revenue) KHÔNG chứa đơn SCHEDULED', async () => {
+    const before = await request(adminApp)
+      .post('/api/batch/batch')
+      .send({ requests: [{ type: 'analytics', params: { type: 'revenue', period: 'month', forceRefresh: true } }] });
+    const beforeRevenue = before.body.results.analytics.data.total.revenue;
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp)
+      .post('/api/batch/batch')
+      .send({ requests: [{ type: 'analytics', params: { type: 'revenue', period: 'month', forceRefresh: true } }] });
+    expect(after.body.results.analytics.data.total.revenue).toBe(beforeRevenue);
+  });
+
+  test('POST /api/batch/batch type=analytics(products) KHÔNG chứa đơn SCHEDULED', async () => {
+    const before = await request(adminApp)
+      .post('/api/batch/batch')
+      .send({ requests: [{ type: 'analytics', params: { type: 'products', period: 'month', forceRefresh: true } }] });
+    const beforeRows = JSON.stringify(before.body.results.analytics.data);
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp)
+      .post('/api/batch/batch')
+      .send({ requests: [{ type: 'analytics', params: { type: 'products', period: 'month', forceRefresh: true } }] });
+    expect(JSON.stringify(after.body.results.analytics.data)).toBe(beforeRows);
+  });
+
+  test('POST /api/batch/batch type=analytics(customers) KHÔNG chứa đơn SCHEDULED', async () => {
+    const before = await request(adminApp)
+      .post('/api/batch/batch')
+      .send({ requests: [{ type: 'analytics', params: { type: 'customers', period: 'month', forceRefresh: true } }] });
+    const beforeRows = JSON.stringify(before.body.results.analytics.data);
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp)
+      .post('/api/batch/batch')
+      .send({ requests: [{ type: 'analytics', params: { type: 'customers', period: 'month', forceRefresh: true } }] });
+    expect(JSON.stringify(after.body.results.analytics.data)).toBe(beforeRows);
   });
 });
