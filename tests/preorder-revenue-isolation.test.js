@@ -58,6 +58,8 @@ beforeAll(() => {
   adminApp.use(express.json());
   adminApp.use('/dashboard', require('../routes/dashboard'));
   adminApp.use('/report', require('../routes/reportData'));
+  adminApp.use('/analytics', require('../routes/analytics'));
+  adminApp.use('/api/analytics', require('../routes/api/analytics'));
 
   const cust = db
     .prepare(
@@ -260,5 +262,59 @@ describe('DailyReportService.queryDayStats — không tính đơn đặt trướ
     const after = DailyReportService.queryDayStats(vietnamToday());
     expect(after.liters).toBe(before.liters);
     expect(JSON.stringify(after.topProducts)).toBe(JSON.stringify(before.topProducts));
+  });
+});
+
+describe('Analytics — không tính đơn đặt trước chưa release', () => {
+  test('GET /analytics/summary: today/month KHÔNG chứa đơn SCHEDULED', async () => {
+    const before = await request(adminApp).get('/analytics/summary');
+    const beforeToday = before.body.today.revenue;
+    const beforeMonth = before.body.month.revenue;
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/analytics/summary');
+    expect(after.body.today.revenue).toBe(beforeToday);
+    expect(after.body.month.revenue).toBe(beforeMonth);
+  });
+
+  test('GET /analytics/summary: month KHÔNG chứa đơn RELEASED giao tháng sau', async () => {
+    const before = await request(adminApp).get('/analytics/summary');
+    const beforeMonth = before.body.month.revenue;
+
+    makePreorder(vietnamDate(30), vietnamToday(), 'RELEASED');
+
+    const after = await request(adminApp).get('/analytics/summary');
+    expect(after.body.month.revenue).toBe(beforeMonth);
+  });
+
+  test('GET /api/analytics/profit-by-product KHÔNG chứa đơn SCHEDULED', async () => {
+    const before = await request(adminApp).get('/api/analytics/profit-by-product');
+    const beforeRevenue = before.body.summary.totalRevenue;
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/api/analytics/profit-by-product');
+    expect(after.body.summary.totalRevenue).toBe(beforeRevenue);
+  });
+
+  test('GET /api/analytics/profit-by-customer KHÔNG chứa đơn SCHEDULED', async () => {
+    const before = await request(adminApp).get('/api/analytics/profit-by-customer');
+    const beforeRevenue = before.body.summary.totalRevenue;
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/api/analytics/profit-by-customer');
+    expect(after.body.summary.totalRevenue).toBe(beforeRevenue);
+  });
+
+  test('GET /api/analytics/daily-cashflow KHÔNG chứa đơn SCHEDULED', async () => {
+    const before = await request(adminApp).get('/api/analytics/daily-cashflow');
+    const beforeRevenue = before.body.summary.totalRevenue;
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/api/analytics/daily-cashflow');
+    expect(after.body.summary.totalRevenue).toBe(beforeRevenue);
   });
 });

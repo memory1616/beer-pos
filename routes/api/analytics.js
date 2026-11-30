@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../../database');
 const logger = require('../../src/utils/logger');
+const PreOrderSQL = require('../../src/services/PreOrderSQL');
 
 function vnDateExpr(column) {
   return `date(datetime(${column}, '+7 hours'))`;
@@ -25,6 +26,7 @@ router.get('/profit-by-product', (req, res) => {
       JOIN products p ON p.id = si.product_id
       JOIN sales s ON s.id = si.sale_id
       WHERE (s.status IS NULL OR s.status != 'returned')
+        AND ${PreOrderSQL.COUNTED_FILTER}
     `;
 
     const params = [];
@@ -66,6 +68,7 @@ router.get('/profit-by-customer', (req, res) => {
       FROM sales s
       JOIN customers c ON c.id = s.customer_id
       WHERE s.archived = 0 AND (s.status IS NULL OR s.status != 'returned')
+        AND ${PreOrderSQL.COUNTED_FILTER}
     `;
 
     const params = [];
@@ -96,7 +99,7 @@ router.get('/daily-cashflow', (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     
-    const today = new Date().toISOString().split('T')[0];
+    const today = db.getVietnamDateStr();
     const start = startDate || today;
     const end = endDate || today;
 
@@ -111,9 +114,11 @@ router.get('/daily-cashflow', (req, res) => {
       WHERE archived = 0 AND (status IS NULL OR status != 'returned')
         AND ${vnDateExpr('date')} >= date(?)
         AND ${vnDateExpr('date')} <= date(?)
+        AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+        AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
       GROUP BY ${vnDateExpr('date')}
       ORDER BY day DESC
-    `).all(start, end);
+    `).all(start, end, today);
     
     // Chi phí mua hàng theo ngày (nếu có bảng purchases)
     let purchasesByDay = [];

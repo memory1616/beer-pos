@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../database');
+const PreOrderSQL = require('../src/services/PreOrderSQL');
 
 // GET /analytics - Serve analytics page
 router.get('/', (req, res) => {
@@ -10,42 +11,51 @@ router.get('/', (req, res) => {
 // GET /analytics/summary - Get analytics summary data (used by analytics.html page)
 router.get('/summary', (req, res) => {
   try {
-    const today = new Date().toISOString().split('T')[0];
+    // ⚠️ Ngày phải theo GIỜ VIỆT NAM — trước đây dùng `toISOString()` (giờ UTC)
+    //    → lệch 1 ngày trong khoảng 00:00–07:00 giờ VN.
+    const today = db.getVietnamDateStr();
 
     const todayStats = db.prepare(`
-      SELECT 
+      SELECT
         COALESCE(SUM(total), 0) as revenue,
         COALESCE(SUM(profit), 0) as profit
       FROM sales WHERE archived = 0 AND date LIKE ?
-    `).get(today + '%');
+        AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+        AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
+    `).get(today + '%', today);
 
-    const startOfMonth = new Date();
-    startOfMonth.setDate(1);
-    const startOfMonthStr = startOfMonth.toISOString().split('T')[0];
+    const startOfMonthStr = today.slice(0, 7) + '-01';
 
     const monthStats = db.prepare(`
-      SELECT 
+      SELECT
         COALESCE(SUM(total), 0) as revenue,
-        COALESCE(SUM(profit), 0) as profit 
-      FROM sales WHERE archived = 0 AND date >= ?
-    `).get(startOfMonthStr);
+        COALESCE(SUM(profit), 0) as profit
+      FROM sales WHERE archived = 0 AND date >= ? AND date <= ?
+        AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+        AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
+    `).get(startOfMonthStr, today, today);
 
     const topProducts = db.prepare(`
       SELECT p.name, SUM(si.quantity) as qty
       FROM sale_items si
       JOIN products p ON p.id = si.product_id
       JOIN sales s ON s.id = si.sale_id
-      WHERE s.archived = 0 AND si.price > 0 AND s.date >= ?
+      WHERE s.archived = 0 AND si.price > 0 AND s.date >= ? AND s.date <= ?
+        AND ${PreOrderSQL.COUNTED_FILTER}
+        AND ${PreOrderSQL.NOT_FUTURE_FILTER}
       GROUP BY p.id
       ORDER BY qty DESC
       LIMIT 5
-    `).all(startOfMonthStr);
+    `).all(startOfMonthStr, today, today);
 
+    // ⚠️ `topCustomers` lấy TOÀN BỘ thời gian (không lọc kỳ) → chỉ thêm
+    //    `COUNTED_FILTER` (loại đơn chờ), KHÔNG thêm `NOT_FUTURE_FILTER`.
     const topCustomers = db.prepare(`
       SELECT c.name, SUM(s.total) as revenue
       FROM sales s
       JOIN customers c ON c.id = s.customer_id
       WHERE s.archived = 0 AND c.archived = 0
+        AND ${PreOrderSQL.COUNTED_FILTER}
       GROUP BY c.id
       ORDER BY revenue DESC
       LIMIT 5
@@ -58,9 +68,11 @@ router.get('/summary', (req, res) => {
         SUM(profit) as profit
       FROM sales
       WHERE archived = 0 AND date >= date('now', '-6 months', 'start of month')
+        AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+        AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
       GROUP BY month
       ORDER BY month ASC
-    `).all();
+    `).all(today);
 
     const monthly = monthlyRaw.map(m => ({
       month: new Date(m.month + '-01').toLocaleDateString('vi-VN', { month: 'short', year: 'numeric' }),
