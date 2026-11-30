@@ -9,12 +9,13 @@
  *                      + được phân công cho tài xế → dùng để XUẤT KHO.
  *
  * NGUỒN DỮ LIỆU:
- *  • VỎ THU VỀ — `sales.return_kegs` của các đơn TẠO HÔM NAY của tài xế
+ *  • VỎ THU VỀ — `sales.return_kegs` của các đơn CÓ NGÀY GIAO trong ngày
+ *                của tài xế
  *                + `driver_keg_receipts.kegs` (phiếu thu vỏ độc lập).
  *                ⚠ KHÔNG cộng `delivery_records.collected_kegs` — phiếu giao
  *                của đơn hôm qua giao xong hôm nay làm số liệu gộp đôi.
  *  • TIỀN MẶT — `driver_cash_collections` (ngày NGHIỆP VỤ, status != 'reversed').
- *  • HÀNG CẦN GIAO — `sale_items.quantity` của các đơn tạo hôm nay
+ *  • HÀNG CẦN GIAO — `sale_items.quantity` của các đơn có ngày giao trong ngày
  *                (kể cả đơn đặt trước đã release), gom theo sản phẩm.
  *
  * AN TOÀN:
@@ -24,6 +25,7 @@
 
 const db = require('../../database');
 const logger = require('../utils/logger');
+const PreOrderSQL = require('./PreOrderSQL');
 
 /** Chuẩn hoá ngày YYYY-MM-DD. Trả null nếu sai định dạng. */
 function normalizeDate(value) {
@@ -130,7 +132,7 @@ function getCollectedKegsByDriver(date) {
          AND s.archived = 0
          AND s.deleted = 0
          AND COALESCE(s.driver_username, '') != ''
-         AND COALESCE(DATE(s.created_on), DATE(s.date)) = ?
+         AND ${PreOrderSQL.DELIVERY_DATE_EXPR} = ?
          AND COALESCE(s.preorder_status, '') != 'SCHEDULED'
        GROUP BY s.driver_username`
     )
@@ -199,7 +201,7 @@ function getGoodsToDeliverByDriver(date) {
          AND s.archived = 0
          AND s.deleted = 0
          AND COALESCE(s.driver_username, '') != ''
-         AND COALESCE(DATE(s.created_on), DATE(s.date)) = ?
+         AND ${PreOrderSQL.DELIVERY_DATE_EXPR} = ?
          AND COALESCE(s.preorder_status, '') != 'SCHEDULED'
        GROUP BY s.driver_username, slug, name, ptype`
     )
