@@ -63,6 +63,7 @@ beforeAll(() => {
   adminApp.use('/api/batch', require('../routes/api/batch'));
   adminApp.use('/customers', require('../routes/customers'));
   adminApp.use('/api/sales', require('../routes/api/sales'));
+  adminApp.use('/api/customers', require('../routes/api/customers'));
 
   const cust = db
     .prepare(
@@ -452,5 +453,32 @@ describe('Customers + Region + walkin-kegs — không tính đơn đặt trướ
     expect(JSON.stringify(after.body.monthly)).toBe(beforeMonthly);
 
     db.prepare('DELETE FROM sales WHERE id = ?').run(walkinId);
+  });
+});
+
+describe('last_sale dùng ngày giao thực (không phải ngày giao tương lai)', () => {
+  test('GET /api/customers/:id: last_sale_date KHÔNG là ngày tương lai của đơn đặt trước', async () => {
+    const future = vietnamDate(30);
+    const saleId = makePreorder(future, vietnamToday(), 'RELEASED');
+    makeSale(vietnamDate(-2), vietnamDate(-2));
+
+    const res = await request(adminApp).get(`/api/customers/${custId}`);
+    expect(res.status).toBe(200);
+    expect(res.body.last_sale_date).not.toBe(future);
+    expect(res.body.last_sale_date).toBe(vietnamDate(-2));
+    expect(res.body.last_sale_days_ago).toBeGreaterThanOrEqual(0);
+
+    db.prepare('DELETE FROM sales WHERE id = ?').run(saleId);
+  });
+
+  test('GET /api/customers/:id/stats: lastSaleDate KHÔNG là ngày tương lai của đơn đặt trước', async () => {
+    const future = vietnamDate(30);
+    const saleId = makePreorder(future, vietnamToday(), 'RELEASED');
+
+    const res = await request(adminApp).get(`/api/customers/${custId}/stats`);
+    expect(res.status).toBe(200);
+    expect(res.body.lastSaleDate).not.toBe(future);
+
+    db.prepare('DELETE FROM sales WHERE id = ?').run(saleId);
   });
 });
