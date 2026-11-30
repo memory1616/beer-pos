@@ -61,6 +61,8 @@ beforeAll(() => {
   adminApp.use('/analytics', require('../routes/analytics'));
   adminApp.use('/api/analytics', require('../routes/api/analytics'));
   adminApp.use('/api/batch', require('../routes/api/batch'));
+  adminApp.use('/customers', require('../routes/customers'));
+  adminApp.use('/api/sales', require('../routes/api/sales'));
 
   const cust = db
     .prepare(
@@ -394,5 +396,61 @@ describe('Batch + AnalyticsService — không tính đơn đặt trước chưa 
       .post('/api/batch/batch')
       .send({ requests: [{ type: 'analytics', params: { type: 'customers', period: 'month', forceRefresh: true } }] });
     expect(JSON.stringify(after.body.results.analytics.data)).toBe(beforeRows);
+  });
+});
+
+describe('Customers + Region + walkin-kegs — không tính đơn đặt trước chưa release', () => {
+  test('GET /customers/data: monthly_revenue/total_revenue KHÔNG chứa đơn SCHEDULED', async () => {
+    const before = await request(adminApp).get('/customers/data');
+    const beforeC = before.body.customers.find((c) => c.id === custId);
+    const beforeMonthly = beforeC?.monthly_revenue ?? 0;
+    const beforeTotal = beforeC?.total_revenue ?? 0;
+
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const after = await request(adminApp).get('/customers/data');
+    const afterC = after.body.customers.find((c) => c.id === custId);
+    expect(afterC?.monthly_revenue ?? 0).toBe(beforeMonthly);
+    expect(afterC?.total_revenue ?? 0).toBe(beforeTotal);
+  });
+
+  test('RegionService.getStats KHÔNG chứa đơn SCHEDULED', () => {
+    const RegionService = require('../src/services/RegionService');
+    const regions = RegionService.listRegions({ includeInactive: true });
+    const region = regions[0];
+    expect(region).toBeTruthy();
+    db.prepare('UPDATE customers SET region_id = ? WHERE id = ?').run(region.id, custId);
+    db.prepare('UPDATE sales SET region_id = ? WHERE customer_id = ?').run(region.id, custId);
+
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = now.getMonth() + 1;
+
+    const before = RegionService.getStats({ year, month });
+    makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+    db.prepare('UPDATE sales SET region_id = ? WHERE customer_id = ?').run(region.id, custId);
+    const after = RegionService.getStats({ year, month });
+
+    const beforeTotal = before.reduce((s, r) => s + (r.revenue || 0), 0);
+    const afterTotal = after.reduce((s, r) => s + (r.revenue || 0), 0);
+    expect(afterTotal).toBe(beforeTotal);
+  });
+
+  test('GET /api/sales/walkin-kegs/summary: monthly KHÔNG chứa đơn SCHEDULED khách lẻ', async () => {
+    const before = await request(adminApp).get('/api/sales/walkin-kegs/summary');
+    const beforeMonthly = JSON.stringify(before.body.monthly);
+
+    const r = db
+      .prepare(
+        "INSERT INTO sales (customer_id, total, profit, type, date, created_on, sale_time, archived, deleted, preorder_status, preorder_date, deliver_kegs) " +
+          "VALUES (NULL, ?, ?, 'sale', ?, ?, '09:00:00', 0, 0, 'SCHEDULED', ?, 5)"
+      )
+      .run(PENDING_TOTAL, Math.round(PENDING_TOTAL / 5), vietnamToday(), vietnamToday(), vietnamToday());
+    const walkinId = r.lastInsertRowid;
+
+    const after = await request(adminApp).get('/api/sales/walkin-kegs/summary');
+    expect(JSON.stringify(after.body.monthly)).toBe(beforeMonthly);
+
+    db.prepare('DELETE FROM sales WHERE id = ?').run(walkinId);
   });
 });

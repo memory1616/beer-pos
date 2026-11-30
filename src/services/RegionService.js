@@ -537,9 +537,19 @@ function getStats(opts = {}) {
 
   let periodClause = '';
   const periodParams = [];
+  let notFutureParam = null;
   if (year && month) {
     periodClause = ` AND strftime('%Y', s.date) = ? AND strftime('%m', s.date) = ?`;
     periodParams.push(String(year), String(month).padStart(2, '0'));
+    // Kỳ hiện tại → không tính đơn có ngày giao nằm trong TƯƠNG LAI.
+    const now = new Date();
+    const isCurrentPeriod =
+      String(year) === String(now.getFullYear()) &&
+      String(month).padStart(2, '0') === String(now.getMonth() + 1).padStart(2, '0');
+    if (isCurrentPeriod) {
+      periodClause += ` AND ${PreOrderSQL.NOT_FUTURE_FILTER}`;
+      notFutureParam = db.getVietnamDateStr();
+    }
   }
 
   const regions = listRegions({ includeInactive: true });
@@ -557,18 +567,20 @@ function getStats(opts = {}) {
         `SELECT COUNT(DISTINCT s.id) AS orders,
                 COALESCE(SUM(s.total), 0) AS revenue
          FROM sales s
-         WHERE s.archived = 0 AND s.type = 'sale' AND s.region_id = ?${periodClause}`
+         WHERE s.archived = 0 AND s.type = 'sale' AND s.region_id = ?${periodClause}
+           AND ${PreOrderSQL.COUNTED_FILTER}`
       )
-      .get(r.id, ...periodParams) || { orders: 0, revenue: 0 };
+      .get(r.id, ...periodParams, ...(notFutureParam ? [notFutureParam] : [])) || { orders: 0, revenue: 0 };
 
     const liters = db
       .prepare(
         `SELECT COALESCE(SUM(si.quantity), 0) AS liters
          FROM sales s
          JOIN sale_items si ON si.sale_id = s.id
-         WHERE s.archived = 0 AND s.type = 'sale' AND s.region_id = ?${periodClause}`
+         WHERE s.archived = 0 AND s.type = 'sale' AND s.region_id = ?${periodClause}
+           AND ${PreOrderSQL.COUNTED_FILTER}`
       )
-      .get(r.id, ...periodParams) || { liters: 0 };
+      .get(r.id, ...periodParams, ...(notFutureParam ? [notFutureParam] : [])) || { liters: 0 };
 
     const driver = getActiveDriver(r.id);
 
