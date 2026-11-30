@@ -163,6 +163,47 @@ describe('GET /sale/history — bộ lọc hôm nay (Admin)', () => {
     const ids = res.body.sales.map((s) => s.id);
     expect(ids).toContain(preorderId);
   });
+
+  // ── ĐƠN ĐẶT TRƯỚC lập HÔM QUA, giao HÔM NAY (2026-11-30) ────────────
+  // Đơn đặt trước đã RELEASED có:
+  //   created_on   = hôm qua  (ngày lập đơn)
+  //   preorder_date = hôm nay  (NGÀY GIAO)
+  // → Bộ lọc "hôm nay" phải lấy theo NGÀY GIAO, không theo ngày lập đơn.
+  test('đơn ĐẶT TRƯỚC lập hôm qua, giao HÔM NAY (đã release) → vẫn thấy', async () => {
+    const r = db
+      .prepare(
+        "INSERT INTO sales (customer_id, total, type, date, created_on, sale_time, driver_username, archived, deleted, preorder_status, preorder_date) " +
+          "VALUES (?, 100000, 'sale', ?, ?, '09:00:00', ?, 0, 0, 'RELEASED', ?)"
+      )
+      .run(custId, today(), today(-1), TEST_DRIVER, today());
+    const preorderId = r.lastInsertRowid;
+    db.prepare(
+      'INSERT INTO sale_items (sale_id, product_id, quantity, price) VALUES (?, ?, 5, 10000)'
+    ).run(preorderId, productId);
+
+    const res = await request(adminApp).get('/sale/history?today=1&limit=100');
+    expect(res.status).toBe(200);
+    const ids = res.body.sales.map((s) => s.id);
+    expect(ids).toContain(preorderId);
+  });
+
+  test('đơn ĐẶT TRƯỚC lập hôm qua, giao NGÀY KHÁC → không thấy trong bộ lọc hôm nay', async () => {
+    const r = db
+      .prepare(
+        "INSERT INTO sales (customer_id, total, type, date, created_on, sale_time, driver_username, archived, deleted, preorder_status, preorder_date) " +
+          "VALUES (?, 100000, 'sale', ?, ?, '09:00:00', ?, 0, 0, 'RELEASED', ?)"
+      )
+      .run(custId, today(2), today(-1), TEST_DRIVER, today(2));
+    const preorderId = r.lastInsertRowid;
+    db.prepare(
+      'INSERT INTO sale_items (sale_id, product_id, quantity, price) VALUES (?, ?, 5, 10000)'
+    ).run(preorderId, productId);
+
+    const res = await request(adminApp).get('/sale/history?today=1&limit=100');
+    expect(res.status).toBe(200);
+    const ids = res.body.sales.map((s) => s.id);
+    expect(ids).not.toContain(preorderId);
+  });
 });
 
 describe('GET /api/driver/sale/history — bộ lọc hôm nay (Tài xế)', () => {
@@ -184,6 +225,24 @@ describe('GET /api/driver/sale/history — bộ lọc hôm nay (Tài xế)', () 
     expect(res.status).toBe(200);
     const ids = res.body.sales.map((s) => s.id);
     expect(ids).not.toContain(idOther);
+  });
+
+  test('đơn ĐẶT TRƯỚC lập hôm qua, giao HÔM NAY (đã release) → vẫn thấy', async () => {
+    const r = db
+      .prepare(
+        "INSERT INTO sales (customer_id, total, type, date, created_on, sale_time, driver_username, archived, deleted, preorder_status, preorder_date) " +
+          "VALUES (?, 100000, 'sale', ?, ?, '09:00:00', ?, 0, 0, 'RELEASED', ?)"
+      )
+      .run(custId, today(), today(-1), TEST_DRIVER, today());
+    const preorderId = r.lastInsertRowid;
+    db.prepare(
+      'INSERT INTO sale_items (sale_id, product_id, quantity, price) VALUES (?, ?, 5, 10000)'
+    ).run(preorderId, productId);
+
+    const res = await request(driverApp).get('/api/driver/sale/history?today=1&limit=100');
+    expect(res.status).toBe(200);
+    const ids = res.body.sales.map((s) => s.id);
+    expect(ids).toContain(preorderId);
   });
 });
 
