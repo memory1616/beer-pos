@@ -209,3 +209,89 @@ describe('truy vấn danh sách giao hàng dùng DELIVERY_DATE_EXPR', () => {
     db.prepare('DELETE FROM sales WHERE id = ?').run(saleId);
   });
 });
+
+// ── SSOT tầng JS: PreOrderSQL.getDeliveryDate ───────────────────────────────
+
+describe('PreOrderSQL.getDeliveryDate — SSOT ngày giao', () => {
+  test('đơn thường → created_on (fallback date)', () => {
+    expect(PreOrderSQL.getDeliveryDate({ created_on: '2026-11-28', date: '2026-11-28' })).toBe(
+      '2026-11-28'
+    );
+    expect(PreOrderSQL.getDeliveryDate({ created_on: null, date: '2026-11-28' })).toBe('2026-11-28');
+  });
+
+  test('đơn RELEASED → preorder_date', () => {
+    expect(
+      PreOrderSQL.getDeliveryDate({
+        preorder_status: 'RELEASED',
+        preorder_date: '2026-11-30',
+        created_on: '2026-11-29',
+        date: '2026-11-30',
+      })
+    ).toBe('2026-11-30');
+  });
+
+  test('đơn SCHEDULED → created_on (mặc định, giữ hành vi DeliveryService)', () => {
+    expect(
+      PreOrderSQL.getDeliveryDate({
+        preorder_status: 'SCHEDULED',
+        preorder_date: '2026-11-30',
+        created_on: '2026-11-29',
+        date: '2026-11-30',
+      })
+    ).toBe('2026-11-29');
+  });
+
+  test('đơn SCHEDULED + includeScheduled → preorder_date (giữ hành vi DuplicateSaleCheck)', () => {
+    expect(
+      PreOrderSQL.getDeliveryDate(
+        {
+          preorder_status: 'SCHEDULED',
+          preorder_date: '2026-11-30',
+          created_on: '2026-11-29',
+          date: '2026-11-30',
+        },
+        { includeScheduled: true }
+      )
+    ).toBe('2026-11-30');
+  });
+
+  test('preorder_date chứa timestamp → trả phần ngày', () => {
+    expect(
+      PreOrderSQL.getDeliveryDate({
+        preorder_status: 'RELEASED',
+        preorder_date: '2026-11-30 07:00:00',
+        created_on: '2026-11-29',
+      })
+    ).toBe('2026-11-30');
+  });
+
+  test('null / rỗng → null', () => {
+    expect(PreOrderSQL.getDeliveryDate(null)).toBeNull();
+    expect(PreOrderSQL.getDeliveryDate({})).toBeNull();
+    expect(PreOrderSQL.getDeliveryDate({ created_on: '', date: '' })).toBeNull();
+  });
+
+  test('RELEASED nhưng preorder_date null → fallback created_on', () => {
+    expect(
+      PreOrderSQL.getDeliveryDate({
+        preorder_status: 'RELEASED',
+        preorder_date: null,
+        created_on: '2026-11-29',
+        date: '2026-11-29',
+      })
+    ).toBe('2026-11-29');
+  });
+});
+
+describe('PreOrderSQL.NOT_FUTURE_FILTER', () => {
+  test('có alias s. và so sánh DATE', () => {
+    expect(PreOrderSQL.NOT_FUTURE_FILTER).toContain('DATE(s.date)');
+    expect(PreOrderSQL.NOT_FUTURE_FILTER).toContain('<=');
+  });
+
+  test('bản NO_ALIAS không chứa prefix bảng', () => {
+    expect(PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS).not.toContain('s.');
+    expect(PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS).toContain('DATE(date)');
+  });
+});
