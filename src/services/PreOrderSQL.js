@@ -119,7 +119,10 @@ function getDeliveryDate(sale, opts = {}) {
   if (status === 'RELEASED') {
     const preorderDate = take(sale.preorder_date);
     if (preorderDate) return preorderDate;
-  } else if (status === 'SCHEDULED' && opts.includeScheduled) {
+  } else if (status && opts.includeScheduled) {
+    // `includeScheduled` = dùng `preorder_date` cho MỌI đơn đặt trước còn
+    // chờ (kể cả trạng thái lạ) — giữ đúng hành vi cũ của
+    // `DuplicateSaleCheck` (cũ: BẤT KỲ `preorder_status` khác null).
     const preorderDate = take(sale.preorder_date);
     if (preorderDate) return preorderDate;
   }

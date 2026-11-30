@@ -85,22 +85,10 @@ function getDeliveryActualDate(record) {
 function getScheduledDateForSale(sale) {
   if (!sale) return db.getVietnamDateStr();
 
-  const take = (v) => {
-    if (!v) return null;
-    const m = String(v).trim().match(/^(\d{4}-\d{2}-\d{2})/);
-    return m ? m[1] : null;
-  };
-
-  // Đơn đặt trước đã release → ngày giao mong muốn.
-  if (sale.preorder_status === 'RELEASED') {
-    const preorderDate = take(sale.preorder_date);
-    if (preorderDate) return preorderDate;
-  }
-
-  // Đơn thường → ngày lịch thực tạo đơn.
-  return take(sale.created_on)
-    || take(sale.date)
-    || db.getVietnamDateStr();
+  // SSOT: `PreOrderSQL.getDeliveryDate` — RELEASED → preorder_date,
+  // còn lại → created_on (fallback date). Hành vi GIỐNG hàm cũ.
+  const d = PreOrderSQL.getDeliveryDate(sale);
+  return d || db.getVietnamDateStr();
 }
 
 /**

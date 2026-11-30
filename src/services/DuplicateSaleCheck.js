@@ -27,6 +27,7 @@
 
 const db = require('../../database');
 const logger = require('../utils/logger');
+const PreOrderSQL = require('./PreOrderSQL');
 
 /**
  * Ngày giao của 1 đơn (YYYY-MM-DD).
@@ -43,19 +44,9 @@ const logger = require('../utils/logger');
 function getSaleDeliveryDate(sale) {
   if (!sale) return null;
 
-  const take = (v) => {
-    if (!v) return null;
-    const m = String(v).trim().match(/^(\d{4}-\d{2}-\d{2})/);
-    return m ? m[1] : null;
-  };
-
-  // Đơn đặt trước → ngày giao mong muốn.
-  if (sale.preorder_status) {
-    const preorderDate = take(sale.preorder_date);
-    if (preorderDate) return preorderDate;
-  }
-
-  return take(sale.created_on) || take(sale.date);
+  // SSOT: `includeScheduled: true` → đơn SCHEDULED dùng `preorder_date`
+  // (ngày giao DỰ KIẾN) để chặn trùng sớm — GIỮ NGUYÊN hành vi cũ.
+  return PreOrderSQL.getDeliveryDate(sale, { includeScheduled: true });
 }
 
 /**

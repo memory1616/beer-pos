@@ -295,3 +295,64 @@ describe('PreOrderSQL.NOT_FUTURE_FILTER', () => {
     expect(PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS).toContain('DATE(date)');
   });
 });
+
+// ── SSOT: DeliveryService + DuplicateSaleCheck giữ nguyên hành vi ───────────
+
+describe('SSOT: DeliveryService + DuplicateSaleCheck giữ nguyên hành vi', () => {
+  const DeliveryService = require('../src/services/DeliveryService');
+  const DuplicateSaleCheck = require('../src/services/DuplicateSaleCheck');
+
+  test('DeliveryService.getScheduledDateForSale: SCHEDULED → created_on (không đổi)', () => {
+    expect(
+      DeliveryService.getScheduledDateForSale({
+        preorder_status: 'SCHEDULED',
+        preorder_date: '2026-11-30',
+        created_on: '2026-11-29',
+        date: '2026-11-30',
+      })
+    ).toBe('2026-11-29');
+  });
+
+  test('DeliveryService.getScheduledDateForSale: RELEASED → preorder_date (không đổi)', () => {
+    expect(
+      DeliveryService.getScheduledDateForSale({
+        preorder_status: 'RELEASED',
+        preorder_date: '2026-11-30',
+        created_on: '2026-11-29',
+        date: '2026-11-30',
+      })
+    ).toBe('2026-11-30');
+  });
+
+  test('DuplicateSaleCheck.getSaleDeliveryDate: SCHEDULED → preorder_date (không đổi)', () => {
+    expect(
+      DuplicateSaleCheck.getSaleDeliveryDate({
+        preorder_status: 'SCHEDULED',
+        preorder_date: '2026-11-30',
+        created_on: '2026-11-29',
+        date: '2026-11-30',
+      })
+    ).toBe('2026-11-30');
+  });
+
+  test('DuplicateSaleCheck.getSaleDeliveryDate: đơn thường → created_on (không đổi)', () => {
+    expect(
+      DuplicateSaleCheck.getSaleDeliveryDate({
+        created_on: '2026-11-28',
+        date: '2026-11-28',
+      })
+    ).toBe('2026-11-28');
+  });
+
+  test('DuplicateSaleCheck.getSaleDeliveryDate: preorder_status lạ → preorder_date (không đổi)', () => {
+    // Hành vi cũ: BẤT KỲ `preorder_status` khác null → dùng `preorder_date`.
+    expect(
+      DuplicateSaleCheck.getSaleDeliveryDate({
+        preorder_status: 'SOMETHING_ELSE',
+        preorder_date: '2026-11-30',
+        created_on: '2026-11-29',
+        date: '2026-11-30',
+      })
+    ).toBe('2026-11-30');
+  });
+});
