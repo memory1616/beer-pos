@@ -27,6 +27,7 @@ const router = express.Router();
 const db = require('../../database');
 const logger = require('../../src/utils/logger');
 const { PromotionService } = require('../../src/services');
+const PreOrderSQL = require('../../src/services/PreOrderSQL');
 const { ROLE_DRIVER } = require('../../middleware/permissions');
 
 // Router sales chuẩn — dùng lại để forward (tái sử dụng nghiệp vụ)
@@ -298,13 +299,16 @@ router.get('/history', requireDriver, (req, res) => {
     }
 
     // ── BỘ LỌC "HÔM NAY" (2026-11-29) ──────────────────────────────────
-    // Lọc theo `created_on` = ngày LẬP đơn thực tế (giờ VN), KHÔNG phải
-    // `sales.date` — vì `date` của đơn ĐẶT TRƯỚC là ngày GIAO (tương lai).
+    // Lọc theo NGÀY GIAO của đơn:
+    //   - Đơn đặt trước đã RELEASED → `preorder_date` (ngày giao mong muốn).
+    //   - Đơn thường → `created_on` (ngày lập đơn, giờ VN).
+    // ⚠️ Đơn đặt trước lập HÔM QUA cho giao HÔM NAY → lọc cứng theo
+    //    `created_on` sẽ làm mất đơn khỏi danh sách của ngày giao.
     const today = db.getVietnamDateStr();
     const onlyToday =
       req.query.today === '1' || req.query.today === 'true' || req.query.today === 'today';
     if (onlyToday) {
-      whereClause += " AND s.created_on = ?";
+      whereClause += ` AND ${PreOrderSQL.DELIVERY_DATE_EXPR} = ?`;
       params.push(today);
     }
 
@@ -329,7 +333,7 @@ router.get('/history', requireDriver, (req, res) => {
          LEFT JOIN customers c ON s.customer_id = c.id
          ${whereClause}
          ORDER BY
-           CASE WHEN s.created_on = ? THEN 0 ELSE 1 END,
+           CASE WHEN ${PreOrderSQL.DELIVERY_DATE_EXPR} = ? THEN 0 ELSE 1 END,
            datetime(COALESCE(s.created_on, s.date) || ' ' || COALESCE(s.sale_time, '00:00:00')) DESC,
            s.id DESC
          LIMIT ? OFFSET ?`
