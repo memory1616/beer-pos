@@ -64,6 +64,7 @@ beforeAll(() => {
   adminApp.use('/customers', require('../routes/customers'));
   adminApp.use('/api/sales', require('../routes/api/sales'));
   adminApp.use('/api/customers', require('../routes/api/customers'));
+  adminApp.use('/api/state', require('../routes/api/state'));
 
   const cust = db
     .prepare(
@@ -478,6 +479,20 @@ describe('last_sale dùng ngày giao thực (không phải ngày giao tương la
     const res = await request(adminApp).get(`/api/customers/${custId}/stats`);
     expect(res.status).toBe(200);
     expect(res.body.lastSaleDate).not.toBe(future);
+
+    db.prepare('DELETE FROM sales WHERE id = ?').run(saleId);
+  });
+});
+
+// ── D2: danh sách vẫn PHẢI hiện đơn SCHEDULED (chỉ số liệu mới bị loại) ──
+describe('D2 — đơn SCHEDULED vẫn hiện trong danh sách', () => {
+  test('GET /api/state?entities=sales: đơn SCHEDULED vẫn hiện (không bị lọc)', async () => {
+    const saleId = makePreorder(vietnamToday(), vietnamToday(), 'SCHEDULED');
+
+    const res = await request(adminApp).get('/api/state/full?entities=sales');
+    expect(res.status).toBe(200);
+    const ids = (res.body.sales || []).map((s) => s.id);
+    expect(ids).toContain(saleId);
 
     db.prepare('DELETE FROM sales WHERE id = ?').run(saleId);
   });
