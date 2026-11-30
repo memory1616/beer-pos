@@ -344,6 +344,77 @@ describe('A. Báo cáo vỏ thu - tiền mặt thu của từng tài xế', () =
     expect(row.goodsLiters).toBe(140);
   });
 
+  // ── ĐƠN ĐẶT TRƯỚC đã RELEASED (2026-11-30) ───────────────────────────
+  // Đơn đặt trước: lập HÔM QUA (created_on = 29/11), giao HÔM NAY
+  // (preorder_date = 30/11). Ngày giao của đơn đã release là
+  // `preorder_date` → phải xuất hiện trong báo cáo của ngày giao.
+  test('đơn đặt trước đã RELEASED được tính vào báo cáo theo NGÀY GIAO', () => {
+    const saleId = makeSale({
+      driver: DRIVER_A,
+      date: TEST_DATE,
+      createdOn: '2026-11-28', // lập hôm trước
+    });
+    db.prepare(
+      `UPDATE sales SET preorder_status = 'RELEASED', preorder_date = ? WHERE id = ?`
+    ).run(TEST_DATE, saleId);
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row).toBeTruthy();
+    expect(row.goodsLiters).toBe(0); // chưa thêm sản phẩm
+  });
+
+  test('hàng cần giao gồm đơn đặt trước đã release (dùng để xuất kho)', () => {
+    const saleId = makeSale({
+      driver: DRIVER_A,
+      date: TEST_DATE,
+      createdOn: '2026-11-28', // lập hôm trước → giao hôm nay
+    });
+    db.prepare(
+      `UPDATE sales SET preorder_status = 'RELEASED', preorder_date = ? WHERE id = ?`
+    ).run(TEST_DATE, saleId);
+    makeSaleItem(saleId, 'Bia Bom Vàng', 60);
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row.goodsLiters).toBe(60);
+    expect(row.goods[0].name).toBe('Bia Bom Vàng');
+    expect(row.goods[0].qty).toBe(60);
+  });
+
+  test('vỏ thu của đơn đặt trước đã release được tính theo ngày giao', () => {
+    const saleId = makeSale({
+      driver: DRIVER_A,
+      returnKegs: 9,
+      date: TEST_DATE,
+      createdOn: '2026-11-28',
+    });
+    db.prepare(
+      `UPDATE sales SET preorder_status = 'RELEASED', preorder_date = ? WHERE id = ?`
+    ).run(TEST_DATE, saleId);
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row.kegsCollected).toBe(9);
+  });
+
+  test('đơn đặt trước CHƯA release (SCHEDULED) không được tính vào ngày giao', () => {
+    const saleId = makeSale({
+      driver: DRIVER_A,
+      date: TEST_DATE,
+      createdOn: '2026-11-28',
+    });
+    db.prepare(
+      `UPDATE sales SET preorder_status = 'SCHEDULED', preorder_date = ? WHERE id = ?`
+    ).run(TEST_DATE, saleId);
+    makeSaleItem(saleId, 'Bia Bom Vàng', 60);
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const row = report.drivers.find((d) => d.username === DRIVER_A);
+    expect(row.goodsLiters).toBe(0);
+    expect(row.kegsCollected).toBe(0);
+  });
+
   test('nhiều đơn cùng sản phẩm → gộp thành 1 dòng tổng', () => {
     const s1 = makeSale({ driver: DRIVER_A, returnKegs: 0 });
     makeSaleItem(s1, 'Bia Bom Vàng', 50);
