@@ -14,9 +14,10 @@ router.get('/', (req, res) => {
 
 // GET /customers/data - Get customers page data
 router.get('/data', (req, res) => {
-  const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth() + 1;
-  const currentMonthStr = currentMonth.toString().padStart(2, '0');
+  // ⚠️ Tháng/năm theo GIỜ VIỆT NAM (không dùng `new Date()` — giờ máy).
+  const todayStr = db.getVietnamDateStr();
+  const currentYear = todayStr.slice(0, 4);
+  const currentMonthStr = todayStr.slice(5, 7);
 
   // Pagination: page=1&limit=100 (default 100 per page for client-side search)
   const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -83,7 +84,7 @@ router.get('/data', (req, res) => {
     ORDER BY c.name
   `;
 
-  const queryParams = [currentYear.toString(), currentMonthStr, db.getVietnamDateStr(), ...searchParams];
+  const queryParams = [currentYear.toString(), currentMonthStr, todayStr, ...searchParams];
 
   if (tab === 'archived') {
     const countQuery = `SELECT COUNT(*) as total FROM customers c WHERE c.archived = 1${searchClause}${regionClause}`;

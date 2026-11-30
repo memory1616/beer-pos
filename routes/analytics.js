@@ -61,18 +61,26 @@ router.get('/summary', (req, res) => {
       LIMIT 5
     `).all();
 
+    // 6 tháng gần nhất — tính từ ngày VIỆT NAM (`today`), không dùng
+    // `date('now', ...)` (giờ UTC) để tránh lệch 1 ngày ở ranh giới tháng.
+    const sixMonthsAgoStr = (() => {
+      const d = new Date(`${today}T00:00:00Z`);
+      d.setUTCMonth(d.getUTCMonth() - 6);
+      return d.toISOString().slice(0, 7) + '-01';
+    })();
+
     const monthlyRaw = db.prepare(`
       SELECT
         strftime('%Y-%m', date) as month,
         SUM(total) as revenue,
         SUM(profit) as profit
       FROM sales
-      WHERE archived = 0 AND date >= date('now', '-6 months', 'start of month')
+      WHERE archived = 0 AND date >= ?
         AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
         AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
       GROUP BY month
       ORDER BY month ASC
-    `).all(today);
+    `).all(sixMonthsAgoStr, today);
 
     const monthly = monthlyRaw.map(m => ({
       month: new Date(m.month + '-01').toLocaleDateString('vi-VN', { month: 'short', year: 'numeric' }),

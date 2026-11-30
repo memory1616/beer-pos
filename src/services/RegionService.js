@@ -542,13 +542,14 @@ function getStats(opts = {}) {
     periodClause = ` AND strftime('%Y', s.date) = ? AND strftime('%m', s.date) = ?`;
     periodParams.push(String(year), String(month).padStart(2, '0'));
     // Kỳ hiện tại → không tính đơn có ngày giao nằm trong TƯƠNG LAI.
-    const now = new Date();
+    // So sánh theo ngày VIỆT NAM (không dùng `new Date()` — giờ máy).
+    const today = db.getVietnamDateStr();
     const isCurrentPeriod =
-      String(year) === String(now.getFullYear()) &&
-      String(month).padStart(2, '0') === String(now.getMonth() + 1).padStart(2, '0');
+      String(year) === today.slice(0, 4) &&
+      String(month).padStart(2, '0') === today.slice(5, 7);
     if (isCurrentPeriod) {
       periodClause += ` AND ${PreOrderSQL.NOT_FUTURE_FILTER}`;
-      notFutureParam = db.getVietnamDateStr();
+      notFutureParam = today;
     }
   }
 
