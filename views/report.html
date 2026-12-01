@@ -902,25 +902,25 @@
                 label: 'Doanh thu',
                 data: revenues,
                 borderColor: primaryColor,
-                backgroundColor: 'rgba(252,213,53,0.08)',
+                backgroundColor: 'transparent',
                 borderWidth: 2,
-                fill: true,
-                tension: 0.4,
-                pointRadius: 3,
-                pointHoverRadius: 5,
-                pointBackgroundColor: primaryColor
+                fill: false,
+                tension: 0.32,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                pointHoverBackgroundColor: primaryColor
               },
               {
                 label: 'Lợi nhuận',
                 data: netProfits,
                 borderColor: greenColor,
-                backgroundColor: 'rgba(14,203,129,0.06)',
+                backgroundColor: 'transparent',
                 borderWidth: 2,
-                fill: true,
-                tension: 0.4,
-                pointRadius: 3,
-                pointHoverRadius: 5,
-                pointBackgroundColor: greenColor
+                fill: false,
+                tension: 0.32,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                pointHoverBackgroundColor: greenColor
               }
             ]
           },
@@ -928,6 +928,7 @@
             responsive: true,
             maintainAspectRatio: false,
             interaction: { mode: 'index', intersect: false },
+            layout: { padding: { top: 4, right: 4, bottom: 0, left: 0 } },
             plugins: {
               legend: { display: false },
               tooltip: {
@@ -947,11 +948,11 @@
             scales: {
               x: {
                 ticks: { color: textColor, font: { size: 10 }, maxTicksLimit: 7 },
-                grid: { color: gridColor, lineWidth: 0.5 }
+                grid: { color: gridColor, lineWidth: 0.5, drawTicks: false }
               },
               y: {
                 ticks: { color: textColor, font: { size: 10 }, callback: function (v) { return fmtVNDShort(v); } },
-                grid: { color: gridColor, lineWidth: 0.5 }
+                grid: { color: gridColor, lineWidth: 0.5, drawTicks: false }
               }
             }
           }
