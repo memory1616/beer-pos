@@ -137,6 +137,7 @@
     .bonus-customer-summary-value.green { color: var(--green); }
     .bonus-customer-summary-value.red { color: var(--red); }
     .bonus-customer-summary-value.purple { color: #7c3aed; }
+    .bonus-customer-summary-value.orange { color: #FFA000; }
 
     .bonus-customer-item {
       display: flex;
@@ -171,6 +172,20 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+    }
+    /* Badge "Quán mới" cho khách hưởng thưởng "10 tặng 1" */
+    .bonus-customer-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.4;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 160, 0, 0.15);
+      color: #FFA000;
+      border: 1px solid rgba(255, 160, 0, 0.35);
+      vertical-align: middle;
+      margin-left: 4px;
     }
     .bonus-customer-meta {
       font-size: 11px;
@@ -1080,6 +1095,32 @@
         html += '<div class="bonus-row"><span class="bonus-label">Đã tặng:</span><span class="bonus-value promo">' + buy10Given + 'L</span></div>';
         html += '</div>';
 
+        // ── Thưởng quán mới ("10 tặng 1" của tháng mở quán) ──────────────
+        var nsNeed = data.newShopNeedToPay || 0;
+        var nsPaid = data.newShopAlreadyPaid || 0;
+        var nsRemaining = data.newShopRemaining || 0;
+        if (nsNeed > 0 || nsPaid > 0 || nsRemaining > 0) {
+          html += '<div class="bonus-section">';
+          html += '<div class="bonus-section-title"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Thưởng quán mới (10 tặng 1) tháng ' + String(rewardMonth).padStart(2, '0') + '/' + rewardYear + '</div>';
+          html += '<div class="bonus-row"><span class="bonus-label">Số quán mới:</span><span class="bonus-value">' + (data.newShopCustomers || 0) + '</span></div>';
+          html += '<div class="bonus-row"><span class="bonus-label">Cần trả:</span><span class="bonus-value">' + nsNeed + 'L</span></div>';
+          html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> Bia vàng:</span><span class="bonus-value" style="color:#FFA000;">' + (data.newShopNeedToPayYellow || 0) + 'L</span></div>';
+          html += '<div class="bonus-row"><span class="bonus-label">Đã trả:</span><span class="bonus-value paid">' + nsPaid + 'L</span></div>';
+          html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> Bia vàng:</span><span class="bonus-value paid" style="color:#FFA000;">' + (data.newShopAlreadyPaidYellow || 0) + 'L</span></div>';
+          html += '<div class="bonus-row"><span class="bonus-label">Còn phải trả:</span><span class="bonus-value remaining">' + nsRemaining + 'L</span></div>';
+          html += '</div>';
+        }
+
+        // ── Tổng hợp cả 2 nguồn thưởng ───────────────────────────────────
+        if (nsNeed > 0 || nsPaid > 0 || nsRemaining > 0) {
+          html += '<div class="bonus-section">';
+          html += '<div class="bonus-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Tổng thưởng phải trả</div>';
+          html += '<div class="bonus-row"><span class="bonus-label">Cần trả:</span><span class="bonus-value">' + (data.totalNeedToPay || 0) + 'L</span></div>';
+          html += '<div class="bonus-row"><span class="bonus-label">Đã trả:</span><span class="bonus-value paid">' + (data.totalAlreadyPaid || 0) + 'L</span></div>';
+          html += '<div class="bonus-row"><span class="bonus-label">Còn phải trả:</span><span class="bonus-value remaining">' + (data.totalRemaining || 0) + 'L</span></div>';
+          html += '</div>';
+        }
+
         contentEl.innerHTML = html;
       }
 
@@ -1110,6 +1151,10 @@
             '<div class="bonus-customer-summary-box">' +
               '<div class="bonus-customer-summary-label">Chưa trả</div>' +
               '<div class="bonus-customer-summary-value red">' + (summary.total_unclaimed || 0) + '</div>' +
+            '</div>' +
+            '<div class="bonus-customer-summary-box">' +
+              '<div class="bonus-customer-summary-label">Trong đó quán mới</div>' +
+              '<div class="bonus-customer-summary-value orange">' + (summary.new_shop_eligible || 0) + '</div>' +
             '</div>';
         }
 
@@ -1177,7 +1222,11 @@
           // Build reward display (Bia Inox V2: tách vàng/đen nếu SEPARATE)
           var rewardDisplay = '';
           var rewardLabel = 'Thưởng';
-          if (yReward > 0 && bReward > 0) {
+          if (c.is_new_shop) {
+            // Thưởng quán mới ("10 tặng 1") — chỉ tặng bia vàng
+            rewardDisplay = '<div class="bonus-customer-reward-value" style="line-height:1.3;"><svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> ' + (c.reward_liters || 0) + 'L</div>';
+            rewardLabel = 'Quán mới';
+          } else if (yReward > 0 && bReward > 0) {
             rewardDisplay = '<div class="bonus-customer-reward-value" style="line-height:1.3;"><svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> ' + yReward + 'L<br/><svg class="ico" aria-hidden="true"><use href="#i-dot-black"></use></svg> ' + bReward + 'L</div>';
             rewardLabel = 'Tách riêng';
           } else if (yReward > 0) {
@@ -1194,7 +1243,7 @@
             '<div class="bonus-customer-item">' +
               '<div class="bonus-customer-avatar ' + avatarClass + '">' + initial + '</div>' +
               '<div class="bonus-customer-info">' +
-                '<div class="bonus-customer-name">' + escHtml(c.customer_name) + '</div>' +
+                '<div class="bonus-customer-name">' + escHtml(c.customer_name) + (c.is_new_shop ? ' <span class="bonus-customer-badge">Quán mới</span>' : '') + '</div>' +
                 '<div class="bonus-customer-meta">' + volumeDetail + ' tháng ' + bonusMonth + ' • ' + statusIcon + ' ' + (c.claimed ? 'Đã trả' : 'Chưa trả') + '</div>' +
               '</div>' +
               '<div class="bonus-customer-reward">' +

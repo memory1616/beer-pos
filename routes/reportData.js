@@ -10,11 +10,122 @@ const router = express.Router();
 const db = require('../database');
 const promoCalc = require('../src/services/promotionCalc');
 const PreOrderSQL = require('../src/services/PreOrderSQL');
+// SSOT logic thưởng quán mới ("10 tặng 1") — dùng chung cho báo cáo trả thưởng.
+const { PromotionService } = require('../src/services');
 
 function litersFromProductName(name) {
   if (!name) return 1;
   const m = String(name).match(/(\d+)\s*[Ll]/);
   return m ? parseInt(m[1], 10) : 1;
+}
+
+// ============================================================
+// THƯỞNG QUÁN MỚI ("10 tặng 1") — SSOT dùng chung cho /bonus-report & /bonus-detail
+// ============================================================
+// QUY TẮC (2026-11-22/23):
+//   - "Quán mới" = THÁNG MỞ quán (tháng có `created_at`) HOẶC có đơn `promo_type='NEW_SHOP'`
+//     trong tháng đó (đúng luật `PromotionService.determinePromotionProgram()`).
+//   - Lít thưởng: `PromotionService.calculateNewShopMonthlyReward()` (SSOT) —
+//     tổng (vàng + đen) ÷ newShopGoldBuy → newShopGoldFree lít BIA VÀNG.
+//   - Tháng mở quán KHÔNG nhận thưởng doanh số (loại trừ chéo 2 nguồn).
+//   - Đã trả: `reward_history` có note "tháng M/Y" (1 khách = 1 lần/kỳ, chặn gắng 2 lần).
+function collectNewShopRewards(rewardYear, rewardMonth) {
+  const monthStr = String(rewardMonth).padStart(2, '0');
+  const yearStr = String(rewardYear);
+
+  // Ứng viên quán mới trong kỳ: mở quán trong tháng HOẶC có đơn NEW_SHOP trong tháng
+  const candidates = db.prepare(`
+    SELECT id, name, phone, created_at, new_shop_enabled, promotion_enabled, reward_enabled
+    FROM customers
+    WHERE archived = 0
+      AND (
+        (strftime('%Y', created_at) = ? AND strftime('%m', created_at) = ?)
+        OR id IN (
+          SELECT customer_id FROM sales
+          WHERE archived = 0 AND promo_type = 'NEW_SHOP'
+            AND strftime('%Y', date) = ? AND strftime('%m', date) = ?
+        )
+      )
+  `).all(yearStr, monthStr, yearStr, monthStr);
+
+  const candidateIds = {};
+  candidates.forEach(function(c) { candidateIds[c.id] = true; });
+
+  // Lịch sử nhận thưởng của các ứng viên → đã trả hay chưa (anchored regex, tránh
+  // false positive kiểu LIKE '%tháng 1/2026%' match '%tháng 11/2026%')
+  const rx = new RegExp('tháng\\s+(\\d{1,2})(?:\\.0)?/(' + rewardYear + ')(?:\\.0)?(?!\\d)');
+  const historyByCustomer = {};
+  const ids = candidates.map(function(c) { return c.id; });
+  if (ids.length > 0) {
+    const placeholders = ids.map(function() { return '?'; }).join(',');
+    const rows = db.prepare(`
+      SELECT customer_id, reward_tier, reward_liters, reward_yellow_liters, reward_black_liters, note
+      FROM reward_history
+      WHERE customer_id IN (${placeholders})
+    `).all(...ids);
+    rows.forEach(function(r) {
+      if (!r.note) return;
+      const m = r.note.match(rx);
+      if (!m || parseInt(m[1], 10) !== rewardMonth) return;
+      if (!historyByCustomer[r.customer_id]) historyByCustomer[r.customer_id] = r;
+    });
+  }
+
+  const customers = [];
+  let needTotal = 0, needYellow = 0, needBlack = 0;
+  let paidTotal = 0, paidYellow = 0, paidBlack = 0;
+
+  candidates.forEach(function(c) {
+    const calc = PromotionService.calculateNewShopMonthlyReward(c.id, rewardYear, rewardMonth);
+    if (!calc || calc.totalReward <= 0) return;
+
+    const hist = historyByCustomer[c.id] || null;
+    const claimed = !!(hist && (hist.reward_liters || 0) > 0);
+
+    const item = {
+      customer_id: c.id,
+      customer_name: c.name,
+      phone: c.phone || '',
+      purchased_liters: (calc.yellowVolume || 0) + (calc.blackVolume || 0),
+      yellow_volume: calc.yellowVolume || 0,
+      black_volume: calc.blackVolume || 0,
+      tier: 'NEW_SHOP_' + calc.totalReward + 'L',
+      reward_liters: calc.totalReward,
+      yellow_reward: calc.yellowReward || 0,
+      black_reward: calc.blackReward || 0,
+      mode: 'NEW_SHOP',
+      is_new_shop: true,
+      claimed: claimed,
+      claimed_liters: claimed ? (hist.reward_liters || 0) : 0
+    };
+
+    if (claimed) {
+      paidTotal += item.claimed_liters;
+      paidYellow += (hist.reward_yellow_liters || 0);
+      paidBlack += (hist.reward_black_liters || 0);
+    } else {
+      needTotal += item.reward_liters;
+      needYellow += item.yellow_reward;
+      needBlack += item.black_reward;
+    }
+
+    customers.push(item);
+  });
+
+  return {
+    candidates,
+    candidateIds,
+    customers,
+    needTotal,
+    needYellow,
+    needBlack,
+    paidTotal,
+    paidYellow,
+    paidBlack,
+    remaining: Math.max(0, needTotal - paidTotal),
+    remainingYellow: Math.max(0, needYellow - paidYellow),
+    remainingBlack: Math.max(0, needBlack - paidBlack)
+  };
 }
 
 router.get('/data', (req, res) => {
@@ -275,17 +386,10 @@ router.get('/bonus-detail', (req, res) => {
       }
     });
 
-    // Lấy danh sách khách NEW_SHOP trong tháng để loại trừ
-    const newShopCustomers = db.prepare(`
-      SELECT DISTINCT customer_id
-      FROM sales
-      WHERE archived = 0 AND promo_type = 'NEW_SHOP'
-        AND strftime('%Y-%m', date) = ? || '-' || ?
-    `).all(String(rewardYear), String(rewardMonth).padStart(2, '0'));
-    const newShopMap = {};
-    newShopCustomers.forEach(function(s) {
-      if (s.customer_id) newShopMap[s.customer_id] = true;
-    });
+    // ── Thưởng quán mới ("10 tặng 1") của kỳ thưởng ──────────────────
+    // SSOT: `collectNewShopRewards()` → `PromotionService.calculateNewShopMonthlyReward()`.
+    // Khách quán mới KHÔNG nhận thưởng doanh số → loại trừ chéo 2 nguồn.
+    const nsRewards = collectNewShopRewards(rewardYear, rewardMonth);
 
     // ============ BIA INOX V2: Lấy yellowVolume + blackVolume riêng ============
     // Group stats theo customer_id: { yellow, black, total }
@@ -307,9 +411,11 @@ router.get('/bonus-detail', (req, res) => {
     const promoCalc = require('../src/services/promotionCalc');
 
     allStats.forEach(function(stat) {
-      // Loại trừ khách đang trong giai đoạn NEW_SHOP (tháng đó)
-      if (newShopMap[stat.customer_id]) {
-        return; // Skip - đang trong new shop
+      // Loại trừ khách quán mới (tháng mở quán) — theo đúng luật
+      // `PromotionService.determinePromotionProgram()`: tháng mở quán KHÔNG
+      // nhận thưởng doanh số (dù đủ 300L/500L).
+      if (nsRewards.candidateIds[stat.customer_id]) {
+        return;
       }
 
       const litersObj = litersByCustomer[stat.customer_id];
@@ -354,6 +460,13 @@ router.get('/bonus-detail', (req, res) => {
       }
     });
 
+    // ── Gộp thưởng quán mới vào danh sách khách nhận thưởng ─────────────
+    nsRewards.customers.forEach(function(item) {
+      customers_eligible.push(item);
+      if (item.claimed) customers_claimed.push(item);
+      else customers_unclaimed.push(item);
+    });
+
     // Tính tổng
     const total_eligible = customers_eligible.length;
     const total_claimed = customers_claimed.length;
@@ -372,7 +485,13 @@ router.get('/bonus-detail', (req, res) => {
         total_claimed: total_claimed,
         total_unclaimed: total_unclaimed,
         total_reward_needed: total_reward_needed,
-        total_reward_paid: total_reward_paid
+        total_reward_paid: total_reward_paid,
+        // Thưởng quán mới ("10 tặng 1") — tách riêng để dễ đối soát
+        new_shop_eligible: nsRewards.customers.length,
+        new_shop_claimed: nsRewards.customers.filter(function(c) { return c.claimed; }).length,
+        new_shop_unclaimed: nsRewards.customers.filter(function(c) { return !c.claimed; }).length,
+        new_shop_reward_needed: Math.round(nsRewards.needTotal),
+        new_shop_reward_paid: Math.round(nsRewards.paidTotal)
       },
       customers_eligible: customers_eligible,
       customers_claimed: customers_claimed,
@@ -414,18 +533,6 @@ router.get('/bonus-report', (req, res) => {
       tiers = [{ threshold: 300, reward: 20 }, { threshold: 500, reward: 40 }];
     }
 
-    // Lấy danh sách khách NEW_SHOP trong tháng thưởng để loại trừ
-    const newShopCustomers = db.prepare(`
-      SELECT DISTINCT customer_id
-      FROM sales
-      WHERE archived = 0 AND promo_type = 'NEW_SHOP'
-        AND strftime('%Y-%m', date) = ? || '-' || ?
-    `).all(String(rewardYear), String(rewardMonth).padStart(2, '0'));
-    const newShopMap = {};
-    newShopCustomers.forEach(function(s) {
-      if (s.customer_id) newShopMap[s.customer_id] = true;
-    });
-
     // Bia Inox V2: lấy yellow/black breakdown
     // Lấy danh sách khách có stats trong tháng thưởng (rewardMonth)
     const eligibleCustomers = db.prepare(`
@@ -442,9 +549,17 @@ router.get('/bonus-report', (req, res) => {
     let yellowNeeded = 0;
     let blackNeeded = 0;
     let needToPay = 0;
+
+    // ── Thưởng quán mới ("10 tặng 1") của kỳ thưởng ──────────────────
+    // SSOT: `collectNewShopRewards()` → `PromotionService.calculateNewShopMonthlyReward()`.
+    // Khách quán mới KHÔNG nhận thưởng doanh số → loại trừ chéo 2 nguồn.
+    const nsRewards = collectNewShopRewards(rewardYear, rewardMonth);
+
     eligibleCustomers.forEach(function(c) {
-      // Loại trừ khách NEW_SHOP
-      if (newShopMap[c.customer_id]) return;
+      // Loại trừ khách quán mới (tháng mở quán) — theo đúng luật
+      // `PromotionService.determinePromotionProgram()`: tháng mở quán KHÔNG
+      // nhận thưởng doanh số (dù đủ 300L/500L).
+      if (nsRewards.candidateIds[c.customer_id]) return;
 
       // Bia Inox V2: dùng calculatePromotion(yellow, black)
       const yellow = c.purchased_yellow_liters || 0;
@@ -519,7 +634,25 @@ router.get('/bonus-report', (req, res) => {
       remaining: Math.round(remaining),
       remainingYellow: Math.round(yellowRemaining),
       remainingBlack: Math.round(blackRemaining),
-      buy10Given: Math.round(buy10Given)
+      buy10Given: Math.round(buy10Given),
+
+      // ── Thưởng quán mới ("10 tặng 1") của kỳ thưởng ──────────────────
+      // Tách riêng khỏi thưởng doanh số (khách quán mới không nhận 2 nguồn).
+      newShopNeedToPay: Math.round(nsRewards.needTotal),
+      newShopNeedToPayYellow: Math.round(nsRewards.needYellow),
+      newShopNeedToPayBlack: Math.round(nsRewards.needBlack),
+      newShopAlreadyPaid: Math.round(nsRewards.paidTotal),
+      newShopAlreadyPaidYellow: Math.round(nsRewards.paidYellow),
+      newShopAlreadyPaidBlack: Math.round(nsRewards.paidBlack),
+      newShopRemaining: Math.round(nsRewards.remaining),
+      newShopRemainingYellow: Math.round(nsRewards.remainingYellow),
+      newShopRemainingBlack: Math.round(nsRewards.remainingBlack),
+      newShopCustomers: nsRewards.customers.length,
+
+      // Tổng hợp cả 2 nguồn thưởng (sản lượng + quán mới)
+      totalNeedToPay: Math.round(needToPay + nsRewards.needTotal),
+      totalAlreadyPaid: Math.round(alreadyPaid + nsRewards.paidTotal),
+      totalRemaining: Math.round(remaining + nsRewards.remaining)
     });
   } catch(e) {
     res.status(500).json({ error: e.message });
