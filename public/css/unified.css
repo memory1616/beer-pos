@@ -5438,6 +5438,24 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   font-size: clamp(13px, 3.5vw, 15px);
 }
 
+/* ── DÒNG THƯỞNG (tách riêng khỏi dòng đặt) ───────────────────────────
+   Bia thưởng là 1 PHẦN của số lượng khách đặt, nhưng trên hoá đơn phải
+   hiện RIÊNG để khách thấy rõ "tặng bao nhiêu lít" — không gộp chung
+   vào dòng đặt. */
+.invoice-item-reward {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px dashed var(--border-light, var(--border, rgba(128, 128, 128, 0.18)));
+}
+
+.invoice-item-reward .invoice-item-name {
+  color: var(--color-warning-text);
+}
+
+.invoice-item-reward .invoice-item-total {
+  color: var(--color-warning-text);
+}
+
 /* ── COMPACT MODE (>3 items) ── */
 .inv-pos.compact .invoice-item { padding: clamp(3px, 1vw, 5px) 0; font-size: clamp(12px, 3.2vw, 14px); }
 .inv-pos.compact .invoice-item-name { font-size: clamp(12px, 3.2vw, 14px); }
