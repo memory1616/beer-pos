@@ -567,10 +567,23 @@ function normalizeInvoice(sale) {
   var items = rawItems.map(function(it) {
     var qty = Number(it.quantity != null ? it.quantity : it.qty) || 0;
     var price = Number(it.price != null ? it.price : it.unitPrice) || 0;
+    // ── SSOT Reward Deduction (2026-12-01) ────────────────────────────
+    // quantity          = số lượng khách ĐẶT
+    // paid_quantity     = số lượng TÍNH TIỀN
+    // reward_quantity   = lượng thưởng GIAO
+    // delivered_quantity= số lượng GIAO thực tế
+    var paidQty = Number(it.paid_quantity != null ? it.paid_quantity : it.paidQuantity);
+    var rewardQty = Number(it.reward_quantity != null ? it.reward_quantity : it.rewardQuantity) || 0;
+    var deliveredQty = Number(it.delivered_quantity != null ? it.delivered_quantity : it.deliveredQuantity);
+    if (!isFinite(paidQty)) paidQty = qty;
+    if (!isFinite(deliveredQty)) deliveredQty = qty;
     return {
       name: it.name || it.product_name || it.productName || 'SP',
       quantity: qty,
       price: price,
+      paid_quantity: paidQty,
+      reward_quantity: rewardQty,
+      delivered_quantity: deliveredQty,
       product_id: it.product_id != null ? it.product_id : it.productId
     };
   });
@@ -828,17 +841,35 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
   }
 
   var rows = (invoice.items || []).map(function(item) {
-    var lineTotal = (item.quantity || 0) * (item.price || 0);
+    // ⚠️ SSOT Reward Deduction: dòng có THƯỞNG → `quantity` là số lượng ĐẶT,
+    //    `paid_quantity` là phần TÍNH TIỀN, `delivered_quantity` là phần GIAO.
+    var paidQty = Number(item.paid_quantity != null ? item.paid_quantity : item.quantity) || 0;
+    var rewardQty = Number(item.reward_quantity || 0);
+    var deliveredQty = Number(item.delivered_quantity != null ? item.delivered_quantity : item.quantity) || 0;
+    var hasReward = rewardQty > 0 || paidQty !== (Number(item.quantity) || 0);
+
+    // Tổng tiền = phần TÍNH TIỀN × giá (bia thưởng không tính tiền).
+    var lineTotal = paidQty * (item.price || 0);
     var shortName = (item.name || 'SP').slice(0, 20);
     var isUltra = modal && modal.classList.contains('ultra-compact');
     var isFree = item.price === 0 || item.price === null || item.price === undefined;
     var nameHtml = isFree
       ? '<div class="invoice-item-name" style="color:var(--color-warning-text);"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> ' + escHtml(shortName) + ' <small style="color:var(--color-warning-text);font-size:10px;">TẶNG</small></div>'
       : '<div class="invoice-item-name">' + escHtml(shortName) + '</div>';
+
+    // Chi tiết dòng: đặt / giao / tính tiền (chỉ hiện khi có thưởng).
+    var detailHtml = '';
+    if (hasReward && !isFree) {
+      var parts = [];
+      if (deliveredQty !== (Number(item.quantity) || 0)) parts.push('giao ' + deliveredQty + 'L');
+      parts.push('tính tiền ' + paidQty + 'L');
+      detailHtml = '<small style="display:block;opacity:.75;">' + escHtml(parts.join(' · ')) + '</small>';
+    }
+
     return '<div class="invoice-item">' +
       '<div class="invoice-item-left">' +
         nameHtml +
-        (isUltra ? '' : '<small>x' + item.quantity + ' · ' + (isFree ? '<span style="color:var(--color-warning-text);">Miễn phí</span>' : formatVND(item.price)) + '</small>') +
+        (isUltra ? '' : '<small>x' + item.quantity + ' · ' + (isFree ? '<span style="color:var(--color-warning-text);">Miễn phí</span>' : formatVND(item.price)) + '</small>' + detailHtml) +
       '</div>' +
       '<div class="invoice-item-total">' + (isUltra ? item.quantity + ' × ' : '') + (isFree ? '<span style="color:var(--color-warning-text);">Miễn phí</span>' : formatVND(lineTotal)) + '</div>' +
     '</div>';
@@ -879,7 +910,11 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
 
   var totalDisplay = invoice.totalAmount;
   if (!Number.isFinite(totalDisplay) || totalDisplay == null) {
-    totalDisplay = (invoice.items || []).reduce(function(sum, it) { return sum + (it.quantity || 0) * (it.price || 0); }, 0);
+    // ⚠️ SSOT: tổng = SUM(paid_quantity × price) — bia thưởng KHÔNG tính tiền.
+    totalDisplay = (invoice.items || []).reduce(function(sum, it) {
+      var paid = Number(it.paid_quantity != null ? it.paid_quantity : it.quantity) || 0;
+      return sum + paid * (it.price || 0);
+    }, 0);
   }
   if (invTotalValue) invTotalValue.textContent = formatVND(totalDisplay);
 

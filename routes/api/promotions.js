@@ -26,6 +26,7 @@
  */
 
 const express = require('express');
+const { PAID_QUANTITY_SQL } = require('../../src/services/rewardDeduction');
 const router = express.Router();
 const db = require('../../database');
 const logger = require('../../src/utils/logger');
@@ -974,7 +975,7 @@ router.post('/reward/auto-generate', (req, res) => {
     // Bia Inox V2: lấy product_name để phân loại vàng/đen
     const monthStr = String(month).padStart(2, '0');
     const allSaleItems = db.prepare(`
-      SELECT s.customer_id, p.name AS product_name, si.quantity
+      SELECT s.customer_id, p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
       FROM sales s
       JOIN sale_items si ON si.sale_id = s.id
       JOIN products p ON p.id = si.product_id

@@ -108,7 +108,8 @@ router.get('/history', (req, res) => {
 
   const salesWithItems = sales.map(s => {
     const items = db.prepare(`
-      SELECT si.quantity, si.price, p.name as product_name, p.type
+      SELECT si.quantity, si.price, si.paid_quantity, si.reward_quantity, si.delivered_quantity,
+             p.name as product_name, p.type
       FROM sale_items si
       JOIN products p ON p.id = si.product_id AND p.archived = 0
       WHERE si.sale_id = ?
@@ -134,6 +135,7 @@ router.get('/:id', (req, res) => {
 
   const items = db.prepare(`
     SELECT si.id, si.product_id, si.quantity, si.price, si.cost_price, si.profit, si.product_slug,
+      si.paid_quantity, si.reward_quantity, si.delivered_quantity, si.reward_source,
       p.name as product_name, p.slug, p.type
     FROM sale_items si
     JOIN products p ON p.id = si.product_id

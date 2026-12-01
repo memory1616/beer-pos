@@ -1,4 +1,5 @@
 const express = require('express');
+const { PAID_QUANTITY_SQL } = require('../src/services/rewardDeduction');
 const router = express.Router();
 const db = require('../database');
 const path = require('path');
@@ -66,7 +67,7 @@ router.get('/data', (req, res) => {
       COALESCE(SUM(total), 0) as revenue,
       COALESCE(SUM(profit), 0) as profit,
       COUNT(*) as orders,
-      COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales ss ON si.sale_id = ss.id WHERE ss.type = 'sale' AND ss.archived = 0 AND (ss.status IS NULL OR ss.status != 'returned') AND date(datetime(ss.date, '+7 hours')) = ? AND ${PreOrderSQL.COUNTED_FILTER.replace(/\bs\./g, 'ss.')}), 0) as units
+      COALESCE((SELECT SUM(${PAID_QUANTITY_SQL}) FROM sale_items si JOIN sales ss ON si.sale_id = ss.id WHERE ss.type = 'sale' AND ss.archived = 0 AND (ss.status IS NULL OR ss.status != 'returned') AND date(datetime(ss.date, '+7 hours')) = ? AND ${PreOrderSQL.COUNTED_FILTER.replace(/\bs\./g, 'ss.')}), 0) as units
     FROM sales WHERE type = 'sale' AND archived = 0 AND (status IS NULL OR status != 'returned') AND date(datetime(date, '+7 hours')) = ? AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS} AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
   `).get(businessToday, businessToday, businessToday);
 
@@ -75,7 +76,7 @@ router.get('/data', (req, res) => {
     SELECT
       COALESCE(SUM(total), 0) as revenue,
       COALESCE(SUM(profit), 0) as profit,
-      COALESCE((SELECT SUM(si.quantity) FROM sale_items si JOIN sales ss ON si.sale_id = ss.id WHERE ss.type = 'sale' AND ss.archived = 0 AND (ss.status IS NULL OR ss.status != 'returned') AND date(datetime(ss.date, '+7 hours')) >= ? AND date(datetime(ss.date, '+7 hours')) <= ? AND ${PreOrderSQL.COUNTED_FILTER.replace(/\bs\./g, 'ss.')} AND ${PreOrderSQL.NOT_FUTURE_FILTER.replace(/\bs\./g, 'ss.')}), 0) as units
+      COALESCE((SELECT SUM(${PAID_QUANTITY_SQL}) FROM sale_items si JOIN sales ss ON si.sale_id = ss.id WHERE ss.type = 'sale' AND ss.archived = 0 AND (ss.status IS NULL OR ss.status != 'returned') AND date(datetime(ss.date, '+7 hours')) >= ? AND date(datetime(ss.date, '+7 hours')) <= ? AND ${PreOrderSQL.COUNTED_FILTER.replace(/\bs\./g, 'ss.')} AND ${PreOrderSQL.NOT_FUTURE_FILTER.replace(/\bs\./g, 'ss.')}), 0) as units
     FROM sales WHERE type = 'sale' AND archived = 0 AND (status IS NULL OR status != 'returned') AND date(datetime(date, '+7 hours')) >= ? AND date(datetime(date, '+7 hours')) <= ? AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS} AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
   `).get(monthStartStr, businessToday, businessToday, monthStartStr, businessToday, businessToday);
   
@@ -117,7 +118,7 @@ router.get('/data', (req, res) => {
 
   // Get top products this month - optimized query (loại trừ items free/price=0)
   const topProducts = db.prepare(`
-    SELECT p.name, SUM(si.quantity) as total_qty
+    SELECT p.name, SUM(${PAID_QUANTITY_SQL}) as total_qty
     FROM sale_items si
     JOIN products p ON si.product_id = p.id
     JOIN sales s ON si.sale_id = s.id
@@ -129,7 +130,7 @@ router.get('/data', (req, res) => {
   
   // Get top customers this month - optimized query (loại trừ items free/price=0)
   const topCustomers = db.prepare(`
-    SELECT c.name, SUM(s.total) as total, SUM(si.quantity) as qty
+    SELECT c.name, SUM(s.total) as total, SUM(${PAID_QUANTITY_SQL}) as qty
     FROM sales s
     JOIN customers c ON s.customer_id = c.id
     JOIN sale_items si ON si.sale_id = s.id
@@ -179,7 +180,7 @@ router.get('/data', (req, res) => {
       ROUND(?) - COALESCE(mc.prev_month_qty, 0) as shortfall
     FROM customers c
     LEFT JOIN (
-      SELECT s.customer_id, SUM(si.quantity) as prev_month_qty
+      SELECT s.customer_id, SUM(${PAID_QUANTITY_SQL}) as prev_month_qty
       FROM sales s
       JOIN sale_items si ON si.sale_id = s.id
       WHERE s.type = 'sale' AND s.archived = 0 AND date(s.date) >= ? AND date(s.date) <= ? AND ${PreOrderSQL.COUNTED_FILTER}

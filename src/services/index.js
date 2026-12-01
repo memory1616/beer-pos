@@ -30,6 +30,11 @@ const SaleService = require('./SaleService');
 const InventoryService = require('./InventoryService');
 const DebtService = require('./DebtService');
 
+// ── SSOT: SQL fragment "số lượng TÍNH TIỀN" của một dòng `sale_items` ──────
+// Dùng chung cho mọi query sản lượng/doanh thu → không lệch số giữa các
+// báo cáo. Xem `src/services/rewardDeduction.js` (PAID_QUANTITY_SQL).
+const { PAID_QUANTITY_SQL } = require('./rewardDeduction');
+
 // ============================================================
 // PROMOTION SERVICE - Business logic cho khuyến mãi
 // Bao gồm: khuyến mãi quán mới và thưởng doanh số theo tháng
@@ -349,7 +354,7 @@ class PromotionService {
 
     // QUAN TRỌNG: MONTHLY_BONUS chỉ loại phần si.price=0 (bia free), KHÔNG loại cả đơn.
     const purchasedLiters = db.prepare(`
-      SELECT COALESCE(SUM(si.quantity), 0) as total
+      SELECT COALESCE(SUM(${PAID_QUANTITY_SQL}), 0) as total
       FROM sales s
       JOIN sale_items si ON si.sale_id = s.id
       JOIN products p ON p.id = si.product_id
@@ -430,7 +435,7 @@ class PromotionService {
   _getMonthlyLiters(customerId, year, month) {
     // QUAN TRỌNG: MONTHLY_BONUS chỉ loại phần si.price=0 (bia free), KHÔNG loại cả đơn.
     const result = db.prepare(`
-      SELECT COALESCE(SUM(si.quantity), 0) as total
+      SELECT COALESCE(SUM(${PAID_QUANTITY_SQL}), 0) as total
       FROM sales s
       JOIN sale_items si ON si.sale_id = s.id
       JOIN products p ON p.id = si.product_id
@@ -588,7 +593,7 @@ class PromotionService {
 
     // Tổng lít đã MUA trong tháng (trước đơn này) — chỉ tính lít trả tiền thật
     const before = db.prepare(`
-      SELECT p.name AS product_name, COALESCE(SUM(si.quantity), 0) AS quantity
+      SELECT p.name AS product_name, COALESCE(SUM(${PAID_QUANTITY_SQL}), 0) AS quantity
         FROM sales s
         JOIN sale_items si ON si.sale_id = s.id
         JOIN products p ON p.id = si.product_id
@@ -611,7 +616,7 @@ class PromotionService {
 
     // Phần ĐÃ TẶNG trong tháng (tính từ các đơn NEW_SHOP trước đó)
     const gifted = db.prepare(`
-      SELECT p.name AS product_name, COALESCE(SUM(si.quantity), 0) AS quantity
+      SELECT p.name AS product_name, COALESCE(SUM(${PAID_QUANTITY_SQL}), 0) AS quantity
         FROM sales s
         JOIN sale_items si ON si.sale_id = s.id
         JOIN products p ON p.id = si.product_id
@@ -698,7 +703,7 @@ class PromotionService {
 
     // Lít MUA THẬT trong tháng (loại phần tặng price = 0)
     const rows = db.prepare(`
-      SELECT p.name AS product_name, si.quantity AS quantity
+      SELECT p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
         FROM sales s
         JOIN sale_items si ON si.sale_id = s.id
         JOIN products p ON p.id = si.product_id
@@ -798,7 +803,7 @@ class PromotionService {
       //   - `sale_ts <  cutoff.ts` → đơn có trước
       //   - `sale_ts =  cutoff.ts` VÀ `s.id <= cutoff.saleId` → đơn cùng giây (gồm chính nó)
       rows = db.prepare(`
-        SELECT p.name AS product_name, si.quantity AS quantity
+        SELECT p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
         FROM sales s
         JOIN sale_items si ON si.sale_id = s.id
         JOIN products p ON p.id = si.product_id
@@ -825,7 +830,7 @@ class PromotionService {
       );
     } else {
       rows = db.prepare(`
-        SELECT p.name AS product_name, si.quantity AS quantity
+        SELECT p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
         FROM sales s
         JOIN sale_items si ON si.sale_id = s.id
         JOIN products p ON p.id = si.product_id
@@ -887,7 +892,7 @@ class PromotionService {
     // Bia Inox V2: Lấy product_name để classify vàng/đen ngay trong query (case-insensitive).
     // QUAN TRỌNG: chỉ tính item có si.price > 0 (loại bỏ bia tặng), chỉ tính keg.
     const rows = db.prepare(`
-      SELECT p.name AS product_name, si.quantity AS quantity
+      SELECT p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
       FROM sales s
       JOIN sale_items si ON si.sale_id = s.id
       JOIN products p ON p.id = si.product_id
@@ -1498,7 +1503,7 @@ class PromotionService {
 
     // Bia Inox V2: Tính yellow/black riêng theo sản phẩm
     const rows = db.prepare(`
-      SELECT p.name AS product_name, si.quantity AS quantity
+      SELECT p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
       FROM sales s
       JOIN sale_items si ON si.sale_id = s.id
       JOIN products p ON p.id = si.product_id
@@ -1860,7 +1865,7 @@ class PromotionService {
     // ƯU TIÊN 2: Tính toán sản lượng tháng trước (backward compatible)
     // Bia Inox V2: tính yellow/black riêng
     const rows = db.prepare(`
-      SELECT p.name AS product_name, si.quantity AS quantity
+      SELECT p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
       FROM sales s
       JOIN sale_items si ON si.sale_id = s.id
       JOIN products p ON p.id = si.product_id
@@ -2166,15 +2171,16 @@ class PromotionService {
     `).get(customerId, year, month);
 
     if (existing) {
+      // ⚠️ MAX(0, ...) để sản lượng không âm khi hoàn lại (sửa/xoá đơn).
       db.prepare(`
         UPDATE customer_monthly_stats SET
-          purchased_liters = purchased_liters + ?,
-          purchased_yellow_liters = purchased_yellow_liters + ?,
-          purchased_black_liters = purchased_black_liters + ?,
+          purchased_liters = MAX(0, purchased_liters + ?),
+          purchased_yellow_liters = MAX(0, COALESCE(purchased_yellow_liters, 0) + ?),
+          purchased_black_liters = MAX(0, COALESCE(purchased_black_liters, 0) + ?),
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
       `).run(purchasedLiters, yellowLiters, blackLiters, existing.id);
-    } else {
+    } else if (purchasedLiters >= 0) {
       db.prepare(`
         INSERT INTO customer_monthly_stats
           (customer_id, year, month, purchased_liters, purchased_yellow_liters, purchased_black_liters)

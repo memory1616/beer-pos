@@ -28,6 +28,7 @@
  */
 
 const db = require('../../database');
+const { PAID_QUANTITY_SQL } = require('./rewardDeduction');
 const logger = require('../../src/utils/logger');
 
 // Giờ (giờ Việt Nam) đẩy đơn đặt trước vào giao hàng.
@@ -336,7 +337,7 @@ function addMonthlyVolume(sale, PromotionService) {
 
   const items = db
     .prepare(
-      `SELECT si.quantity, p.name AS product_name
+      `SELECT ${PAID_QUANTITY_SQL} AS quantity, p.name AS product_name
          FROM sale_items si
          JOIN products p ON p.id = si.product_id
         WHERE si.sale_id = ? AND si.price > 0`

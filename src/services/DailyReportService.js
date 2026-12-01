@@ -12,6 +12,7 @@
  */
 
 const db = require('../../database');
+const { PAID_QUANTITY_SQL } = require('./rewardDeduction');
 const PreOrderSQL = require('./PreOrderSQL');
 
 // ── Ngày giờ Việt Nam ────────────────────────────────────────────────────────
@@ -179,7 +180,7 @@ function queryDayStats(dateStr) {
   // (mỗi bình tính là 1 đơn vị sản lượng; mốc thưởng 300L = 300 bình).
   const literRow = db
     .prepare(
-      `SELECT COALESCE(SUM(si.quantity), 0) AS total
+      `SELECT COALESCE(SUM(${PAID_QUANTITY_SQL}), 0) AS total
        FROM sale_items si
        JOIN sales s ON s.id = si.sale_id
        JOIN products pr ON pr.id = si.product_id

@@ -78,19 +78,24 @@ describe('KM quán mới — không tặng ngay trong đơn', () => {
   // ── 3. Luồng trả thưởng đúng: đơn đầu tiên tháng kế tiếp ──────────────
   describe('Luồng trả thưởng (đơn đầu tiên tháng kế tiếp)', () => {
     // Tìm vị trí CODE (không phải comment): dùng `const program = ...` rồi
-    // `if (program === 'NEW_CUSTOMER')`
+    // lấy block ngay sau đó.
+    // ⚠️ Mô hình mới (2026-12-01): KHÔNG còn nhánh `program === 'NEW_CUSTOMER'`
+    // tách riêng — mọi chương trình (MONTHLY_VOLUME / NEW_CUSTOMER) đều áp
+    // thưởng trong lúc tạo đơn qua RewardEngine, và block ghi nhận claim
+    // dùng chung. Chỉ cần `program === 'NONE'` để bỏ qua.
     function findNewCustomerBranch(src) {
       const declIdx = src.indexOf('const program = PromotionService.determinePromotionProgram(');
       expect(declIdx).toBeGreaterThan(-1);
-      const branchIdx = src.indexOf("program === 'NEW_CUSTOMER'", declIdx);
-      expect(branchIdx).toBeGreaterThan(-1);
-      return src.slice(branchIdx, branchIdx + 2000);
+      return src.slice(declIdx, declIdx + 2000);
     }
 
-    test('auto-reward nhánh NEW_CUSTOMER gắn NEW_SHOP_BONUS', () => {
+    test('auto-reward ghi nhan claim va don dung thuong vang/den', () => {
       const block = findNewCustomerBranch(salesRouteSrc);
       expect(block).toContain('getRewardForPrevMonth');
       expect(block).toContain("'NEW_SHOP_BONUS'");
+      // Mô hình mới: chỉ ghi nhận claim, KHÔNG gắn thêm sale_item.
+      expect(block).toContain('RewardEngine.recordClaim');
+      expect(block).not.toContain('attachRewardToSale');
     });
 
     test('attachRewardToSale nhận đủ yellowReward/blackReward', () => {

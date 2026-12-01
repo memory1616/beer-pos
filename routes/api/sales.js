@@ -1,4 +1,5 @@
 const express = require('express');
+const { PAID_QUANTITY_SQL } = require('../../src/services/rewardDeduction');
 const router = express.Router();
 const db = require('../../database');
 const logger = require('../../src/utils/logger');
@@ -13,6 +14,7 @@ const AuditService = require('../../src/services/AuditService');
 const KegBalanceService = require('../../src/services/KegBalanceService');
 const RegionService = require('../../src/services/RegionService');
 const PreOrderSQL = require('../../src/services/PreOrderSQL');
+const RewardEngine = require('../../src/services/RewardEngine');
 
 // ========== HELPER: Resolve product by id (numeric) or slug ==========
 function resolveProduct(query) {
@@ -430,10 +432,6 @@ router.post('/', async (req, res) => {
       }
 
       const costPrice = product.cost_price || 0;
-      const itemProfit = (basePrice - costPrice) * item.quantity;
-
-      total += basePrice * item.quantity;
-      profit += itemProfit;
 
       saleItems.push({
         productId: product.id,
@@ -442,10 +440,102 @@ router.post('/', async (req, res) => {
         quantity: item.quantity,
         price: basePrice,
         cost_price: costPrice,
-        profit: itemProfit,
+        profit: 0,
         type: product.type || 'keg',
         staffDiscountPercent // lưu lại để hiển thị
       });
+    }
+
+    // ========== KHA TRUOT BIA THUONG (SSOT: RewardEngine) ==========
+    // Quyen loi thuong cua khach (vang/den) duoc xac dinh TU DONG.
+    //   - Bia thuong nam BEN TRONG so luong dat (khong cong them vao don).
+    //   - Phan tinh tien giam di -> doanh thu + cong no chi ghi nhan phan con lai.
+    //   - So luong GIAO thuc te = MAX(so luong dat, luong thuong).
+    //
+    // ⚠️ ĐƠN ĐẶT TRƯỚC (2026-12-01): cũng áp dụng thưởng NGAY khi tạo.
+    //    Trước đây đơn đặt trước bị bỏ qua (`!preorderDate`) ở CẢ khâu áp
+    //    dụng lẫn ghi nhận claim → đơn đặt trước KHÔNG BAO GIỜ được trả
+    //    thưởng, và `reward_history` không có → khách mất thưởng tháng đó.
+    let rewardEntitlements = { yellowReward: 0, blackReward: 0, totalReward: 0 };
+    if (customerId) {
+      rewardEntitlements = RewardEngine.resolveEntitlements(customerId);
+    }
+    const hasReward = rewardEntitlements.totalReward > 0;
+
+    if (hasReward) {
+      const plan = RewardEngine.applyToOrderItems(
+        saleItems.map((it) => ({
+          productId: it.productId,
+          productName: it.productName,
+          quantity: it.quantity,
+          price: it.price,
+          type: it.type,
+        })),
+        rewardEntitlements
+      );
+
+      // Ghep lai: moi dong cua plan giong 1 dong cua saleItems (theo thu tu).
+      // Dong thuong rieng (khach khong dat loai bia do) se duoc them sau.
+      let planIdx = 0;
+      const rewardExtraItems = [];
+      saleItems.forEach((it) => {
+        const p = plan.items[planIdx];
+        if (!p) return;
+        if (p.isRewardRow) {
+          // Dong thuong rieng -> giu lai, chen sau khi xu ly het dong goc.
+          rewardExtraItems.push(p);
+          return;
+        }
+        planIdx += 1;
+        it.paidQuantity = p.paidQuantity;
+        it.rewardQuantity = p.rewardQuantity;
+        it.deliveredQuantity = p.deliveredQuantity;
+        it.purchasedQuantity = p.purchasedQuantity;
+        // Loi nhuan tinh tren phan TINH TIEN (khong tinh loi nhuan tren bia thuong).
+        it.profit = (it.price - it.cost_price) * p.paidQuantity;
+      });
+
+      // Cac dong thuong rieng (khach khong dat loai bia do) -> them vao don.
+      rewardExtraItems.forEach((p) => {
+        const product = p.beerType === 'black'
+          ? PromotionService._findRewardProduct('black')
+          : PromotionService._findRewardProduct('gold');
+        if (!product) return;
+        saleItems.push({
+          productId: product.id,
+          productSlug: product.slug || '',
+          productName: product.name,
+          quantity: 0,
+          price: 0,
+          cost_price: product.cost_price || 0,
+          profit: 0,
+          type: 'keg',
+          paidQuantity: 0,
+          rewardQuantity: p.rewardQuantity,
+          deliveredQuantity: p.deliveredQuantity,
+          purchasedQuantity: 0,
+          isRewardOnly: true,
+          staffDiscountPercent: 0,
+        });
+      });
+    } else {
+      // Khong co thuong -> toan bo so luong la phan tinh tien va mua.
+      saleItems.forEach((it) => {
+        it.paidQuantity = it.quantity;
+        it.rewardQuantity = 0;
+        it.deliveredQuantity = it.quantity;
+        it.purchasedQuantity = it.quantity;
+        it.profit = (it.price - it.cost_price) * it.quantity;
+      });
+    }
+
+    // Tinh tong/doanh thu/loi nhuan tren PHAN TINH TIEN.
+    total = 0;
+    profit = 0;
+    for (const item of saleItems) {
+      const paidQty = Number(item.paidQuantity) || 0;
+      total += item.price * paidQty;
+      profit += item.profit || 0;
     }
 
     // ========== MAX DEBT CHECK ==========
@@ -510,16 +600,18 @@ router.post('/', async (req, res) => {
       }
     }
 
-    // Calculate keg quantity (bao gồm cả lít tặng từ khuyến mãi)
-    // Luôn cộng promoFreeTotal vào số vỏ giao (kể cả khi frontend gửi deliverKegs)
+    // Calculate keg quantity — SỐ LƯỢNG GIAO THỰC TẾ.
+    // ⚠️ Bia thưởng nằm BÊN TRONG số lượng giao (mô hình mới):
+    //    `deliveredQuantity` = MAX(so luong dat, luong thuong) cho từng sản phẩm.
+    //    → KHÔNG cộng dồn `promoFreeTotal` (như cũ) vì sẽ giao thừa.
     const promoFreeTotal = promoInfo ? promoInfo.totalFree : 0;
     const kegQuantity = saleItems
       .filter(item => item.type !== 'pet')
-      .reduce((sum, item) => sum + item.quantity, 0);
-    // Nếu có khuyến mãi, luôn tính đủ (items + promo). Nếu không có KM, dùng giá trị frontend hoặc tính tự động
-    const finalDeliverKegs = promoFreeTotal > 0 
-      ? (kegQuantity + promoFreeTotal)  // Có KM → tính đủ
-      : (deliverKegs > 0 ? deliverKegs : kegQuantity);  // Không KM → dùng frontend hoặc tính tự động
+      .reduce((sum, item) => sum + (Number(item.deliveredQuantity) || 0), 0);
+    // Ưu tiên số lượng giao thực tế đã tính (đã bao gồm phần thưởng vượt số đặt).
+    const finalDeliverKegs = kegQuantity > 0
+      ? kegQuantity
+      : (deliverKegs > 0 ? deliverKegs : 0);
 
     if (customerId) {
       const customer = db.prepare('SELECT keg_balance FROM customers WHERE id = ?').get(customerId);
@@ -560,15 +652,19 @@ router.post('/', async (req, res) => {
         // Ghi first_order_date nếu là đơn đầu tiên
         PromotionService.setFirstOrderDate(customerId);
 
-        // Cập nhật sản lượng mua trong tháng (chỉ tính keg, không tính pet/box, không tính lít tặng)
+        // Cập nhật sản lượng mua trong tháng (chỉ tính keg, KHÔNG tính bia thưởng)
         // KHÔNG cộng sản lượng cho khách có promotion_enabled = 0
         // BIA INOX V2: tính riêng yellowVolume và blackVolume từ saleItems
+        //
+        // ⚠️ Mô hình mới: sản lượng mua = `purchasedQuantity` (= phần TÍNH TIỀN).
+        //    KHÔNG dùng `quantity` (số lượng đặt) và KHÔNG dùng tổng xuất kho.
         let paidLiters = 0;
         let yellowLiters = 0;
         let blackLiters = 0;
         for (const item of saleItems) {
           if (item.type !== 'keg') continue;
-          const q = item.quantity || 0;
+          const q = Number(item.purchasedQuantity) || 0;
+          if (q <= 0) continue;
           paidLiters += q;
           if (PromotionService.classifyBeer(item.productName) === 'black') {
             blackLiters += q;
@@ -610,10 +706,30 @@ router.post('/', async (req, res) => {
 
       // Update products and insert sale_items (reuse pre-loaded data — no extra queries)
       for (const item of saleItems) {
-        // Trừ kho: chỉ trừ số lượng MUA (không trừ lít tặng ở đây)
-        db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(item.quantity, item.productId);
-        db.prepare('INSERT INTO sale_items (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-          .run(saleId, item.productId, item.productSlug, item.quantity, item.price, item.cost_price, item.profit, item.price);
+        // Trừ kho theo SỐ LƯỢNG THỰC TẾ GIAO (deliveredQuantity).
+        // Mô hình mới: bia thưởng nằm BÊN TRONG số lượng giao → xuất kho đúng
+        // số lượng sẽ giao cho khách (bao gồm phần thưởng vượt số lượng đặt).
+        const deliveredQty = Number(item.deliveredQuantity) || 0;
+        const stockOut = deliveredQty > 0 ? deliveredQty : 0;
+        if (stockOut > 0) {
+          db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(stockOut, item.productId);
+        }
+        // `quantity`      = số lượng khách ĐẶT
+        // `paid_quantity` = số lượng TÍNH TIỀN (= purchasedQuantity)
+        // `reward_quantity` = lượng thưởng GIAO thực tế
+        db.prepare(`INSERT INTO sale_items
+          (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time, paid_quantity, reward_quantity, reward_source, reward_month, reward_year, delivered_quantity)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+          .run(
+            saleId, item.productId, item.productSlug, item.quantity, item.price,
+            item.cost_price, item.profit, item.price,
+            item.paidQuantity || 0,
+            item.rewardQuantity || 0,
+            item.rewardQuantity > 0 ? 'MONTHLY_BONUS' : null,
+            rewardEntitlements.month || null,
+            rewardEntitlements.year || null,
+            Number(item.deliveredQuantity) || 0
+          );
       }
 
       // ========== KHUYẾN MÃI QUÁN MỚI: KHÔNG TẶNG NGAY TRONG ĐƠN ==========
@@ -708,14 +824,22 @@ router.post('/', async (req, res) => {
 
     console.log('[SALE CREATED]', { saleId, itemsInserted: saleItems.length, total, profit, debt: !!debtResult, promo: promoInfo });
 
-    // ========== TỰ ĐỘNG GẮN THƯỞNG VÀO ĐƠN HÀNG ĐẦU TIÊN TRONG THÁNG ==========
-    // Nếu khách đủ điều kiện thưởng tháng trước VÀ KHÔNG đang trong thời gian quán mới
-    // QUY TẮC: Khách đang hưởng KM quán mới sẽ KHÔNG nhận thưởng tháng
+    // ========== GHI NHẬN ĐÃ TRẢ THƯỞNG VÀO ĐƠN HÀNG ĐẦU TIÊN TRONG THÁNG ==========
+    // Mô hình mới (2026-12-01): bia thưởng đã được ÁP DỤNG NGAY TRONG ĐƠN
+    // (xem block "KHA TRUOT BIA THUONG" phía trên) theo công thức chuẩn:
+    //   bia thưởng nằm BÊN TRONG số lượng giao.
+    //
+    // Block này CHỈ ghi nhận "đã trả thưởng" (reward_history + monthly_stats)
+    // để:
+    //   - KHÔNG trả thưởng 2 lần cho cùng 1 tháng.
+    //   - Báo cáo thưởng + customer history phản ánh đúng.
+    // KHÔNG tạo thêm sale_item, KHÔNG cộng thêm stock, KHÔNG cộng công nợ.
     let autoRewardResult = null;
-    // ⚠️ Đơn ĐẶT TRƯỚC: KHÔNG gắn thưởng lúc tạo.
-    // Thưởng phải gắn vào đơn THỰC SỰ GIAO (đơn đầu tiên của tháng sau) —
-    // đơn đặt trước chưa giao nên chưa được coi là "đơn hàng đầu tiên".
-    if (customerId && !preorderDate) {
+    // ⚠️ ĐƠN ĐẶT TRƯỚC (2026-12-01): cũng ghi nhận claim khi tạo.
+    //    Quyết định nghiệp vụ: đơn đặt trước ĐƯỢC coi là "đơn hàng đầu tiên"
+    //    của kỳ thưởng → trả thưởng ngay. Trước đây bị bỏ qua → khách mất
+    //    thưởng vĩnh viễn (vì `reward_history` cũng không được ghi).
+    if (customerId) {
       // Kiểm tra tháng trả thưởng (tháng trước) có nằm trong thời gian áp dụng KM không
       // B6/B9: Dùng local time của server. Server đã set TZ=Asia/Ho_Chi_Minh (server.js:3).
       //        src/services/index.js cũng lock TZ để defense-in-depth cho backfill scripts.
@@ -743,38 +867,9 @@ router.post('/', async (req, res) => {
         // Sử dụng determinePromotionProgram để kiểm tra xem tháng đó có thuộc chương trình nào không
         const program = PromotionService.determinePromotionProgram(customerId, rewardYear, rewardMonthNum);
 
-        if (program === 'NEW_CUSTOMER') {
-          // QUY TẮC MỚI (2026-11-22): tháng mở quán được thưởng "10 tặng 1"
-          // theo tổng sản lượng tháng đó, trả vào đơn đầu tiên tháng sau.
-          console.log('[AUTO REWARD] Thang', rewardMonthNum, '/', rewardYear, 'la thang MO QUAN — tinh thuong "10 tang 1"');
-          const claimedThisMonth = db.prepare(`
-            SELECT COUNT(*) as cnt FROM reward_history
-            WHERE customer_id = ? AND note LIKE ?
-          `).get(customerId, `%tháng ${rewardMonthNum}/${rewardYear}%`);
-
-          if (!claimedThisMonth || claimedThisMonth.cnt === 0) {
-            const rewardInfo = PromotionService.getRewardForPrevMonth(customerId);
-            if (rewardInfo && rewardInfo.eligible && rewardInfo.rewardLiters > 0) {
-              autoRewardResult = PromotionService.attachRewardToSale(
-                customerId,
-                saleId,
-                rewardInfo.rewardLiters,
-                rewardInfo.tier,
-                rewardInfo.rewardMonth,
-                rewardInfo.rewardYear,
-                rewardInfo.yellowReward,
-                rewardInfo.blackReward,
-                'NEW_SHOP_BONUS'
-              );
-              if (autoRewardResult && autoRewardResult.success) {
-                console.log('[AUTO REWARD] Da gan thuong QUAN MOI vao don', customerId, ':', rewardInfo.rewardLiters, 'L - thang', rewardInfo.rewardMonth, '/', rewardInfo.rewardYear);
-              }
-            }
-          }
-        } else if (program === 'NONE') {
+        if (program === 'NONE') {
           console.log('[AUTO REWARD] Bo qua vi khach', customerId, 'khong du dieu kien thuong thang', rewardMonthNum, '/', rewardYear);
         } else {
-          // MONTHLY_VOLUME - kiểm tra đã nhận thưởng tháng này chưa bằng reward_history
           // QUAN TRỌNG: Dùng reward_history thay vì sales.promo_type vì khi xóa đơn,
           // promo_type bị reset nhưng reward_history cũng bị xóa → kiểm tra chính xác hơn
           const claimedThisMonth = db.prepare(`
@@ -785,19 +880,18 @@ router.post('/', async (req, res) => {
           if (!claimedThisMonth || claimedThisMonth.cnt === 0) {
             const rewardInfo = PromotionService.getRewardForPrevMonth(customerId);
             if (rewardInfo && rewardInfo.eligible && rewardInfo.rewardLiters > 0) {
-              // Bia Inox V2: truyền yellowReward + blackReward riêng
-              autoRewardResult = PromotionService.attachRewardToSale(
-                customerId,
-                saleId,
-                rewardInfo.rewardLiters,
-                rewardInfo.tier,
-                rewardInfo.rewardMonth,
-                rewardInfo.rewardYear,
-                rewardInfo.yellowReward,
-                rewardInfo.blackReward
-              );
+              // Đơn này đã được áp thưởng trong lúc tạo (block KHA TRUOT BIA THUONG)
+              // → chỉ ghi nhận, KHÔNG gắn thêm.
+              autoRewardResult = RewardEngine.recordClaim(customerId, saleId, {
+                yellowReward: rewardInfo.yellowReward,
+                blackReward: rewardInfo.blackReward,
+                tier: rewardInfo.tier,
+                month: rewardInfo.rewardMonth,
+                year: rewardInfo.rewardYear,
+                source: program === 'NEW_CUSTOMER' ? 'NEW_SHOP_BONUS' : 'MONTHLY_BONUS',
+              });
               if (autoRewardResult && autoRewardResult.success) {
-                console.log('[AUTO REWARD] Da gan thuong vao don', customerId, ': y=' + (rewardInfo.yellowReward || 0) + 'L b=' + (rewardInfo.blackReward || 0) + 'L - thang', rewardInfo.rewardMonth, '/', rewardInfo.rewardYear);
+                console.log('[AUTO REWARD] Da ghi nhan tra thuong vao don', customerId, ': y=' + (rewardInfo.yellowReward || 0) + 'L b=' + (rewardInfo.blackReward || 0) + 'L - thang', rewardInfo.rewardMonth, '/', rewardInfo.rewardYear);
               }
             }
           } else {
@@ -1762,7 +1856,7 @@ router.post('/:id/restore', (req, res) => {
             s.customer_id,
             CAST(strftime('%Y', s.date) AS INTEGER) as year,
             CAST(strftime('%m', s.date) AS INTEGER) as month,
-            COALESCE(SUM(si.quantity), 0) as total
+            COALESCE(SUM(${PAID_QUANTITY_SQL}), 0) as total
           FROM sales s
           JOIN sale_items si ON si.sale_id = s.id
           JOIN products p ON p.id = si.product_id
@@ -1881,44 +1975,131 @@ router.put('/:id', (req, res) => {
 
     const oldItems = db.prepare('SELECT * FROM sale_items WHERE sale_id = ?').all(saleId);
 
+    // ⚠️ Sản lượng mua CŨ (theo `paid_quantity`) — PHẢI tính TRƯỚC khi xóa
+    //    `sale_items` cũ (dùng để hoàn lại sản lượng tháng khi sửa đơn).
+    const oldPaidRows = db.prepare(`
+      SELECT si.paid_quantity, si.quantity, p.name AS product_name, p.type
+      FROM sale_items si
+      LEFT JOIN products p ON p.id = si.product_id
+      WHERE si.sale_id = ? AND si.price > 0
+    `).all(saleId);
+    let oldPaid = 0;
+    let oldYellow = 0;
+    let oldBlack = 0;
+    for (const it of oldPaidRows) {
+      if (it.type && it.type !== 'keg') continue;
+      const q = Number(it.paid_quantity) || Number(it.quantity) || 0;
+      if (q <= 0) continue;
+      oldPaid += q;
+      if (PromotionService.classifyBeer(it.product_name) === 'black') oldBlack += q;
+      else oldYellow += q;
+    }
+
     // Hoàn kho cũ (chỉ với hóa đơn bán, không với đổi bia lỗi)
+    //
+    // ⚠️ SSOT (2026-12-01): hoàn kho theo `delivered_quantity` (số lượng THỰC
+    //    TẾ giao), KHÔNG phải `quantity` (số lượng khách đặt) — vì bia thưởng
+    //    có thể vượt số đặt → trả kho đúng số lượng đã xuất.
     if (currentSale.type === 'sale') {
       for (const item of oldItems) {
-        db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(item.quantity, item.product_id);
+        const restoreQty = Number(item.delivered_quantity) || Number(item.quantity) || 0;
+        if (restoreQty > 0) {
+          db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(restoreQty, item.product_id);
+        }
       }
     }
 
     // Xóa các sale_items cũ
     db.prepare('DELETE FROM sale_items WHERE sale_id = ?').run(saleId);
 
-    // Thêm các sản phẩm mới
-    let newTotal = 0;
-    let newProfit = 0;
-
-    for (const item of items) {
+    // ── CHUẨN BỊ DÒNG SẢN PHẨM MỚI ──────────────────────────────
+    // Resolve sản phẩm + giá TRƯỚC khi tính kha trừ thưởng (SSOT: RewardEngine).
+    const preparedItems = [];
+    for (const item of items || []) {
       const queryKey = item.productId || item.productSlug;
       const product = resolveProduct(queryKey);
       if (!product) {
         logger.warn(`[api/sales] Product not found: ${queryKey}`);
         return res.status(400).json({ error: 'Không tìm thấy sản phẩm: ' + queryKey });
       }
-
-      // Trừ kho (chỉ với hóa đơn bán)
-      if (currentSale.type === 'sale') {
-        db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(item.quantity, product.id);
-      }
-
       // Luôn dùng item.price từ frontend — đây là giá đã được UI tính theo khách hàng
       const price = item.price || product.sell_price || 0;
+      preparedItems.push({
+        productId: product.id,
+        productSlug: product.slug,
+        productName: product.name,
+        quantity: Math.max(0, Number(item.quantity) || 0),
+        price,
+        cost_price: product.cost_price || 0,
+        type: product.type || 'keg',
+      });
+    }
 
-      const costPrice = product.cost_price || 0;
-      const itemProfit = (price - costPrice) * item.quantity;
+    // ========== KHA TRUOT BIA THUONG (SSOT: RewardEngine) ==========
+    // ⚠️ Mô hình mới (2026-12-01): khi SỬA đơn cũng phải áp dụng công thức
+    //    như lúc TẠO đơn, nếu không:
+    //      - doanh thu/cong no tinh tren `quantity` (dinh tinh) ≠ `paid_quantity`
+    //      - xuat kho khong dung so luong GIAO thuc te
+    //    Đơn đã gắn thưởng bị chặn sửa ở trên (MONTHLY_BONUS_PROTECTED)
+    //    → đơn sửa được luôn là đơn CHƯA gắn thưởng.
+    const rewardEntitlements = customerId
+      ? RewardEngine.resolveEntitlements(customerId)
+      : { yellowReward: 0, blackReward: 0, totalReward: 0 };
 
-      newTotal += price * item.quantity;
+    const planned = preparedItems.map((it) => ({
+      ...it,
+      paidQuantity: it.quantity,
+      purchasedQuantity: it.quantity,
+      deliveredQuantity: it.quantity,
+      rewardQuantity: 0,
+    }));
+
+    if (rewardEntitlements.totalReward > 0) {
+      const plan = RewardEngine.applyToOrderItems(preparedItems, rewardEntitlements);
+      // Ghép 1-1 theo thứ tự (computeOrderRewardPlan giữ nguyên thứ tự dòng gốc).
+      plan.items.forEach((p, idx) => {
+        const base = planned[idx];
+        if (!base) return;
+        base.paidQuantity = p.paidQuantity;
+        base.purchasedQuantity = p.purchasedQuantity;
+        base.deliveredQuantity = p.deliveredQuantity;
+        base.rewardQuantity = p.rewardQuantity;
+        base.beerType = p.beerType;
+      });
+    }
+
+    // Thêm các sản phẩm mới
+    let newTotal = 0;
+    let newProfit = 0;
+
+    for (const item of planned) {
+      const product = { id: item.productId, slug: item.productSlug, cost_price: item.cost_price };
+
+      // Trừ kho theo SỐ LƯỢNG GIAO THỰC TẾ (deliveredQuantity) — SSOT.
+      if (currentSale.type === 'sale') {
+        const stockOut = Number(item.deliveredQuantity) || 0;
+        if (stockOut > 0) {
+          db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(stockOut, product.id);
+        }
+      }
+
+      const costPrice = item.cost_price || 0;
+      // Lợi nhuận tính trên phần TÍNH TIỀN (không tính lợi nhuận trên bia thưởng).
+      const itemProfit = (item.price - costPrice) * item.paidQuantity;
+
+      newTotal += item.price * item.paidQuantity;
       newProfit += itemProfit;
 
-      db.prepare('INSERT INTO sale_items (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(saleId, product.id, product.slug, item.quantity, price, costPrice, itemProfit, price);
+      db.prepare(`INSERT INTO sale_items
+        (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time,
+         paid_quantity, reward_quantity, reward_source, delivered_quantity)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(
+          saleId, product.id, product.slug, item.quantity, item.price, costPrice, itemProfit, item.price,
+          item.paidQuantity, item.rewardQuantity,
+          item.rewardQuantity > 0 ? 'MONTHLY_BONUS' : null,
+          item.deliveredQuantity
+        );
     }
 
     // ── XỬ LÝ KHUYẾN MÃI QUÁN MỚI (nếu có) ─────────────────
@@ -1942,8 +2123,11 @@ router.put('/:id', (req, res) => {
       //    luôn khớp với số bia thực tế của đơn. Trước đây chỉ tính từ payload
       //    `items` → BỎ SÓT bia tặng (promo) → deliver_kegs bị giảm sai lệch
       //    → modal thu vỏ hiển thị "số vỏ giao" không khớp đơn hàng.
+      // ⚠️ SSOT: số vỏ giao = số lượng THỰC TẾ GIAO = SUM(`delivered_quantity`)
+      //    (KHÔNG phải sản lượng mua `paid_quantity` — bia thưởng vượt số đặt
+      //    vẫn phải giao).
       const newKegQty = db.prepare(`
-        SELECT COALESCE(SUM(si.quantity), 0) AS qty
+        SELECT COALESCE(SUM(COALESCE(si.delivered_quantity, si.quantity)), 0) AS qty
         FROM sale_items si
         LEFT JOIN products p ON p.id = si.product_id
         WHERE si.sale_id = ? AND (p.type IS NULL OR p.type <> 'pet')
@@ -1996,6 +2180,73 @@ router.put('/:id', (req, res) => {
     // Cập nhật hóa đơn
     db.prepare('UPDATE sales SET customer_id = ?, total = ?, profit = ?, promo_type = ?, promo_free_liters = ? WHERE id = ?')
       .run(customerId, newTotal, newProfit, promoInfo ? promoInfo.promoType : null, promoInfo ? promoInfo.totalFree : 0, saleId);
+
+    // ── GHI NHẬN THƯỞNG (nếu đơn sửa được áp dụng thưởng) ──────────────
+    // ⚠️ Sửa đơn cũng có thể là "đơn hàng đầu tiên" của kỳ thưởng → nếu đã
+    //    áp thưởng vào `sale_items` thì PHẢI ghi `reward_history`, nếu không
+    //    khách sẽ bị trả thưởng lần 2 ở đơn tiếp theo (query chống trùng dựa
+    //    trên `reward_history`).
+    if (customerId && rewardEntitlements.totalReward > 0) {
+      const rewardAppliedToItems = planned.some((it) => (Number(it.rewardQuantity) || 0) > 0);
+      if (rewardAppliedToItems) {
+        const rewardInfo = PromotionService.getRewardForPrevMonth(customerId);
+        if (rewardInfo && rewardInfo.eligible && rewardInfo.rewardLiters > 0) {
+          const claim = RewardEngine.recordClaim(customerId, saleId, {
+            yellowReward: rewardInfo.yellowReward,
+            blackReward: rewardInfo.blackReward,
+            tier: rewardInfo.tier,
+            month: rewardInfo.rewardMonth,
+            year: rewardInfo.rewardYear,
+            source: rewardInfo.mode === 'NEW_SHOP' ? 'NEW_SHOP_BONUS' : 'MONTHLY_BONUS',
+          });
+          if (claim && claim.success) {
+            logger.info('[api/sales] Đã ghi nhận thưởng khi sửa đơn', {
+              saleId, customerId, rewardLiters: rewardInfo.rewardLiters,
+            });
+          }
+        }
+      }
+    }
+
+    // ── CẬP NHẬT SẢN LƯỢNG MUA THÁNG (SSOT) ─────────────────────────
+    // ⚠️ Sửa đơn phải cập nhật lại sản lượng tháng theo `paid_quantity`
+    //    (phần TÍNH TIỀN), giống lúc tạo đơn. Nếu không, sản lượng tháng
+    //    sẽ lệch với đơn → tính thưởng sai tier.
+    if (customerId && currentSale.type === 'sale') {
+      try {
+        const bizDate = db.getBusinessDateStr();
+        const bizParts = bizDate.split('-');
+        const bizYear = Number(bizParts[0]);
+        const bizMonth = Number(bizParts[1]);
+
+        // 1. Hoàn lại phần sản lượng cũ (theo `paid_quantity` của dòng CŨ)
+        if (oldPaid > 0) {
+          db.prepare('UPDATE customers SET monthly_purchased_liters = MAX(0, monthly_purchased_liters - ?) WHERE id = ?')
+            .run(oldPaid, customerId);
+          PromotionService.updateCustomerMonthlyStats(customerId, -oldPaid, bizYear, bizMonth, -oldYellow, -oldBlack);
+        }
+
+        // 2. Cộng lại phần sản lượng MỚI
+        let newPaid = 0;
+        let newYellow = 0;
+        let newBlack = 0;
+        for (const it of planned) {
+          if (it.type !== 'keg') continue;
+          const q = Number(it.paidQuantity) || 0;
+          if (q <= 0) continue;
+          newPaid += q;
+          if (PromotionService.classifyBeer(it.productName) === 'black') newBlack += q;
+          else newYellow += q;
+        }
+        if (newPaid > 0) {
+          db.prepare('UPDATE customers SET monthly_purchased_liters = monthly_purchased_liters + ? WHERE id = ?')
+            .run(newPaid, customerId);
+          PromotionService.updateCustomerMonthlyStats(customerId, newPaid, bizYear, bizMonth, newYellow, newBlack);
+        }
+      } catch (statsErr) {
+        logger.error('[SALE UPDATE] Monthly stats error', { error: statsErr.message, saleId });
+      }
+    }
 
     // ── ĐỒNG BỘ PHIẾU GIAO (delivery_records) với đơn vừa sửa ────────────
     // ⚠️ QUAN TRỌNG: Trang Giao hàng của tài xế hiển thị "Cần giao: N"
@@ -2228,7 +2479,7 @@ router.post('/sync-volume', (req, res) => {
       // Bia Inox V2: cần phân biệt yellow/black
       // Lấy product_name để classify
       const rows = db.prepare(`
-        SELECT s.customer_id, p.name AS product_name, si.quantity
+        SELECT s.customer_id, p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
         FROM sales s
         JOIN sale_items si ON si.sale_id = s.id
         JOIN products p ON p.id = si.product_id
@@ -2306,7 +2557,7 @@ router.post('/sync-volume', (req, res) => {
 
     // Bia Inox V2: cần phân biệt yellow/black
     const allRows = db.prepare(`
-      SELECT s.customer_id, p.name AS product_name, si.quantity
+      SELECT s.customer_id, p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
       FROM sales s
       JOIN sale_items si ON si.sale_id = s.id
       JOIN products p ON p.id = si.product_id

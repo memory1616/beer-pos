@@ -6,7 +6,14 @@ const winston = require('winston');
 const path = require('path');
 const fs = require('fs');
 
-const logDir = path.join(__dirname, '..', 'logs');
+const logDir = process.env.NODE_ENV === 'test'
+  // ⚠️ TEST (2026-12-01): KHÔNG ghi vào `src/logs/` khi chạy test.
+  //    File log thật đã >5MB → Winston xoay vòng (rotate) → xung đột handle
+  //    với dev server đang chạy → `EPERM: stat 'src/logs/combined.log'`
+  //    làm FAIL test ngẫu nhiên. Test dùng thư mục tạm riêng, không đụng
+  //    log vận hành.
+  ? path.join(require('os').tmpdir(), 'beerpos-test-logs')
+  : path.join(__dirname, '..', 'logs');
 
 // Ensure logs directory exists
 if (!fs.existsSync(logDir)) {

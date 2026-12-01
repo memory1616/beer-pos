@@ -1068,6 +1068,24 @@ function runPurgeOrphanNotificationJobsMigration(db) {
   }
 }
 
+// ── Backfill reward deduction columns migration (073) ─────────────────────
+// Mô hình mới "bia thưởng nằm BÊN TRONG số lượng đặt" cần mỗi dòng
+// `sale_items` lưu rõ: quantity (đặt), paid_quantity (tính tiền),
+// reward_quantity (thưởng giao). Migration này backfill tương thích cho
+// dữ liệu CŨ (mô hình tách row) mà KHÔNG đổi số liệu lịch sử.
+// Chạy ĐỘC LẬP, idempotent.
+function runBackfillRewardDeductionMigration(db) {
+  try {
+    const migration = require('./migrations/073_backfill_reward_deduction_columns');
+    migration.up(db);
+    log('[REWARD_DEDUCTION] Migration 073 applied');
+    return { success: true };
+  } catch (e) {
+    log('[REWARD_DEDUCTION] Migration error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1115,6 +1133,7 @@ module.exports = {
   runDriverCashCollectionsMigration,
   runDropDuplicateIndexesMigration,
   runPurgeOrphanNotificationJobsMigration,
+  runBackfillRewardDeductionMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,

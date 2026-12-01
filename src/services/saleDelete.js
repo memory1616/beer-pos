@@ -65,7 +65,18 @@ function deleteSaleRestoringInventory(saleId) {
     // ===== A. RESTORE PRODUCT STOCK =====
     if (shouldReverseProductStock(sale)) {
       for (const item of items) {
-        db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(item.quantity, item.product_id);
+        // ⚠️ Mô hình mới: hoàn kho theo SỐ LƯỢNG THỰC TẾ ĐÃ XUẤT KHO.
+        //    Khi tạo đơn, kho bị trừ theo `deliveredQuantity` (gồm phần thưởng
+        //    vượt số lượng đặt) → hoàn kho phải dùng đúng con số đó,
+        //    nếu không sẽ lệch kho (thiếu hoặc dư vỏ).
+        const restoreQty = item.delivered_quantity !== null && item.delivered_quantity !== undefined
+          ? Number(item.delivered_quantity)
+          : (Number(item.reward_quantity) || 0) > 0
+            ? Number(item.quantity)
+            : Number(item.quantity);
+        const qty = Number.isFinite(restoreQty) ? restoreQty : Number(item.quantity);
+        if (!qty) continue;
+        db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(qty, item.product_id);
 
         // Audit log — stock restored when sale is deleted
         const customer = sale.customer_id
@@ -74,7 +85,7 @@ function deleteSaleRestoringInventory(saleId) {
         AuditService.logStock({
           productId: item.product_id,
           type: 'restore',
-          quantity: item.quantity,
+          quantity: qty,
           reason: 'sale_delete',
           refId: id,
           refType: 'sale',
@@ -96,8 +107,15 @@ function deleteSaleRestoringInventory(saleId) {
       const wasPendingPreorder = sale.preorder_status === 'SCHEDULED';
 
       // Bia Inox V2: lấy product_name để tách yellow/black
+      // ⚠️ Mô hình mới: sản lượng mua = `paid_quantity` (phần TÍNH TIỀN).
+      //    Quy tắc (SSOT, khớp với query báo cáo):
+      //      - Dòng CÓ thưởng (reward_source / reward_quantity) → dùng paid_quantity
+      //        (có thể = 0 khi bị thưởng trọn).
+      //      - Dòng thường → paid_quantity nếu khác 0, ngược lại `quantity`
+      //        (dữ liệu legacy chưa gán paid_quantity).
       const items = db.prepare(`
-        SELECT si.quantity, p.name AS product_name
+        SELECT si.quantity, si.paid_quantity, si.reward_quantity, si.reward_source,
+               p.name AS product_name
         FROM sale_items si
         JOIN products p ON p.id = si.product_id
         WHERE si.sale_id = ? AND si.price > 0 AND p.type = 'keg'
@@ -106,7 +124,16 @@ function deleteSaleRestoringInventory(saleId) {
       let yellowLiters = 0;
       let blackLiters = 0;
       for (const item of items) {
-        const q = Number(item.quantity) || 0;
+        const hasReward = item.reward_source !== null
+          && item.reward_source !== undefined
+          || (Number(item.reward_quantity) || 0) > 0;
+        let q;
+        if (hasReward) {
+          q = Number(item.paid_quantity) || 0;
+        } else {
+          q = (Number(item.paid_quantity) || 0) || (Number(item.quantity) || 0);
+        }
+        if (!q) continue;
         paidLiters += q;
         if (PromotionService.classifyBeer(item.product_name) === 'black') blackLiters += q;
         else yellowLiters += q;

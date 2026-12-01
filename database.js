@@ -1,4 +1,5 @@
 const Database = require('better-sqlite3');
+const { PAID_QUANTITY_SQL } = require('./src/services/rewardDeduction');
 const path = require('path');
 const fs = require('fs');
 
@@ -144,7 +145,7 @@ try {
   }
 
   // Run driver portal migration (idempotent, chạy độc lập version gate)
-  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration, runPurgeOrphanNotificationJobsMigration } = require('./database/migration');
+  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration, runPurgeOrphanNotificationJobsMigration, runBackfillRewardDeductionMigration } = require('./database/migration');
   const driverResult = runDriverPortalMigration(db);
   if (driverResult.success) {
     logger.log('[MIGRATION] Driver portal schema ready');
@@ -335,6 +336,14 @@ try {
   const purgeOrphanJobsResult = runPurgeOrphanNotificationJobsMigration(db);
   if (purgeOrphanJobsResult.success) {
     logger.log('[MIGRATION] Orphan notification jobs cleaned');
+  }
+
+  // Run backfill reward deduction columns migration (073)
+  // - Mô hình mới: paid_quantity (tính tiền) + reward_quantity (thưởng giao)
+  // - Backfill tương thích cho dữ liệu cũ, KHÔNG đổi số liệu lịch sử
+  const rewardDeductionResult = runBackfillRewardDeductionMigration(db);
+  if (rewardDeductionResult.success) {
+    logger.log('[MIGRATION] Reward deduction columns backfilled');
   }
 } catch (error) {
   logger.error('[MIGRATION] Migration error:', error.message);
@@ -1739,7 +1748,7 @@ try {
   for (const cust of customers) {
     for (let m = 1; m <= currentMonth; m++) {
       const liters = db.prepare(`
-        SELECT COALESCE(SUM(si.quantity), 0) as total
+        SELECT COALESCE(SUM(${PAID_QUANTITY_SQL}), 0) as total
         FROM sales s
         JOIN sale_items si ON si.sale_id = s.id
         JOIN products p ON p.id = si.product_id
