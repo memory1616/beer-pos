@@ -37,7 +37,7 @@
 
     /* Icon colors */
     .icon-orange { background: var(--color-warning-bg); }
-    .icon-purple { background: var(--color-promotion-bg); }
+    .icon-gold { background: var(--primary-dim); }
 
     /* Section spacing: 14px between cards */
     .report-section-wrap {
@@ -71,43 +71,116 @@
       line-height: 1.3;
     }
 
-    /* Bonus Report specific styles */
-    .bonus-section { margin-bottom: 16px; }
-    .bonus-section:last-child { margin-bottom: 0; }
-
-    .bonus-section-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary);
-      margin-bottom: 10px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border-light);
-    }
-
-    /* Bonus rows: label left, value right — always aligned */
-    .bonus-row {
+    /* ── TAB STRIP ── */
+    .report-tabs {
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--border-light);
+      gap: var(--space-1);
+      padding: 0 var(--space-2);
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
     }
-    .bonus-row:last-child { border-bottom: none; }
+    .report-tabs::-webkit-scrollbar { display: none; }
 
-    .bonus-label {
+    .report-tab {
+      flex: 0 0 auto;
+      padding: var(--space-3) var(--space-3);
+      border: none;
+      background: transparent;
       color: var(--text-secondary);
-      font-size: 13px;
-      min-width: 100px;
-    }
-    .bonus-value {
-      font-size: 14px;
+      font-family: inherit;
+      font-size: var(--text-base);
       font-weight: 600;
-      text-align: right;
-      color: var(--text-primary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color var(--transition-fast), border-color var(--transition-fast);
     }
-    .bonus-value.paid { color: var(--green); }
-    .bonus-value.remaining { color: var(--red); }
-    .bonus-value.promo { color: #7c3aed; }
+    .report-tab:hover { color: var(--text-primary); }
+    .report-tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    .report-tab-panel { display: none; }
+    .report-tab-panel.active { display: block; }
+
+    /* ── THƯỞNG: 3 SỐ LỚN ── */
+    .bonus-figure-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-2);
+    }
+
+    .bonus-figure {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-3);
+      text-align: center;
+    }
+
+    .bonus-figure-label {
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      margin-bottom: var(--space-1);
+    }
+
+    .bonus-figure-value {
+      font-size: var(--text-xl);
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .bonus-figure-value.paid { color: var(--success); }
+    .bonus-figure-value.remaining { color: var(--danger); }
+    .bonus-figure-value.accent { color: var(--primary); }
+
+    .bonus-figure-breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-top: var(--space-2);
+      font-size: var(--text-xs);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bonus-figure-breakdown .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .bonus-figure-breakdown .dot--gold { background: var(--primary); }
+    .bonus-figure-breakdown .dot--black { background: var(--text-muted); }
+
+    .bonus-block {
+      margin-bottom: var(--space-4);
+    }
+    .bonus-block:last-child { margin-bottom: 0; }
+
+    .bonus-block-title {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: var(--space-2);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .bonus-meta {
+      font-size: var(--text-sm);
+      color: var(--text-secondary);
+      margin-bottom: var(--space-2);
+      font-variant-numeric: tabular-nums;
+    }
 
     .bonus-loading {
       text-align: center;
@@ -116,10 +189,17 @@
       font-size: 13px;
     }
 
-    /* Bonus customer list styles */
+    /* ── THƯỞNG: DANH SÁCH KHÁCH ── */
+    .bonus-customer-summary {
+      display: flex;
+      gap: var(--space-2);
+      margin-bottom: var(--space-3);
+      flex-wrap: wrap;
+    }
+
     .bonus-customer-summary-box {
       flex: 1;
-      min-width: 80px;
+      min-width: 72px;
       background: var(--card-secondary);
       border-radius: 8px;
       padding: 8px 12px;
@@ -133,11 +213,11 @@
     .bonus-customer-summary-value {
       font-size: 16px;
       font-weight: 700;
+      font-variant-numeric: tabular-nums;
     }
-    .bonus-customer-summary-value.green { color: var(--green); }
-    .bonus-customer-summary-value.red { color: var(--red); }
-    .bonus-customer-summary-value.purple { color: #7c3aed; }
-    .bonus-customer-summary-value.orange { color: #FFA000; }
+    .bonus-customer-summary-value.green { color: var(--success); }
+    .bonus-customer-summary-value.red { color: var(--danger); }
+    .bonus-customer-summary-value.accent { color: var(--primary); }
 
     .bonus-customer-item {
       display: flex;
@@ -151,7 +231,7 @@
       height: 36px;
       border-radius: 50%;
       background: var(--primary);
-      color: #000;
+      color: var(--text-on-accent);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -160,8 +240,8 @@
       margin-right: 10px;
       flex-shrink: 0;
     }
-    .bonus-customer-avatar.claimed { background: var(--green); color: #fff; }
-    .bonus-customer-avatar.unclaimed { background: var(--red); color: #fff; }
+    .bonus-customer-avatar.claimed { background: var(--success); color: #fff; }
+    .bonus-customer-avatar.unclaimed { background: var(--danger); color: #fff; }
     .bonus-customer-info {
       flex: 1;
       min-width: 0;
@@ -181,9 +261,9 @@
       line-height: 1.4;
       padding: 1px 6px;
       border-radius: 999px;
-      background: rgba(255, 160, 0, 0.15);
-      color: #FFA000;
-      border: 1px solid rgba(255, 160, 0, 0.35);
+      background: var(--primary-dim);
+      color: var(--primary);
+      border: 1px solid var(--primary);
       vertical-align: middle;
       margin-left: 4px;
     }
@@ -201,6 +281,7 @@
       font-size: 14px;
       font-weight: 700;
       color: var(--primary);
+      font-variant-numeric: tabular-nums;
     }
     .bonus-customer-reward-label {
       font-size: 10px;
@@ -308,11 +389,12 @@
     /* Responsive adjustments */
     @media (max-width: 360px) {
       .section-card-body { padding: 14px; }
-      .bonus-row { padding: 7px 0; }
       .delivery-product-item { padding: 9px 0; }
       .top-item { padding: 9px 0; }
       .purchase-summary-row { padding: 0 14px 10px; }
       .purchase-table-wrap { padding: 0 14px 14px; }
+      .bonus-figure { padding: var(--space-2); }
+      .bonus-figure-value { font-size: var(--text-lg); }
     }
   </style>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
@@ -394,140 +476,174 @@
           <!-- Custom range label (shown when 'Tùy chọn' is active) -->
           <div class="app-filter-range-label" id="filterRangeLabel"></div>
 
-          <!-- KPI GRID -->
-          <div class="kpi-grid" id="kpiGrid">
-            <div class="kpi-card">
-              <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Doanh thu</div>
-              <div class="kpi-card-value gold" id="kpiRevenue">—</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Chi phí</div>
-              <div class="kpi-card-value red" id="kpiExpense">—</div>
-            </div>
-            <div class="kpi-card">
-              <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận</div>
-              <div class="kpi-card-value green" id="kpiProfit">—</div>
-            </div>
-            <div class="kpi-card highlight">
-              <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg> Lãi ròng</div>
-              <div class="kpi-card-value gold" id="kpiNetProfit">—</div>
-            </div>
+          <!-- TAB STRIP -->
+          <div class="report-tabs" id="reportTabs">
+            <button class="report-tab active" data-tab="overview" onclick="RPT.setTab('overview')">Tổng quan</button>
+            <button class="report-tab" data-tab="bonus" onclick="RPT.setTab('bonus')">Trả thưởng</button>
+            <button class="report-tab" data-tab="products" onclick="RPT.setTab('products')">Sản phẩm</button>
+            <button class="report-tab" data-tab="customers" onclick="RPT.setTab('customers')">Khách hàng</button>
+            <button class="report-tab" data-tab="purchases" onclick="RPT.setTab('purchases')">Nhập hàng</button>
+            <button class="report-tab" data-tab="deliveries" onclick="RPT.setTab('deliveries')">Giao hàng</button>
           </div>
 
-          <!-- CHART -->
-          <div class="chart-section">
-            <div class="chart-card">
-              <div class="chart-header">
-                <div class="chart-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Doanh thu & Lợi nhuận</div>
-                <div class="chart-legend">
-                  <div class="chart-legend-item">
-                    <div class="chart-legend-dot revenue"></div>
-                    <span>Doanh thu</span>
+          <!-- PANEL: TỔNG QUAN (KPI + biểu đồ) -->
+          <div id="tabPanelOverview" class="report-tab-panel active">
+            <!-- KPI GRID -->
+            <div class="kpi-grid" id="kpiGrid">
+              <div class="kpi-card">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Doanh thu</div>
+                <div class="kpi-card-value gold" id="kpiRevenue">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Chi phí</div>
+                <div class="kpi-card-value red" id="kpiExpense">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận</div>
+                <div class="kpi-card-value green" id="kpiProfit">—</div>
+              </div>
+              <div class="kpi-card highlight">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg> Lãi ròng</div>
+                <div class="kpi-card-value gold" id="kpiNetProfit">—</div>
+              </div>
+            </div>
+
+            <!-- CHART -->
+            <div class="chart-section">
+              <div class="chart-card">
+                <div class="chart-header">
+                  <div class="chart-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Doanh thu & Lợi nhuận</div>
+                  <div class="chart-legend">
+                    <div class="chart-legend-item">
+                      <div class="chart-legend-dot revenue"></div>
+                      <span>Doanh thu</span>
+                    </div>
+                    <div class="chart-legend-item">
+                      <div class="chart-legend-dot profit"></div>
+                      <span>Lợi nhuận</span>
+                    </div>
                   </div>
-                  <div class="chart-legend-item">
-                    <div class="chart-legend-dot profit"></div>
-                    <span>Lợi nhuận</span>
+                </div>
+                <div class="chart-container">
+                  <canvas id="reportChart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL: TRẢ THƯỞNG (bộ chọn tháng RIÊNG, không phụ thuộc filter ngày) -->
+          <div class="report-tab-panel" id="tabPanelBonus">
+            <div class="report-section-wrap">
+              <div class="section-card-header">
+                <div class="section-card-header-left">
+                  <div class="section-card-icon icon-gold"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg></div>
+                  <div class="section-card-title-wrap">
+                    <div class="section-card-title">Báo cáo trả thưởng</div>
+                    <div class="section-card-sub" id="bonusReportPeriod">—</div>
                   </div>
                 </div>
               </div>
-              <div class="chart-container">
-                <canvas id="reportChart"></canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- SECTION: HÀNG CẦN XUẤT HÔM NAY -->
-          <div class="report-section-wrap" id="sectionDeliveries">
-            <div class="section-card-header" onclick="RPT.toggleSection('deliveries')" id="secDeliveries">
-              <div class="section-card-header-left">
-                <div class="section-card-icon icon-orange"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg></div>
-                <div class="section-card-title-wrap">
-                  <div class="section-card-title">Hàng cần giao hôm nay</div>
-                  <div class="section-card-sub" id="todayDeliveriesSummary">—</div>
-                </div>
-              </div>
-              <div class="section-card-arrow">▼</div>
-            </div>
-            <div class="section-card-body" id="contentDeliveries">
-              <div id="todayDeliveriesContent"></div>
-            </div>
-          </div>
-
-          <!-- SECTION: BÁO CÁO TRẢ THƯỞNG (không phụ thuộc bộ lọc ngày) -->
-          <div class="report-section-wrap" id="sectionBonus">
-            <div class="section-card-header" onclick="RPT.toggleSection('bonus')" id="secBonus">
-              <div class="section-card-header-left">
-                <div class="section-card-icon icon-purple"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg></div>
-                <div class="section-card-title-wrap">
-                  <div class="section-card-title">Báo cáo trả thưởng</div>
-                  <div class="section-card-sub" id="bonusReportPeriod">—</div>
-                </div>
-              </div>
-              <div class="section-card-arrow">▼</div>
-            </div>
-            <div class="section-card-body" id="contentBonus">
-              <div id="bonusReportContent">
-                <div class="bonus-loading">Đang tải...</div>
-              </div>
-              <!-- Dropdown chi tiết khách -->
-              <div id="bonusDetailSection" style="display:none; margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--border);">
-                <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 10px;">
-                  <div style="font-size:13px; font-weight:600;"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Chi tiết khách nhận thưởng</div>
-                  <select id="bonusFilterSelect" onchange="RPT.filterBonusCustomers()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text-primary); font-size:12px;">
-                    <option value="all">Tất cả</option>
-                    <option value="claimed">Đã trả</option>
-                    <option value="unclaimed">Chưa trả</option>
+              <div class="section-card-body">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+                  <div style="font-size:12px;color:var(--text-secondary);" id="bonusMonthLabel">Thưởng tháng</div>
+                  <select id="bonusMonthSelect" onchange="RPT.setBonusMonth(this.value)"
+                    style="height:36px;padding:0 8px;border-radius:var(--radius-md);border:1px solid var(--border);background:var(--card);color:var(--text-primary);font-size:var(--text-sm);">
                   </select>
+                  <div style="flex:1;"></div>
+                  <button class="report-tab active" id="bonusSubSummary" onclick="RPT.setBonusSubTab('summary')">Tổng</button>
+                  <button class="report-tab" id="bonusSubDetail" onclick="RPT.setBonusSubTab('detail')">Chi tiết</button>
                 </div>
-                <div id="bonusCustomerSummary" style="display:flex; gap:12px; margin-bottom: 12px; flex-wrap:wrap;"></div>
-                <div id="bonusCustomerList"></div>
-              </div>
-            </div>
-          </div>
 
-          <!-- SECTION: TOP PRODUCTS -->
-          <div class="report-section-wrap">
-            <div class="section-card-header" onclick="RPT.toggleSection('products')" id="secProducts">
-              <div class="section-card-header-left">
-                <div class="section-card-icon icon-green"><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg></div>
-                <div class="section-card-title-wrap">
-                  <div class="section-card-title">Top sản phẩm<span class="section-card-badge" id="badgeProducts">0</span></div>
-                  <div class="section-card-sub" id="totalProductQty">Tổng SL: 0</div>
+                <div id="bonusSummaryPanel">
+                  <div id="bonusReportContent">
+                    <div class="bonus-loading">Đang tải...</div>
+                  </div>
+                </div>
+
+                <div id="bonusDetailPanel" style="display:none;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+                    <div style="font-size:13px;font-weight:600;"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Chi tiết khách nhận thưởng</div>
+                    <select id="bonusFilterSelect" onchange="RPT.filterBonusCustomers()" style="padding:6px 10px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text-primary); font-size:12px;">
+                      <option value="all">Tất cả</option>
+                      <option value="claimed">Đã trả</option>
+                      <option value="unclaimed">Chưa trả</option>
+                    </select>
+                  </div>
+                  <div id="bonusCustomerSummary" class="bonus-customer-summary"></div>
+                  <div id="bonusCustomerList"></div>
                 </div>
               </div>
-              <div class="section-card-arrow">▼</div>
-            </div>
-            <div class="section-card-body" id="contentProducts">
-              <div class="top-list" id="topProductsList"></div>
             </div>
           </div>
 
-          <!-- SECTION: TOP CUSTOMERS -->
-          <div class="report-section-wrap">
-            <div class="section-card-header" onclick="RPT.toggleSection('customers')" id="secCustomers">
-              <div class="section-card-header-left">
-                <div class="section-card-icon icon-blue"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></div>
-                <div class="section-card-title">Top khách hàng<span class="section-card-badge" id="badgeCustomers">0</span></div>
+          <!-- PANEL: SẢN PHẨM -->
+          <div class="report-tab-panel" id="tabPanelProducts">
+            <div class="report-section-wrap">
+              <div class="section-card-header">
+                <div class="section-card-header-left">
+                  <div class="section-card-icon icon-green"><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg></div>
+                  <div class="section-card-title-wrap">
+                    <div class="section-card-title">Top sản phẩm<span class="section-card-badge" id="badgeProducts">0</span></div>
+                    <div class="section-card-sub" id="totalProductQty">Tổng SL: 0</div>
+                  </div>
+                </div>
               </div>
-              <div class="section-card-arrow">▼</div>
-            </div>
-            <div class="section-card-body" id="contentCustomers">
-              <div class="top-list" id="topCustomersList"></div>
+              <div class="section-card-body">
+                <div class="top-list" id="topProductsList"></div>
+              </div>
             </div>
           </div>
 
-          <!-- SECTION: PURCHASE / IMPORT -->
-          <div class="report-section-wrap">
-            <div class="section-card-header" onclick="RPT.toggleSection('purchases')" id="secPurchases">
-              <div class="section-card-header-left">
-                <div class="section-card-icon icon-red"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></div>
-                <div class="section-card-title">Chi phí nhập hàng</div>
+          <!-- PANEL: KHÁCH HÀNG -->
+          <div class="report-tab-panel" id="tabPanelCustomers">
+            <div class="report-section-wrap">
+              <div class="section-card-header">
+                <div class="section-card-header-left">
+                  <div class="section-card-icon icon-blue"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></div>
+                  <div class="section-card-title-wrap">
+                    <div class="section-card-title">Top khách hàng<span class="section-card-badge" id="badgeCustomers">0</span></div>
+                  </div>
+                </div>
               </div>
-              <div class="section-card-arrow">▼</div>
+              <div class="section-card-body">
+                <div class="top-list" id="topCustomersList"></div>
+              </div>
             </div>
-            <div class="section-card-body" id="contentPurchases">
-              <div class="purchase-summary-row" id="purchaseSummaryRow"></div>
-              <div class="purchase-table-wrap" id="purchaseTableWrap"></div>
+          </div>
+
+          <!-- PANEL: NHẬP HÀNG -->
+          <div class="report-tab-panel" id="tabPanelPurchases">
+            <div class="report-section-wrap">
+              <div class="section-card-header">
+                <div class="section-card-header-left">
+                  <div class="section-card-icon icon-red"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></div>
+                  <div class="section-card-title-wrap">
+                    <div class="section-card-title">Chi phí nhập hàng</div>
+                  </div>
+                </div>
+              </div>
+              <div class="section-card-body">
+                <div class="purchase-summary-row" id="purchaseSummaryRow"></div>
+                <div class="purchase-table-wrap" id="purchaseTableWrap"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL: GIAO HÀNG -->
+          <div class="report-tab-panel" id="tabPanelDeliveries">
+            <div class="report-section-wrap">
+              <div class="section-card-header">
+                <div class="section-card-header-left">
+                  <div class="section-card-icon icon-orange"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg></div>
+                  <div class="section-card-title-wrap">
+                    <div class="section-card-title">Hàng cần giao hôm nay</div>
+                    <div class="section-card-sub" id="todayDeliveriesSummary">—</div>
+                  </div>
+                </div>
+              </div>
+              <div class="section-card-body">
+                <div id="todayDeliveriesContent"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -544,10 +660,23 @@
       'use strict';
 
       // State
+      // LƯU Ý: `bonusMonth`/`bonusYear` là kỳ thưởng đang xem ở tab
+      // "Trả thưởng" — ĐỘC LẬP với `filter`/`startDate`/`endDate`.
       var _state = {
         filter: 'today',
         startDate: null,
-        endDate: null
+        endDate: null,
+        tab: 'overview',
+        bonusSubTab: 'summary',
+        // `bonusMonth`/`bonusYear` = THÁNG BÁO CÁO (M) — khớp với
+        // `/report/bonus-report?month=M&year=Y`; kỳ thưởng = M-1.
+        // → Mặc định = tháng hiện tại ⇒ xem thưởng của tháng trước (D4).
+        bonusMonth: (function () {
+          return new Date().getMonth() + 1;
+        })(),
+        bonusYear: (function () {
+          return new Date().getFullYear();
+        })()
       };
 
       var _data = null;
@@ -555,6 +684,8 @@
       var _debounceTimer = null;
       var _prevData = null;
       var _bonusDetailData = null;
+      var _bonusMonths = [];
+      var REPORT_TABS = ['overview', 'bonus', 'products', 'customers', 'purchases', 'deliveries'];
 
       // Date helpers
       function toLocalDateStr(d) {
@@ -996,35 +1127,56 @@
         contentEl.innerHTML = html;
       }
 
-      // Bonus Report - Tải báo cáo trả thưởng (không phụ thuộc bộ lọc ngày)
+      // Bonus Report - Tải báo cáo trả thưởng (độc lập với bộ lọc ngày)
+      // Kỳ thưởng đang xem lấy từ `_state.bonusMonth`/`_state.bonusYear` —
+      // KHÔNG bị `_state.filter` chi phối (D4).
       function getReportMonthYear() {
-        var now = new Date();
-        var y = now.getFullYear(), m = now.getMonth() + 1;
-        var filter = _state.filter;
+        return { month: _state.bonusMonth, year: _state.bonusYear };
+      }
 
-        // Xác định tháng đang xem từ bộ lọc
-        if (filter === 'month') {
-          // Tháng hiện tại
-          return { month: m, year: y };
-        } else if (filter === 'today') {
-          return { month: m, year: y };
-        } else if (filter === 'yesterday') {
-          var d = new Date(now);
-          d.setDate(d.getDate() - 1);
-          return { month: d.getMonth() + 1, year: d.getFullYear() };
-        } else if (filter === '7days') {
-          // 7 ngày gần nhất - lấy tháng của ngày bắt đầu
-          var start = new Date(now);
-          start.setDate(start.getDate() - 6);
-          return { month: start.getMonth() + 1, year: start.getFullYear() };
-        } else if (filter === 'custom' && _state.startDate) {
-          // Custom range - lấy tháng của ngày bắt đầu
-          var parts = _state.startDate.split('-');
-          if (parts.length >= 2) {
-            return { month: parseInt(parts[1]), year: parseInt(parts[0]) };
-          }
-        }
-        return { month: m, year: y };
+      /** Nạp danh sách tháng có dữ liệu thưởng → đổ vào <select>. */
+      function loadBonusMonths() {
+        return fetch('/report/bonus-months')
+          .then(function (res) { return res.json(); })
+          .then(function (data) {
+            _bonusMonths = (data && data.months) || [];
+            var sel = document.getElementById('bonusMonthSelect');
+            if (!sel) return;
+
+            // Option của kỳ đang chọn (luôn có, kể cả khi API không trả về).
+            var currentVal = _state.bonusYear + '-' + _state.bonusMonth;
+            var options = _bonusMonths.map(function (m) {
+              var v = m.year + '-' + m.month;
+              // Nhãn hiển thị = KỲ THƯỞNG (M-1), vì người dùng chọn "tháng thưởng".
+              var rM = m.month === 1 ? 12 : m.month - 1;
+              var rY = m.month === 1 ? m.year - 1 : m.year;
+              var label = 'Thưởng ' + String(rM).padStart(2, '0') + '/' + rY;
+              if (m.needToPay) label += ' • ' + m.needToPay + 'L';
+              var isSel = (v === currentVal) ? ' selected' : '';
+              return '<option value="' + v + '"' + isSel + '>' + label + '</option>';
+            });
+
+            var hasCurrent = _bonusMonths.some(function (m) {
+              return m.year === _state.bonusYear && m.month === _state.bonusMonth;
+            });
+            if (!hasCurrent) {
+              var rM0 = _state.bonusMonth === 1 ? 12 : _state.bonusMonth - 1;
+              var rY0 = _state.bonusMonth === 1 ? _state.bonusYear - 1 : _state.bonusYear;
+              options.unshift('<option value="' + currentVal + '" selected>Thưởng ' +
+                String(rM0).padStart(2, '0') + '/' + rY0 + '</option>');
+            }
+
+            sel.innerHTML = options.join('');
+          })
+          .catch(function () {
+            var sel = document.getElementById('bonusMonthSelect');
+            if (sel) {
+              var rM = _state.bonusMonth === 1 ? 12 : _state.bonusMonth - 1;
+              var rY = _state.bonusMonth === 1 ? _state.bonusYear - 1 : _state.bonusYear;
+              sel.innerHTML = '<option value="' + _state.bonusYear + '-' + _state.bonusMonth + '">' +
+                'Thưởng ' + String(rM).padStart(2, '0') + '/' + rY + '</option>';
+            }
+          });
       }
 
       function loadBonusReport() {
@@ -1056,43 +1208,70 @@
       function renderBonusReport(data) {
         var periodEl = document.getElementById('bonusReportPeriod');
         var contentEl = document.getElementById('bonusReportContent');
+        var monthLabelEl = document.getElementById('bonusMonthLabel');
         if (!data || !contentEl) return;
 
-        var reportMonth = data.reportMonth || 1;
-        var reportYear = data.reportYear || 2026;
+        var reportMonth = data.reportMonth || _state.bonusMonth;
+        var reportYear = data.reportYear || _state.bonusYear;
         var rewardMonth = data.rewardMonth || (reportMonth === 1 ? 12 : reportMonth - 1);
         var rewardYear = data.rewardYear || (reportMonth === 1 ? reportYear - 1 : reportYear);
 
         // Period subtitle
         if (periodEl) {
-          periodEl.textContent = 'Tháng ' + String(reportMonth).padStart(2, '0') + '/' + reportYear;
+          periodEl.textContent = 'Thưởng ' + String(rewardMonth).padStart(2, '0') + '/' + rewardYear +
+            ' • trả trong tháng ' + String(reportMonth).padStart(2, '0') + '/' + reportYear;
+        }
+        if (monthLabelEl) {
+          monthLabelEl.textContent = 'Thưởng tháng ' + String(rewardMonth).padStart(2, '0') + '/' + rewardYear;
+        }
+
+        // 3 số lớn: Cần trả / Đã trả / Còn phải trả + breakdown vàng/đen
+        function figures(need, paid, rem, needY, paidY, remY, needB, paidB, remB) {
+          return '<div class="bonus-figure-grid">' +
+            '<div class="bonus-figure">' +
+              '<div class="bonus-figure-label">Cần trả</div>' +
+              '<div class="bonus-figure-value">' + need + 'L</div>' +
+              '<div class="bonus-figure-breakdown">' +
+                '<span><span class="dot dot--gold"></span>Vàng ' + needY + 'L</span>' +
+                '<span><span class="dot dot--black"></span>Đen ' + needB + 'L</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="bonus-figure">' +
+              '<div class="bonus-figure-label">Đã trả</div>' +
+              '<div class="bonus-figure-value paid">' + paid + 'L</div>' +
+              '<div class="bonus-figure-breakdown">' +
+                '<span><span class="dot dot--gold"></span>Vàng ' + paidY + 'L</span>' +
+                '<span><span class="dot dot--black"></span>Đen ' + paidB + 'L</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="bonus-figure">' +
+              '<div class="bonus-figure-label">Còn phải trả</div>' +
+              '<div class="bonus-figure-value remaining">' + rem + 'L</div>' +
+              '<div class="bonus-figure-breakdown">' +
+                '<span><span class="dot dot--gold"></span>Vàng ' + remY + 'L</span>' +
+                '<span><span class="dot dot--black"></span>Đen ' + remB + 'L</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
         }
 
         var html = '';
 
         // Thưởng sản lượng
-        var needToPay = data.needToPay || 0;
-        var alreadyPaid = data.alreadyPaid || 0;
-        var remaining = data.remaining || 0;
-        var buy10Given = data.buy10Given || 0;
-
-        html += '<div class="bonus-section">';
-        html += '<div class="bonus-section-title"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Thưởng sản lượng tháng ' + String(rewardMonth).padStart(2, '0') + '/' + rewardYear + '</div>';
-        html += '<div class="bonus-row"><span class="bonus-label">Cần trả:</span><span class="bonus-value">' + needToPay + 'L</span></div>';
-        html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> Bia vàng:</span><span class="bonus-value" style="color:#FFA000;">' + (data.needToPayYellow || 0) + 'L</span></div>';
-        html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-black"></use></svg> Bia đen:</span><span class="bonus-value" style="color:#424242;">' + (data.needToPayBlack || 0) + 'L</span></div>';
-        html += '<div class="bonus-row"><span class="bonus-label">Đã trả:</span><span class="bonus-value paid">' + alreadyPaid + 'L</span></div>';
-        html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> Bia vàng:</span><span class="bonus-value paid" style="color:#FFA000;">' + (data.alreadyPaidYellow || 0) + 'L</span></div>';
-        html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-black"></use></svg> Bia đen:</span><span class="bonus-value paid" style="color:#424242;">' + (data.alreadyPaidBlack || 0) + 'L</span></div>';
-        html += '<div class="bonus-row"><span class="bonus-label">Còn phải trả:</span><span class="bonus-value remaining">' + remaining + 'L</span></div>';
-        html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> Bia vàng:</span><span class="bonus-value remaining" style="color:#FFA000;">' + (data.remainingYellow || 0) + 'L</span></div>';
-        html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-black"></use></svg> Bia đen:</span><span class="bonus-value remaining" style="color:#424242;">' + (data.remainingBlack || 0) + 'L</span></div>';
+        html += '<div class="bonus-block">';
+        html += '<div class="bonus-block-title"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Thưởng sản lượng tháng ' +
+          String(rewardMonth).padStart(2, '0') + '/' + rewardYear + '</div>';
+        html += figures(
+          data.needToPay || 0, data.alreadyPaid || 0, data.remaining || 0,
+          data.needToPayYellow || 0, data.alreadyPaidYellow || 0, data.remainingYellow || 0,
+          data.needToPayBlack || 0, data.alreadyPaidBlack || 0, data.remainingBlack || 0
+        );
         html += '</div>';
 
         // Khuyến mãi 10 tặng 1
-        html += '<div class="bonus-section">';
-        html += '<div class="bonus-section-title"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"></use></svg> Khuyến mãi 10 tặng 1</div>';
-        html += '<div class="bonus-row"><span class="bonus-label">Đã tặng:</span><span class="bonus-value promo">' + buy10Given + 'L</span></div>';
+        html += '<div class="bonus-block">';
+        html += '<div class="bonus-block-title"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"></use></svg> Khuyến mãi 10 tặng 1</div>';
+        html += '<div class="bonus-meta">Đã tặng ' + (data.buy10Given || 0) + 'L</div>';
         html += '</div>';
 
         // ── Thưởng quán mới ("10 tặng 1" của tháng mở quán) ──────────────
@@ -1100,24 +1279,28 @@
         var nsPaid = data.newShopAlreadyPaid || 0;
         var nsRemaining = data.newShopRemaining || 0;
         if (nsNeed > 0 || nsPaid > 0 || nsRemaining > 0) {
-          html += '<div class="bonus-section">';
-          html += '<div class="bonus-section-title"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Thưởng quán mới (10 tặng 1) tháng ' + String(rewardMonth).padStart(2, '0') + '/' + rewardYear + '</div>';
-          html += '<div class="bonus-row"><span class="bonus-label">Số quán mới:</span><span class="bonus-value">' + (data.newShopCustomers || 0) + '</span></div>';
-          html += '<div class="bonus-row"><span class="bonus-label">Cần trả:</span><span class="bonus-value">' + nsNeed + 'L</span></div>';
-          html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> Bia vàng:</span><span class="bonus-value" style="color:#FFA000;">' + (data.newShopNeedToPayYellow || 0) + 'L</span></div>';
-          html += '<div class="bonus-row"><span class="bonus-label">Đã trả:</span><span class="bonus-value paid">' + nsPaid + 'L</span></div>';
-          html += '<div class="bonus-row"><span class="bonus-label">&nbsp;&nbsp;<svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> Bia vàng:</span><span class="bonus-value paid" style="color:#FFA000;">' + (data.newShopAlreadyPaidYellow || 0) + 'L</span></div>';
-          html += '<div class="bonus-row"><span class="bonus-label">Còn phải trả:</span><span class="bonus-value remaining">' + nsRemaining + 'L</span></div>';
+          html += '<div class="bonus-block">';
+          html += '<div class="bonus-block-title"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Thưởng quán mới (10 tặng 1) tháng ' +
+            String(rewardMonth).padStart(2, '0') + '/' + rewardYear + '</div>';
+          html += '<div class="bonus-meta">Số quán mới: ' + (data.newShopCustomers || 0) + '</div>';
+          html += figures(
+            nsNeed, nsPaid, nsRemaining,
+            data.newShopNeedToPayYellow || 0, data.newShopAlreadyPaidYellow || 0, data.newShopRemainingYellow || 0,
+            data.newShopNeedToPayBlack || 0, data.newShopAlreadyPaidBlack || 0, data.newShopRemainingBlack || 0
+          );
           html += '</div>';
-        }
 
-        // ── Tổng hợp cả 2 nguồn thưởng ───────────────────────────────────
-        if (nsNeed > 0 || nsPaid > 0 || nsRemaining > 0) {
-          html += '<div class="bonus-section">';
-          html += '<div class="bonus-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Tổng thưởng phải trả</div>';
-          html += '<div class="bonus-row"><span class="bonus-label">Cần trả:</span><span class="bonus-value">' + (data.totalNeedToPay || 0) + 'L</span></div>';
-          html += '<div class="bonus-row"><span class="bonus-label">Đã trả:</span><span class="bonus-value paid">' + (data.totalAlreadyPaid || 0) + 'L</span></div>';
-          html += '<div class="bonus-row"><span class="bonus-label">Còn phải trả:</span><span class="bonus-value remaining">' + (data.totalRemaining || 0) + 'L</span></div>';
+          // ── Tổng hợp cả 2 nguồn thưởng ───────────────────────────────
+          html += '<div class="bonus-block">';
+          html += '<div class="bonus-block-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Tổng thưởng phải trả</div>';
+          html += '<div class="bonus-figure-grid">';
+          html += '<div class="bonus-figure"><div class="bonus-figure-label">Cần trả</div>' +
+            '<div class="bonus-figure-value accent">' + (data.totalNeedToPay || 0) + 'L</div></div>';
+          html += '<div class="bonus-figure"><div class="bonus-figure-label">Đã trả</div>' +
+            '<div class="bonus-figure-value paid">' + (data.totalAlreadyPaid || 0) + 'L</div></div>';
+          html += '<div class="bonus-figure"><div class="bonus-figure-label">Còn phải trả</div>' +
+            '<div class="bonus-figure-value remaining">' + (data.totalRemaining || 0) + 'L</div></div>';
+          html += '</div>';
           html += '</div>';
         }
 
@@ -1125,12 +1308,9 @@
       }
 
       function renderBonusDetail(data) {
-        var detailSection = document.getElementById('bonusDetailSection');
         var summaryEl = document.getElementById('bonusCustomerSummary');
         var listEl = document.getElementById('bonusCustomerList');
-        if (!data || !detailSection) return;
-
-        detailSection.style.display = 'block';
+        if (!data) return;
 
         var summary = data.summary || {};
         var eligible = data.customers_eligible || [];
@@ -1142,7 +1322,7 @@
           summaryEl.innerHTML =
             '<div class="bonus-customer-summary-box">' +
               '<div class="bonus-customer-summary-label">Đủ điều kiện</div>' +
-              '<div class="bonus-customer-summary-value purple">' + (summary.total_eligible || 0) + '</div>' +
+              '<div class="bonus-customer-summary-value accent">' + (summary.total_eligible || 0) + '</div>' +
             '</div>' +
             '<div class="bonus-customer-summary-box">' +
               '<div class="bonus-customer-summary-label">Đã trả</div>' +
@@ -1154,7 +1334,7 @@
             '</div>' +
             '<div class="bonus-customer-summary-box">' +
               '<div class="bonus-customer-summary-label">Trong đó quán mới</div>' +
-              '<div class="bonus-customer-summary-value orange">' + (summary.new_shop_eligible || 0) + '</div>' +
+              '<div class="bonus-customer-summary-value accent">' + (summary.new_shop_eligible || 0) + '</div>' +
             '</div>';
         }
 
@@ -1300,6 +1480,45 @@
         if (tableEl) tableEl.innerHTML = html;
       }
 
+      // ── TAB ────────────────────────────────────────────────────────
+      /** Chuyển tab nội dung (không reload trang). */
+      function setTab(name) {
+        _state.tab = name;
+        document.querySelectorAll('.report-tab[data-tab]').forEach(function (btn) {
+          btn.classList.toggle('active', btn.dataset.tab === name);
+        });
+        REPORT_TABS.forEach(function (t) {
+          var panel = document.getElementById('tabPanel' + t.charAt(0).toUpperCase() + t.slice(1));
+          if (panel) panel.classList.toggle('active', t === name);
+        });
+        // Chart cần kích thước thật khi tab "Tổng quan" hiện.
+        if (name === 'overview' && _chart) {
+          setTimeout(function () { _chart.resize(); }, 50);
+        }
+      }
+
+      /** Đổi kỳ thưởng (KHÔNG ảnh hưởng bộ lọc ngày / KPI). */
+      function setBonusMonth(value) {
+        var parts = String(value || '').split('-');
+        if (parts.length !== 2) return;
+        _state.bonusMonth = parseInt(parts[1], 10);
+        _state.bonusYear = parseInt(parts[0], 10);
+        loadBonusReport();
+      }
+
+      /** Chuyển sub-tab của phần thưởng: summary | detail. */
+      function setBonusSubTab(name) {
+        _state.bonusSubTab = name;
+        var summaryPanel = document.getElementById('bonusSummaryPanel');
+        var detailPanel = document.getElementById('bonusDetailPanel');
+        if (summaryPanel) summaryPanel.style.display = name === 'summary' ? '' : 'none';
+        if (detailPanel) detailPanel.style.display = name === 'detail' ? '' : 'none';
+        var b1 = document.getElementById('bonusSubSummary');
+        var b2 = document.getElementById('bonusSubDetail');
+        if (b1) b1.classList.toggle('active', name === 'summary');
+        if (b2) b2.classList.toggle('active', name === 'detail');
+      }
+
       function toggleMore(btn, type) {
         var container = btn.parentNode;
         var moreDiv = container.querySelector('.more-items');
@@ -1308,20 +1527,6 @@
         var isHidden = moreDiv.style.display === 'none';
         moreDiv.style.display = isHidden ? '' : 'none';
         btn.textContent = isHidden ? 'Thu gọn ▲' : 'Xem thêm ' + rest.length + ' ' + (type === 'products' ? 'sản phẩm' : 'khách') + ' ▼';
-      }
-
-      function toggleSection(name) {
-        var header = document.getElementById('sec' + capitalize(name));
-        var content = document.getElementById('content' + capitalize(name));
-        if (!header || !content) return;
-
-        var isCollapsed = header.classList.contains('collapsed');
-        header.classList.toggle('collapsed', !isCollapsed);
-        content.classList.toggle('collapsed', !isCollapsed);
-      }
-
-      function capitalize(s) {
-        return s.charAt(0).toUpperCase() + s.slice(1);
       }
 
       function animateNumber(elId, targetValue, formatter) {
@@ -1464,7 +1669,9 @@
         closeDatePicker: closeDatePicker,
         applyPreset: applyPreset,
         confirmDatePicker: confirmDatePicker,
-        toggleSection: toggleSection,
+        setTab: setTab,
+        setBonusMonth: setBonusMonth,
+        setBonusSubTab: setBonusSubTab,
         toggleMore: toggleMore,
         filterBonusCustomers: filterBonusCustomers,
         reload: debounceLoad
@@ -1473,7 +1680,8 @@
       // Auto-init on DOM ready
       function init() {
         loadData();
-        loadBonusReport();
+        loadBonusMonths().then(loadBonusReport);
+        setBonusSubTab('summary');
 
         window.addEventListener('data:mutated', function (evt) {
           var entity = (evt && evt.detail && evt.detail.entity) || '';
