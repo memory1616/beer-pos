@@ -298,8 +298,9 @@
           /* Customer search */
           '<div class="sale-section">' +
             '<div class="sale-section-label">KHÁCH HÀNG</div>' +
-            '<div style="position:relative;">' +
-              '<input type="text" id="customerSearch" placeholder="<svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg> Tìm khách hàng..."' +
+            '<div style="position:relative;" class="sale-search-field">' +
+              '<svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>' +
+              '<input type="text" id="customerSearch" placeholder="Tìm khách hàng..."' +
                 ' autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"' +
                 ' class="sale-search-input"' +
                 ' oninput="typeof filterCustomerOptions === \'function\' && filterCustomerOptions(this.value)" onfocus="typeof showCustomerDropdown === \'function\' && showCustomerDropdown(true)">' +
