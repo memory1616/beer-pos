@@ -1376,6 +1376,19 @@ function renderEditModal() {
   if (saveBtn) {
     saveBtn.disabled = st.locked || st.items.length === 0;
   }
+
+  // Nút "Thêm sản phẩm" cũng khoá khi đơn gắn thưởng → user thấy rõ
+  // không thể sửa, tránh bấm rồi không có phản hồi.
+  var addBtn = document.getElementById('saleEditAddProduct');
+  if (addBtn) {
+    addBtn.disabled = !!st.locked;
+  }
+
+  // Ô tìm khách hàng cũng khoá theo trạng thái.
+  var custSearch = document.getElementById('saleEditCustomerSearch');
+  if (custSearch) {
+    custSearch.disabled = !!st.locked;
+  }
 }
 
 /** Cập nhật ô tổng tiền trong modal. */

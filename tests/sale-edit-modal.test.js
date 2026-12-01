@@ -119,6 +119,14 @@ describe('Modal sửa đơn — JS wiring', () => {
     expect(render).toContain('locked');
   });
 
+  test('đơn khoá → khoá luôn nút Thêm sản phẩm + ô tìm khách hàng', () => {
+    const render = fnBody(salesJs, 'renderEditModal', 4000);
+    expect(render).toContain('saleEditAddProduct');
+    expect(render).toContain('saleEditCustomerSearch');
+    expect(render).toContain('addBtn.disabled = !!st.locked');
+    expect(render).toContain('custSearch.disabled = !!st.locked');
+  });
+
   test('giữ hàm cancelEdit() cho views/driver/sale.html', () => {
     expect(salesJs).toContain('function cancelEdit()');
   });
