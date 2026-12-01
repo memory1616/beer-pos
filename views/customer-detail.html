@@ -29,6 +29,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260410-binance"></script>
   <script src="/js/customers.js?v=20260530"></script>
   <script>requireAuth();</script>
@@ -120,7 +122,7 @@
       margin-bottom: 3px;
     }
     .cd-hero-phone::before {
-      content: '📱';
+      content: '';
       font-size: 11px;
     }
     .cd-hero-sales {
@@ -131,7 +133,7 @@
       gap: 4px;
     }
     .cd-hero-sales::before {
-      content: '👔';
+      content: '';
       font-size: 11px;
     }
     .cd-hero-sales span {
@@ -161,7 +163,7 @@
       color: var(--text-primary);
     }
     .cd-hero-id::before {
-      content: '🔢';
+      content: '';
       font-size: 11px;
     }
     .cd-hero-id b {
@@ -194,7 +196,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s ease;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
       -webkit-tap-highlight-color: transparent;
     }
     .cd-hero-btn:active {
@@ -282,7 +284,7 @@
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
       min-height: 60px;
       -webkit-tap-highlight-color: transparent;
       box-shadow: 0 2px 8px rgba(0,0,0,0.15);
@@ -794,7 +796,7 @@
       inset: 0;
       background: var(--border-strong);
       border-radius: 13px;
-      transition: all 0.25s ease;
+      transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
     }
     .cd-toggle-slider::before {
       content: '';
@@ -805,7 +807,7 @@
       bottom: 3px;
       background: white;
       border-radius: 50%;
-      transition: all 0.25s ease;
+      transition: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
       box-shadow: 0 1px 4px rgba(0,0,0,0.2);
     }
     .cd-toggle input:checked + .cd-toggle-slider { background: var(--success); }
@@ -990,7 +992,7 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
       -webkit-tap-highlight-color: transparent;
       white-space: nowrap;
     }
@@ -1059,7 +1061,7 @@
       border-radius: 14px;
       padding: 14px;
       border: 1px solid var(--border);
-      transition: all 0.2s;
+      transition: color 0.2s, background-color 0.2s, border-color 0.2s, opacity 0.2s;
     }
     .cd-order-card:hover {
       border-color: var(--border-strong);
@@ -1187,7 +1189,7 @@
       cursor: pointer;
       margin-top: 12px;
       min-height: 48px;
-      transition: all 0.2s;
+      transition: color 0.2s, background-color 0.2s, border-color 0.2s, opacity 0.2s;
       -webkit-tap-highlight-color: transparent;
     }
     .cd-debt-collect-btn:active { transform: scale(0.97); filter: brightness(0.95); }
@@ -1418,7 +1420,7 @@
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 4px 16px rgba(14,203,129,0.4);
-      transition: all 0.2s ease;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
       -webkit-tap-highlight-color: transparent;
       animation: cd-fab-enter 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
@@ -1547,7 +1549,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s;
+      transition: color 0.2s, background-color 0.2s, border-color 0.2s, opacity 0.2s;
       position: relative;
       flex-shrink: 0;
     }
@@ -1632,7 +1634,7 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: color 0.2s, background-color 0.2s, border-color 0.2s, opacity 0.2s;
     }
     .cd-quick-pay-btn:active { transform: scale(0.96); }
     .cd-quick-pay-btn.green {
@@ -1918,7 +1920,7 @@
 
         let html = `
           <div class="cd-kegs-summary">
-            <div class="cd-kegs-summary-icon">📦</div>
+            <div class="cd-kegs-summary-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></div>
             <div class="cd-kegs-summary-count" id="kegsTotalCount">${data.currentBalance || 0}</div>
             <div class="cd-kegs-summary-label">Vỏ bình đang giữ</div>
           </div>
@@ -1935,7 +1937,7 @@
               <div class="cd-kegs-dot"></div>
               <div class="cd-kegs-card">
                 <div class="flex justify-between items-center">
-                  <span class="text-sm font-bold text-main">📅 ${formatDate(item.date)}</span>
+                  <span class="text-sm font-bold text-main"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> ${formatDate(item.date)}</span>
                   <span class="font-bold ${change >= 0 ? 'text-success' : 'text-danger'}">${changeText}</span>
                 </div>
                 <div class="cd-kegs-row">
@@ -2168,7 +2170,7 @@
       if (pendWarn) {
         var pend = p.pendingDeliveries || 0;
         if (pend > 0) {
-          pendWarn.textContent = '⚠️ ' + pend + ' đơn giao chưa hoàn tất sẽ bị huỷ khi chốt.';
+          pendWarn.textContent = ' ' + pend + ' đơn giao chưa hoàn tất sẽ bị huỷ khi chốt.';
           pendWarn.classList.remove('hidden');
         } else {
           pendWarn.classList.add('hidden');
@@ -2200,7 +2202,7 @@
       var prodSelect = document.getElementById('closureFullKegProduct');
       if (prodSelect) {
         var opts = allProducts.map(function (pr) {
-          var tag = pr.type === 'keg' ? '🍺 vỏ' : (pr.type === 'pet' ? '🧴 chai' : '📦');
+          var tag = pr.type === 'keg' ? ' vỏ' : (pr.type === 'pet' ? ' chai' : '');
           return '<option value="' + pr.id + '">' + tag + ' ' + pr.name + ' — ' + formatVND(pr.price) + '</option>';
         }).join('');
         prodSelect.innerHTML = opts || '<option value="">— Không có sản phẩm —</option>';
@@ -2220,7 +2222,7 @@
               return `
                 <label class="cd-closure-checkbox" style="margin-bottom:6px;padding:8px 10px;">
                   <input type="checkbox" class="cd-closure-device" value="${d.id}" checked onchange="calcClosureTotals()">
-                  <span>🧊 ${d.name} <span style="font-weight:400;color:var(--text-muted);font-size:11px;">(${typeLabel}${d.serial_number ? ' · ' + d.serial_number : ''})</span></span>
+                  <span><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg> ${d.name} <span style="font-weight:400;color:var(--text-muted);font-size:11px;">(${typeLabel}${d.serial_number ? ' · ' + d.serial_number : ''})</span></span>
                 </label>`;
             }).join('')
           : '';
@@ -2230,7 +2232,7 @@
           devHtml += `
             <label class="cd-closure-checkbox" style="margin-bottom:6px;padding:8px 10px;">
               <input type="checkbox" class="cd-closure-missing-device" value="${missing.count}" checked onchange="calcClosureTotals()">
-              <span>🧊 ${missing.count} ${missing.typeLabel || 'tủ'} chưa có trong danh sách thiết bị
+              <span><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg> ${missing.count} ${missing.typeLabel || 'tủ'} chưa có trong danh sách thiết bị
                 <span style="font-weight:400;color:var(--text-muted);font-size:11px;">(tự tạo bản ghi khi chốt)</span></span>
             </label>`;
         }
@@ -2311,7 +2313,7 @@
 
       // Danh sách trong dòng: ĐẦY ĐỦ sản phẩm đang kinh doanh.
       var options = allProducts.map(function (pr) {
-        var tag = pr.type === 'keg' ? '🍺' : (pr.type === 'pet' ? '🧴' : '📦');
+        var tag = pr.type === 'keg' ? '' : (pr.type === 'pet' ? '' : '');
         return '<option value="' + pr.id + '"' + (String(pr.id) === String(productId) ? ' selected' : '') + '>' +
           tag + ' ' + pr.name + ' — ' + formatVND(pr.price) + '</option>';
       }).join('');
@@ -2325,7 +2327,7 @@
           oninput="calcClosureTotals()" placeholder="SL">
         <div class="cd-closure-fullkeg-unit">${unitLabel}</div>
         <button onclick="this.parentNode.remove(); calcClosureTotals()" class="cd-closure-input cd-closure-fullkeg-del"
-          title="Xoá dòng">✕</button>
+          title="Xoá dòng"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
       `;
       // Bỏ placeholder hint mặc định khi đã có dòng
       var hintEl = listEl.querySelector('.cd-closure-hint');
@@ -2506,7 +2508,7 @@
       } catch (err) {
         if (warn) { warn.textContent = 'Lỗi kết nối'; warn.classList.remove('hidden'); }
       } finally {
-        if (btn) { btn.disabled = false; btn.innerText = '🔚 Xác nhận chốt'; }
+        if (btn) { btn.disabled = false; btn.innerText = ' Xác nhận chốt'; }
       }
     }
 
@@ -2547,7 +2549,7 @@
 
         let html = `
           <div class="cd-debt-header ${headerClass}">
-            <div class="cd-debt-header-label">${isGreen ? '✅' : '💰'} Tổng công nợ</div>
+            <div class="cd-debt-header-label">${isGreen ? '<svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg>' : '<svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg>'} Tổng công nợ</div>
             <div class="cd-debt-header-amount">${formatVND(currentDebt)}</div>
             <div class="cd-debt-header-sub">${isGreen ? 'Không có công nợ' : (orderDebts.filter(od => od.status !== 'paid').length) + ' đơn chưa thanh toán'}</div>
         `;
@@ -2555,7 +2557,7 @@
         if (currentDebt > 0) {
           html += `
             <button onclick="openCustomerPaymentModal(${currentDebt})" class="cd-debt-collect-btn">
-              💰 Thu tiền ngay
+              <svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Thu tiền ngay
             </button>
             <div class="cd-quick-pay-row mt-2" style="display:flex;gap:6px;">
               ${[100000, 200000, 500000].map(amt => `
@@ -2571,7 +2573,7 @@
         const unpaidOrders = orderDebts.filter(od => od.status !== 'paid');
         if (unpaidOrders.length > 0) {
           html += `
-            <div class="cd-debt-orders-title">📋 Đơn hàng chưa thanh toán (${unpaidOrders.length})</div>
+            <div class="cd-debt-orders-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Đơn hàng chưa thanh toán (${unpaidOrders.length})</div>
           `;
           for (const od of unpaidOrders) {
             const pct = od.original_amount > 0 ? Math.round((od.paid_amount / od.original_amount) * 100) : 0;
@@ -2598,7 +2600,7 @@
         // Transaction timeline
         if (history.length > 0) {
           html += `
-            <div class="text-sm font-bold text-main mb-3" style="margin-top:14px;">📜 Lịch sử giao dịch</div>
+            <div class="text-sm font-bold text-main mb-3" style="margin-top:14px;"><svg class="ico" aria-hidden="true"><use href="#i-scroll"></use></svg> Lịch sử giao dịch</div>
             <div class="cd-debt-tx-timeline">
           `;
           for (const tx of history.slice(0, 30)) {
@@ -2700,7 +2702,7 @@
       const container = document.getElementById('rewardContent');
       if (!container) return;
 
-      var badgeIcon = '🏆';
+      var badgeIcon = '';
       var badgeLabel = 'Chưa đạt mốc';
       var tierInfo = '';
       var progressBar = '';
@@ -2713,26 +2715,26 @@
 
       if (mode === 'SEPARATE' && yellowReward > 0 && blackReward > 0) {
         // SEPARATE: hiển thị 2 phần
-        badgeIcon = '🏆';
+        badgeIcon = '';
         badgeLabel = 'Đạt cả 2 mốc (riêng từng loại)';
         tierInfo = '<div style="font-size:14px;font-weight:700;color:var(--success);margin-bottom:4px;">' +
-          '🟡 ' + yellowReward + 'L Bia Vàng<br>' +
-          '⚫ ' + blackReward + 'L Bia Đen' +
+          ' ' + yellowReward + 'L Bia Vàng<br>' +
+          ' ' + blackReward + 'L Bia Đen' +
           '</div>';
       } else if (mode === 'BLACK_ONLY' && blackReward > 0) {
-        badgeIcon = '🏆';
+        badgeIcon = '';
         badgeLabel = 'Thưởng bia đen';
-        tierInfo = '<div style="font-size:18px;font-weight:800;color:var(--success);">⚫ ' + blackReward + 'L Bia Đen</div>';
+        tierInfo = '<div style="font-size:18px;font-weight:800;color:var(--success);"><svg class="ico" aria-hidden="true"><use href="#i-dot-black"></use></svg> ' + blackReward + 'L Bia Đen</div>';
       } else if (yellowReward > 0) {
         // YELLOW_ONLY hoặc MIXED
         if (mode === 'MIXED') {
-          badgeIcon = '🏆';
+          badgeIcon = '';
           badgeLabel = 'Thưởng bia vàng (tổng hỗn hợp)';
         } else {
-          badgeIcon = '🏆';
+          badgeIcon = '';
           badgeLabel = 'Thưởng bia vàng';
         }
-        tierInfo = '<div style="font-size:18px;font-weight:800;color:var(--success);">🟡 ' + yellowReward + 'L Bia Vàng</div>';
+        tierInfo = '<div style="font-size:18px;font-weight:800;color:var(--success);"><svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> ' + yellowReward + 'L Bia Vàng</div>';
       } else {
         // Fallback: hiển thị totalReward
         if (s.tier && s.tier !== 'NONE' && totalReward > 0) {
@@ -2756,9 +2758,9 @@
 
       if (yellowVol > 0 || blackVol > 0) {
         var volumeHtml = '<div style="font-size:12px;color:var(--text-secondary);margin-top:6px;padding:6px 0;border-top:1px dashed var(--border);">' +
-          '<div>🟡 Bia Vàng: <strong>' + yellowVol + 'L</strong></div>' +
-          '<div>⚫ Bia Đen: <strong>' + blackVol + 'L</strong></div>' +
-          '<div>📊 Tổng: <strong>' + totalVol + 'L</strong></div>' +
+          '<div><svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> Bia Vàng: <strong>' + yellowVol + 'L</strong></div>' +
+          '<div><svg class="ico" aria-hidden="true"><use href="#i-dot-black"></use></svg> Bia Đen: <strong>' + blackVol + 'L</strong></div>' +
+          '<div><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Tổng: <strong>' + totalVol + 'L</strong></div>' +
           '</div>';
         tierInfo += volumeHtml;
       }
@@ -2801,9 +2803,9 @@
           if (r.reward_yellow_liters > 0 && r.reward_black_liters > 0) {
             rewardDetail = r.reward_yellow_liters + 'L vàng + ' + r.reward_black_liters + 'L đen';
           } else if (r.reward_black_liters > 0) {
-            rewardDetail = '⚫ ' + r.reward_black_liters + 'L đen';
+            rewardDetail = ' ' + r.reward_black_liters + 'L đen';
           } else if (r.reward_yellow_liters > 0) {
-            rewardDetail = '🟡 ' + r.reward_yellow_liters + 'L vàng';
+            rewardDetail = ' ' + r.reward_yellow_liters + 'L vàng';
           } else {
             rewardDetail = r.reward_liters + 'L';
           }
@@ -2817,10 +2819,10 @@
 
     // ── Main Render ─────────────────────────────────────────
     async function loadCustomerDetail() {
-      const headerActions = `<button onclick="editCustomerInfo()" class="btn btn-ghost text-sm" style="padding:6px 8px;" title="Sửa">✏️</button>`;
+      const headerActions = `<button onclick="editCustomerInfo()" class="btn btn-ghost text-sm" style="padding:6px 8px;" title="Sửa"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></button>`;
 
       document.getElementById('app').innerHTML =
-        getHeaderWithActions('Chi tiết khách', '👤', headerActions) +
+        getHeaderWithActions('Chi tiết khách', '', headerActions) +
         getContent(`
           <!-- ═══ SKELETON LOADING ═══ -->
           <div id="cdSkeletonLoading">
@@ -2839,7 +2841,7 @@
             <!-- 1. HERO CUSTOMER CARD -->
             <div class="cd-hero cd-animate-up" id="heroCard">
               <div class="cd-hero-top">
-                <div class="cd-hero-avatar" id="heroAvatar">👤</div>
+                <div class="cd-hero-avatar" id="heroAvatar"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></div>
                 <div class="cd-hero-info">
                   <div class="cd-hero-name" id="heroName">Đang tải...</div>
                   <div class="cd-hero-phone" id="heroPhone">—</div>
@@ -2848,43 +2850,43 @@
                   <div class="cd-hero-id" id="heroId" onclick="copyCustomerId()"
                        role="button" tabindex="0"
                        title="Bấm để sao chép mã khách hàng">
-                    Mã KH: <b id="heroIdValue">—</b><span class="cd-hero-id__copy">📋</span>
+                    Mã KH: <b id="heroIdValue">—</b><span class="cd-hero-id__copy"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg></span>
                   </div>
                 </div>
                 <div class="cd-hero-actions">
-                  <button onclick="callCustomer()" class="cd-hero-btn cd-hero-btn-call" id="btnCall" title="Gọi điện">📞</button>
-                  <button onclick="openZalo()" class="cd-hero-btn cd-hero-btn-zalo" id="btnZalo" title="Zalo">💬</button>
-                  <button onclick="editCustomerInfo()" class="cd-hero-btn cd-hero-btn-edit" title="Sửa">✏️</button>
+                  <button onclick="callCustomer()" class="cd-hero-btn cd-hero-btn-call" id="btnCall" title="Gọi điện"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg></button>
+                  <button onclick="openZalo()" class="cd-hero-btn cd-hero-btn-zalo" id="btnZalo" title="Zalo"><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg></button>
+                  <button onclick="editCustomerInfo()" class="cd-hero-btn cd-hero-btn-edit" title="Sửa"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></button>
                 </div>
               </div>
               <div class="cd-hero-badges" id="heroBadges"></div>
               <div class="cd-hero-meta">
-                <div class="cd-hero-meta-item">📅 Mua gần nhất: <strong id="heroLastSale">—</strong></div>
-                <div class="cd-hero-meta-item">🗺️ Khu vực: <strong id="heroRegion">—</strong></div>
-                <div class="cd-hero-meta-item" id="heroRegionDriverWrap" style="display:none">🚚 Tài xế phụ trách: <strong id="heroRegionDriver">—</strong></div>
+                <div class="cd-hero-meta-item"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> Mua gần nhất: <strong id="heroLastSale">—</strong></div>
+                <div class="cd-hero-meta-item"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Khu vực: <strong id="heroRegion">—</strong></div>
+                <div class="cd-hero-meta-item" id="heroRegionDriverWrap" style="display:none"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Tài xế phụ trách: <strong id="heroRegionDriver">—</strong></div>
               </div>
             </div>
 
             <!-- 2. QUICK ACTION BAR -->
             <div class="cd-quick-bar" id="quickBar">
               <button onclick="quickCollect()" class="cd-quick-btn cd-quick-btn-money">
-                <span class="cd-quick-btn-icon">💰</span>
+                <span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></span>
                 <span>Thu tiền</span>
               </button>
               <button onclick="createOrder()" class="cd-quick-btn cd-quick-btn-order">
-                <span class="cd-quick-btn-icon">🍺</span>
+                <span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg></span>
                 <span>Tạo đơn</span>
               </button>
               <button onclick="switchTab('kegs')" class="cd-quick-btn cd-quick-btn-keg">
-                <span class="cd-quick-btn-icon">📦</span>
+                <span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></span>
                 <span>Thu vỏ</span>
               </button>
               <button onclick="switchTab('history')" class="cd-quick-btn cd-quick-btn-history">
-                <span class="cd-quick-btn-icon">📋</span>
+                <span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg></span>
                 <span>Lịch sử</span>
               </button>
               <button onclick="openClosureModal()" class="cd-quick-btn cd-quick-btn-close">
-                <span class="cd-quick-btn-icon">🔚</span>
+                <span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg></span>
                 <span>Chốt khách / Thu hồi</span>
               </button>
             </div>
@@ -2893,28 +2895,28 @@
             <div class="cd-kpi-grid" id="kpiGrid">
               <div class="cd-kpi-card cd-animate-up">
                 <div class="cd-kpi-icon cd-kpi-icon-debt">
-                  <span>💰</span>
+                  <span><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></span>
                 </div>
                 <div class="cd-kpi-value cd-counter" id="kpiDebt">0 đ</div>
                 <div class="cd-kpi-label">Công nợ hiện tại</div>
               </div>
               <div class="cd-kpi-card cd-animate-up">
                 <div class="cd-kpi-icon cd-kpi-icon-keg">
-                  <span>📦</span>
+                  <span><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></span>
                 </div>
                 <div class="cd-kpi-value cd-counter" id="kpiKegs">0</div>
                 <div class="cd-kpi-label">Vỏ đang giữ</div>
               </div>
               <div class="cd-kpi-card cd-animate-up">
                 <div class="cd-kpi-icon cd-kpi-icon-monthly">
-                  <span>🍺</span>
+                  <span><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg></span>
                 </div>
                 <div class="cd-kpi-value cd-counter" id="kpiMonthly">0</div>
                 <div class="cd-kpi-label">Sản lượng tháng</div>
               </div>
               <div class="cd-kpi-card cd-animate-up">
                 <div class="cd-kpi-icon cd-kpi-icon-revenue">
-                  <span>💵</span>
+                  <span><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></span>
                 </div>
                 <div class="cd-kpi-value cd-counter" id="kpiRevenue">0 đ</div>
                 <div class="cd-kpi-label">Tổng doanh thu</div>
@@ -2923,7 +2925,7 @@
 
             <!-- 4. CUSTOMER HEALTH CARD -->
             <div class="cd-health cd-animate-up" id="healthCard">
-              <div class="cd-health-title">🩺 Tình trạng khách hàng</div>
+              <div class="cd-health-title"><svg class="ico" aria-hidden="true"><use href="#i-medkit"></use></svg> Tình trạng khách hàng</div>
               <div class="cd-health-grid">
                 <div class="cd-health-item">
                   <div class="cd-health-dot" id="healthDebtDot"></div>
@@ -2955,14 +2957,14 @@
                 </div>
               </div>
               <div class="cd-health-status-bar" id="healthStatusBar">
-                <span id="healthStatusIcon">🟢</span>
+                <span id="healthStatusIcon"><svg class="ico" aria-hidden="true"><use href="#i-dot-green"></use></svg></span>
                 <span id="healthStatusText">Đang tải...</span>
               </div>
             </div>
 
             <!-- 5. PROMOTION SECTION -->
             <div class="cd-promo-card cd-animate-up" id="promoCard">
-              <div class="cd-promo-header">🎁 Chương trình áp dụng</div>
+              <div class="cd-promo-header"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Chương trình áp dụng</div>
               <div id="promoTogglesSection">
                 <div class="text-center py-4 text-muted">Đang tải...</div>
               </div>
@@ -2971,7 +2973,7 @@
             <!-- 6. EQUIPMENT ACCORDION -->
             <div class="cd-equipment cd-animate-up" id="equipmentAccordion">
               <div class="cd-equipment-header" onclick="toggleEquipment()">
-                <div class="cd-equipment-title">❄️ Thiết bị hỗ trợ</div>
+                <div class="cd-equipment-title"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg> Thiết bị hỗ trợ</div>
                 <div class="cd-equipment-arrow">▼</div>
               </div>
               <div class="cd-equipment-content">
@@ -3004,20 +3006,20 @@
             <div class="cd-tabs-wrapper">
               <div class="cd-tabs">
                 <button class="cd-tab-btn active" data-tab="history" onclick="switchTab('history')">
-                  <span class="cd-tab-btn-icon">📋</span>
+                  <span class="cd-tab-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg></span>
                   <span>Đơn hàng</span>
                 </button>
                 <button class="cd-tab-btn" data-tab="kegs" onclick="switchTab('kegs')">
-                  <span class="cd-tab-btn-icon">📦</span>
+                  <span class="cd-tab-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></span>
                   <span>Vỏ bình</span>
                 </button>
                 <button class="cd-tab-btn" data-tab="debt" onclick="switchTab('debt')">
-                  <span class="cd-tab-btn-icon" id="debtTabIcon">💰</span>
+                  <span class="cd-tab-btn-icon" id="debtTabIcon"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></span>
                   <span>Công nợ</span>
                   <span class="cd-tab-btn-dot" id="debtTabDot" style="display:none;"></span>
                 </button>
                 <button class="cd-tab-btn" data-tab="reward" onclick="switchTab('reward')">
-                  <span class="cd-tab-btn-icon">🎁</span>
+                  <span class="cd-tab-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg></span>
                   <span>Thưởng</span>
                 </button>
               </div>
@@ -3062,7 +3064,7 @@
       const fab = document.createElement('div');
       fab.id = 'cdFab';
       fab.className = 'cd-fab hidden';
-      fab.innerHTML = '💰 Thu tiền';
+      fab.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Thu tiền';
       fab.onclick = function() { openCustomerPaymentModal(window.__currentDebt || 0); };
       document.body.appendChild(fab);
 
@@ -3247,10 +3249,10 @@
 
           // Badges
           let badges = '';
-          if (data.is_vip) badges += '<span class="cd-hero-badge cd-hero-badge-vip">⭐ VIP</span>';
-          if (data.is_new) badges += '<span class="cd-hero-badge cd-hero-badge-new">🆕 Mới</span>';
-          if (data.debt > 0) badges += '<span class="cd-hero-badge cd-hero-badge-debt">💸 Nợ</span>';
-          if (data.last_sale_days_ago > 30) badges += '<span class="cd-hero-badge cd-hero-badge-sleep">😴 Ngủ 30+ ngày</span>';
+          if (data.is_vip) badges += '<span class="cd-hero-badge cd-hero-badge-vip"><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg> VIP</span>';
+          if (data.is_new) badges += '<span class="cd-hero-badge cd-hero-badge-new"><svg class="ico" aria-hidden="true"><use href="#i-new"></use></svg> Mới</span>';
+          if (data.debt > 0) badges += '<span class="cd-hero-badge cd-hero-badge-debt"><svg class="ico" aria-hidden="true"><use href="#i-trend-down"></use></svg> Nợ</span>';
+          if (data.last_sale_days_ago > 30) badges += '<span class="cd-hero-badge cd-hero-badge-sleep"><svg class="ico" aria-hidden="true"><use href="#i-sleep"></use></svg> Ngủ 30+ ngày</span>';
           if (heroBadges) heroBadges.innerHTML = badges;
 
           // Fridge
@@ -3330,7 +3332,7 @@
         else if (debt < 1000000) debtDot.classList.add('monitor');
         else debtDot.classList.add('urgent');
       }
-      if (debtVal) debtVal.textContent = debt === 0 ? '✅ Không nợ' : formatVND(debt);
+      if (debtVal) debtVal.textContent = debt === 0 ? ' Không nợ' : formatVND(debt);
 
       // Kegs dot
       const kegDot = document.getElementById('healthKegDot');
@@ -3390,14 +3392,14 @@
       const statusText = document.getElementById('healthStatusText');
 
       let status = 'good';
-      let icon = '🟢';
+      let icon = '';
       let text = 'Khách hàng tốt';
 
-      if (debt >= 5000000) { status = 'urgent'; icon = '🔴'; text = 'Cần xử lý: Nợ cao!'; }
-      else if (debt > 0) { status = 'monitor'; icon = '🟡'; text = 'Cần theo dõi: Có công nợ'; }
-      else if (kegs > 30) { status = 'monitor'; icon = '🟡'; text = 'Vỏ bình nhiều, cần thu'; }
-      else if (monthly === 0) { status = 'monitor'; icon = '🟡'; text = 'Chưa mua tháng này'; }
-      else if (debt === 0 && monthly > 0) { status = 'good'; icon = '🟢'; text = 'Tốt: Mua đều, không nợ'; }
+      if (debt >= 5000000) { status = 'urgent'; icon = ''; text = 'Cần xử lý: Nợ cao!'; }
+      else if (debt > 0) { status = 'monitor'; icon = ''; text = 'Cần theo dõi: Có công nợ'; }
+      else if (kegs > 30) { status = 'monitor'; icon = ''; text = 'Vỏ bình nhiều, cần thu'; }
+      else if (monthly === 0) { status = 'monitor'; icon = ''; text = 'Chưa mua tháng này'; }
+      else if (debt === 0 && monthly > 0) { status = 'good'; icon = ''; text = 'Tốt: Mua đều, không nợ'; }
 
       if (statusBar) { statusBar.className = 'cd-health-status-bar ' + status; }
       if (statusIcon) statusIcon.textContent = icon;
@@ -3446,9 +3448,9 @@
 
           let promoBadge = '';
           if (isNewShop) {
-            promoBadge = '<span class="cd-hero-badge cd-hero-badge-new cd-hero-promo-badge">🔥 KM Quán mới</span>';
+            promoBadge = '<span class="cd-hero-badge cd-hero-badge-new cd-hero-promo-badge"><svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg> KM Quán mới</span>';
           } else if (isReward) {
-            promoBadge = '<span class="cd-hero-badge cd-hero-badge-vip cd-hero-promo-badge">🏆 Tham gia thưởng doanh số</span>';
+            promoBadge = '<span class="cd-hero-badge cd-hero-badge-vip cd-hero-promo-badge"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg> Tham gia thưởng doanh số</span>';
           } else {
             // Chờ sang tháng sau
             const created = createdAt ? new Date(createdAt) : null;
@@ -3457,7 +3459,7 @@
               created.getFullYear() === now.getFullYear() &&
               created.getMonth() === now.getMonth();
             if (isSameMonth && reason) {
-              promoBadge = '<span class="cd-hero-badge cd-hero-badge-sleep cd-hero-promo-badge">⏳ ' + reason + '</span>';
+              promoBadge = '<span class="cd-hero-badge cd-hero-badge-sleep cd-hero-promo-badge"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> ' + reason + '</span>';
             }
           }
           if (promoBadge) heroBadgesEl.insertAdjacentHTML('beforeend', promoBadge);
@@ -3550,7 +3552,7 @@
           <!-- Master Toggle CTKM -->
           <div class="cd-promo-item" style="border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:8px;">
             <div class="cd-promo-label">
-              <span class="cd-promo-icon">🎁</span>
+              <span class="cd-promo-icon"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg></span>
               <div>
                 <div class="cd-promo-name">Chương trình khuyến mãi</div>
                 <div class="cd-promo-desc" style="font-size:11px;color:var(--text-muted);">Bật để tham gia CTKM</div>
@@ -3565,10 +3567,10 @@
               </label>
             </div>
           </div>
-          <!-- 🔥 Quán mới -->
+          <!-- <svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg> Quán mới -->
           <div class="cd-promo-item">
             <div class="cd-promo-label">
-              <span class="cd-promo-icon">🔥</span>
+              <span class="cd-promo-icon"><svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg></span>
               <div>
                 <div class="cd-promo-name">Quán mới</div>
                 ${newShopDesc ? '<div class="cd-promo-desc">' + newShopDesc + '</div>' : ''}
@@ -3583,10 +3585,10 @@
               </label>
             </div>
           </div>
-          <!-- 🏆 Thưởng doanh số -->
+          <!-- <svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg> Thưởng doanh số -->
           <div class="cd-promo-item">
             <div class="cd-promo-label">
-              <span class="cd-promo-icon">🏆</span>
+              <span class="cd-promo-icon"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg></span>
               <div>
                 <div class="cd-promo-name">Thưởng doanh số</div>
                 <div class="cd-promo-desc">${rewardDesc}</div>
@@ -3705,7 +3707,7 @@
         }
 
         var html = '<div class="card p-4 mb-3">' +
-          '<div class="font-bold mb-3">👔 Gán Sales phụ trách</div>' +
+          '<div class="font-bold mb-3"><svg class="ico" aria-hidden="true"><use href="#i-briefcase"></use></svg> Gán Sales phụ trách</div>' +
           '<select id="salesAssignmentSelect" class="bn-select w-full">' + options + '</select>' +
           '<div class="text-xs text-muted mt-2">Khi gán sales, nhân viên sẽ nhận hoa hồng mở cửa hàng (1 lần).</div>' +
           '</div>' +
@@ -3757,28 +3759,28 @@
         if (detailContainer && (s.gold > 0 || s.black > 0 || s.pet > 0 || s.box > 0)) {
           detailContainer.innerHTML = `
             <div class="cd-beer-detail">
-              <div class="cd-beer-detail-title">🍺 Chi tiết sản lượng tháng</div>
+              <div class="cd-beer-detail-title"><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg> Chi tiết sản lượng tháng</div>
               ${s.gold > 0 ? `
                 <div class="cd-beer-row">
-                  <div class="cd-beer-row-label"><span>🍺</span> Bia vàng</div>
+                  <div class="cd-beer-row-label"><span><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg></span> Bia vàng</div>
                   <div class="cd-beer-row-val">${s.gold} L</div>
                 </div>
               ` : ''}
               ${s.black > 0 ? `
                 <div class="cd-beer-row">
-                  <div class="cd-beer-row-label"><span>⚫</span> Bia đen</div>
+                  <div class="cd-beer-row-label"><span><svg class="ico" aria-hidden="true"><use href="#i-dot-black"></use></svg></span> Bia đen</div>
                   <div class="cd-beer-row-val">${s.black} L</div>
                 </div>
               ` : ''}
               ${s.pet > 0 ? `
                 <div class="cd-beer-row">
-                  <div class="cd-beer-row-label"><span>🍶</span> Chai nhựa</div>
+                  <div class="cd-beer-row-label"><span><svg class="ico" aria-hidden="true"><use href="#i-bottle"></use></svg></span> Chai nhựa</div>
                   <div class="cd-beer-row-val" style="color:var(--text-muted);">${s.pet} L</div>
                 </div>
               ` : ''}
               ${s.box > 0 ? `
                 <div class="cd-beer-row">
-                  <div class="cd-beer-row-label"><span>📦</span> Thùng/hộp</div>
+                  <div class="cd-beer-row-label"><span><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></span> Thùng/hộp</div>
                   <div class="cd-beer-row-val" style="color:var(--text-muted);">${s.box} L</div>
                 </div>
               ` : ''}
@@ -3836,23 +3838,23 @@
               <div class="cd-order-dot ${dotClass}"></div>
               <div class="cd-order-card">
                 <div class="cd-order-header">
-                  <div class="cd-order-date">📅 ${formatDate(sale.date)}</div>
+                  <div class="cd-order-date"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> ${formatDate(sale.date)}</div>
                   <span class="cd-order-badge ${badgeClass}">${badgeText}</span>
                 </div>
                 <div class="cd-order-total">${isReplacement ? '0 đ' : formatVND(sale.total)}</div>
                 <div class="cd-order-stats">
                   <div class="cd-order-stat">
-                    <div class="cd-order-stat-icon">🍺</div>
+                    <div class="cd-order-stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg></div>
                     <div class="cd-order-stat-val">${sale.item_count || 0}</div>
                     <div class="cd-order-stat-lbl">Bia</div>
                   </div>
                   <div class="cd-order-stat">
-                    <div class="cd-order-stat-icon">📦</div>
+                    <div class="cd-order-stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></div>
                     <div class="cd-order-stat-val">${sale.keg_balance_after || 0}</div>
                     <div class="cd-order-stat-lbl">Vỏ còn</div>
                   </div>
                   <div class="cd-order-stat">
-                    <div class="cd-order-stat-icon">💰</div>
+                    <div class="cd-order-stat-icon"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></div>
                     <div class="cd-order-stat-val" style="font-size:12px;">${sale.debt > 0 ? formatVND(sale.debt) : 'Hết nợ'}</div>
                     <div class="cd-order-stat-lbl">Nợ</div>
                   </div>
@@ -3862,7 +3864,7 @@
                   <span class="take">-${sale.return_kegs || 0} thu</span>
                 </div>
                 <button onclick="viewInvoice(${sale.id})" class="btn btn-secondary btn-sm w-full mt-3" style="height:36px;font-size:13px;">
-                  👁 Xem hóa đơn
+                  <svg class="ico" aria-hidden="true"><use href="#i-eye"></use></svg> Xem hóa đơn
                 </button>
               </div>
             </div>
@@ -3942,10 +3944,10 @@
           <span class="text-main">Tổng cộng:</span>
           <div class="money text-money"><span class="value text-2xl font-bold tabular-nums">${formatVND(totalAmount)}</span><span class="unit">đ</span></div>
         </div>
-        ${sale.type === 'replacement' ? '<div class="text-center py-2 text-warning font-bold">🔁 Đổi bia lỗi</div>' : ''}
+        ${sale.type === 'replacement' ? '<div class="text-center py-2 text-warning font-bold"><svg class="ico" aria-hidden="true"><use href="#i-repeat"></use></svg> Đổi bia lỗi</div>' : ''}
         ${((sale.bottleGiven != null ? sale.bottleGiven : sale.deliver_kegs) || (sale.bottleReceived != null ? sale.bottleReceived : sale.return_kegs)) ? `
         <div class="card p-3 mt-4">
-          <div class="text-sm text-secondary font-medium mb-1">📦 Vỏ bình</div>
+          <div class="text-sm text-secondary font-medium mb-1"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Vỏ bình</div>
           <div class="flex justify-between text-sm">
             <span class="text-warning">Giao: +${sale.bottleGiven != null ? sale.bottleGiven : (sale.deliver_kegs || 0)}</span>
             <span class="text-danger">Thu: -${sale.bottleReceived != null ? sale.bottleReceived : (sale.return_kegs || 0)}</span>
@@ -4005,13 +4007,13 @@
   <div id="closureModal" class="customer-invoice-overlay hidden">
     <div class="customer-invoice-sheet cd-closure-sheet">
       <div class="customer-invoice-header">
-        <div class="customer-invoice-title">🔚 Chốt khách ngừng bán</div>
+        <div class="customer-invoice-title"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg> Chốt khách ngừng bán</div>
         <button onclick="closeClosureModal()" class="customer-invoice-close">×</button>
       </div>
       <div class="customer-invoice-body" style="overflow-y:auto;">
         <!-- TÓM TẮT -->
         <div class="cd-closure-head">
-          <div class="cd-closure-head-title">📊 Tóm tắt</div>
+          <div class="cd-closure-head-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Tóm tắt</div>
           <div class="cd-closure-head-name" id="closureCustomerName"></div>
           <div class="cd-closure-head-warn hidden" id="closurePendingWarn"></div>
           <div class="cd-closure-head-stats">
@@ -4034,7 +4036,7 @@
         <div class="cd-closure-step open" id="closureStepKegs">
           <div class="cd-closure-step-head" onclick="toggleClosureStep('closureStepKegs')">
             <span class="cd-closure-step-num">1</span>
-            <span class="cd-closure-step-title">📦 Vỏ bình</span>
+            <span class="cd-closure-step-title"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Vỏ bình</span>
             <span class="cd-closure-step-badge" id="closureBadgeKegs">0</span>
             <span class="cd-closure-step-caret">▶</span>
           </div>
@@ -4060,7 +4062,7 @@
             <!-- HÀNG CÒN ĐẦY — nhập theo từng loại (vỏ bia/chai/lon/hộp) -->
             <div id="closureFullKegsBlock" style="margin-top:12px;">
               <div class="cd-closure-section-title" style="font-size:12px;margin-bottom:6px;">
-                🍺 Hàng còn đầy ở quán — theo từng loại
+                <svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg> Hàng còn đầy ở quán — theo từng loại
               </div>
               <div id="closureFullKegsList"></div>
               <div class="cd-closure-fullkeg-add">
@@ -4082,7 +4084,7 @@
         <div class="cd-closure-step" id="closureStepDevices">
           <div class="cd-closure-step-head" onclick="toggleClosureStep('closureStepDevices')">
             <span class="cd-closure-step-num">2</span>
-            <span class="cd-closure-step-title">🧊 Thiết bị</span>
+            <span class="cd-closure-step-title"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg> Thiết bị</span>
             <span class="cd-closure-step-badge" id="closureBadgeDevices">0</span>
             <span class="cd-closure-step-caret">▶</span>
           </div>
@@ -4098,7 +4100,7 @@
         <div class="cd-closure-step" id="closureStepDeposit">
           <div class="cd-closure-step-head" onclick="toggleClosureStep('closureStepDeposit')">
             <span class="cd-closure-step-num">3</span>
-            <span class="cd-closure-step-title">💰 Hoàn cọc</span>
+            <span class="cd-closure-step-title"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Hoàn cọc</span>
             <span class="cd-closure-step-badge" id="closureBadgeDeposit">0 đ</span>
             <span class="cd-closure-step-caret">▶</span>
           </div>
@@ -4116,7 +4118,7 @@
         <div class="cd-closure-step" id="closureStepDebt">
           <div class="cd-closure-step-head" onclick="toggleClosureStep('closureStepDebt')">
             <span class="cd-closure-step-num">4</span>
-            <span class="cd-closure-step-title">📒 Cách xử lý công nợ</span>
+            <span class="cd-closure-step-title"><svg class="ico" aria-hidden="true"><use href="#i-ledger"></use></svg> Cách xử lý công nợ</span>
             <span class="cd-closure-step-badge" id="closureBadgeDebt">—</span>
             <span class="cd-closure-step-caret">▶</span>
           </div>
@@ -4145,7 +4147,7 @@
 
             <label class="cd-closure-checkbox" style="margin-top:10px;">
               <input type="checkbox" id="closureArchive" checked>
-              <span>📦 Lưu trữ khách (không hiển thị trong danh sách, tắt tài khoản công nợ)</span>
+              <span><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Lưu trữ khách (không hiển thị trong danh sách, tắt tài khoản công nợ)</span>
             </label>
 
             <div class="cd-closure-field" style="margin-top:10px;">
@@ -4163,7 +4165,7 @@
         <div id="closureWarning" class="cd-payment-warning hidden"></div>
         <div style="display:flex;gap:8px;">
           <button onclick="closeClosureModal()" class="cd-payment-cancel">Huỷ</button>
-          <button onclick="submitClosure()" class="cd-payment-confirm">🔚 Xác nhận chốt</button>
+          <button onclick="submitClosure()" class="cd-payment-confirm"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg> Xác nhận chốt</button>
         </div>
       </div>
     </div>

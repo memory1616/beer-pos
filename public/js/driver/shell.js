@@ -31,20 +31,33 @@
   }
 
   /* ═══════════════════════════════════════════════════════════════════
+   * Icon helper — dùng sprite SVG nội bộ (/icons/sprite.svg)
+   * Server inject inline <symbol> vào mọi trang → <use href="#i-...">
+   * ═══════════════════════════════════════════════════════════════════ */
+  function icon(name, cls) {
+    if (!name) return '';
+    var id = String(name);
+    if (id.charAt(0) !== '#') id = '#' + id;
+    if (id.indexOf('#i-') !== 0) id = '#i-' + id.slice(1);
+    var classes = 'ico' + (cls ? ' ' + cls : '');
+    return '<svg class="' + classes + '" aria-hidden="true"><use href="' + id + '"></use></svg>';
+  }
+
+  /* ═══════════════════════════════════════════════════════════════════
    * Điều hướng
    * mobile  : 4 mục — Tổng quan · Bán hàng · Giao hàng · Tài khoản
    * desktop : sidebar đầy đủ + Khách hàng + Đăng xuất
    * ═══════════════════════════════════════════════════════════════════ */
   var NAV = [
-    { key: 'home',      href: '/driver',            icon: '🏠', label: 'Tổng quan',  full: 'TỔNG QUAN' },
-    { key: 'sale',      href: '/driver/ban-hang',   icon: '🛒', label: 'Bán hàng',  full: 'BÁN HÀNG' },
-    { key: 'delivery',  href: '/driver/giao-hang',  icon: '🚚', label: 'Giao hàng', full: 'GIAO HÀNG' },
-    { key: 'customers', href: '/driver/khach-hang', icon: '👥', label: 'Khách hàng', full: 'KHÁCH HÀNG' }
+    { key: 'home',      href: '/driver',            icon: 'i-home',   label: 'Tổng quan',  full: 'TỔNG QUAN' },
+    { key: 'sale',      href: '/driver/ban-hang',   icon: 'i-cart',   label: 'Bán hàng',  full: 'BÁN HÀNG' },
+    { key: 'delivery',  href: '/driver/giao-hang',  icon: 'i-truck',  label: 'Giao hàng', full: 'GIAO HÀNG' },
+    { key: 'customers', href: '/driver/khach-hang', icon: 'i-users',  label: 'Khách hàng', full: 'KHÁCH HÀNG' }
   ];
 
   var ACCOUNT = {
     key: 'account',
-    icon: '👤',
+    icon: 'i-user',
     label: 'Tài khoản',
     full: 'TÀI KHOẢN'
   };
@@ -54,7 +67,7 @@
    * ═══════════════════════════════════════════════════════════════════ */
   function appBar(opts) {
     opts = opts || {};
-    var icon = opts.icon || '🚚';
+    var iconHtml = opts.icon ? icon(opts.icon) : '';
     var title = opts.title || 'Cổng Tài xế';
     var sub = opts.sub || '';
 
@@ -63,16 +76,16 @@
 
     return '' +
       '<header class="ds-appbar">' +
-        '<span class="ds-appbar__icon" aria-hidden="true">' + icon + '</span>' +
+        '<span class="ds-appbar__icon" aria-hidden="true">' + iconHtml + '</span>' +
         '<span class="ds-appbar__text">' +
           '<span class="ds-appbar__title">' + title + '</span>' +
           '<span class="ds-appbar__sub" id="drv-user">' + sub + '</span>' +
         '</span>' +
         '<span class="ds-appbar__actions">' +
           '<a class="ds-appbar__action ds-appbar__action--link" href="/driver/khach-hang" ' +
-            'aria-label="Khách hàng" title="Khách hàng">👥</a>' +
+            'aria-label="Khách hàng" title="Khách hàng"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg></a>' +
           '<button type="button" class="ds-appbar__action" id="drv-logout" ' +
-            'aria-label="Đăng xuất" title="Đăng xuất">🚪</button>' +
+            'aria-label="Đăng xuất" title="Đăng xuất"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg></button>' +
           actions +
         '</span>' +
       '</header>';
@@ -86,7 +99,7 @@
     var html = NAV.slice(0, 3).map(function (item) {
       var active = item.key === activeKey ? ' is-active' : '';
       return '<a class="ds-nav__item' + active + '" data-nav="' + item.key + '" href="' + item.href + '">' +
-        '<span class="ds-nav__icon" aria-hidden="true">' + item.icon + '</span>' +
+        '<span class="ds-nav__icon" aria-hidden="true">' + icon(item.icon) + '</span>' +
         '<span class="ds-nav__label">' + item.label + '</span>' +
       '</a>';
     }).join('');
@@ -94,7 +107,7 @@
     // Mục "Tài khoản" → mở modal tài khoản (không đổi trang)
     var accActive = activeKey === ACCOUNT.key ? ' is-active' : '';
     html += '<button type="button" class="ds-nav__item' + accActive + '" data-nav="account">' +
-      '<span class="ds-nav__icon" aria-hidden="true">' + ACCOUNT.icon + '</span>' +
+      '<span class="ds-nav__icon" aria-hidden="true">' + icon(ACCOUNT.icon) + '</span>' +
       '<span class="ds-nav__label">' + ACCOUNT.label + '</span>' +
     '</button>';
 
@@ -112,14 +125,14 @@
     var items = NAV.map(function (item) {
       var active = item.key === activeKey ? ' is-active' : '';
       return '<a class="ds-side__item' + active + '" data-nav="' + item.key + '" href="' + item.href + '">' +
-        '<span class="ds-side__icon" aria-hidden="true">' + item.icon + '</span>' +
+        '<span class="ds-side__icon" aria-hidden="true">' + icon(item.icon) + '</span>' +
         '<span class="ds-side__label">' + item.full + '</span>' +
       '</a>';
     }).join('');
 
     items += '<button type="button" class="ds-side__item' +
       (activeKey === ACCOUNT.key ? ' is-active' : '') + '" data-nav="account">' +
-      '<span class="ds-side__icon" aria-hidden="true">' + ACCOUNT.icon + '</span>' +
+      '<span class="ds-side__icon" aria-hidden="true">' + icon(ACCOUNT.icon) + '</span>' +
       '<span class="ds-side__label">' + ACCOUNT.full + '</span>' +
     '</button>';
 
@@ -136,7 +149,7 @@
         '<div class="ds-side__foot">' +
           '<a class="ds-side__logout" href="/auth/driver/logout" ' +
             'onclick="event.preventDefault(); window.Drv &amp;&amp; window.Drv.logout();">' +
-            '<span aria-hidden="true">🚪</span> ĐĂNG XUẤT' +
+            '<span aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg></span> ĐĂNG XUẤT' +
           '</a>' +
         '</div>' +
       '</aside>';
@@ -243,6 +256,7 @@
     card: card,
     stat: stat,
     empty: empty,
+    icon: icon,
     activeKey: function () {
       var path = location.pathname.replace(/\/$/, '') || '/';
       if (path.indexOf('/driver/ban-hang') === 0) return 'sale';

@@ -95,13 +95,13 @@
     banner.id = BANNER_ID;
     banner.className = 'drv-order-banner';
     banner.innerHTML =
-      '<div class="drv-order-banner__icon">🔔</div>' +
+      '<div class="drv-order-banner__icon"><svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg></div>' +
       '<div class="drv-order-banner__title">ĐƠN GIAO MỚI</div>' +
       '<div class="drv-order-banner__body">' + lines.join('<br>') + '</div>' +
       (data.customerPhone
         ? '<a class="drv-order-banner__call" href="tel:' +
           escapeHtml(String(data.customerPhone).replace(/[^\d+]/g, '')) +
-          '">📞 ' + escapeHtml(data.customerPhone) + '</a>'
+          '"> ' + escapeHtml(data.customerPhone) + '</a>'
         : '') +
       '<button class="drv-order-banner__close" id="drv-order-banner-close">&times;</button>';
 
@@ -139,7 +139,7 @@
 
     if (window.Drv && typeof window.Drv.toast === 'function') {
       window.Drv.toast(
-        '🔔 Đơn giao mới: ' + customerName + (meta.length ? ' (' + meta.join(', ') + ')' : ''),
+        ' Đơn giao mới: ' + customerName + (meta.length ? ' (' + meta.join(', ') + ')' : ''),
         'warning'
       );
     }

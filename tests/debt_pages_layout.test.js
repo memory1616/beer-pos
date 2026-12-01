@@ -73,7 +73,7 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
       debts.indexOf('// ── Render: Groups')
     );
     expect(fn).toMatch(/<details class="dbt-collapse"' \+ \(pendingCount > 0 \? ' open' : ''\)/);
-    expect(fn).toContain('📜 Lịch sử giao dịch');
+    expect(fn).toMatch(/href="#i-scroll"><\/use><\/svg> Lịch sử giao dịch/);
   });
 
   test('tab Sepay: gạch nợ thông minh gói trong accordion', () => {
@@ -81,7 +81,7 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
       debts.indexOf('function renderSepay()'),
       debts.indexOf('// ── Render: Groups')
     );
-    expect(fn).toContain('🧠 Gạch nợ thông minh');
+    expect(fn).toMatch(/href="#i-brain"><\/use><\/svg> Gạch nợ thông minh/);
     expect(fn).toMatch(/smartHtml = '<details class="dbt-collapse"/);
   });
 
@@ -91,9 +91,9 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
       debts.indexOf('function renderNotify()'),
       debts.indexOf('// ── Render: Permissions')
     );
-    const settingsIdx = fn.indexOf('⚙️ Cấu hình OmiCall');
-    const missingIdx = fn.indexOf('📮 Tin chưa gửi');
-    const historyIdx = fn.indexOf('📨 Lịch sử gửi tin nhắn');
+    const settingsIdx = fn.indexOf('href="#i-settings"></use></svg> Cấu hình OmiCall');
+    const missingIdx = fn.indexOf('href="#i-postbox"></use></svg> Tin chưa gửi');
+    const historyIdx = fn.indexOf('href="#i-send"></use></svg> Lịch sử gửi tin nhắn');
     expect(settingsIdx).toBeGreaterThan(-1);
     expect(settingsIdx).toBeLessThan(missingIdx);
     expect(settingsIdx).toBeLessThan(historyIdx);
@@ -114,9 +114,9 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
       debts.indexOf('function renderDetail()'),
       debts.indexOf('// ── Render: Sepay')
     );
-    expect(fn).toContain('🧾 Đơn hàng đang nợ');
-    expect(fn).toContain('📜 Lịch sử giao dịch');
-    expect(fn).toContain('💬 Nhóm Zalo liên kết');
+    expect(fn).toMatch(/href="#i-receipt"><\/use><\/svg> Đơn hàng đang nợ/);
+    expect(fn).toMatch(/href="#i-scroll"><\/use><\/svg> Lịch sử giao dịch/);
+    expect(fn).toMatch(/href="#i-chat"><\/use><\/svg> Nhóm Zalo liên kết/);
     const accCount = (fn.match(/<details class="dbt-collapse"/g) || []).length;
     expect(accCount).toBeGreaterThanOrEqual(3);
   });
@@ -127,7 +127,7 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
       reportNotify.indexOf('function renderConfig()'),
       reportNotify.indexOf('// ── Events')
     );
-    const settingsIdx = fn.indexOf('⚙️ Cài đặt gửi báo cáo');
+    const settingsIdx = fn.indexOf('href="#i-settings"></use></svg> Cài đặt gửi báo cáo');
     expect(settingsIdx).toBeGreaterThan(-1);
     // Accordion cho kênh nhận + token
     expect(fn).toMatch(/<details class="rn-collapse"/);
@@ -142,8 +142,8 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
     );
     const accCount = (fn.match(/<details class="rn-collapse"/g) || []).length;
     expect(accCount).toBeGreaterThanOrEqual(2);
-    expect(fn).toContain('🧪 Xem thử & gửi ngay');
-    expect(fn).toContain('🕘 Lịch sử gửi');
+    expect(fn).toMatch(/href="#i-flask"><\/use><\/svg> Xem thử & gửi ngay/);
+    expect(fn).toMatch(/href="#i-clock"><\/use><\/svg> Lịch sử gửi/);
   });
 
   // ── Mô tả tab giúp người dùng biết đang ở đâu ────────────────────────

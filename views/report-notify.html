@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js"></script>
   <script>requireAuth();</script>
   <style>
@@ -214,7 +216,7 @@
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
       margin-top: 8px;
     }
     .rn-btn:hover:not(:disabled) {
@@ -244,7 +246,7 @@
       border: 1px solid var(--border);
       color: var(--text-primary);
       cursor: pointer;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .rn-btn-ghost:hover:not(:disabled) {
       border-color: var(--primary);
@@ -336,7 +338,7 @@
 </head>
 <body class="bg-main text-primary body--app">
 <div id="app">
-  <div class="rn-empty">⏳ Đang tải cấu hình...</div>
+  <div class="rn-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải cấu hình...</div>
 </div>
 
 <script>
@@ -420,10 +422,10 @@
       if (c.channel === 'zalo') {
         zaloFields =
           '<div class="rn-card" style="border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:14px;background:var(--bg-soft,transparent)">' +
-            '<div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:6px">🔗 Kết nối Zalo OA (khuyến nghị)</div>' +
+            '<div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:6px"><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg> Kết nối Zalo OA (khuyến nghị)</div>' +
             '<div class="rn-hint" style="margin-bottom:10px">Bấm nút bên dưới → Zalo mở trang cấp quyền → chọn OA và bấm <strong>Cho phép</strong>. Hệ thống tự lưu access token + refresh token (tự làm mới hằng ngày).</div>' +
             '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
-              '<button class="rn-btn rn-btn-ghost" id="zaloConnectBtn" type="button" style="white-space:nowrap">🔗 Kết nối Zalo OA</button>' +
+              '<button class="rn-btn rn-btn-ghost" id="zaloConnectBtn" type="button" style="white-space:nowrap"><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg> Kết nối Zalo OA</button>' +
               '<span id="zaloConnectStatus" class="rn-hint"></span>' +
             '</div>' +
           '</div>' +
@@ -435,15 +437,15 @@
           '</div>' +
           '<div class="rn-field">' +
             '<label class="rn-label" for="zaloUserId">User ID người nhận</label>' +
-            '<div class="rn-hint">Người nhận phải đã nhắn tin hoặc quan tâm OA ít nhất 1 lần để có user_id. Bấm <strong>📋 Lấy danh sách</strong> để tra cứu tự động.</div>' +
+            '<div class="rn-hint">Người nhận phải đã nhắn tin hoặc quan tâm OA ít nhất 1 lần để có user_id. Bấm <strong><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Lấy danh sách</strong> để tra cứu tự động.</div>' +
             '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
               '<input class="rn-input" id="zaloUserId" type="text" value="' + esc(c.recipients.zalo) + '" placeholder="VD: 4572947693969771653" style="flex:1;min-width:220px">' +
-              '<button class="rn-btn rn-btn-ghost" id="zaloFetchUsers" type="button" style="white-space:nowrap">📋 Lấy danh sách</button>' +
+              '<button class="rn-btn rn-btn-ghost" id="zaloFetchUsers" type="button" style="white-space:nowrap"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Lấy danh sách</button>' +
             '</div>' +
             '<div id="zaloUsersBox" style="margin-top:8px"></div>' +
           '</div>' +
           '<details style="margin-top:12px;border:1px solid var(--border);border-radius:8px;padding:10px 12px">' +
-            '<summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--text-primary)">🔑 Nâng cao — OAuth v4 (tự làm mới token)</summary>' +
+            '<summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--text-primary)"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> Nâng cao — OAuth v4 (tự làm mới token)</summary>' +
             '<div class="rn-hint" style="margin:8px 0">Access token Zalo hết hạn sau <strong>25 giờ</strong>. Nếu có refresh token + app id + secret key, hệ thống sẽ tự làm mới khi gặp lỗi <code>-216</code>.</div>' +
             '<div class="rn-field">' +
               '<label class="rn-label" for="zaloAppId">App ID</label>' +
@@ -459,7 +461,7 @@
               '<input class="rn-input" id="zaloRefreshToken" type="password" autocomplete="off" placeholder="' +
               (c.hasZaloRefresh ? '•••••••• (đã lưu)' : 'Refresh token (hết hạn 3 tháng)') + '">' +
             '</div>' +
-            '<button class="rn-btn rn-btn-ghost" id="zaloRefreshBtn" type="button">♻️ Làm mới token ngay</button>' +
+            '<button class="rn-btn rn-btn-ghost" id="zaloRefreshBtn" type="button"><svg class="ico" aria-hidden="true"><use href="#i-recycle"></use></svg> Làm mới token ngay</button>' +
           '</details>';
       }
 
@@ -498,7 +500,7 @@
 
       // ── CÀI ĐẶT — đặt ở ĐẦU trang ────────────────────────────────────
       '<div class="rn-section rn-settings">' +
-        '<div class="rn-section-title">⚙️ Cài đặt gửi báo cáo</div>' +
+        '<div class="rn-section-title"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cài đặt gửi báo cáo</div>' +
         '<div class="rn-section-desc">Chọn giờ gửi & kênh nhận, dán token bên dưới rồi bấm Lưu.</div>' +
 
         '<div class="rn-settings-grid">' +
@@ -531,7 +533,7 @@
         '</div>' +
 
         '<details class="rn-collapse" style="margin:14px 0 0;background:var(--card-soft)">' +
-          '<summary>🔑 Thông tin kênh nhận & token' +
+          '<summary><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> Thông tin kênh nhận & token' +
             '<span class="rn-collapse__count' + (c.channels.some(function (ch) { return ch.configured; }) ? ' is-muted' : '') + '">' +
               (c.channels.some(function (ch) { return ch.configured; }) ? '✓' : '!') +
             '</span>' +
@@ -544,7 +546,7 @@
         '</details>' +
 
         '<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-          '<button class="rn-btn" id="rnSave">💾 Lưu cấu hình</button>' +
+          '<button class="rn-btn" id="rnSave"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình</button>' +
           '<div class="rn-status" id="rnStatus"></div>' +
         '</div>' +
       '</div>';
@@ -564,7 +566,7 @@
           '</div>' +
           '<div>' + esc(h.channel) + ' · ' + fmtDateTime(h.sent_at || h.created_at) + '</div>' +
           (h.summary ? '<div style="margin-top:2px">' + esc(h.summary) + '</div>' : '') +
-          (h.error_message ? '<div style="margin-top:3px;color:var(--danger)">⚠️ ' + esc(h.error_message) + '</div>' : '') +
+          (h.error_message ? '<div style="margin-top:3px;color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> ' + esc(h.error_message) + '</div>' : '') +
           '</div>';
       }).join('');
     }
@@ -575,19 +577,19 @@
       var inner =
         renderConfig() +
         '<details class="rn-collapse">' +
-          '<summary>🧪 Xem thử & gửi ngay</summary>' +
+          '<summary><svg class="ico" aria-hidden="true"><use href="#i-flask"></use></svg> Xem thử & gửi ngay</summary>' +
           '<div class="rn-collapse__body">' +
             '<div class="rn-hint" style="margin:14px 0 0">Xem trước nội dung tin nhắn, hoặc gửi thử ngay để kiểm tra kênh đã cấu hình đúng chưa.</div>' +
             '<div class="rn-btn-row" style="margin-top:12px">' +
-              '<button class="rn-btn rn-btn-secondary" id="rnPreview">👁 Xem thử</button>' +
-              '<button class="rn-btn" id="rnSend">📤 Gửi ngay</button>' +
+              '<button class="rn-btn rn-btn-secondary" id="rnPreview"><svg class="ico" aria-hidden="true"><use href="#i-eye"></use></svg> Xem thử</button>' +
+              '<button class="rn-btn" id="rnSend"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Gửi ngay</button>' +
             '</div>' +
             '<div class="rn-status" id="rnSendStatus"></div>' +
             '<div class="rn-preview" id="rnPreviewBox" style="display:none"></div>' +
           '</div>' +
         '</details>' +
         '<details class="rn-collapse">' +
-          '<summary>🕘 Lịch sử gửi' +
+          '<summary><svg class="ico" aria-hidden="true"><use href="#i-clock"></use></svg> Lịch sử gửi' +
             '<span class="rn-collapse__count is-muted" id="rnHistoryCount">' + histCount + '</span>' +
           '</summary>' +
           '<div class="rn-collapse__body">' +
@@ -597,7 +599,7 @@
         '</details>';
 
       document.getElementById('app').innerHTML =
-        (typeof getHeader === 'function' ? getHeader('Báo cáo tự động', '📨') : '') +
+        (typeof getHeader === 'function' ? getHeader('Báo cáo tự động', '') : '') +
         (typeof getContent === 'function'
           ? getContent('<div style="padding:16px">' + inner + '</div>')
           : '<div style="padding:16px">' + inner + '</div>') +
@@ -639,7 +641,7 @@
     async function connectZaloOAuth() {
       var btn = document.getElementById('zaloConnectBtn');
       var status = document.getElementById('zaloConnectStatus');
-      if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Đang chuẩn bị...'; }
+      if (btn) { btn.disabled = true; btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang chuẩn bị...'; }
       if (status) status.textContent = '';
 
       try {
@@ -662,7 +664,7 @@
         if (!popup) {
           // Bị chặn popup → hướng dẫn mở thủ công
           if (status) {
-            status.innerHTML = '⚠️ Trình duyệt chặn popup. <a href="' + esc(res.url) + '" target="_blank" style="color:var(--primary)">Mở trang cấp quyền</a>';
+            status.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Trình duyệt chặn popup. <a href="' + esc(res.url) + '" target="_blank" style="color:var(--primary)">Mở trang cấp quyền</a>';
           }
           return;
         }
@@ -672,10 +674,10 @@
           window.location.reload();
         }, 20000);
 
-        if (status) status.textContent = '⏳ Đang chờ bạn cấp quyền trên Zalo...';
+        if (status) status.textContent = ' Đang chờ bạn cấp quyền trên Zalo...';
       } catch (e) {
-        if (status) status.textContent = '✗ ' + e.message;
-        if (btn) { btn.disabled = false; btn.innerHTML = '🔗 Kết nối Zalo OA'; }
+        if (status) status.textContent = ' ' + e.message;
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg> Kết nối Zalo OA'; }
       }
     }
 
@@ -688,7 +690,7 @@
       // Cần token → bắt người dùng lưu trước nếu chưa có
       var tokenInput = document.getElementById('zaloToken');
       if (tokenInput && tokenInput.value.trim()) {
-        box.innerHTML = '<div class="rn-hint">⏳ Đang lưu token trước khi tra cứu...</div>';
+        box.innerHTML = '<div class="rn-hint"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang lưu token trước khi tra cứu...</div>';
         try {
           await api('/api/report-notify/config', {
             method: 'POST',
@@ -696,19 +698,19 @@
           });
           tokenInput.value = '';
         } catch (e) {
-          box.innerHTML = '<div class="rn-hint" style="color:var(--danger)">✗ Không lưu được token: ' + esc(e.message) + '</div>';
+          box.innerHTML = '<div class="rn-hint" style="color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg> Không lưu được token: ' + esc(e.message) + '</div>';
           return;
         }
       }
 
-      if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Đang tải...'; }
-      box.innerHTML = '<div class="rn-hint">⏳ Đang tra cứu danh sách người dùng...</div>';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải...'; }
+      box.innerHTML = '<div class="rn-hint"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tra cứu danh sách người dùng...</div>';
 
       try {
         var res = await api('/api/report-notify/zalo/users?count=50');
         var users = res.users || [];
         if (!users.length) {
-          box.innerHTML = '<div class="rn-hint">⚠️ Không có người dùng nào. Yêu cầu người nhận <strong>nhắn tin hoặc quan tâm OA</strong> trước, rồi thử lại.</div>';
+          box.innerHTML = '<div class="rn-hint"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Không có người dùng nào. Yêu cầu người nhận <strong>nhắn tin hoặc quan tâm OA</strong> trước, rồi thử lại.</div>';
           return;
         }
 
@@ -728,20 +730,20 @@
           b.addEventListener('click', function () {
             var input = document.getElementById('zaloUserId');
             if (input) input.value = b.getAttribute('data-pick-user');
-            box.innerHTML = '<div class="rn-hint" style="color:var(--success)">✓ Đã chọn user_id. Bấm <strong>💾 Lưu cấu hình</strong> để lưu.</div>';
+            box.innerHTML = '<div class="rn-hint" style="color:var(--success)">✓ Đã chọn user_id. Bấm <strong><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình</strong> để lưu.</div>';
           });
         });
       } catch (e) {
-        box.innerHTML = '<div class="rn-hint" style="color:var(--danger)">✗ ' + esc(e.message) + '</div>';
+        box.innerHTML = '<div class="rn-hint" style="color:var(--danger)"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg> ' + esc(e.message) + '</div>';
       } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = '📋 Lấy danh sách'; }
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Lấy danh sách'; }
       }
     }
 
     // ── Zalo: làm mới access token ─────────────────────────────────────────
     async function refreshZaloTokenNow() {
       var btn = document.getElementById('zaloRefreshBtn');
-      if (btn) { btn.disabled = true; btn.innerHTML = '⏳ Đang làm mới...'; }
+      if (btn) { btn.disabled = true; btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang làm mới...'; }
 
       try {
         // Lưu app_id / secret / refresh token trước nếu có nhập
@@ -759,9 +761,9 @@
         await api('/api/report-notify/zalo/refresh-token', { method: 'POST' });
         setStatus('✓ Đã làm mới Zalo access token', 'ok');
       } catch (e) {
-        setStatus('✗ ' + e.message, 'err');
+        setStatus(' ' + e.message, 'err');
       } finally {
-        if (btn) { btn.disabled = false; btn.innerHTML = '♻️ Làm mới token ngay'; }
+        if (btn) { btn.disabled = false; btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-recycle"></use></svg> Làm mới token ngay'; }
       }
     }
 
@@ -798,7 +800,7 @@
     async function saveConfig() {
       var btn = document.getElementById('rnSave');
       btn.disabled = true;
-      btn.innerHTML = '⏳ Đang lưu...';
+      btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang lưu...';
       setStatus('');
 
       try {
@@ -811,12 +813,12 @@
         await loadConfig(true);
         setStatus('✓ Đã lưu cấu hình', 'ok');
       } catch (err) {
-        setStatus('✗ ' + err.message, 'err');
-        btn.innerHTML = '💾 Lưu cấu hình';
+        setStatus(' ' + err.message, 'err');
+        btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình';
       } finally {
         if (btn) {
           btn.disabled = false;
-          setTimeout(function () { if (btn) btn.innerHTML = '💾 Lưu cấu hình'; }, 2000);
+          setTimeout(function () { if (btn) btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình'; }, 2000);
         }
       }
     }
@@ -825,7 +827,7 @@
       var box = document.getElementById('rnPreviewBox');
       var btn = document.getElementById('rnPreview');
       btn.disabled = true;
-      btn.innerHTML = '⏳ Đang dựng...';
+      btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang dựng...';
       try {
         var data = await api('/api/report-notify/preview', {
           method: 'POST',
@@ -834,10 +836,10 @@
         box.style.display = 'block';
         box.textContent = data.text;
       } catch (err) {
-        setStatus('✗ ' + err.message, 'err');
+        setStatus(' ' + err.message, 'err');
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '👁 Xem thử';
+        btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-eye"></use></svg> Xem thử';
       }
     }
 
@@ -845,7 +847,7 @@
       var btn = document.getElementById('rnSend');
       var statusEl = document.getElementById('rnSendStatus');
       btn.disabled = true;
-      btn.innerHTML = '⏳ Đang gửi...';
+      btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang gửi...';
       statusEl.textContent = '';
       statusEl.style.color = 'var(--text-muted)';
 
@@ -858,11 +860,11 @@
         statusEl.style.color = 'var(--success)';
         await loadHistory();
       } catch (err) {
-        statusEl.textContent = '✗ ' + err.message;
+        statusEl.textContent = ' ' + err.message;
         statusEl.style.color = 'var(--danger)';
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '📤 Gửi ngay';
+        btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Gửi ngay';
       }
     }
 
@@ -889,7 +891,7 @@
         await loadHistory();
       } catch (err) {
         document.getElementById('app').innerHTML =
-          '<div class="rn-empty">✗ Không tải được cấu hình: ' + esc(err.message) + '</div>';
+          '<div class="rn-empty"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg> Không tải được cấu hình: ' + esc(err.message) + '</div>';
       }
     }
 

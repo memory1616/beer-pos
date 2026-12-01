@@ -129,7 +129,7 @@
       action.textContent = 'Cài ngay';
     } else {
       // iOS Safari — hướng dẫn thủ công
-      msg.textContent = 'Bấm nút Chia sẻ (⬆) rồi chọn "Thêm vào Màn hình chính".';
+      msg.textContent = 'Bấm nút Chia sẻ () rồi chọn "Thêm vào Màn hình chính".';
     }
     bindAction(action);
 

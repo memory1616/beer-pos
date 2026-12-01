@@ -34,6 +34,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260410-binance"></script>
   <script src="/js/numfmt.js"></script>
   <script>requireAuth();</script>
@@ -72,7 +74,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s;
+      transition: color 0.2s, background-color 0.2s, border-color 0.2s, opacity 0.2s;
     }
     #addModal .modal-sheet-v2-close:hover {
       background: rgba(0,0,0,0.25);
@@ -207,7 +209,7 @@
       background: var(--card);
       border: 1px dashed var(--border);
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
     }
     #addModal .add-price-toggle:hover {
       border-color: var(--primary);
@@ -281,7 +283,7 @@
       font-weight: 600;
       text-align: right;
       color: var(--text-main);
-      transition: all 0.2s ease;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
     }
     #addModal .add-price-input:focus {
       outline: none;
@@ -309,7 +311,7 @@
       font-size: 15px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
     }
     #addModal .add-btn-cancel:hover {
       background: var(--bg-hover);
@@ -325,7 +327,7 @@
       font-weight: 700;
       cursor: pointer;
       box-shadow: 0 2px 8px rgba(252,213,53,0.3);
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -373,7 +375,7 @@
             <label for="addPhone" class="field-label">Số điện thoại</label>
             <input type="tel" name="phone" id="addPhone" inputmode="numeric" autocomplete="tel" enterkeyhint="next" data-field="phone" placeholder="0xxx xxx xxx" class="add-bn-input">
             <div id="addPhoneWarning" class="add-field-warning hidden">
-              <span class="warning-icon">⚠️</span>
+              <span class="warning-icon"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg></span>
               <span class="warning-text">SĐT đã tồn tại: <span id="addPhoneDupName"></span></span>
             </div>
           </div>
@@ -381,12 +383,12 @@
           <!-- Khu vực khách hàng (bắt buộc) -->
           <div class="add-field-group">
             <label for="addRegionId" class="field-label">Khu vực khách hàng <span class="text-danger">*</span></label>
-            <input type="search" id="addRegionSearch" class="add-bn-input" placeholder="🔍 Tìm nhanh khu vực..." autocomplete="off" enterkeyhint="next" style="margin-bottom:6px;">
+            <input type="search" id="addRegionSearch" class="add-bn-input" placeholder=" Tìm nhanh khu vực..." autocomplete="off" enterkeyhint="next" style="margin-bottom:6px;">
             <select name="region_id" id="addRegionId" required data-field="region_id" class="add-bn-input">
               <option value="">-- Chọn khu vực --</option>
             </select>
             <div id="addRegionHint" class="add-field-warning hidden">
-              <span class="warning-icon">💡</span>
+              <span class="warning-icon"><svg class="ico" aria-hidden="true"><use href="#i-bulb"></use></svg></span>
               <span class="warning-text" id="addRegionHintText"></span>
             </div>
           </div>
@@ -408,7 +410,7 @@
           <!-- Tủ lạnh nằm + Tủ mát đứng -->
           <div class="add-device-grid">
             <div class="add-device-cell">
-              <label for="addHorizontalFridge" class="field-label">Tủ nằm ❄️</label>
+              <label for="addHorizontalFridge" class="field-label">Tủ nằm <svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></label>
               <div class="stepper">
                 <button type="button" class="stepper-btn minus" data-action="decrement" data-target="addHorizontalFridge" aria-label="Giảm">−</button>
                 <input type="number" name="horizontal_fridge" id="addHorizontalFridge" value="0" min="0" data-field="horizontal_fridge" enterkeyhint="next" class="stepper-input">
@@ -416,7 +418,7 @@
               </div>
             </div>
             <div class="add-device-cell">
-              <label for="addVerticalFridge" class="field-label">Tủ đứng 🥶</label>
+              <label for="addVerticalFridge" class="field-label">Tủ đứng <svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg></label>
               <div class="stepper">
                 <button type="button" class="stepper-btn minus" data-action="decrement" data-target="addVerticalFridge" aria-label="Giảm">−</button>
                 <input type="number" name="vertical_fridge" id="addVerticalFridge" value="0" min="0" data-field="vertical_fridge" enterkeyhint="next" class="stepper-input">
@@ -440,7 +442,7 @@
           
           <div class="add-price-toggle" onclick="toggleAddPrices()" id="togglePriceBtnWrapper">
             <div class="add-price-toggle-left">
-              <div class="add-price-toggle-icon">💰</div>
+              <div class="add-price-toggle-icon"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></div>
               <div class="add-price-toggle-text">Thêm giá riêng cho khách</div>
             </div>
             <div class="add-price-toggle-arrow">▼</div>
@@ -490,7 +492,7 @@
             </div>
             <div>
               <label for="editRegionId" class="field-label">Khu vực khách hàng</label>
-              <input type="search" id="editRegionSearch" class="bn-input bn-input--lg" placeholder="🔍 Tìm nhanh khu vực..." autocomplete="off" style="margin-bottom:6px;">
+              <input type="search" id="editRegionSearch" class="bn-input bn-input--lg" placeholder=" Tìm nhanh khu vực..." autocomplete="off" style="margin-bottom:6px;">
               <select name="region_id" id="editRegionId" data-field="region_id" class="bn-input bn-input--lg">
                 <option value="">-- Chọn khu vực --</option>
               </select>
@@ -515,7 +517,7 @@
           <div class="section-title">Thiết bị</div>
           <div class="device-grid">
             <div class="device-cell">
-              <label for="editHorizontalFridge" class="field-label">Tủ nằm ❄️</label>
+              <label for="editHorizontalFridge" class="field-label">Tủ nằm <svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></label>
               <div class="stepper">
                 <button type="button" class="stepper-btn minus" onclick="adjustQty('editHorizontalFridge', -1)" aria-label="Giảm">−</button>
                 <input type="number" name="horizontal_fridge" id="editHorizontalFridge" value="0" min="0" data-field="horizontal_fridge" class="stepper-input" onchange="clampQty(this, 0)">
@@ -523,7 +525,7 @@
               </div>
             </div>
             <div class="device-cell">
-              <label for="editVerticalFridge" class="field-label">Tủ đứng 🥶</label>
+              <label for="editVerticalFridge" class="field-label">Tủ đứng <svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg></label>
               <div class="stepper">
                 <button type="button" class="stepper-btn minus" onclick="adjustQty('editVerticalFridge', -1)" aria-label="Giảm">−</button>
                 <input type="number" name="vertical_fridge" id="editVerticalFridge" value="0" min="0" data-field="vertical_fridge" class="stepper-input" onchange="clampQty(this, 0)">
@@ -578,7 +580,7 @@
   <div id="kegModal" class="modal-overlay-v2 hidden center">
     <div class="modal-sheet-v2">
       <div class="modal-sheet-v2-header">
-        <div class="modal-sheet-v2-title">✏️ Sửa số bình</div>
+        <div class="modal-sheet-v2-title"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa số bình</div>
         <button type="button" onclick="hideModal('kegModal')" class="modal-sheet-v2-close">×</button>
       </div>
       <div class="modal-sheet-v2-body">
@@ -604,7 +606,7 @@
   <div id="archiveModal" class="modal-overlay-v2 hidden center">
     <div class="modal-sheet-v2">
       <div class="modal-sheet-v2-header">
-        <div class="modal-sheet-v2-title">📦 Lưu trữ khách hàng</div>
+        <div class="modal-sheet-v2-title"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Lưu trữ khách hàng</div>
         <button type="button" onclick="hideModal('archiveModal')" class="modal-sheet-v2-close">×</button>
       </div>
       <div class="modal-sheet-v2-body">
@@ -627,7 +629,7 @@
         </div>
         <div class="flex gap-2">
           <button type="button" onclick="hideModal('archiveModal')" class="btn btn-ghost flex-1">Hủy</button>
-          <button type="button" onclick="submitArchiveCustomer()" class="btn btn-warning flex-1">📦 Lưu trữ</button>
+          <button type="button" onclick="submitArchiveCustomer()" class="btn btn-warning flex-1"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Lưu trữ</button>
         </div>
       </div>
     </div>
@@ -637,7 +639,7 @@
   <div id="locationModal" class="modal-overlay-v2 hidden center">
     <div class="modal-sheet-v2">
       <div class="modal-sheet-v2-header">
-        <div class="modal-sheet-v2-title">📍 Cập nhật vị trí</div>
+        <div class="modal-sheet-v2-title"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Cập nhật vị trí</div>
         <button type="button" onclick="hideModal('locationModal')" class="modal-sheet-v2-close">×</button>
       </div>
       <div class="modal-sheet-v2-body">
@@ -648,7 +650,7 @@
 
         <!-- GPS button (always shown) -->
         <button id="gpsBtn" onclick="getGPSLocation()" class="btn btn-warning bn-btn-lg">
-          📍 Lấy vị trí GPS
+          <svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Lấy vị trí GPS
         </button>
 
         <div id="gpsStatus" class="mt-3 text-center text-sm"></div>
@@ -659,7 +661,7 @@
           <div class="border-t pt-3 mt-3">
             <p class="text-xs text-muted text-center mb-2">Bạn có muốn cập nhật lại vị trí GPS không?</p>
             <button onclick="getGPSLocation()" class="btn btn-secondary bn-btn-lg">
-              🔄 Cập nhật GPS mới
+              <svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Cập nhật GPS mới
             </button>
           </div>
         </div>
@@ -687,7 +689,7 @@
     (async () => {
       await loadVersion();
       document.getElementById('app').innerHTML = 
-        getHeader('Khách hàng', '👤') +
+        getHeader('Khách hàng', '') +
       getContent(`
         <!-- Loading -->
         <div id="loading" class="text-center py-8">
@@ -698,7 +700,7 @@
         <div id="contentSection" class="hidden">
           <!-- Count & Search -->
           <div class="kpi-card highlight mb-4">
-            <div class="kpi-card-label"><span>👥</span> Khách hàng</div>
+            <div class="kpi-card-label"><span><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg></span> Khách hàng</div>
             <div class="kpi-card-value gold" id="customerCount">0</div>
             <div class="text-xs text-muted mt-1">đang hoạt động</div>
           </div>
@@ -706,10 +708,10 @@
           <!-- Tabs: Hoạt động / Đã lưu trữ -->
           <div class="tabs mb-4">
             <button id="tabActive" onclick="switchCustomerTab('active')" class="tab active">
-              🟢 Hoạt động
+              <svg class="ico" aria-hidden="true"><use href="#i-dot-green"></use></svg> Hoạt động
             </button>
             <button id="tabArchived" onclick="switchCustomerTab('archived')" class="tab">
-              📦 Đã lưu trữ
+              <svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Đã lưu trữ
             </button>
           </div>
 
@@ -718,13 +720,13 @@
           </div>
 
           <div class="mb-4">
-            <input type="text" id="searchInput" placeholder="🔍 Tìm khách hàng..." onkeyup="filterCustomers()" oninput="filterCustomers()" class="bn-input bn-input--lg">
+            <input type="text" id="searchInput" placeholder="<svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg> Tìm khách hàng..." onkeyup="filterCustomers()" oninput="filterCustomers()" class="bn-input bn-input--lg">
           </div>
 
           <!-- Filter theo khu vực kinh doanh -->
           <div class="mb-4">
             <select id="regionFilter" onchange="filterByRegion()" class="bn-input bn-input--lg" style="width:100%">
-              <option value="">🗺️ Tất cả khu vực</option>
+              <option value=""><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Tất cả khu vực</option>
             </select>
           </div>
 

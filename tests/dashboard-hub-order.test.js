@@ -64,7 +64,7 @@ describe('Dashboard — hub Cài đặt hệ thống', () => {
     expect(cards.length).toBe(EXPECTED_ORDER.length);
   });
 
-  test('mỗi card có class màu riêng (icon + cta) để phân biệt trực quan', () => {
+  test('mỗi card có class màu riêng cho icon để phân biệt trực quan', () => {
     const start = html.indexOf('id="dshSettingsHubGrid"');
     const block = html.slice(start);
     EXPECTED_ORDER.forEach((href) => {
@@ -75,8 +75,16 @@ describe('Dashboard — hub Cài đặt hệ thống', () => {
       expect(m).not.toBeNull();
       const cls = m[1];
       expect(html).toContain('.' + cls + ' .dsh-hub-card-icon');
-      expect(html).toContain('.' + cls + ' .dsh-hub-card-cta');
     });
+  });
+
+  test('không còn pill "Mở ›" — card là hàng gọn, có mũi tên thay thế', () => {
+    const start = html.indexOf('id="dshSettingsHubGrid"');
+    const block = html.slice(start);
+    expect(block).not.toContain('Mở ›');
+    expect(block).not.toContain('dsh-hub-card-cta');
+    const arrows = (block.match(/class="dsh-hub-card-arrow"/g) || []).length;
+    expect(arrows).toBe(EXPECTED_ORDER.length);
   });
 
   test('không có card trùng href', () => {
@@ -95,7 +103,6 @@ describe('Dashboard — hub Cài đặt hệ thống', () => {
     REMOVED_HREFS.forEach(() => {});
     ['purchases', 'devices', 'expenses'].forEach((slug) => {
       expect(html).not.toContain('dsh-hub-card-' + slug + ' .dsh-hub-card-icon');
-      expect(html).not.toContain('dsh-hub-card-' + slug + ' .dsh-hub-card-cta');
     });
   });
 });

@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js"></script>
   <script>requireAuth();</script>
   <style>
@@ -160,7 +162,7 @@
     <div class="rg-page">
 
       <div class="rg-hero">
-        <div class="rg-hero-title">🗺️ Quản lý khu vực giao hàng</div>
+        <div class="rg-hero-title"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Quản lý khu vực giao hàng</div>
         <div class="rg-hero-desc">
           9 khu vực kinh doanh nội bộ theo địa bàn cũ. Mỗi tài xế phụ trách một hoặc nhiều khu vực;
           mỗi khu vực chỉ có <strong>một</strong> tài xế chính đang hoạt động.
@@ -169,7 +171,7 @@
 
       <!-- Bảng phân công -->
       <div class="rg-section">
-        <div class="rg-section-title">📋 Bảng phân công tài xế</div>
+        <div class="rg-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Bảng phân công tài xế</div>
         <div class="rg-section-desc">
           Mỗi khu vực có đúng một tài xế chính. Bỏ chọn tài xế để ngừng phân công khu vực đó.
         </div>
@@ -196,7 +198,7 @@
 
       <!-- Gán nhiều khu vực cho 1 tài xế -->
       <div class="rg-section">
-        <div class="rg-section-title">✅ Gán nhiều khu vực cho một tài xế</div>
+        <div class="rg-section-title"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Gán nhiều khu vực cho một tài xế</div>
         <div class="rg-section-desc">
           Tick các khu vực rồi bấm "Lưu". Tài xế sẽ phụ trách TẤT CẢ khu vực đã tick.
           Khu vực đã có tài xế khác sẽ được chuyển sang tài xế này.
@@ -208,7 +210,7 @@
 
       <!-- Điều phối đơn chờ -->
       <div class="rg-section">
-        <div class="rg-section-title">🚚 Đơn chờ điều phối</div>
+        <div class="rg-section-title"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Đơn chờ điều phối</div>
         <div class="rg-section-desc">
           Đơn MỚI bị bỏ qua tự động điều phố (khách chưa có khu vực, hoặc khu vực chưa có tài xế phụ trách).
           Gán tài xế hoặc chuyển đơn giữa các tài xế.
@@ -233,7 +235,7 @@
 
       <!-- Lịch sử phân công -->
       <div class="rg-section">
-        <div class="rg-section-title">🕘 Lịch sử phân công</div>
+        <div class="rg-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clock"></use></svg> Lịch sử phân công</div>
         <div class="rg-section-desc">Mọi thay đổi phân công đều được ghi lại để truy vết.</div>
         <div id="rgHistoryList">
           <div class="rg-empty">Đang tải…</div>
@@ -251,7 +253,7 @@
     (function () {
       var app = document.getElementById('app');
       if (!app) return;
-      app.innerHTML = getHeader('Khu vực giao hàng', '🗺️');
+      app.innerHTML = getHeader('Khu vực giao hàng', '');
     })();
   </script>
 </body>

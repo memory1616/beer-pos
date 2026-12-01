@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js"></script>
   <script>requireAuth();</script>
   <style>
@@ -220,7 +222,7 @@
 </head>
 <body class="bg-main text-primary body--app">
 <div id="app">
-  <div class="al-empty">⏳ Đang tải nhật ký...</div>
+  <div class="al-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải nhật ký...</div>
 </div>
 
 <script>
@@ -358,7 +360,7 @@
       var s = state.stats;
       var total = s.byActor.reduce(function (acc, x) { return acc + x.count; }, 0);
       return '<div class="al-section">' +
-        '<div class="al-section-title">📊 Thống kê ' + esc(s.since) + ' → hôm nay</div>' +
+        '<div class="al-section-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Thống kê ' + esc(s.since) + ' → hôm nay</div>' +
         '<div class="al-section-desc">Tổng quan hoạt động trong ' +
           Math.max(1, Math.round((Date.now() - new Date(s.since).getTime()) / 86400000)) + ' ngày gần nhất.</div>' +
         '<div class="al-stats-grid">' +
@@ -394,10 +396,10 @@
         '<div class="al-field"><label>Tìm kiếm</label><input type="text" id="alSearch" placeholder="mô tả, loại, mã…" value="' + esc(state.filters.search) + '"></div>' +
       '</div>' +
       '<div class="al-btn-row">' +
-        '<button class="al-btn" id="alApply">🔍 Lọc</button>' +
+        '<button class="al-btn" id="alApply"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg> Lọc</button>' +
         '<button class="al-btn al-btn-secondary" id="alReset">↺ Đặt lại</button>' +
         '<button class="al-btn al-btn-secondary al-btn-sm" id="alRefresh">⟳ Làm mới</button>' +
-        '<button class="al-btn al-btn-danger al-btn-sm" id="alPurge">🗑 Dọn log cũ</button>' +
+        '<button class="al-btn al-btn-danger al-btn-sm" id="alPurge"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Dọn log cũ</button>' +
       '</div>';
     }
 
@@ -405,14 +407,14 @@
       var totalPages = Math.max(1, Math.ceil(state.total / state.limit));
       var inner =
         '<div class="al-section">' +
-          '<div class="al-section-title">🔎 Tìm kiếm nhật ký</div>' +
+          '<div class="al-section-title"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg> Tìm kiếm nhật ký</div>' +
           '<div class="al-section-desc">Ghi lại mọi thao tác quan trọng: ai làm gì, lúc nào, thay đổi gì.</div>' +
           renderFilters() +
         '</div>' +
         renderStats() +
         '<div class="al-section">' +
-          '<div class="al-section-title">📜 Nhật ký (' + state.total + ' bản ghi)</div>' +
-          '<div id="alList">' + (state.loading ? '<div class="al-empty">⏳ Đang tải...</div>' : renderLogs()) + '</div>' +
+          '<div class="al-section-title"><svg class="ico" aria-hidden="true"><use href="#i-scroll"></use></svg> Nhật ký (' + state.total + ' bản ghi)</div>' +
+          '<div id="alList">' + (state.loading ? '<div class="al-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải...</div>' : renderLogs()) + '</div>' +
           '<div class="al-pager">' +
             '<button class="al-btn al-btn-secondary al-btn-sm" id="alPrev"' + (state.page <= 1 ? ' disabled' : '') + '>← Trước</button>' +
             '<span>Trang ' + state.page + ' / ' + totalPages + '</span>' +
@@ -421,7 +423,7 @@
         '</div>';
 
       document.getElementById('app').innerHTML =
-        (typeof getHeader === 'function' ? getHeader('Nhật ký hệ thống', '📜') : '') +
+        (typeof getHeader === 'function' ? getHeader('Nhật ký hệ thống', '') : '') +
         (typeof getContent === 'function'
           ? getContent('<div style="padding:16px">' + inner + '</div>')
           : '<div style="padding:16px">' + inner + '</div>') +
@@ -484,7 +486,7 @@
           );
           load();
         } catch (err) {
-          window.alert('✗ ' + err.message);
+          window.alert(' ' + err.message);
         } finally {
           purge.disabled = false;
         }
@@ -514,7 +516,7 @@
         state.logs = [];
         state.total = 0;
         document.getElementById('app').innerHTML =
-          '<div class="al-empty">✗ Không tải được nhật ký: ' + esc(err.message) + '</div>';
+          '<div class="al-empty"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg> Không tải được nhật ký: ' + esc(err.message) + '</div>';
         return;
       } finally {
         state.loading = false;

@@ -16,7 +16,7 @@ function patchCustomerRow(customer) {
   const phoneEl  = card.querySelector('.customer-card-phone');
   if (nameEl)  nameEl.textContent  = customer.name;
   if (kegEl)   kegEl.textContent   = customer.keg_balance || 0;
-  if (phoneEl)  phoneEl.textContent = '📱 ' + (customer.phone || 'Chưa có SĐT');
+  if (phoneEl)  phoneEl.textContent = ' ' + (customer.phone || 'Chưa có SĐT');
 }
 
 const _custCardMap = new Map(); // id → DOM element
@@ -415,70 +415,139 @@ function renderCustomerCard(c) {
   }
 
   const volumeLine = c.monthly_liters > 0
-    ? `<div class="customer-card-volume">📈 ${c.monthly_liters} bình/tháng</div>`
+    ? `<span title="Sản lượng trung bình"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> ${c.monthly_liters} bình/th</span>`
     : '';
 
   const regionLine = c.region_name
-    ? `<div class="customer-card-region">🗺️ ${escapeHtml(c.region_name)}</div>`
+    ? `<span title="Khu vực"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> ${escapeHtml(c.region_name)}</span>`
     : '';
 
-  const actionsBlock = currentTab === 'active' ? `
-        <div class="order-actions customer-card-actions">
-          <button type="button" onclick="getLocation(${c.id})" class="btn btn-ghost btn-sm">📍 GPS</button>
-          <button type="button" onclick="editCustomer(${c.id}, '${String(c.name).replace(/'/g, "\\'")}', '${String(c.phone || '').replace(/'/g, "\\'")}', ${c.deposit})" class="btn btn-ghost btn-sm">✏️ Sửa</button>
-          <button type="button" onclick="showPriceModal(${c.id}, '${String(c.name).replace(/'/g, "\\'")}')" class="btn btn-ghost btn-sm">💰 Giá</button>
-          <button type="button" onclick="archiveCustomer(${c.id})" class="btn btn-ghost btn-sm" title="Lưu trữ">📦</button>
-        </div>
-        ` : `
-        <div class="order-actions customer-card-actions">
-          <button type="button" onclick="unarchiveCustomer(${c.id})" class="btn btn-ghost btn-sm">📤 Khôi phục</button>
-          <button type="button" onclick="deleteCustomer(${c.id})" class="btn btn-danger btn-sm">🗑️ Xóa</button>
-        </div>
-        `;
+  const depositValue = Number(c.deposit) || 0;
+  const depositLine = `
+    <span class="customer-row-money ${depositValue > 0 ? 'is-deposit' : ''}" title="Tiền đặt cọc">
+      <svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> ${formatVND(depositValue)}
+    </span>`;
+
+  const fridgeLine = (hFridge || vFridge)
+    ? `<span title="Tủ lạnh"><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg> ${hFridge}/${vFridge}</span>`
+    : '';
+
+  const lastBuyLine = c.last_sale_date
+    ? `<span title="Mua lần cuối"><svg class="ico" aria-hidden="true"><use href="#i-clock"></use></svg> ${new Date(c.last_sale_date).toLocaleDateString('vi-VN')}</span>`
+    : '';
+
+  const nameArg = String(c.name).replace(/'/g, "\\'");
+  const phoneArg = String(c.phone || '').replace(/'/g, "\\'");
+
+  const menuItems = currentTab === 'active' ? `
+      <button type="button" onclick="getLocation(${c.id}); closeCustomerMenu();">
+        <svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Vị trí GPS
+      </button>
+      <button type="button" onclick="showPriceModal(${c.id}, '${nameArg}'); closeCustomerMenu();">
+        <svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Bảng giá
+      </button>
+      <button type="button" onclick='editKegBalance(${c.id}, ${c.keg_balance || 0}, ${JSON.stringify(c.name)}); closeCustomerMenu();'>
+        <svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa số vỏ
+      </button>
+      <button type="button" onclick="archiveCustomer(${c.id}); closeCustomerMenu();">
+        <svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Lưu trữ
+      </button>
+      <button type="button" class="is-danger" onclick="deleteCustomer(${c.id}); closeCustomerMenu();">
+        <svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xóa
+      </button>
+    ` : `
+      <button type="button" onclick="unarchiveCustomer(${c.id}); closeCustomerMenu();">
+        <svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Khôi phục
+      </button>
+      <button type="button" class="is-danger" onclick="deleteCustomer(${c.id}); closeCustomerMenu();">
+        <svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xóa
+      </button>
+    `;
 
   return `
-    <div class="order-item ${c.archived ? 'opacity-70' : ''}" data-customer-id="${c.id}" data-name="${c.name.toLowerCase()}">
-      <div class="customer-card-head">
-        <div class="customer-card-info">
-          <div class="customer-card-name-row">
-            <a href="/customers/${c.id}" class="order-title hover:text-primary">${c.name}</a>
-            <span class="customer-status-dot ${statusDotClass}" title="Trạng thái mua hàng"></span>
-          </div>
-          <div class="customer-card-phone">📱 ${c.phone || 'Chưa có SĐT'}</div>
-          ${volumeLine}
-          ${regionLine}
-        </div>
-        <div class="customer-card-keg-panel">
-          <div class="customer-keg-box">
-            <span class="customer-keg-box-icon">📦</span>
-            <span class="customer-keg-box-num">${c.keg_balance || 0}</span>
-            <span class="customer-keg-box-unit">vỏ</span>
-          </div>
-          <div class="customer-fridge-mini">
-            <span title="Tủ lạnh nằm">❄️ Tủ Nằm ${hFridge}</span>
-            <span title="Tủ mát đứng">🥶 Tủ Đứng ${vFridge}</span>
-          </div>
-        </div>
+    <div class="order-item customer-row ${c.archived ? 'opacity-70' : ''}" data-customer-id="${c.id}" data-name="${c.name.toLowerCase()}">
+      <div class="customer-row-main">
+        <a href="/customers/${c.id}" class="customer-row-title">${escapeHtml(c.name)}</a>
+        <span class="customer-status-dot ${statusDotClass}" title="Trạng thái mua hàng"></span>
       </div>
 
-      ${actionsBlock}
-
-      <div class="customer-card-deposit-row">
-        <div class="flex items-center gap-2 flex-wrap min-w-0">
-          <span class="deposit-label">💵 Đặt cọc:</span>
-          <span class="deposit-amount ${c.deposit > 0 ? '' : 'text-muted'}">${formatVND(c.deposit)}</span>
-        </div>
-        <div class="flex items-center gap-2 flex-shrink-0">
-          ${currentTab === 'active' ? `
-          <button type="button" onclick='editKegBalance(${c.id}, ${c.keg_balance || 0}, ${JSON.stringify(c.name)})' class="text-xs text-info font-semibold hover:underline px-1 py-0.5 bg-transparent border-0 cursor-pointer">✏️ Sửa vỏ</button>
-          ` : ''}
-          ${hasLocation ? '<span class="text-success text-xs" title="Đã có vị trí">✅</span>' : ''}
-        </div>
+      <div class="customer-row-meta">
+        <span><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg> ${escapeHtml(c.phone || 'Chưa có SĐT')}</span>
+        ${regionLine}
+        ${volumeLine}
+        ${fridgeLine}
+        ${lastBuyLine}
+        ${depositLine}
       </div>
-      ${c.last_sale_date ? '<div class="customer-card-last">🕐 Mua lần cuối: ' + new Date(c.last_sale_date).toLocaleDateString('vi-VN') + '</div>' : ''}
-      ${c.archived ? '<div class="customer-card-last">📦 Đã lưu trữ</div>' : ''}
+
+      <div class="customer-row-actions">
+        <span class="customer-row-keg" title="Số vỏ đang giữ">
+          <svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg>
+          <b>${c.keg_balance || 0}</b><small>vỏ</small>
+        </span>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="editCustomer(${c.id}, '${nameArg}', '${phoneArg}', ${c.deposit})">
+          <svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
+        </button>
+        <button type="button" class="customer-row-btn" aria-label="Thao tác khác" onclick="toggleCustomerMenu(this, ${c.id})">
+          <svg class="ico" aria-hidden="true"><use href="#i-more"></use></svg>
+        </button>
+      </div>
+
+      <div class="customer-row-menu hidden" data-menu-for="${c.id}">
+        ${menuItems}
+      </div>
     </div>`;
 }
+
+/** Mở/đóng menu "…" của một dòng khách. */
+function toggleCustomerMenu(btn, customerId) {
+  var menu = document.querySelector('.customer-row-menu[data-menu-for="' + customerId + '"]');
+  if (!menu) return;
+  var willOpen = menu.classList.contains('hidden');
+  closeCustomerMenu();
+  if (!willOpen) return;
+  menu.classList.remove('hidden');
+  // Menu nằm trong .order-item → đưa ra <body> để không bị cắt bởi overflow.
+  document.body.appendChild(menu);
+  var rect = btn.getBoundingClientRect();
+  var menuRect = menu.getBoundingClientRect();
+  var left = Math.min(rect.right - menuRect.width, window.innerWidth - menuRect.width - 8);
+  var top = rect.bottom + 4;
+  if (top + menuRect.height > window.innerHeight - 8) {
+    top = Math.max(8, rect.top - menuRect.height - 4);
+  }
+  menu.style.position = 'fixed';
+  menu.style.left = Math.max(8, left) + 'px';
+  menu.style.top = top + 'px';
+}
+
+function closeCustomerMenu() {
+  var menus = document.querySelectorAll('.customer-row-menu:not(.hidden)');
+  for (var i = 0; i < menus.length; i++) {
+    var m = menus[i];
+    m.classList.add('hidden');
+    // Trả menu về vị trí gốc trong card để không rò rỉ DOM
+    var holder = document.querySelector('[data-customer-id]');
+    if (holder && m.parentElement === document.body) {
+      holder.appendChild(m);
+      m.style.position = '';
+      m.style.left = '';
+      m.style.top = '';
+    }
+  }
+}
+
+document.addEventListener('click', function (e) {
+  var t = e.target;
+  if (!t || !t.closest) return;
+  // Bấm nút "…" → để toggleCustomerMenu xử lý
+  if (t.closest('.customer-row-btn')) return;
+  if (!t.closest('.customer-row-menu')) closeCustomerMenu();
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeCustomerMenu();
+});
+
 
 // Toast notification
 function showToast(message, type = 'success') {
@@ -612,8 +681,8 @@ function renderCustomers() {
 
   if (filtered.length === 0) {
     var noCustomerMsg = search
-      ? '<div class="empty-state"><div class="empty-state-icon">🔍</div><div class="empty-state-title">Không tìm thấy khách hàng</div><div class="empty-state-desc">Thử từ khóa khác hoặc xóa bộ lọc</div></div>'
-      : '<div class="empty-state"><div class="empty-state-icon">👤</div><div class="empty-state-title">Chưa có khách hàng nào</div><div class="empty-state-desc">Nhấn <strong>+</strong> để thêm khách hàng đầu tiên</div></div>';
+      ? '<div class="empty-state"><div class="empty-state-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></div><div class="empty-state-title">Không tìm thấy khách hàng</div><div class="empty-state-desc">Thử từ khóa khác hoặc xóa bộ lọc</div></div>'
+      : '<div class="empty-state"><div class="empty-state-icon"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></div><div class="empty-state-title">Chưa có khách hàng nào</div><div class="empty-state-desc">Nhấn <strong>+</strong> để thêm khách hàng đầu tiên</div></div>';
     container.innerHTML = noCustomerMsg;
     return;
   }
@@ -862,7 +931,7 @@ async function initRegionFilter() {
   const sel = document.getElementById('regionFilter');
   if (!sel) return;
   const regions = await loadBusinessRegions();
-  sel.innerHTML = '<option value="">🗺️ Tất cả khu vực</option>' + regions.map(function (r) {
+  sel.innerHTML = '<option value=""><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Tất cả khu vực</option>' + regions.map(function (r) {
     return '<option value="' + r.id + '">' + escapeHtml(r.name) + '</option>';
   }).join('');
 }
@@ -986,7 +1055,7 @@ async function saveCustomerEdit() {
       if (rd.unassigned > 0) parts.push(rd.unassigned + ' đơn chờ điều phố');
       if (rd.preserved > 0) parts.push(rd.preserved + ' đơn đã hoàn tất giữ nguyên');
       showToast(
-        '🗺️ Đã cập nhật khu vực' + (parts.length ? ': ' + parts.join(' · ') : ''),
+        ' Đã cập nhật khu vực' + (parts.length ? ': ' + parts.join(' · ') : ''),
         rd.unassigned > 0 ? 'info' : 'success'
       );
     }
@@ -1290,9 +1359,9 @@ function getLocation(customerId) {
     if (existingGPSInfoEl) existingGPSInfoEl.innerHTML = `
       <div class="card p-3 mb-3">
         <div class="flex items-center gap-2 mb-2">
-          <span class="badge badge-success">✅ Đã có vị trí</span>
+          <span class="badge badge-success"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Đã có vị trí</span>
         </div>
-        <div class="text-xs text-muted mb-1">📍 ${customer.lat.toFixed(6)}, ${customer.lng.toFixed(6)}</div>
+        <div class="text-xs text-muted mb-1"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> ${customer.lat.toFixed(6)}, ${customer.lng.toFixed(6)}</div>
         ${customer.address ? '<div class="text-xs text-muted">' + escapeHtml(customer.address) + '</div>' : ''}
       </div>
     `;
@@ -1303,7 +1372,7 @@ function getLocation(customerId) {
     // ── Tự động tra địa chỉ khi khách CÓ GPS nhưng CHƯA CÓ địa chỉ ───────
     if (!customer.address || !String(customer.address).trim()) {
       if (detectedAddressEl) {
-        detectedAddressEl.innerHTML = '<p class="text-info">⏳ Đang tra địa chỉ từ tọa độ đã lưu...</p>';
+        detectedAddressEl.innerHTML = '<p class="text-info"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tra địa chỉ từ tọa độ đã lưu...</p>';
       }
       fetch('/api/geocode/reverse?lat=' + customer.lat + '&lng=' + customer.lng)
         .then(function (res) { return res.json(); })
@@ -1316,7 +1385,7 @@ function getLocation(customerId) {
           }
           window.detectedAddress = data.address;
           if (detectedAddressEl) {
-            detectedAddressEl.innerHTML = '<p class="text-sm text-main">📍 ' + escapeHtml(data.address) + '</p>' +
+            detectedAddressEl.innerHTML = '<p class="text-sm text-main"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> ' + escapeHtml(data.address) + '</p>' +
               '<p class="text-xs text-success mt-1">✓ Đã tự động điền địa chỉ — bấm "Lưu" để ghi vào hồ sơ.</p>';
           }
         })
@@ -1345,15 +1414,15 @@ function getGPSLocation() {
 
   if (!statusEl) return;
   if (!navigator.geolocation) {
-    statusEl.innerHTML = '<p class="text-danger">❌ Trình duyệt không hỗ trợ lấy vị trí</p><p class="text-sm text-muted">Vui lòng nhập thủ công</p>';
+    statusEl.innerHTML = '<p class="text-danger"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg> Trình duyệt không hỗ trợ lấy vị trí</p><p class="text-sm text-muted">Vui lòng nhập thủ công</p>';
     return;
   }
 
   // Show loading
   statusEl.innerHTML = `
     <div class="animate-pulse">
-      <p class="text-info">⏳ Đang lấy vị trí GPS...</p>
-      <p class="text-xs text-muted">⏱ Chờ quyền truy cập...</p>
+      <p class="text-info"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang lấy vị trí GPS...</p>
+      <p class="text-xs text-muted"><svg class="ico" aria-hidden="true"><use href="#i-clock"></use></svg> Chờ quyền truy cập...</p>
     </div>
     <button onclick="getGPSLocation()" class="mt-2 text-sm text-warning hover:text-warning font-medium underline">
       Thử lại
@@ -1384,7 +1453,7 @@ function getGPSLocation() {
         accuracyText = '<span class="text-danger">Kém (>100m)</span>';
       }
 
-      statusEl.innerHTML = '<p class="text-success">✅ Đã lấy được vị trí!</p>' +
+      statusEl.innerHTML = '<p class="text-success"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Đã lấy được vị trí!</p>' +
         '<p class="text-sm text-muted">Độ chính xác: ' + accuracyText + '</p>' +
         '<p class="text-xs text-muted">Tọa độ: ' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</p>';
 
@@ -1396,7 +1465,7 @@ function getGPSLocation() {
       // Gọi server (cache tập trung + rate-limit) thay vì Nominatim trực tiếp
       // từ trình duyệt (dễ bị 429/CORS).
       if (addressEl) {
-        addressEl.innerHTML = '<p class="text-info">⏳ Đang lấy địa chỉ từ GPS...</p>';
+        addressEl.innerHTML = '<p class="text-info"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang lấy địa chỉ từ GPS...</p>';
         try {
           var res = await fetch('/api/geocode/reverse?lat=' + lat + '&lng=' + lng);
           var data = await res.json();
@@ -1404,7 +1473,7 @@ function getGPSLocation() {
           if (data.success && data.address) {
             // Tự động chọn luôn — không bắt user bấm "Sử dụng địa chỉ này".
             window.detectedAddress = data.address;
-            addressEl.innerHTML = '<p class="text-sm text-main">📍 ' + escapeHtml(data.address) + '</p>' +
+            addressEl.innerHTML = '<p class="text-sm text-main"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> ' + escapeHtml(data.address) + '</p>' +
               '<p class="text-xs text-success mt-1">✓ Đã tự động điền địa chỉ — bấm "Lưu" để ghi vào hồ sơ.</p>' +
               '<button type="button" id="btnUseDetectedAddress" class="mt-2 text-xs btn btn-secondary btn-sm">' +
               'Sử dụng địa chỉ khác' +
@@ -1428,18 +1497,18 @@ function getGPSLocation() {
       var errorMsg = 'Lỗi không xác định';
       switch (error.code) {
         case error.PERMISSION_DENIED:
-          errorMsg = '❌ Bạn đã từ chối cho phép truy cập vị trí';
+          errorMsg = ' Bạn đã từ chối cho phép truy cập vị trí';
           break;
         case error.POSITION_UNAVAILABLE:
-          errorMsg = '❌ Không thể xác định vị trí';
+          errorMsg = ' Không thể xác định vị trí';
           break;
         case error.TIMEOUT:
-          errorMsg = '❌ Hết thời gian chờ';
+          errorMsg = ' Hết thời gian chờ';
           break;
       }
       statusEl.innerHTML = '<p class="text-danger font-medium">' + errorMsg + '</p>' +
         '<p class="text-sm text-muted mt-1">Vui lòng nhập thủ công hoặc thử lại</p>' +
-        '<button onclick="getGPSLocation()" class="mt-3 px-4 py-2 btn btn-warning text-sm">📍 Thử lại</button>';
+        '<button onclick="getGPSLocation()" class="mt-3 px-4 py-2 btn btn-warning text-sm"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Thử lại</button>';
     },
     options
   );

@@ -106,7 +106,7 @@
   function showError(msg) {
     if (!errorEl) return;
     errorEl.innerHTML =
-      '<span class="login-error-icon">⚠️</span><span>' + msg + '</span>';
+      '<span class="login-error-icon"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg></span><span>' + msg + '</span>';
     errorEl.classList.add('is-visible');
     // Shake inputs for visual feedback
     if (usernameEl) usernameEl.classList.add('is-error');
@@ -185,7 +185,7 @@
 
   // ── Register Service Worker ───────────────────────────────
   if ('serviceWorker' in navigator) {
-    // ⚠️ Dùng version HASH ỔN ĐỊNH (APP_VERSION), KHÔNG dùng Date.now().
+    //  Dùng version HASH ỔN ĐỊNH (APP_VERSION), KHÔNG dùng Date.now().
     //
     // BUG (2026-11-25): timestamp tạo URL MỚI mỗi lần load → browser coi là
     // SW mới → install → skipWaiting() → activate → clients.claim() → reload
@@ -197,7 +197,7 @@
     // mới được cài đúng 1 lần.
     var swVer = window.SW_VERSION || window.APP_VERSION || '38';
 
-    // ⚠️ PHẢI đăng ký LẠI mỗi lần (không chỉ khi chưa có reg).
+    //  PHẢI đăng ký LẠI mỗi lần (không chỉ khi chưa có reg).
     // Nếu chỉ register khi `!reg`: SW cũ giữ nguyên URL script `/sw.v2.js?v=<hash cũ>`,
     // và Nginx cache `.js` 30 ngày → browser tải đúng bản cũ đó → SW KHÔNG BAO GIỜ
     // được update → mọi fix trong sw.v2.js không tới được client.

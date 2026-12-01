@@ -1179,14 +1179,23 @@ describe('Driver Portal — RBAC & Data Protection', () => {
         const kpiCount = (homeJs.match(/stat\(0, '/g) || []).length;
         expect(kpiCount).toBe(3);
 
-        // Icon Lucide: SVG inline, stroke=currentColor, viewBox chuẩn 24
-        // (3 icon KPI + 2 icon nút chuyển tháng + 1 icon xe tải "hàng cần giao")
-        const svgs = homeJs.match(/<svg[^>]*>/g) || [];
-        expect(svgs.length).toBe(6);
-        for (const svg of svgs) {
-          expect(svg).toMatch(/viewBox="0 0 24 24"/);
-          expect(svg).toMatch(/stroke="currentColor"/);
-          expect(svg).toMatch(/fill="none"/);
+        // Icon: dùng sprite SVG nội bộ (/icons/sprite.svg) qua S.icon()
+        // Không còn SVG inline kiểu Lucide trong file.
+        const inlineSvgs = homeJs.match(/<svg[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"[^>]*>/g) || [];
+        expect(inlineSvgs.length).toBe(0);
+
+        // Mọi icon phải trỏ tới symbol có thật trong sprite
+        const spritePath = path2.join(__dirname, '../public/icons/sprite.svg');
+        const sprite = fs2.readFileSync(spritePath, 'utf8');
+        const symbolIds = new Set(
+          [...sprite.matchAll(/<symbol\s+id="(i-[a-z0-9-]+)"/g)].map((m) => m[1])
+        );
+        const refs = [...homeJs.matchAll(/use href="#(i-[a-z0-9-]+)"/g)].map((m) => m[1]);
+        const spriteCalls = [...homeJs.matchAll(/S\.icon\('(i-[a-z0-9-]+)'\)/g)].map((m) => m[1]);
+        const allIds = [...new Set([...refs, ...spriteCalls])];
+        expect(allIds.length).toBeGreaterThan(0);
+        for (const id of allIds) {
+          expect(symbolIds.has(id)).toBe(true);
         }
 
         // Không còn các thẻ thống kê cũ

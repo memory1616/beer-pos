@@ -26,12 +26,26 @@ async function loadVersion() {
   }
 }
 
+// ── Icon helper ─────────────────────────────────────────────────────────────
+// Dùng sprite SVG nội bộ (server inject inline vào mọi trang HTML).
+// `window.icon()` đến từ /js/icons.js; fallback tại đây để layout.js luôn
+// chạy được dù file đó chưa tải xong.
+function svgIcon(name, cls) {
+  if (typeof window !== 'undefined' && typeof window.icon === 'function') {
+    return window.icon(name, cls ? { cls: cls } : undefined);
+  }
+  var id = String(name || 'i-dot');
+  if (id.indexOf('i-') !== 0) id = 'i-' + id;
+  var classes = 'ico' + (cls ? ' ' + cls : '');
+  return '<svg class="' + classes + '" aria-hidden="true"><use href="#' + id + '"></use></svg>';
+}
+
 // ============================================================
 // Page structure builders
 // ============================================================
 function getHeader(title, icons) {
   if (icons === undefined) icons = '';
-  return getHeaderWithActions(title, icons, '<a href="/" class="header-home-btn" title="Dashboard">🏠</a>');
+  return getHeaderWithActions(title, icons, '<a href="/" class="header-home-btn" title="Dashboard" aria-label="Dashboard">' + svgIcon('i-home') + '</a>');
 }
 
 // Generate header with custom actions
@@ -75,11 +89,11 @@ function getContent(content) {
 //           /devices, /analytics
 function getBottomNav(currentPage) {
   const navItems = [
-    { path: '/', name: 'home', icon: '🏠', label: 'Home', isHome: true },
-    { path: '/customers', name: 'kh', icon: '👤', label: 'KH' },
-    { path: '/sale', name: 'ban', icon: '🍺', label: 'Bán' },
-    { path: '/stock', name: 'kho', icon: '📦', label: 'Kho' },
-    { path: '/report', name: 'baocao', icon: '📊', label: 'Báo Cáo' }
+    { path: '/', name: 'home', icon: 'i-home', label: 'Home', isHome: true },
+    { path: '/customers', name: 'kh', icon: 'i-users', label: 'KH' },
+    { path: '/sale', name: 'ban', icon: 'i-beer', label: 'Bán' },
+    { path: '/stock', name: 'kho', icon: 'i-box', label: 'Kho' },
+    { path: '/report', name: 'baocao', icon: 'i-chart', label: 'Báo Cáo' }
   ];
 
   const isActive = (item) => {
@@ -93,7 +107,7 @@ function getBottomNav(currentPage) {
     const active = isActive(item);
     const homeAttr = item.isHome ? ' data-nav-home="1"' : '';
     return '<a href="' + item.path + '" class="nav-item' + (active ? ' active' : '') + '" data-path="' + item.path + '" data-name="' + item.name + '"' + homeAttr + ' aria-current="' + (active ? 'page' : 'false') + '">' +
-      '<span class="nav-item-icon" aria-hidden="true">' + item.icon + '</span>' +
+      '<span class="nav-item-icon" aria-hidden="true">' + svgIcon(item.icon) + '</span>' +
       '<span class="nav-item-label">' + item.label + '</span>' +
     '</a>';
   }).join('');
@@ -209,7 +223,7 @@ if (typeof document !== 'undefined') {
 // được cài, không bị kẹt bản cũ (bản cũ cache JS/CSS kiểu Cache-First
 // → trả file cũ từ cache → user phải Ctrl+F5).
 //
-// ⚠️ KHÔNG dùng guard `if (!navigator.serviceWorker.controller)`:
+//  KHÔNG dùng guard `if (!navigator.serviceWorker.controller)`:
 //    SW cũ đang active sẽ khiến guard bỏ qua → SW mới không bao giờ
 //    được cài. Xem public/js/sw-register.js để hiểu chi tiết.
 (function () {
@@ -293,7 +307,7 @@ function setButtonLoading(button, loadingText) {
   if (loadingText) {
     button.innerHTML = loadingText + '…';
   } else {
-    button.innerHTML = '⏳…';
+    button.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg>…';
   }
   return { button: button };
 }

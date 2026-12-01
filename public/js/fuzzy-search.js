@@ -188,7 +188,7 @@ class CustomerSearchUI {
   constructor(config = {}) {
     this.container = config.container; // DOM element or selector
     this.onSelect = config.onSelect || (() => {});
-    this.placeholder = config.placeholder || '🔍 Tìm khách hàng...';
+    this.placeholder = config.placeholder || ' Tìm khách hàng...';
     this.searcher = null;
 
     this._selectedIndex = -1;
@@ -375,7 +375,7 @@ class CustomerSearchUI {
         const c = result.item;
         const score = result.score || 0;
         const scoreClass = score < 0.2 ? 'high' : score < 0.5 ? 'medium' : 'low';
-        const tierBadge = c.tier === 'VIP' ? '<span class="tier-badge vip">⭐</span>' : '';
+        const tierBadge = c.tier === 'VIP' ? '<span class="tier-badge vip"><svg class="ico" aria-hidden="true"><use href="#i-star"></use></svg></span>' : '';
 
         return `
           <div class="fuzzy-search-item ${idx === 0 ? 'selected' : ''}"
@@ -387,7 +387,7 @@ class CustomerSearchUI {
             </div>
             <div class="fuzzy-search-item-meta">
               <span class="fuzzy-search-phone">${c.phone || '—'}</span>
-              ${c.keg_balance ? `<span class="fuzzy-search-keg">📦 ${c.keg_balance}</span>` : ''}
+              ${c.keg_balance ? `<span class="fuzzy-search-keg"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> ${c.keg_balance}</span>` : ''}
             </div>
           </div>
         `;

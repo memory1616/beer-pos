@@ -13,9 +13,9 @@
   // Icons for each type
   const ICONS = {
     success: '✓',
-    error: '✕',
-    warning: '⚠',
-    info: 'ℹ'
+    error: '',
+    warning: '',
+    info: ''
   };
 
   /**
@@ -66,7 +66,7 @@
         <div class="toast__message">${escapeHtml(message)}</div>
       </div>
       ${action ? `<button class="btn btn--sm btn--ghost" onclick="window.__toastAction('${id}', '${action.handler}')">${action.label}</button>` : ''}
-      <button class="toast__close" aria-label="Đóng thông báo" onclick="window.__dismissToast('${id}')">✕</button>
+      <button class="toast__close" aria-label="Đóng thông báo" onclick="window.__dismissToast('${id}')"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
     `;
 
     container.appendChild(toast);

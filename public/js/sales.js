@@ -398,7 +398,7 @@ function toggleSaleHistoryToday(force) {
 /**
  * Đổ danh sách bộ lọc "ĐƠN GẦN ĐÂY".
  *
- * ⚠️ MẶC ĐỊNH = "HÔM NAY" (2026-11-29):
+ *  MẶC ĐỊNH = "HÔM NAY" (2026-11-29):
  *   Trang Bán hàng phải luôn mở ra bằng đơn CỦA HÔM NAY. Khi người dùng
  *   chọn tháng → xem đơn trong tháng đó; chọn lại "Hôm nay" → về ngày.
  */
@@ -426,7 +426,7 @@ function populateSaleHistoryMonthFilter() {
   sel.addEventListener('change', function(e) {
     onSaleHistoryMonthChange(e.target.value);
   });
-  // ⚠️ CHỈ set state, KHÔNG gọi loadSaleHistory() ở đây.
+  //  CHỈ set state, KHÔNG gọi loadSaleHistory() ở đây.
   // initSalesPage() gọi loadSaleHistory() ngay sau → tránh fetch trùng 2 lần.
   saleHistoryYear = null;
   saleHistoryMonth = null;
@@ -486,10 +486,10 @@ function renderSaleHistory(sales, page, totalPages) {
     // Badge đơn đặt trước (chờ giao 07:00 / đã đẩy giao)
     var preorderLabel = '';
     if (s.preorder_status === 'SCHEDULED') {
-      preorderLabel = '<span class="sale-history-preorder sale-history-preorder--wait">⏰ Đặt trước: ' +
+      preorderLabel = '<span class="sale-history-preorder sale-history-preorder--wait"><svg class="ico" aria-hidden="true"><use href="#i-clock-alert"></use></svg> Đặt trước: ' +
         escHtml(formatVnDate(s.preorder_date)) + ' (Chờ giao 07:00)</span>';
     } else if (s.preorder_status === 'RELEASED') {
-      preorderLabel = '<span class="sale-history-preorder sale-history-preorder--done">📦 Đã đẩy giao ' +
+      preorderLabel = '<span class="sale-history-preorder sale-history-preorder--done"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Đã đẩy giao ' +
         escHtml(formatVnDate(s.preorder_date)) + '</span>';
     }
 
@@ -513,10 +513,10 @@ function renderSaleHistory(sales, page, totalPages) {
       '<div class="sale-history-items">' + escHtml(itemNames) + '</div>' +
       kegsInfo +
       '<div class="sale-history-actions">' +
-        '<button class="action-view" onclick="viewInvoice(' + s.id + '); event.stopPropagation();">👁 Xem</button>' +
-        '<button class="action-return" onclick="returnSale(' + s.id + '); event.stopPropagation();">📦 Trả</button>' +
-        '<button class="action-edit" onclick="openEditSale(' + s.id + '); event.stopPropagation();"' + (isReturned ? ' disabled' : '') + '>✏️ Sửa</button>' +
-        '<button class="action-delete" onclick="deleteSale(' + s.id + '); event.stopPropagation();">🗑 Xóa</button>' +
+        '<button class="action-view" onclick="viewInvoice(' + s.id + '); event.stopPropagation();"><svg class="ico" aria-hidden="true"><use href="#i-eye"></use></svg> Xem</button>' +
+        '<button class="action-return" onclick="returnSale(' + s.id + '); event.stopPropagation();"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Trả</button>' +
+        '<button class="action-edit" onclick="openEditSale(' + s.id + '); event.stopPropagation();"' + (isReturned ? ' disabled' : '') + '><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa</button>' +
+        '<button class="action-delete" onclick="deleteSale(' + s.id + '); event.stopPropagation();"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xóa</button>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -622,7 +622,7 @@ function normalizeInvoice(sale) {
 /**
  * Generate VietQR payment URL
  *
- * ⚠️ SEPAY — nhúng mã khách (KHxxxx) vào nội dung chuyển khoản.
+ *  SEPAY — nhúng mã khách (KHxxxx) vào nội dung chuyển khoản.
  *   VietQR đóng gói nội dung vào mã QR (EMV/napas 24 từ trường chứa
  *   "Thanh toan" + nội dung). Ngân hàng chuyển nội dung đó sang nội dung
  *   giao dịch thật → SePay đọc được mã khách → hệ thống tự gạch nợ.
@@ -833,7 +833,7 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
     var isUltra = modal && modal.classList.contains('ultra-compact');
     var isFree = item.price === 0 || item.price === null || item.price === undefined;
     var nameHtml = isFree
-      ? '<div class="invoice-item-name" style="color:var(--color-warning-text);">🎁 ' + escHtml(shortName) + ' <small style="color:var(--color-warning-text);font-size:10px;">TẶNG</small></div>'
+      ? '<div class="invoice-item-name" style="color:var(--color-warning-text);"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> ' + escHtml(shortName) + ' <small style="color:var(--color-warning-text);font-size:10px;">TẶNG</small></div>'
       : '<div class="invoice-item-name">' + escHtml(shortName) + '</div>';
     return '<div class="invoice-item">' +
       '<div class="invoice-item-left">' +
@@ -874,7 +874,7 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
     });
   }
 
-  // Card "🏆 Thưởng quán mới" cho khách mới mở quán trong tháng.
+  // Card " Thưởng quán mới" cho khách mới mở quán trong tháng.
   renderInvoiceNewShopNote(invoice);
 
   var totalDisplay = invoice.totalAmount;
@@ -1061,7 +1061,7 @@ function viewInvoice(saleId) {
 }
 
 // Mở modal vỏ từ trong invoice modal (chỉ đọc context / GET — không tạo giao dịch)
-// ⚠️ LUÔN GET LẠI ĐƠN từ server: nếu user vừa sửa đơn (đổi số vỏ giao) thì
+//  LUÔN GET LẠI ĐƠN từ server: nếu user vừa sửa đơn (đổi số vỏ giao) thì
 //    window._invoiceContext.rawSale vẫn là bản CŨ → modal thu vỏ hiển thị sai.
 function openKegFromInvoice(saleId) {
   fetch('/sale/' + saleId, { cache: 'no-store' })
@@ -1144,7 +1144,7 @@ function openKegModalForSale(saleId, customerId, invoiceData) {
   // Hiển thị thông tin: Tồn hiện tại của khách
   var info = document.getElementById('collectKegInfo');
   if (info) {
-    info.innerHTML = '<div style="font-size:13px;">👤 ' + escHtml(customerName) + ' | Tồn hiện tại: <b>' + currentCustomerBalance + '</b></div>';
+    info.innerHTML = '<div style="font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg> ' + escHtml(customerName) + ' | Tồn hiện tại: <b>' + currentCustomerBalance + '</b></div>';
     info.dataset.balance = currentCustomerBalance;
   }
 
@@ -1283,7 +1283,7 @@ function openEditSale(saleId) {
         if (customerSearch) customerSearch.value = customer?.name || '';
         if (badge) {
           badge.classList.remove('hidden');
-          badge.innerHTML = '<span>👤</span> ' + escHtml(customer?.name || '');
+          badge.innerHTML = '<span><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></span> ' + escHtml(customer?.name || '');
         }
         checkNewShopPromo(saleState.customerId);
       }
@@ -1294,13 +1294,13 @@ function openEditSale(saleId) {
       var sellBtn = document.getElementById('sellBtn');
       if (sellBtn) {
         sellBtn.disabled = false;
-        sellBtn.innerHTML = '💾 Cập nhật đơn';
+        sellBtn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Cập nhật đơn';
       }
 
       var sheet = document.getElementById('saleEditAuxSheet');
       if (sheet) sheet.classList.remove('hidden');
       var editText = document.getElementById('saleEditAuxText');
-      if (editText) editText.textContent = '✏️ Đang chỉnh sửa đơn #' + editingSaleId;
+      if (editText) editText.textContent = ' Đang chỉnh sửa đơn #' + editingSaleId;
 
       document.getElementById('saleMainContent')?.scrollTo(0, 0);
     })
@@ -1502,7 +1502,7 @@ function renderCustomerDropdown(list) {
     dropdown.innerHTML = list.map(function(c) {
       var createdDay = getNewShopCreatedDay(c);
       var badge = createdDay
-        ? '<span style="background:var(--color-warning-bg);color:var(--color-warning-text);font-size:11px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:6px;white-space:nowrap;">🔥 Quán mới tháng này</span>'
+        ? '<span style="background:var(--color-warning-bg);color:var(--color-warning-text);font-size:11px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:6px;white-space:nowrap;"><svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg> Quán mới tháng này</span>'
         : '';
       return '<div class="customer-dd-item" onclick="selectCustomer(\'' + c.id + '\', \'' + escAttr(c.name || '') + '\')">' +
         '<span style="font-weight:600;">' + escHtml(c.name || 'Khách') + '</span>' +
@@ -1551,7 +1551,7 @@ function selectCustomer(customerId, customerName) {
   if (badge) {
     badge.classList.remove('hidden');
     badge.className = 'sale-customer-badge';
-    badge.innerHTML = '<span>👤</span> ' + escHtml(customerName || 'Khách hàng');
+    badge.innerHTML = '<span><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></span> ' + escHtml(customerName || 'Khách hàng');
   }
 
   // Update prices in state
@@ -1719,9 +1719,9 @@ function showNewShopBadge(createdDay) {
     var buy = saleState.promoSettings?.newShopGoldBuy || 10;
     var free = saleState.promoSettings?.newShopGoldFree || 1;
     badge.innerHTML =
-      '<span style="font-size:14px;">🔥</span> <b>Quán mới — tháng mở quán</b><br>' +
+      '<span style="font-size:14px;"><svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg></span> <b>Quán mới — tháng mở quán</b><br>' +
       '<span style="font-size:11px;color:var(--color-warning-text);">Mua ' + buy + 'L (vàng + đen) tặng ' + free + 'L bia vàng</span><br>' +
-      '<span style="font-size:11px;color:var(--color-warning-text);">⏳ Thưởng trả vào đơn đầu tiên của tháng sau</span>';
+      '<span style="font-size:11px;color:var(--color-warning-text);"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Thưởng trả vào đơn đầu tiên của tháng sau</span>';
   }
 }
 
@@ -1810,8 +1810,8 @@ function renderPromoPreview(freeGold, freeBlack, totalVolume) {
   var el = document.getElementById('promoPreview');
   if (el) {
     el.classList.remove('hidden');
-    el.innerHTML = '🎁 KM quán mới (tổng tháng ' + totalVolume + 'L): ' + lines.join(' | ') +
-      '<br><span style="font-size:11px;color:var(--text-secondary);">⏳ Trả vào đơn đầu tiên của tháng sau</span>';
+    el.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> KM quán mới (tổng tháng ' + totalVolume + 'L): ' + lines.join(' | ') +
+      '<br><span style="font-size:11px;color:var(--text-secondary);"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Trả vào đơn đầu tiên của tháng sau</span>';
   }
 }
 
@@ -1865,18 +1865,18 @@ function buildPromoDetailHtml() {
   if (freeGold <= 0 && freeBlack <= 0) return '';
 
   var lines = [];
-  if (freeGold > 0) lines.push('<div style="color:var(--color-warning-text);font-size:13px;">🎁 Bia vàng — Tặng khuyến mãi: <b>+' + freeGold + 'L</b></div>');
-  if (freeBlack > 0) lines.push('<div style="color:var(--color-warning-text);font-size:13px;">🎁 Bia đen — Tặng khuyến mãi: <b>+' + freeBlack + 'L</b></div>');
+  if (freeGold > 0) lines.push('<div style="color:var(--color-warning-text);font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Bia vàng — Tặng khuyến mãi: <b>+' + freeGold + 'L</b></div>');
+  if (freeBlack > 0) lines.push('<div style="color:var(--color-warning-text);font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Bia đen — Tặng khuyến mãi: <b>+' + freeBlack + 'L</b></div>');
 
   var totalVolume = (sum && sum.eligible)
     ? ((sum.yellowVolume || 0) + (sum.blackVolume || 0))
     : (qtyGold + qtyBlack);
 
   return '<div style="margin:8px 0;padding:8px;background:var(--color-warning-bg);border:1px solid var(--color-warning-border);border-radius:8px;">' +
-    '<div style="font-size:11px;color:var(--color-warning-text);font-weight:700;margin-bottom:4px;">🎁 KHUYẾN MÃI QUÁN MỚI (tổng tháng ' + totalVolume + 'L)</div>' +
+    '<div style="font-size:11px;color:var(--color-warning-text);font-weight:700;margin-bottom:4px;"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> KHUYẾN MÃI QUÁN MỚI (tổng tháng ' + totalVolume + 'L)</div>' +
     lines.join('') +
     '<div style="font-size:11px;color:var(--color-warning-text);margin-top:4px;">Mua ' + goldBuy + 'L (vàng + đen) tặng ' + goldFree + 'L bia vàng</div>' +
-    '<div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">⏳ Thưởng được gắn vào đơn đầu tiên của tháng sau (lít tặng KHÔNG tính doanh thu)</div>' +
+    '<div style="font-size:11px;color:var(--text-secondary);margin-top:2px;"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Thưởng được gắn vào đơn đầu tiên của tháng sau (lít tặng KHÔNG tính doanh thu)</div>' +
   '</div>';
 }
 
@@ -1935,7 +1935,7 @@ async function loadDriversForAssign() {
  * của khách hàng (server xử lý — xem RegionService.autoDispatchForCustomer).
  * Admin chỉ cần thao tác khi muốn GHI ĐÈ (chuyển sang tài xế khác).
  *
- * ⚠️ Driver Portal dùng CHUNG file sales.js này → tài xế KHÔNG được thấy
+ *  Driver Portal dùng CHUNG file sales.js này → tài xế KHÔNG được thấy
  * ô chọn (tài xế tự gán đơn của mình qua Driver Portal).
  */
 function buildDriverAssignHtml() {
@@ -1972,25 +1972,25 @@ function buildDriverAssignHtml() {
   var banner;
   if (overrideDriver) {
     banner = '<div class="pos-modal-driver__banner pos-modal-driver__banner--override">' +
-      '✋ Đang ghi đè: giao cho <strong>' + escHtml(overrideDriver.name) + '</strong>' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-hand"></use></svg> Đang ghi đè: giao cho <strong>' + escHtml(overrideDriver.name) + '</strong>' +
       '</div>';
   } else if (autoDriver) {
     banner = '<div class="pos-modal-driver__banner pos-modal-driver__banner--auto">' +
-      '🗺️ Tự động điều phố về <strong>' + escHtml(autoDriverName) + '</strong>' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Tự động điều phố về <strong>' + escHtml(autoDriverName) + '</strong>' +
       (regionName ? ' <span class="pos-modal-driver__region">(' + escHtml(regionName) + ')</span>' : '') +
       '</div>';
   } else if (regionName) {
     banner = '<div class="pos-modal-driver__banner pos-modal-driver__banner--warn">' +
-      '⚠️ Khu vực <strong>' + escHtml(regionName) + '</strong> chưa có tài xế — đơn sẽ chờ điều phố' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Khu vực <strong>' + escHtml(regionName) + '</strong> chưa có tài xế — đơn sẽ chờ điều phố' +
       '</div>';
   } else {
     banner = '<div class="pos-modal-driver__banner pos-modal-driver__banner--warn">' +
-      '⚠️ Khách hàng chưa có khu vực — đơn sẽ chờ điều phố' +
+      ' Khách hàng chưa có khu vực — đơn sẽ chờ điều phố' +
       '</div>';
   }
 
   return '<div class="pos-modal-driver">' +
-    '<label class="pos-modal-driver__label" for="sale-driver-assign">🚚 Tài xế giao đơn</label>' +
+    '<label class="pos-modal-driver__label" for="sale-driver-assign"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Tài xế giao đơn</label>' +
     banner +
     '<select id="sale-driver-assign" class="pos-modal-driver__select" ' +
       'onchange="window.setSaleDriver(this.value)">' + options + '</select>' +
@@ -2018,7 +2018,7 @@ window.setSaleDriver = function (username) {
  *  - CHƯA ghi nhận doanh thu, CHƯA hiện cho tài xế.
  *  - Được hệ thống đẩy vào giao hàng lúc 07:00 sáng của ngày giao.
  *
- * ⚠️ Driver Portal dùng CHUNG file sales.js này → tài xế KHÔNG được đặt trước.
+ *  Driver Portal dùng CHUNG file sales.js này → tài xế KHÔNG được đặt trước.
  */
 
 /** Ngày hôm nay theo giờ Việt Nam (YYYY-MM-DD). */
@@ -2073,13 +2073,13 @@ function buildPreorderHtml() {
   }
 
   return '<div class="pos-modal-preorder">' +
-    '<label class="pos-modal-preorder__label" for="sale-preorder-date">📅 Ngày giao hàng</label>' +
+    '<label class="pos-modal-preorder__label" for="sale-preorder-date"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> Ngày giao hàng</label>' +
     '<select id="sale-preorder-date" class="pos-modal-preorder__select" onchange="window.setSalePreorderDate(this.value)">' +
       options +
     '</select>' +
     '<div class="pos-modal-preorder__hint" id="sale-preorder-hint">' +
       (selected
-        ? '⏰ Đơn đặt trước — sẽ được đẩy vào giao hàng lúc <strong>07:00 sáng ' + escHtml(formatVnDate(selected)) + '</strong> và ghi nhận doanh thu từ thời điểm đó.'
+        ? '<svg class="ico" aria-hidden="true"><use href="#i-clock-alert"></use></svg> Đơn đặt trước — sẽ được đẩy vào giao hàng lúc <strong>07:00 sáng ' + escHtml(formatVnDate(selected)) + '</strong> và ghi nhận doanh thu từ thời điểm đó.'
         : 'Giao ngay trong ngày. Chọn ngày khác để <strong>đặt hàng trước</strong> (tự động đẩy vào giao hàng lúc 07:00 sáng ngày giao).') +
     '</div>' +
   '</div>';
@@ -2095,7 +2095,7 @@ window.setSalePreorderDate = function (value) {
   var hint = document.getElementById('sale-preorder-hint');
   if (hint) {
     hint.innerHTML = saleState.preorderDate
-      ? '⏰ Đơn đặt trước — sẽ được đẩy vào giao hàng lúc <strong>07:00 sáng ' +
+      ? '<svg class="ico" aria-hidden="true"><use href="#i-clock-alert"></use></svg> Đơn đặt trước — sẽ được đẩy vào giao hàng lúc <strong>07:00 sáng ' +
         escHtml(formatVnDate(saleState.preorderDate)) + '</strong> và ghi nhận doanh thu từ thời điểm đó.'
       : 'Giao ngay trong ngày. Chọn ngày khác để <strong>đặt hàng trước</strong> (tự động đẩy vào giao hàng lúc 07:00 sáng ngày giao).';
   }
@@ -2135,17 +2135,17 @@ function refreshDriverAssignBanner() {
   if (bannerEl) {
     if (overrideDriver) {
       bannerEl.className = 'pos-modal-driver__banner pos-modal-driver__banner--override';
-      bannerEl.innerHTML = '✋ Đang ghi đè: giao cho <strong>' + escHtml(overrideDriver.name) + '</strong>';
+      bannerEl.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-hand"></use></svg> Đang ghi đè: giao cho <strong>' + escHtml(overrideDriver.name) + '</strong>';
     } else if (autoDriver) {
       bannerEl.className = 'pos-modal-driver__banner pos-modal-driver__banner--auto';
-      bannerEl.innerHTML = '🗺️ Tự động điều phố về <strong>' + escHtml(autoDriverName) + '</strong>' +
+      bannerEl.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Tự động điều phố về <strong>' + escHtml(autoDriverName) + '</strong>' +
         (regionName ? ' <span class="pos-modal-driver__region">(' + escHtml(regionName) + ')</span>' : '');
     } else if (regionName) {
       bannerEl.className = 'pos-modal-driver__banner pos-modal-driver__banner--warn';
-      bannerEl.innerHTML = '⚠️ Khu vực <strong>' + escHtml(regionName) + '</strong> chưa có tài xế — đơn sẽ chờ điều phố';
+      bannerEl.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Khu vực <strong>' + escHtml(regionName) + '</strong> chưa có tài xế — đơn sẽ chờ điều phố';
     } else {
       bannerEl.className = 'pos-modal-driver__banner pos-modal-driver__banner--warn';
-      bannerEl.innerHTML = '⚠️ Khách hàng chưa có khu vực — đơn sẽ chờ điều phố';
+      bannerEl.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Khách hàng chưa có khu vực — đơn sẽ chờ điều phố';
     }
   }
 
@@ -2182,7 +2182,7 @@ function openCheckoutModal() {
   }).join('');
 
   body.innerHTML =
-    '<div class="pos-modal-customer">👤 ' + escHtml(customerName) + '</div>' +
+    '<div class="pos-modal-customer"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg> ' + escHtml(customerName) + '</div>' +
     itemsHtml +
     buildPromoDetailHtml() +
     buildPreorderHtml() +
@@ -2193,7 +2193,7 @@ function openCheckoutModal() {
     '</div>' +
     '<div class="pos-modal-actions">' +
       '<button type="button" onclick="closeCheckoutModal()" class="pos-modal-btn-cancel">Huỷ</button>' +
-      '<button type="button" onclick="confirmSale()" class="pos-modal-btn-confirm">✅ Xác nhận bán</button>' +
+      '<button type="button" onclick="confirmSale()" class="pos-modal-btn-confirm"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Xác nhận bán</button>' +
     '</div>';
 
   modal.classList.remove('hidden');
@@ -2284,7 +2284,7 @@ function submitSale() {
     if (!data || data._offline) {
       showToast('Mất mạng — đơn đã lưu tạm, sẽ đồng bộ khi có mạng', 'warning');
       resetSaleState();
-      if (btn) { btn.disabled = false; btn.innerHTML = isEditing ? '💾 Cập nhật đơn' : '✅ BÁN HÀNG'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = isEditing ? ' Cập nhật đơn' : ' BÁN HÀNG'; }
       return;
     }
     if (data.success) {
@@ -2293,7 +2293,7 @@ function submitSale() {
         var parts = [];
         if (data.promo.freeGold > 0) parts.push('+' + data.promo.freeGold + 'L vàng');
         if (data.promo.freeBlack > 0) parts.push('+' + data.promo.freeBlack + 'L đen');
-        promoMsg = ' | 🎁 Tặng ' + parts.join(' ');
+        promoMsg = ' |  Tặng ' + parts.join(' ');
       }
       showToast((isEditing ? 'Cập nhật thành công!' : 'Bán hàng thành công!') + promoMsg, 'success');
 
@@ -2302,17 +2302,17 @@ function submitSale() {
         var relHour = String(data.preorder.releaseHour != null ? data.preorder.releaseHour : 7);
         var relTime = relHour.length < 2 ? '0' + relHour : relHour;
         showToast(
-          '📅 Đơn đặt trước — sẽ giao vào ' + formatVnDate(data.preorder.date) +
+          ' Đơn đặt trước — sẽ giao vào ' + formatVnDate(data.preorder.date) +
             ' lúc ' + relTime + ':00 sáng',
           'warning'
         );
       }
 
-      // ⚠️ Cảnh báo vượt hạn mức công nợ (KHÔNG chặn bán hàng)
+      //  Cảnh báo vượt hạn mức công nợ (KHÔNG chặn bán hàng)
       if (data.debtLimitWarning && data.debtLimitWarning.limitExceeded) {
         var w = data.debtLimitWarning;
         showToast(
-          '⚠️ Vượt hạn mức công nợ (' +
+          ' Vượt hạn mức công nợ (' +
             formatVND(w.currentDebt) + ' + ' + formatVND(w.orderTotal) +
             ' > ' + formatVND(w.maxDebt) + ')',
           'warning'
@@ -2343,12 +2343,12 @@ function submitSale() {
       } else {
         showToast(data.error || 'Lỗi khi bán hàng', 'error');
       }
-      if (btn) { btn.disabled = false; btn.innerHTML = isEditing ? '💾 Cập nhật đơn' : '✅ BÁN HÀNG'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = isEditing ? ' Cập nhật đơn' : ' BÁN HÀNG'; }
     }
   })
   .catch(function(err) {
     showToast('Lỗi kết nối: ' + err.message, 'error');
-    if (btn) { btn.disabled = false; btn.innerHTML = isEditing ? '💾 Cập nhật đơn' : '✅ BÁN HÀNG'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = isEditing ? ' Cập nhật đơn' : ' BÁN HÀNG'; }
   });
 }
 
@@ -2383,7 +2383,7 @@ function resetSaleState() {
   if (sheet) sheet.classList.add('hidden');
 
   var btn = document.getElementById('sellBtn');
-  if (btn) { btn.disabled = true; btn.innerHTML = '✅ BÁN HÀNG'; }
+  if (btn) { btn.disabled = true; btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> BÁN HÀNG'; }
 }
 
 // ============================================================
@@ -2497,7 +2497,7 @@ function submitReplacement() {
     showToast('Lỗi kết nối', 'error');
   })
   .finally(function() {
-    if (btn) { btn.disabled = false; btn.innerText = '💾 Cập nhật'; }
+    if (btn) { btn.disabled = false; btn.innerText = ' Cập nhật'; }
   });
 }
 
@@ -2552,7 +2552,7 @@ function updateKegModalPreview() {
   if (warningEl) {
     if (newBalance < 0) {
       warningEl.classList.remove('hidden');
-      warningEl.textContent = '⚠️ Số vỏ thu vượt quá khách đang giữ';
+      warningEl.textContent = ' Số vỏ thu vượt quá khách đang giữ';
   } else {
       warningEl.classList.add('hidden');
     }
@@ -2597,7 +2597,7 @@ function saveKegUpdate() {
     showToast('Lỗi kết nối', 'error');
   })
   .finally(function() {
-    if (btn) { btn.disabled = false; btn.innerHTML = '💾 Lưu'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu'; }
   });
 }
 
@@ -2629,7 +2629,7 @@ function openCollectKegModal() {
   var balance = customerId ? (getCustomer(customerId)?.keg_balance || 0) : 0;
 
   if (info) {
-    info.innerHTML = '<div style="font-size:13px;">👤 ' + escHtml(customerName) + ' | Tồn hiện tại: <b>' + balance + '</b></div>';
+    info.innerHTML = '<div style="font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg> ' + escHtml(customerName) + ' | Tồn hiện tại: <b>' + balance + '</b></div>';
     info.dataset.balance = balance;
   }
 
@@ -2640,7 +2640,7 @@ function openCollectKegModal() {
   modal.classList.remove('hidden');
   document.body.classList.add('modal-open');
 
-  // ⚠️ Lấy lại tồn vỏ khách real-time từ server (cache có thể cũ sau khi sửa đơn)
+  //  Lấy lại tồn vỏ khách real-time từ server (cache có thể cũ sau khi sửa đơn)
   if (customerId) {
     fetch('/api/customers/' + customerId, { cache: 'no-store' })
       .then(function(res) { return res.json(); })
@@ -2648,7 +2648,7 @@ function openCollectKegModal() {
         if (!data || data.keg_balance == null) return;
         var freshBalance = Number(data.keg_balance) || 0;
         if (info) {
-          info.innerHTML = '<div style="font-size:13px;">👤 ' + escHtml(data.name || customerName) +
+          info.innerHTML = '<div style="font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg> ' + escHtml(data.name || customerName) +
             ' | Tồn hiện tại: <b>' + freshBalance + '</b></div>';
           info.dataset.balance = freshBalance;
         }
@@ -2692,7 +2692,7 @@ function updateCollectKegPreview() {
   }
   if (warningEl) {
     warningEl.classList.toggle('hidden', remaining >= 0);
-    if (remaining < 0) warningEl.textContent = '⚠️ Số vỏ thu vượt quá khách đang giữ';
+    if (remaining < 0) warningEl.textContent = ' Số vỏ thu vượt quá khách đang giữ';
   }
 }
 
@@ -2936,13 +2936,13 @@ var _newShopSummaryCacheTime = 0;
 var _newShopSummaryCacheTTL = 60000; // 1 phút
 
 /**
- * Render Card "🏆 Thưởng quán mới" cho khách MỚI MỞ QUÁN trong tháng.
+ * Render Card " Thưởng quán mới" cho khách MỚI MỞ QUÁN trong tháng.
  * Hiển thị CẠNH Card "Khuyến mãi Sản lượng Tháng" (`#invNewShopNote`).
  *
  * Nội dung:
- *   • 📈 Tích lũy: tổng sản lượng + chi tiết bia vàng / bia đen
- *   • 🎁 Thưởng: số lít + loại bia được thưởng (chưa đủ mốc → số lít còn thiếu)
- *   • ⏰ Trả thưởng: đơn đầu tiên của tháng kế tiếp sau tháng mở quán
+ *   •  Tích lũy: tổng sản lượng + chi tiết bia vàng / bia đen
+ *   •  Thưởng: số lít + loại bia được thưởng (chưa đủ mốc → số lít còn thiếu)
+ *   •  Trả thưởng: đơn đầu tiên của tháng kế tiếp sau tháng mở quán
  *
  * Dùng API `/api/promotions/new-shop/monthly-summary/:customerId` —
  * số liệu đã gồm cả đơn đang xem trong hóa đơn.
@@ -2960,7 +2960,7 @@ function renderInvoiceNewShopNote(invoice) {
   if (!customer) return;
   if (customer.promotion_enabled === 0) return;
   // Khách có thể được admin tắt RIÊNG "khuyến mãi quán mới" (new_shop_enabled)
-  // → không hiển thị Card "🏆 Thưởng quán mới".
+  // → không hiển thị Card " Thưởng quán mới".
   // (null = chưa set → coi như đang bật, khớp với backend)
   if (customer.new_shop_enabled === 0) return;
 
@@ -3007,7 +3007,7 @@ function renderInvoiceNewShopNote(invoice) {
     })
     .catch(function() { /* im lặng — không chặn việc xem hóa đơn */ });
 }
-/** Vẽ Card "🏆 Thưởng quán mới" lên element #invNewShopNote */
+/** Vẽ Card " Thưởng quán mới" lên element #invNewShopNote */
 function paintInvoiceNewShopNote(el, d) {
   if (!el || !d) return;
   var buy = saleState.promoSettings?.newShopGoldBuy || 10;
@@ -3020,11 +3020,11 @@ function paintInvoiceNewShopNote(el, d) {
   var blackReward = Number(d.blackReward) || 0;
   var totalReward = Number(d.totalReward) || 0;
 
-  // ── Dòng "📈 Tích lũy": tổng + chi tiết từng loại bia ──
+  // ── Dòng " Tích lũy": tổng + chi tiết từng loại bia ──
   var accumTitle = 'Vàng ' + yellow + 'L, Đen ' + black + 'L (Tổng ' + total + 'L)';
   var accumLine = '<div class="promo-note__row" title="' + escAttr(accumTitle) + '"><span>&#128200; Tích lũy</span><span>Vàng <strong>' + yellow + 'L</strong>, Đen <strong>' + black + 'L</strong> (Tổng ' + total + 'L)</span></div>';
 
-  // ── Dòng "🎁 Thưởng": số lượng + loại bia được thưởng ──
+  // ── Dòng " Thưởng": số lượng + loại bia được thưởng ──
   var rewardLine;
   if (totalReward > 0) {
     var rewardParts = [];
@@ -3041,7 +3041,7 @@ function paintInvoiceNewShopNote(el, d) {
     var pendingTitle = 'Cần thêm ' + litersToNext + 'L để đạt mốc ' + nextReward + 'L';
     rewardLine = '<div class="promo-note__row" title="' + escAttr(pendingTitle) + '"><span>&#127873; Thưởng</span><span><strong>0L</strong> (cần thêm <strong>' + litersToNext + 'L</strong> → <strong>' + nextReward + 'L</strong>)</span></div>';
   }
-  // ── Dòng "⏰ Thời gian trả thưởng": đúng thời điểm theo chính sách ──
+  // ── Dòng " Thời gian trả thưởng": đúng thời điểm theo chính sách ──
   // Thưởng quán mới được gắn vào ĐƠN ĐẦU TIÊN của THÁNG KẾ TIẾP sau tháng mở quán.
   var payMonth = Number(d.openMonth) + 1;
   var payYear = Number(d.openYear);

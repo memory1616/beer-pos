@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js"></script>
   <script>requireAuth();</script>
   <style>
@@ -147,7 +149,7 @@
 </head>
 <body class="bg-main text-primary body--app">
 <div id="app">
-  <div class="pn-empty">⏳ Đang tải cấu hình...</div>
+  <div class="pn-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải cấu hình...</div>
 </div>
 
 <script>
@@ -213,7 +215,7 @@
       '</div>' +
 
       '<div class="pn-section">' +
-        '<div class="pn-section-title">⚙️ Cấu hình</div>' +
+        '<div class="pn-section-title"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình</div>' +
         '<div class="pn-section-desc">Bật/tắt toàn hệ thống đẩy thông báo đơn giao cho tài xế.</div>' +
 
         '<div class="pn-toggle-row">' +
@@ -233,17 +235,17 @@
           '<label class="pn-label" for="pnTitle">Tiêu đề thông báo</label>' +
           '<div class="pn-hint">Hiển thị trên thông báo điện thoại tài xế.</div>' +
           '<input class="pn-input" id="pnTitle" type="text" maxlength="100" value="' +
-            esc(c.titleTemplate || '🔔 Đơn giao mới') + '">' +
+            esc(c.titleTemplate || ' Đơn giao mới') + '">' +
         '</div>' +
 
         '<div class="pn-btn-row">' +
-          '<button class="pn-btn" id="pnSave">💾 Lưu cấu hình</button>' +
+          '<button class="pn-btn" id="pnSave"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình</button>' +
         '</div>' +
         '<div class="pn-status" id="pnSaveStatus"></div>' +
       '</div>' +
 
       '<div class="pn-section">' +
-        '<div class="pn-section-title">📱 Tài xế đã bật thông báo</div>' +
+        '<div class="pn-section-title"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg> Tài xế đã bật thông báo</div>' +
         '<div class="pn-section-desc">Mỗi tài xế có thể đăng ký nhiều thiết bị (điện thoại, máy tính).</div>' +
         '<table class="pn-table">' +
           '<thead><tr><th>Tài xế</th><th>Thiết bị</th><th>Dùng lần cuối</th></tr></thead>' +
@@ -278,7 +280,7 @@
     var inner =
       renderConfig() +
       '<div class="pn-section">' +
-        '<div class="pn-section-title">🧪 Gửi thử</div>' +
+        '<div class="pn-section-title"><svg class="ico" aria-hidden="true"><use href="#i-flask"></use></svg> Gửi thử</div>' +
         '<div class="pn-section-desc">Gửi 1 thông báo thử tới 1 tài xế để kiểm tra thiết bị đã đăng ký đúng chưa.</div>' +
         '<div class="pn-field">' +
           '<label class="pn-label" for="pnTestUser">Tài xế</label>' +
@@ -290,17 +292,17 @@
               : '<option value="">— Chưa có tài xế nào bật —</option>') +
           '</select>' +
         '</div>' +
-        '<button class="pn-btn pn-btn-secondary" id="pnTest">📤 Gửi thông báo thử</button>' +
+        '<button class="pn-btn pn-btn-secondary" id="pnTest"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Gửi thông báo thử</button>' +
         '<div class="pn-status" id="pnTestStatus"></div>' +
       '</div>' +
       '<div class="pn-section">' +
-        '<div class="pn-section-title">🕘 Lịch sử gửi</div>' +
+        '<div class="pn-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clock"></use></svg> Lịch sử gửi</div>' +
         '<div class="pn-section-desc">50 lần gửi gần nhất.</div>' +
         renderHistory() +
       '</div>';
 
     document.getElementById('app').innerHTML =
-      (typeof getHeader === 'function' ? getHeader('Thông báo đẩy tài xế', '🔔') : '') +
+      (typeof getHeader === 'function' ? getHeader('Thông báo đẩy tài xế', '') : '') +
       (typeof getContent === 'function'
         ? getContent('<div style="padding:16px">' + inner + '</div>')
         : '<div style="padding:16px">' + inner + '</div>') +
@@ -328,7 +330,7 @@
             return load();
           })
           .catch(function (e) {
-            setStatus(status, '✗ ' + e.message, 'err');
+            setStatus(status, ' ' + e.message, 'err');
           })
           .finally(function () { saveBtn.disabled = false; });
       });
@@ -350,11 +352,11 @@
             if (res.success) {
               setStatus(status, '✓ Đã gửi tới ' + res.sent + ' thiết bị', 'ok');
             } else {
-              setStatus(status, '⚠ ' + (res.error || 'Không gửi được'), 'err');
+              setStatus(status, ' ' + (res.error || 'Không gửi được'), 'err');
             }
           })
           .catch(function (e) {
-            setStatus(status, '✗ ' + e.message, 'err');
+            setStatus(status, ' ' + e.message, 'err');
           })
           .finally(function () { testBtn.disabled = false; });
       });
@@ -376,7 +378,7 @@
       })
       .catch(function (e) {
         document.getElementById('app').innerHTML =
-          '<div class="pn-empty">✗ Không tải được cấu hình: ' + esc(e.message) + '</div>';
+          '<div class="pn-empty"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg> Không tải được cấu hình: ' + esc(e.message) + '</div>';
       })
       .finally(function () { state.loading = false; });
   }

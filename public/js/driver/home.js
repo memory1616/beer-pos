@@ -15,17 +15,17 @@
   var D = window.Drv;
   var S = window.DrvShell;
 
-  // Icon + đơn vị theo loại sản phẩm
+  // Icon + đơn vị theo loại sản phẩm (icon = tên symbol trong sprite)
   var PRODUCT_META = {
-    bia_bom_vang: { icon: '🍺', unit: 'vỏ' },
-    bia_bom_en: { icon: '🍺', unit: 'vỏ' },
-    dbg_sku: { icon: '🍺', unit: 'vỏ' },
-    bia_pet_chai_nhua: { icon: '🥤', unit: 'chai' },
-    bia_lon_g8: { icon: '🥤', unit: 'chai' },
-    box_23_lit: { icon: '📦', unit: 'thùng' },
-    keg: { icon: '🍺', unit: 'vỏ' },
-    pet: { icon: '🥤', unit: 'chai' },
-    box: { icon: '📦', unit: 'thùng' }
+    bia_bom_vang: { icon: 'i-keg', unit: 'vỏ' },
+    bia_bom_en: { icon: 'i-keg', unit: 'vỏ' },
+    dbg_sku: { icon: 'i-keg', unit: 'vỏ' },
+    bia_pet_chai_nhua: { icon: 'i-bottle', unit: 'chai' },
+    bia_lon_g8: { icon: 'i-bottle', unit: 'chai' },
+    box_23_lit: { icon: 'i-box', unit: 'thùng' },
+    keg: { icon: 'i-keg', unit: 'vỏ' },
+    pet: { icon: 'i-bottle', unit: 'chai' },
+    box: { icon: 'i-box', unit: 'thùng' }
   };
 
   var WEEKDAYS = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
@@ -39,7 +39,7 @@
     return '' +
     /* ── Thẻ tài xế ── */
       '<section class="ds-me ds-me--block">' +
-        '<span class="ds-me__avatar" aria-hidden="true">👤</span>' +
+        '<span class="ds-me__avatar" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></span>' +
         '<span class="ds-me__body">' +
           '<span class="ds-me__label">Tài xế đang đăng nhập</span>' +
           '<span class="ds-me__name" id="home-user-name">…</span>' +
@@ -63,15 +63,11 @@
       '<section class="ds-calendar ds-mt-4 ds-home__calendar" id="home-calendar">' +
         '<div class="ds-calendar__bar">' +
           '<button class="ds-calendar__nav" id="home-prev-month" type="button" aria-label="Tháng trước">' +
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" ' +
-                 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-              '<path d="m15 18-6-6 6-6"/></svg>' +
+            S.icon('i-chevron-left') +
           '</button>' +
           '<div class="ds-calendar__month" id="home-month-label">Tháng —</div>' +
           '<button class="ds-calendar__nav" id="home-next-month" type="button" aria-label="Tháng sau">' +
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" ' +
-                 'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-              '<path d="m9 18 6-6-6-6"/></svg>' +
+            S.icon('i-chevron-right') +
           '</button>' +
         '</div>' +
         '<div class="ds-calendar__days" id="home-day-list" role="tablist" aria-label="Chọn ngày trong tháng"></div>' +
@@ -90,16 +86,16 @@
           '<h2 class="ds-section__title" id="home-stats-title">Thống kê hôm nay</h2>' +
         '</div>' +
         '<div class="ds-stats">' +
-          stat(0, 'Số đơn', { id: 'home-orders', icon: ICON_BOX }) +
-          stat(0, 'Số lít bia', { id: 'home-liters', icon: ICON_CAN }) +
-          stat(0, 'Vỏ đã thu', { id: 'home-kegs', icon: ICON_KEG }) +
+          stat(0, 'Số đơn', { id: 'home-orders', icon: S.icon('i-box') }) +
+          stat(0, 'Số lít bia', { id: 'home-liters', icon: S.icon('i-keg') }) +
+          stat(0, 'Vỏ đã thu', { id: 'home-kegs', icon: S.icon('i-keg-return') }) +
         '</div>' +
       '</section>' +
 
       /* ── Hàng cần giao hôm nay ── */
       '<section class="ds-load ds-mt-4 ds-home__load" id="home-load-section">' +
         '<div class="ds-load__head">' +
-          '<span class="ds-load__icon" aria-hidden="true">' + ICON_TRUCK + '</span>' +
+          '<span class="ds-load__icon" aria-hidden="true">' + S.icon('i-truck') + '</span>' +
           '<span class="ds-load__text">' +
             '<span class="ds-load__title">Hàng cần giao hôm nay</span>' +
             '<span class="ds-load__sub" id="home-load-sub">Chuẩn bị hàng lên xe</span>' +
@@ -112,7 +108,7 @@
       '<section class="ds-section ds-mt-4 ds-home__keg" id="home-keg-section">' +
         '<button class="ds-btn ds-btn--primary ds-btn--block ds-btn--lg" ' +
                 'id="home-keg-receipt" type="button">' +
-          '📄 Tạo phiếu thu vỏ' +
+          S.icon('i-keg-return') + ' Tạo phiếu thu vỏ' +
         '</button>' +
         '<p class="ds-section__note ds-mt-2">' +
           'Thu vỏ rỗng khi không giao hàng — lập phiếu để báo cáo với khách. ' +
@@ -131,7 +127,7 @@
       /* ── Tiền mặt đã thu trong ngày ── */
       '<section class="ds-section ds-mt-4 ds-home__cash" id="home-cash-section">' +
         '<div class="ds-section__head">' +
-          '<h2 class="ds-section__title">💵 Tiền mặt đã thu</h2>' +
+          '<h2 class="ds-section__title"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Tiền mặt đã thu</h2>' +
           '<span class="ds-section__badge" id="home-cash-count">0</span>' +
         '</div>' +
         '<div class="ds-stats ds-mt-2">' +
@@ -153,32 +149,8 @@
   }
 
   /* ═══════════════════════════════════════════════════════════════════
-   * Icons
+   * Icons — dùng sprite SVG nội bộ (/icons/sprite.svg) qua S.icon()
    * ═══════════════════════════════════════════════════════════════════ */
-  var ICON_BOX =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>' +
-    '<path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
-
-  var ICON_CAN =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 2v2"/><path d="M6 8h12v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2Z"/>' +
-    '<path d="M6 8c0-2 1-3 2-3h8c1 0 2 1 2 3"/><path d="M18 10h1a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-1"/></svg>';
-
-  var ICON_KEG =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>' +
-    '<path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
-
-  var ICON_TRUCK =
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/>' +
-    '<path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A2 2 0 0 0 17.52 8H14"/>' +
-    '<circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>';
 
   /** Stat card có id để JS cập nhật. */
   function stat(value, label, opts) {
@@ -336,7 +308,7 @@
 
     if (!products.length) {
       if (sub) sub.textContent = 'Đã giao xong hết hàng hôm nay';
-      list.innerHTML = S.empty('✅', 'Không còn hàng cần giao hôm nay');
+      list.innerHTML = S.empty(S.icon('i-check-circle'), 'Không còn hàng cần giao hôm nay');
       return;
     }
 
@@ -349,7 +321,7 @@
 
     list.innerHTML = products.map(function (p) {
       var meta = PRODUCT_META[p.slug] || PRODUCT_META[p.type] || {};
-      var icon = meta.icon || '🧺';
+      var icon = meta.icon ? S.icon(meta.icon) : '';
       var unit = p.unit || meta.unit || 'lít';
 
       return '<div class="ds-row">' +
@@ -459,7 +431,7 @@
         } else {
           listEl.innerHTML = cols.map(function (c) {
             return '<div class="ds-row">' +
-              '<span class="ds-row__lead" aria-hidden="true">💵</span>' +
+              '<span class="ds-row__lead" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></span>' +
               '<span class="ds-row__body">' +
                 '<span class="ds-row__title">' + escapeHtml(c.customer_name || 'Khách lẻ') + '</span>' +
                 '<span class="ds-row__meta">' + escapeHtml(c.collection_no || '') +
@@ -497,7 +469,7 @@
     }
     box.className = 'ds-me__regions';
     box.innerHTML = list.map(function (r) {
-      return '<span class="ds-me__region">🗺️ ' + escapeHtml(r.name) + '</span>';
+      return '<span class="ds-me__region"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> ' + escapeHtml(r.name) + '</span>';
     }).join('');
   }
 
@@ -566,7 +538,7 @@
     // Dựng shell
     S.mount({
       key: 'home',
-      icon: '🍺',
+      icon: 'i-home',
       title: 'Trang chủ',
       layout: 'ds-main--home',
       content: markup()
@@ -631,7 +603,7 @@
     // Khi Admin SỬA ĐƠN (đổi số lượng) hoặc tạo/xoá đơn, số lượng "cần giao"
     // trên trang chủ phải cập nhật ngay — tài xế không cần reload.
     //
-    // ⚠️ BẮT BUỘC: trang này phải nạp `/js/driver/sync.js` (đã thêm vào
+    //  BẮT BUỘC: trang này phải nạp `/js/driver/sync.js` (đã thêm vào
     // views/driver/index.html), nếu không `window.DrvSync` không tồn tại và
     // các listener dưới đây không bao giờ chạy.
     if (window.DrvSync && typeof window.DrvSync.onChange === 'function') {

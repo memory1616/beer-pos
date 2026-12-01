@@ -21,15 +21,15 @@
   function toolbarHtml() {
     return '' +
       '<div class="rp-hint" id="rp-hint">' +
-        '<span class="rp-hint__icon">📸</span>' +
+        '<span class="rp-hint__icon"><svg class="ico" aria-hidden="true"><use href="#i-camera"></use></svg></span>' +
         '<span class="rp-hint__text">Chụp màn hình phần phiếu bên dưới để gửi khách</span>' +
         '<button type="button" class="rp-hint__close" id="rp-hint-close" aria-label="Đóng">×</button>' +
       '</div>' +
       '<div class="rp-toolbar" id="rp-toolbar">' +
         '<button type="button" class="rp-tbtn" id="rp-back" aria-label="Quay lại">←</button>' +
-        '<button type="button" class="rp-tbtn rp-tbtn--wide" id="rp-copy">📋 Copy</button>' +
-        '<button type="button" class="rp-tbtn rp-tbtn--wide" id="rp-share">📤 Chia sẻ</button>' +
-        '<button type="button" class="rp-tbtn rp-tbtn--wide" id="rp-print">🖨️ In</button>' +
+        '<button type="button" class="rp-tbtn rp-tbtn--wide" id="rp-copy"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Copy</button>' +
+        '<button type="button" class="rp-tbtn rp-tbtn--wide" id="rp-share"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Chia sẻ</button>' +
+        '<button type="button" class="rp-tbtn rp-tbtn--wide" id="rp-print"><svg class="ico" aria-hidden="true"><use href="#i-print"></use></svg> In</button>' +
       '</div>';
   }
 
@@ -53,7 +53,7 @@
     var id = parseInt(new URLSearchParams(location.search).get('id') || '', 10);
 
     if (!id || isNaN(id)) {
-      app.innerHTML = '<div class="rp-loading">❌ Không tìm thấy phiếu.</div>';
+      app.innerHTML = '<div class="rp-loading"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg> Không tìm thấy phiếu.</div>';
       return;
     }
 
@@ -62,11 +62,11 @@
       var res = await D.api.kegReceipt(id);
       receipt = res.receipt;
     } catch (err) {
-      app.innerHTML = '<div class="rp-loading">❌ ' + esc(err.message || 'Lỗi tải phiếu') + '</div>';
+      app.innerHTML = '<div class="rp-loading"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg> ' + esc(err.message || 'Lỗi tải phiếu') + '</div>';
       return;
     }
     if (!receipt) {
-      app.innerHTML = '<div class="rp-loading">❌ Không tìm thấy phiếu.</div>';
+      app.innerHTML = '<div class="rp-loading"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg> Không tìm thấy phiếu.</div>';
       return;
     }
 

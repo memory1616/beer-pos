@@ -114,7 +114,7 @@
         var ownsOther = (d.regionIds || []).some(function (rid) {
           return Number(rid) !== Number(r.regionId);
         });
-        var suffix = ownsOther ? ' ⚠️ (đang giữ khu vực khác)' : '';
+        var suffix = ownsOther ? '  (đang giữ khu vực khác)' : '';
         options += '<option value="' + esc(d.username) + '"' +
           (current === d.username ? ' selected' : '') + '>' +
           esc(d.fullName || d.username) + (d.active ? '' : ' (đã khoá)') + suffix + '</option>';
@@ -181,7 +181,7 @@
           ? ' title="Khu vực đang do ' + esc(ownerNameById[r.regionId] || 'tài xế khác') + ' phụ trách — bỏ gán khu vực đó trước"'
           : '';
         var hint = isTaken
-          ? '<span class="rg-check-hint">🔒 ' + esc(ownerNameById[r.regionId] || 'đã gán') + '</span>'
+          ? '<span class="rg-check-hint"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> ' + esc(ownerNameById[r.regionId] || 'đã gán') + '</span>'
           : '';
 
         return '<label class="' + cls + '"' + title + ' data-check-wrap="' + esc(d.username) + '-' + r.regionId + '">' +
@@ -192,10 +192,10 @@
 
       return '<div class="rg-driver-card">' +
         '<div class="rg-driver-head">' +
-          '<span class="rg-driver-name">🚚 ' + esc(d.fullName || d.username) + '</span>' +
+          '<span class="rg-driver-name"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> ' + esc(d.fullName || d.username) + '</span>' +
           '<span class="rg-driver-meta">' + esc(d.username) + (d.phone ? ' · ' + esc(d.phone) : '') + '</span>' +
           (d.active ? '' : '<span class="rg-badge rg-badge--none">Đã khoá</span>') +
-          '<button class="rg-btn" data-save-driver="' + esc(d.username) + '" style="margin-left:auto">💾 Lưu</button>' +
+          '<button class="rg-btn" data-save-driver="' + esc(d.username) + '" style="margin-left:auto"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu</button>' +
         '</div>' +
         '<div class="rg-region-grid">' + boxes + '</div>' +
       '</div>';
@@ -209,7 +209,7 @@
     var body = $('rgUnassignedBody');
     if (!body) return;
     if (!state.unassigned.length) {
-      body.innerHTML = '<tr><td colspan="5" class="rg-empty">Không có đơn chờ điều phối 🎉</td></tr>';
+      body.innerHTML = '<tr><td colspan="5" class="rg-empty">Không có đơn chờ điều phối <svg class="ico" aria-hidden="true"><use href="#i-sparkle"></use></svg></td></tr>';
       return;
     }
 
@@ -225,7 +225,7 @@
             ? '<span class="rg-badge rg-badge--ok">' + esc(s.region_name) + '</span>'
             : '<span class="rg-badge rg-badge--none">Chưa có khu vực</span>') +
           (s.dispatch_reason
-            ? '<div style="color:var(--text-muted);font-size:11px;margin-top:3px">⚠️ ' + esc(s.dispatch_reason) + '</div>'
+            ? '<div style="color:var(--text-muted);font-size:11px;margin-top:3px"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> ' + esc(s.dispatch_reason) + '</div>'
             : '') + '</td>' +
         '<td>' + fmtVND(s.total) + '</td>' +
         '<td><select class="rg-select" data-dispatch="' + s.id + '" style="min-width:150px">' + options + '</select> ' +
@@ -294,7 +294,7 @@
               if (String(r.regionId) === String(regionId)) regionName = r.regionName;
             });
             var ok = confirm(
-              '⚠️ ' + (res.body.error || 'Khu vực đang có tài xế khác phụ trách.') +
+              ' ' + (res.body.error || 'Khu vực đang có tài xế khác phụ trách.') +
               '\n\nXác nhận chuyển khu vực "' + regionName + '" sang tài xế mới?'
             );
             if (ok) return assignRegion(regionId, driverUsername, true);
@@ -360,7 +360,7 @@
         .catch(function (e) { toast('Lỗi lưu phân công: ' + e.message, true); return loadAll(); });
     }
 
-    // ⚠️ Thứ tự quan trọng: BỎ gán trước, rồi GÁN mới.
+    //  Thứ tự quan trọng: BỎ gán trước, rồi GÁN mới.
     // Nếu gán trước, khu vực đang thuộc tài xế khác sẽ bị chặn (chống chồng chéo)
     // và việc bỏ gán sau sẽ vô nghĩa.
     var ops = [];

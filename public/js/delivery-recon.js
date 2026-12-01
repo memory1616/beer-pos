@@ -1,7 +1,7 @@
 /**
  * delivery-recon.js — Trang "Quản lý phiếu giao hàng" (đối soát phiếu giao).
  *
- * ⚠️ FILE NÀY TỪNG BỊ THIẾU (404) → trang không load được dữ liệu.
+ *  FILE NÀY TỪNG BỊ THIẾU (404) → trang không load được dữ liệu.
  * Được viết lại ngày 2026-11-25 dựa trên API sẵn có:
  *   GET  /api/admin/deliveries/reconciliation?reconciled=0|1&limit=&offset=
  *   GET  /api/admin/deliveries/:id
@@ -75,9 +75,9 @@
   function lockBadge(r) {
     if (r.reconciled_at) {
       return '<span class="dl-badge dl-badge--lock" title="' + esc(fmtTime(r.reconciled_at)) +
-        ' by ' + esc(r.reconciled_by || '') + '">🔒 Đã đối soát</span>';
+        ' by ' + esc(r.reconciled_by || '') + '"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Đã đối soát</span>';
     }
-    return '<span class="dl-badge dl-badge--none">📋 Chưa đối soát</span>';
+    return '<span class="dl-badge dl-badge--none"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Chưa đối soát</span>';
   }
 
   function showError(msg) {

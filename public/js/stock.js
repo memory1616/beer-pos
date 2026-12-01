@@ -101,7 +101,7 @@ function renderAuditList(data) {
     const price = item.unit_price ? formatVND(item.unit_price) : '';
     const total = item.total_price ? formatVND(item.total_price) : '';
     const badgeColor = isRestore ? 'badge-warning' : (isImport ? 'badge-success' : 'badge-danger');
-    const badgeText = isRestore ? '♻️ Hoàn' : (isImport ? '📥 Nhập' : '📤 Xuất');
+    const badgeText = isRestore ? ' Hoàn' : (isImport ? ' Nhập' : ' Xuất');
 
     // Build detail line
     var detailParts = [];
@@ -151,7 +151,7 @@ function removePurchaseItem(purchaseId) {
   var remaining = document.querySelectorAll('[data-purchase-id]');
   if (remaining.length === 0) {
     var emptyEl = document.getElementById('purchaseHistoryList');
-    if (emptyEl) emptyEl.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-title">Chưa có phiếu nhập nào</div><div class="empty-state-desc">Nhấn <strong>+ Nhập kho</strong> để tạo đơn đầu tiên</div></div>';
+    if (emptyEl) emptyEl.innerHTML = '<div class="empty-state"><div class="empty-state-icon"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg></div><div class="empty-state-title">Chưa có phiếu nhập nào</div><div class="empty-state-desc">Nhấn <strong>+ Nhập kho</strong> để tạo đơn đầu tiên</div></div>';
   }
 }
 
@@ -395,8 +395,8 @@ function renderPurchaseHistory(purchases) {
             <div class="text-xs text-muted mt-0.5">${formattedDate} · ${count} sản phẩm</div>
           </div>
           <div class="flex items-center gap-0.5 shrink-0">
-            <button type="button" onclick="editPurchase(${p.id})" class="btn btn-ghost btn-sm min-w-[2.25rem] h-9 px-0" title="Sửa">✏️</button>
-            <button type="button" onclick="deletePurchase(${p.id})" class="btn btn-ghost btn-sm min-w-[2.25rem] h-9 px-0 text-danger" title="Xóa">🗑️</button>
+            <button type="button" onclick="editPurchase(${p.id})" class="btn btn-ghost btn-sm min-w-[2.25rem] h-9 px-0" title="Sửa"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></button>
+            <button type="button" onclick="deletePurchase(${p.id})" class="btn btn-ghost btn-sm min-w-[2.25rem] h-9 px-0 text-danger" title="Xóa"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg></button>
           </div>
         </div>
         <div class="mt-2.5 pt-2.5 border-t border-muted/70 flex items-center justify-between gap-3 min-w-0">
@@ -826,7 +826,7 @@ function _productCardHtml(p, totalPositive) {
         <div class="product-card__edit-pill" aria-hidden="true"
           onclick="event.stopPropagation(); openProductModal(${p.id}); return false;"
           title="Sửa sản phẩm">
-          <span class="product-card__edit-icon">✏️</span><span>Sửa</span>
+          <span class="product-card__edit-icon"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></span><span>Sửa</span>
         </div>
       </div>
     </article>
@@ -862,7 +862,7 @@ function _renderProductsPage(pageProducts, totalPositive, hasMore) {
     if (lowStockProducts.length > 0) {
       lowStockAlert = `
         <div class="card mb-4 border-danger product-grid__full">
-          <div class="text-sm font-bold text-danger mb-2">⚠️ Tồn kho thấp (${lowStockProducts.length})</div>
+          <div class="text-sm font-bold text-danger mb-2"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Tồn kho thấp (${lowStockProducts.length})</div>
           <div class="flex flex-wrap gap-1">
             ${lowStockProducts.map(p => `
               <span class="badge badge-danger">
@@ -961,7 +961,7 @@ function renderProducts(products, serverTotalStockPositive) {
   if (!products || products.length === 0) {
     productList.innerHTML = `
       <div class="empty-state" style="grid-column:1/-1;margin:8px;">
-        <div class="empty-state-icon">📦</div>
+        <div class="empty-state-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></div>
         <div class="empty-state-title">Chưa có sản phẩm nào</div>
         <div class="empty-state-desc">Nhấn <strong>+</strong> để thêm sản phẩm đầu tiên</div>
       </div>`;
@@ -976,7 +976,7 @@ function renderProducts(products, serverTotalStockPositive) {
   if (lowStockProducts.length > 0) {
       lowStockAlert = `
       <div class="card mb-0 border-danger product-grid__full">
-        <div class="text-sm font-bold text-danger mb-2">⚠️ Tồn kho thấp (${lowStockProducts.length})</div>
+        <div class="text-sm font-bold text-danger mb-2"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Tồn kho thấp (${lowStockProducts.length})</div>
         <div class="flex flex-wrap gap-1">
           ${lowStockProducts.map(p => `
             <span class="badge badge-danger">
@@ -1009,7 +1009,7 @@ function renderProducts(products, serverTotalStockPositive) {
         <div class="product-card__edit-pill" aria-hidden="true"
           onclick="event.stopPropagation(); openProductModal(${p.id}); return false;"
           title="Sửa sản phẩm">
-          <span class="product-card__edit-icon">✏️</span><span>Sửa</span>
+          <span class="product-card__edit-icon"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></span><span>Sửa</span>
         </div>
       </div>
     </article>
@@ -1297,7 +1297,7 @@ window.renderProducts = function(products) {
         '<div class="product-card__edit-pill" aria-hidden="true" ' +
         'onclick="event.stopPropagation();openProductModal(' + p.id + ')" ' +
         'title="Sửa sản phẩm">' +
-        '<span class="product-card__edit-icon">✏️</span><span>Sửa</span></div>' +
+        '<span class="product-card__edit-icon"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></span><span>Sửa</span></div>' +
         '</div></article>';
       var div = document.createElement('div');
       div.innerHTML = html;

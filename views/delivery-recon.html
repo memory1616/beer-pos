@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js"></script>
   <script>requireAuth();</script>
   <style>
@@ -157,7 +159,7 @@
     <div class="dl-page">
 
       <div class="dl-hero">
-        <div class="dl-hero-title">🚚 Quản lý phiếu giao hàng</div>
+        <div class="dl-hero-title"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Quản lý phiếu giao hàng</div>
         <div class="dl-hero-desc">
           Mỗi hóa đơn giao hàng chỉ được <strong>đối soát một lần</strong>.
           Số liệu đã xác nhận bị khoá — chỉ quản lý mới được sửa lại (mọi thay đổi đều được ghi nhật ký).
@@ -166,7 +168,7 @@
 
       <!-- Thống kê -->
       <div class="dl-section">
-        <div class="dl-section-title">📊 Tổng quan</div>
+        <div class="dl-section-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Tổng quan</div>
         <div class="dl-stat-grid" id="dlStats">
           <div class="dl-stat">
             <div class="dl-stat-label">Đang tải…</div>
@@ -177,14 +179,14 @@
 
       <!-- Bộ lọc + danh sách -->
       <div class="dl-section">
-        <div class="dl-section-title">📋 Danh sách phiếu giao</div>
+        <div class="dl-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Danh sách phiếu giao</div>
         <div class="dl-section-desc">
-          Phiếu đã đối soát hiện badge 🔒. Bấm "Sửa số liệu" để quản lý điều chỉnh (ghi đè khoá 1 lần, có audit log).
+          Phiếu đã đối soát hiện badge <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg>. Bấm "Sửa số liệu" để quản lý điều chỉnh (ghi đè khoá 1 lần, có audit log).
         </div>
         <div class="dl-toolbar">
           <select class="dl-select" id="dlFilter">
-            <option value="1">🔒 Đã đối soát</option>
-            <option value="0">📋 Tất cả phiếu</option>
+            <option value="1"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Đã đối soát</option>
+            <option value="0"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Tất cả phiếu</option>
           </select>
           <select class="dl-select" id="dlStatus">
             <option value="">Tất cả trạng thái</option>
@@ -195,7 +197,7 @@
             <option value="FAILED">Thất bại</option>
           </select>
           <input class="dl-input" id="dlSearch" type="search" placeholder="Tìm phiếu / khách / tài xế…" style="flex:1; min-width:180px;">
-          <button class="dl-btn dl-btn--ghost" id="dlRefresh">🔄 Tải lại</button>
+          <button class="dl-btn dl-btn--ghost" id="dlRefresh"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Tải lại</button>
         </div>
         <div class="dl-table-wrap">
           <table class="dl-table">
@@ -226,11 +228,11 @@
     <div class="dl-modal-box">
       <div class="dl-modal-head">
         <div class="dl-modal-title" id="dlModalTitle">Sửa số liệu phiếu giao</div>
-        <button class="dl-modal-close" id="dlModalClose" aria-label="Đóng">✕</button>
+        <button class="dl-modal-close" id="dlModalClose" aria-label="Đóng"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
       <div id="dlModalBody"></div>
       <div class="dl-toolbar" style="margin-top:14px; margin-bottom:0;">
-        <button class="dl-btn" id="dlSave">💾 Lưu số liệu</button>
+        <button class="dl-btn" id="dlSave"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu số liệu</button>
         <button class="dl-btn dl-btn--ghost" id="dlCancel">Huỷ</button>
       </div>
     </div>
@@ -243,7 +245,7 @@
     (function () {
       var app = document.getElementById('app');
       if (!app) return;
-      app.innerHTML = getHeader('Quản lý phiếu giao hàng', '🚚');
+      app.innerHTML = getHeader('Quản lý phiếu giao hàng', '');
     })();
   </script>
 </body>

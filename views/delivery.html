@@ -66,14 +66,16 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="/css/bottomnav.css?v=20261122a">
   <link rel="preload" href="/js/layout.js" as="script">
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
 </head>
 <body>
   <div class="header">
-    <h1>🚚 Giao hàng</h1>
-    <button onclick="showSettings()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#fff;">⚙️</button>
+    <h1><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Giao hàng</h1>
+    <button onclick="showSettings()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#fff;"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></button>
   </div>
 
   <div class="content">
@@ -91,11 +93,11 @@
     </div>
 
     <div class="btn-row">
-      <button class="btn btn-gps" onclick="getLocation()">📍 Vị trí</button>
-      <button class="btn btn-route" onclick="optimize()">⚡ Tối ưu</button>
+      <button class="btn btn-gps" onclick="getLocation()"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Vị trí</button>
+      <button class="btn btn-route" onclick="optimize()"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg> Tối ưu</button>
     </div>
 
-    <div class="section-title" style="font-size:14px;font-weight:600;margin-bottom:10px;color:#888;">📋 Danh sách giao hàng</div>
+    <div class="section-title" style="font-size:14px;font-weight:600;margin-bottom:10px;color:#888;"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Danh sách giao hàng</div>
     <div id="list"></div>
   </div>
 
@@ -103,7 +105,7 @@
 
   <div id="settingsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center;">
     <div style="background:#1a1a2e;border-radius:12px;padding:20px;width:90%;max-width:350px;">
-      <h3 style="margin:0 0 15px 0;">⚙️ Cấu hình</h3>
+      <h3 style="margin:0 0 15px 0;"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình</h3>
       <div style="margin-bottom:12px;">
         <label style="font-size:12px;color:#888;">Phí/km (đ)</label>
         <input type="number" id="costPerKm" class="btn btn-gps" style="width:100%;text-align:left;">
@@ -168,14 +170,14 @@
           totalKm += d;
           countWithGPS++;
         }
-        var gpsIcon = c.lat && c.lng ? '<span style="color:#22c55e;">📍</span>' : '<span style="color:#888;">📍</span>';
+        var gpsIcon = c.lat && c.lng ? '<span style="color:#22c55e;"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>' : '<span style="color:#888;"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>';
         var totalStr = c.total ? formatVND(c.total) + 'đ' : '';
         html += '<div class="card">' +
           '<div class="name">'+gpsIcon+' '+c.name+'</div>' +
-          '<div class="info">📞 '+(c.phone||'-')+' '+totalStr+'</div>' +
+          '<div class="info"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg> '+(c.phone||'-')+' '+totalStr+'</div>' +
           '<div class="btns">' +
-            '<a href="https://www.google.com/maps/dir/?api=1&destination='+c.lat+','+c.lng+'" target="_blank" class="btn-sm">🗺️</a>' +
-            '<a href="/sale?customerId='+c.id+'" class="btn-sm btn-del">📦 Đơn</a>' +
+            '<a href="https://www.google.com/maps/dir/?api=1&destination='+c.lat+','+c.lng+'" target="_blank" class="btn-sm"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg></a>' +
+            '<a href="/sale?customerId='+c.id+'" class="btn-sm btn-del"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Đơn</a>' +
           '</div>' +
         '</div>';
       });
@@ -194,11 +196,11 @@
         window.MapTiles.addLayerSwitcher(map, null, { layer: 'google', tiles: tiles });
       } else {
         L.tileLayer('/map-tiles/{z}/{x}/{y}.jpg?layer=google', {
-          attribution: '© Google Maps', maxZoom: 19
+          attribution: ' Google Maps', maxZoom: 19
         }).addTo(map);
       }
 
-      L.marker([lat, lng], {icon: icon('#22c55e', 16)}).addTo(map).bindPopup('🏭 Kho');
+      L.marker([lat, lng], {icon: icon('#22c55e', 16)}).addTo(map).bindPopup(' Kho');
       
       customers.forEach(function(c) {
         if (c.lat && c.lng) {
@@ -215,7 +217,7 @@
         if (map) {
           map.setView([curLat, curLng], 14);
           if (userMarker) map.removeLayer(userMarker);
-          userMarker = L.marker([curLat, curLng], {icon: icon('#ef4444', 14)}).addTo(map).bindPopup('📍 Bạn');
+          userMarker = L.marker([curLat, curLng], {icon: icon('#ef4444', 14)}).addTo(map).bindPopup(' Bạn');
         }
         render();
         alert('Đã cập nhật vị trí!');

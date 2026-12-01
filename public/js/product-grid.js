@@ -170,7 +170,7 @@ class ProductGrid {
              border-radius: 12px;
              padding: 12px;
              cursor: pointer;
-             transition: all 0.15s ease;
+             transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
              position: relative;
              overflow: hidden;
            "
@@ -233,7 +233,7 @@ class ProductGrid {
             font-size: 11px;
             color: ${product.stock <= 5 ? 'var(--warning)' : 'var(--text-secondary)'};
           ">
-            ${product.stock <= 0 ? '❌ Hết' : `📦 ${product.stock}`}
+            ${product.stock <= 0 ? '<svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg> Hết' : `<svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> ${product.stock}`}
           </div>
 
           <!-- Quantity Controls -->

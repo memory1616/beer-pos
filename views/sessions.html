@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js"></script>
   <script>requireAuth();</script>
   <style>
@@ -145,7 +147,7 @@
 </head>
 <body class="bg-main text-primary body--app">
 <div id="app">
-  <div class="ss-empty">⏳ Đang tải danh sách phiên...</div>
+  <div class="ss-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải danh sách phiên...</div>
 </div>
 
 <script>
@@ -223,7 +225,7 @@
         return '<div class="ss-item" data-token="' + esc(s.token) + '">' +
           '<div class="ss-item-main">' +
             '<div class="ss-item-name">' + esc(s.username) + ' ' + roleBadge + ' ' + currentBadge + '</div>' +
-            '<div class="ss-item-meta">🕘 Hoạt động ' + timeAgo(s.lastActive) +
+            '<div class="ss-item-meta"><svg class="ico" aria-hidden="true"><use href="#i-clock"></use></svg> Hoạt động ' + timeAgo(s.lastActive) +
               ' · Đăng nhập ' + fmtDateTime(s.createdAt) +
               ' · Hết hạn ' + fmtDateTime(s.expiresAt) + '</div>' +
           '</div>' +
@@ -242,22 +244,22 @@
           'Phiên hiện tại của bạn không thể tự huỷ tại đây (dùng nút Đăng xuất).' +
         '</div>' +
         '<div class="ss-section">' +
-          '<div class="ss-section-title">🔐 Đang hoạt động (' + state.sessions.length + ')</div>' +
+          '<div class="ss-section-title"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> Đang hoạt động (' + state.sessions.length + ')</div>' +
           '<div class="ss-section-desc">Các phiên đăng nhập hiện tại trên mọi thiết bị.</div>' +
           '<div id="ssList">' + renderSessions() + '</div>' +
         '</div>' +
         '<div class="ss-section">' +
-          '<div class="ss-section-title">🧹 Huỷ hàng loạt</div>' +
+          '<div class="ss-section-title"><svg class="ico" aria-hidden="true"><use href="#i-broom"></use></svg> Huỷ hàng loạt</div>' +
           '<div class="ss-section-desc">Đăng xuất toàn bộ tài xế, hoặc mọi tài khoản trừ phiên của bạn.</div>' +
           '<div class="ss-btn-row">' +
-            '<button class="ss-btn ss-btn-secondary" id="ssRevokeDrivers">🚕 Huỷ tất cả tài xế</button>' +
-            '<button class="ss-btn ss-btn-danger" id="ssRevokeAll">⚠️ Huỷ tất cả (trừ phiên này)</button>' +
+            '<button class="ss-btn ss-btn-secondary" id="ssRevokeDrivers"><svg class="ico" aria-hidden="true"><use href="#i-vehicle"></use></svg> Huỷ tất cả tài xế</button>' +
+            '<button class="ss-btn ss-btn-danger" id="ssRevokeAll"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Huỷ tất cả (trừ phiên này)</button>' +
           '</div>' +
           '<div class="ss-status" id="ssStatus"></div>' +
         '</div>';
 
       document.getElementById('app').innerHTML =
-        (typeof getHeader === 'function' ? getHeader('Phiên đăng nhập', '🔐') : '') +
+        (typeof getHeader === 'function' ? getHeader('Phiên đăng nhập', '') : '') +
         (typeof getContent === 'function'
           ? getContent('<div style="padding:16px">' + inner + '</div>')
           : '<div style="padding:16px">' + inner + '</div>') +
@@ -298,7 +300,7 @@
       if (!window.confirm('Huỷ phiên này? Thiết bị tương ứng sẽ bị đăng xuất ngay lập tức.')) return;
 
       btn.disabled = true;
-      btn.textContent = '⏳';
+      btn.textContent = '';
       setStatus('');
       try {
         var data = await api('/api/sessions/' + encodeURIComponent(token) + '/revoke', {
@@ -308,7 +310,7 @@
           (data.socketsDisconnected ? ' (' + data.socketsDisconnected + ' thiết bị đã ngắt)' : ''), 'ok');
         await load();
       } catch (err) {
-        setStatus('✗ ' + err.message, 'err');
+        setStatus(' ' + err.message, 'err');
         btn.disabled = false;
         btn.textContent = 'Huỷ';
       }
@@ -320,7 +322,7 @@
 
       btn.disabled = true;
       var original = btn.innerHTML;
-      btn.innerHTML = '⏳ Đang huỷ...';
+      btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang huỷ...';
       setStatus('');
       try {
         var data = await api('/api/sessions/revoke-all', {
@@ -331,7 +333,7 @@
           (data.socketsDisconnected ? ' (' + data.socketsDisconnected + ' thiết bị đã ngắt)' : ''), 'ok');
         await load();
       } catch (err) {
-        setStatus('✗ ' + err.message, 'err');
+        setStatus(' ' + err.message, 'err');
         btn.disabled = false;
         btn.innerHTML = original;
       }
@@ -345,7 +347,7 @@
         render();
       } catch (err) {
         document.getElementById('app').innerHTML =
-          '<div class="ss-empty">✗ Không tải được danh sách phiên: ' + esc(err.message) + '</div>';
+          '<div class="ss-empty"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg> Không tải được danh sách phiên: ' + esc(err.message) + '</div>';
       }
     }
 

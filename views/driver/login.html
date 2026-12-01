@@ -30,14 +30,14 @@
         Cổng Tài xế — Quản lý bán hàng, giao hàng và thu hồi vỏ.
       </p>
       <ul class="ds-auth__brand-list">
-        <li>📦 Bán hàng tại chỗ, đồng bộ offline</li>
-        <li>🛵 Giao hàng theo khu vực phân công</li>
-        <li>📄 Lập phiếu thu vỏ rỗng</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Bán hàng tại chỗ, đồng bộ offline</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-scooter"></use></svg> Giao hàng theo khu vực phân công</li>
+        <li><svg class="ico" aria-hidden="true"><use href="#i-document"></use></svg> Lập phiếu thu vỏ rỗng</li>
       </ul>
     </aside>
 
     <div class="ds-auth__card">
-      <div class="ds-auth__logo" aria-hidden="true">🚚</div>
+      <div class="ds-auth__logo" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg></div>
       <h1 class="ds-auth__title">Cổng Tài xế</h1>
       <p class="ds-auth__sub">Bia Tươi Tây Ninh — Giao hàng &amp; Bán hàng</p>
 
@@ -62,6 +62,8 @@
     </div>
   </div>
 
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/driver/core.js?v=20261116s"></script>
   <script>
   (function () {
@@ -125,7 +127,7 @@
     })();
 
     function showError(msg) {
-      errorEl.innerHTML = '<span>⚠️</span> ' + msg;
+      errorEl.innerHTML = '<span><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg></span> ' + msg;
       errorEl.classList.add('is-visible');
     }
 

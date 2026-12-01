@@ -25,6 +25,8 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="/js/map-tiles.js?v=20261116s"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/driver/core.js?v=20261116s"></script>
   <script src="/js/driver/shell.js?v=20261116s"></script>
   <!-- Đồng bộ real-time giữa trang Bán hàng ↔ Giao hàng -->
@@ -92,7 +94,7 @@
     }
 
     /**
-     * Mở hóa đơn của 1 đơn — GIỐNG HỆT nút "👁 Xem" ở tab ĐƠN GẦN ĐÂY
+     * Mở hóa đơn của 1 đơn — GIỐNG HỆT nút " Xem" ở tab ĐƠN GẦN ĐÂY
      * (trang Bán hàng).
      *
      * Cách làm: chuyển sang trang Bán hàng kèm `?invoice=<saleId>`.
@@ -142,8 +144,8 @@
         /* ── Hành động (vùng ngón cái) ── */
         '<section class="ds-section ds-dl__actionsection">' +
           '<div class="ds-btn-row">' +
-            '<button class="ds-btn" onclick="getLocation()" type="button">📍 Vị trí</button>' +
-            '<button class="ds-btn ds-btn--primary" onclick="optimize()" type="button">⚡ Tối ưu</button>' +
+            '<button class="ds-btn" onclick="getLocation()" type="button"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Vị trí</button>' +
+            '<button class="ds-btn ds-btn--primary" onclick="optimize()" type="button"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg> Tối ưu</button>' +
           '</div>' +
         '</section>' +
 
@@ -213,8 +215,8 @@
           countWithGPS++;
         }
         var gpsIcon = c.lat && c.lng
-          ? '<span style="color:#0ECB81">📍</span>'
-          : '<span style="color:var(--ds-text-3)">📍</span>';
+          ? '<span style="color:#0ECB81"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>'
+          : '<span style="color:var(--ds-text-3)"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>';
         var totalStr = c.total ? formatVND(c.total) + 'đ' : '';
         var st = c.delivery_status
           ? '<span class="ds-status ds-status--' + esc(c.delivery_status) + '">' +
@@ -222,7 +224,7 @@
           : '';
         // Badge khu vực — tài xế biết đơn này thuộc khu vực mình phụ trách.
         var regionTag = c.region_name
-          ? '<span class="ds-delivery__region">🗺️ ' + esc(c.region_name) + '</span>'
+          ? '<span class="ds-delivery__region"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> ' + esc(c.region_name) + '</span>'
           : '';
         // Công nợ — số dư theo SỔ CÔNG NỢ (tổng nợ của khách, đã trừ khoản
         // đã trả) — KHÔNG dùng `c.total` (tiền của RIÊNG đơn này).
@@ -237,12 +239,12 @@
         totalLiters += liters;
         var qtyChips = '';
         if (liters > 0) {
-          qtyChips += '<span class="ds-chip ds-chip--beer">🍺 ' + liters + ' lít</span>';
+          qtyChips += '<span class="ds-chip ds-chip--beer"><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg> ' + liters + ' lít</span>';
         }
         var deliverKegs = parseInt(c.deliver_kegs || 0, 10);
         var returnKegs = parseInt(c.return_kegs || 0, 10);
         if (deliverKegs > 0) {
-          qtyChips += '<span class="ds-chip ds-chip--keg">📦 Giao ' + deliverKegs + ' vỏ</span>';
+          qtyChips += '<span class="ds-chip ds-chip--keg"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao ' + deliverKegs + ' vỏ</span>';
         }
         if (returnKegs > 0) {
           qtyChips += '<span class="ds-chip ds-chip--keg ds-chip--muted">↩ Thu ' + returnKegs + ' vỏ</span>';
@@ -250,7 +252,7 @@
 
         // Địa chỉ — dòng riêng, dễ đọc ngoài trời
         var addr = c.address
-          ? '<div class="ds-delivery__addr">🏠 ' + esc(c.address) + '</div>'
+          ? '<div class="ds-delivery__addr"><svg class="ico" aria-hidden="true"><use href="#i-home"></use></svg> ' + esc(c.address) + '</div>'
           : '';
 
         // Nút gọi — tap-to-call, nút lớn vùng ngón cái
@@ -277,7 +279,7 @@
           addr +
           '<div class="ds-delivery__info">' +
             (totalStr ? '<span class="ds-delivery__total">' + totalStr + '</span>' : '') +
-            (c.lat && c.lng ? '<span class="ds-delivery__km">📍 ' + d.toFixed(1) + ' km</span>' : '') +
+            (c.lat && c.lng ? '<span class="ds-delivery__km"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> ' + d.toFixed(1) + ' km</span>' : '') +
           '</div>' +
           (qtyChips ? '<div class="ds-delivery__qty">' + qtyChips + '</div>' : '') +
           (debtTag ? '<div class="ds-delivery__qty">' + debtTag + '</div>' : '') +
@@ -313,7 +315,7 @@
       if (litersEl) litersEl.textContent = totalLiters;
 
       var list = document.getElementById('list');
-      if (list) list.innerHTML = html || S.empty('📦', 'Chưa có đơn hàng');
+      if (list) list.innerHTML = html || S.empty('', 'Chưa có đơn hàng');
     }
 
     /* ═══════════════════════════════════════════════════════════════════
@@ -329,11 +331,11 @@
         window.MapTiles.addLayerSwitcher(map, null, { layer: 'google', tiles: tiles });
       } else {
         L.tileLayer('/map-tiles/{z}/{x}/{y}.jpg?layer=google', {
-          attribution: '© Google Maps', maxZoom: 19
+          attribution: ' Google Maps', maxZoom: 19
         }).addTo(map);
       }
 
-      L.marker([lat, lng], { icon: icon('#0ECB81', 16) }).addTo(map).bindPopup('🏭 Kho');
+      L.marker([lat, lng], { icon: icon('#0ECB81', 16) }).addTo(map).bindPopup(' Kho');
 
       var pts = [[lat, lng]];
       customers.forEach(function (c) {
@@ -345,7 +347,7 @@
         }
       });
 
-      // ⚠️ Leaflet đo kích thước container NGAY khi khởi tạo. Với layout
+      //  Leaflet đo kích thước container NGAY khi khởi tạo. Với layout
       // responsive mới (grid 2 cột + sticky), container có thể chưa có kích
       // thước cuối cùng → tile/marker đặt sai vị trí, hiển thị lệch hoặc trống.
       // invalidateSize() buộc Leaflet đo lại sau khi layout đã ổn định.
@@ -385,7 +387,7 @@
           map.setView([curLat, curLng], 14);
           if (userMarker) map.removeLayer(userMarker);
           userMarker = L.marker([curLat, curLng], { icon: icon('#F6465D', 14) })
-            .addTo(map).bindPopup('📍 Bạn');
+            .addTo(map).bindPopup(' Bạn');
         }
         render();
         window.Drv.toast('Đã cập nhật vị trí!', 'success');
@@ -427,7 +429,7 @@
       var isConfirmedBy = !!(detail.confirmed_by && String(detail.confirmed_by).trim());
       var lockNotice = (isReconciled || isConfirmedBy)
         ? '<div class="ds-keg-note" style="margin-bottom:10px">' +
-            '🔒 <strong>Số liệu đã xác nhận</strong>' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> <strong>Số liệu đã xác nhận</strong>' +
             (detail.reconciled_at
               ? ' · Đã đối soát lúc ' + esc(detail.reconciled_at)
               : '') +
@@ -460,7 +462,7 @@
       // Số tiền nhận được tính vào "tiền mặt cần nộp cuối ngày".
       var cashHtml =
         '<div class="ds-kegs ds-mt-3" data-cash-box>' +
-          '<div class="ds-section__title">💵 Thu tiền mặt</div>' +
+          '<div class="ds-section__title"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Thu tiền mặt</div>' +
           '<div class="ds-keg-note">Công nợ hiện tại của khách: <strong>' +
             window.Drv.num(detail.debt_balance || 0) + 'đ</strong></div>' +
           '<div class="ds-field ds-mt-2">' +
@@ -488,12 +490,12 @@
         itemsHtml +
         '<div class="ds-kegs ds-mt-3">' +
           '<div class="ds-field">' +
-            '<label class="ds-label" for="dl-keg-deliver">📦 Vỏ giao đi</label>' +
+            '<label class="ds-label" for="dl-keg-deliver"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Vỏ giao đi</label>' +
             '<input class="ds-input" id="dl-keg-deliver" type="number" inputmode="numeric" min="0" value="' +
               (detail.sale_deliver_kegs || 0) + '">' +
           '</div>' +
           '<div class="ds-field">' +
-            '<label class="ds-label" for="dl-kegs">🔄 Vỏ thu về</label>' +
+            '<label class="ds-label" for="dl-kegs"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Vỏ thu về</label>' +
             '<input class="ds-input" id="dl-kegs" type="number" inputmode="numeric" min="0" value="' +
               (detail.collected_kegs || detail.sale_return_kegs || 0) + '">' +
           '</div>' +
@@ -649,7 +651,7 @@
             closePanel();
             await reloadDeliveries();
 
-            // MỞ HÓA ĐƠN của đơn vừa giao — giống hệt bấm nút "👁 Xem"
+            // MỞ HÓA ĐƠN của đơn vừa giao — giống hệt bấm nút " Xem"
             // ở tab ĐƠN GẦN ĐÂY (trang Bán hàng).
             if (saleId) {
               openInvoiceForSale(saleId);
@@ -812,7 +814,7 @@
      * ═══════════════════════════════════════════════════════════════════ */
     S.mount({
       key: 'delivery',
-      icon: '🚚',
+      icon: '',
       title: 'Giao hàng',
       layout: 'ds-main--delivery',
       content: markup()

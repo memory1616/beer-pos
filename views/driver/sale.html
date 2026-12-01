@@ -30,6 +30,8 @@
   <!-- ═══ DESIGN SYSTEM DRIVER PORTAL (dùng chung 3 trang) ═══ -->
   <link rel="stylesheet" href="/css/driver-system.css?v=20261116s">
 
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20261116s-rt"></script>
   <!-- Đồng bộ real-time giữa trang Bán hàng ↔ Giao hàng -->
   <script src="/js/driver/sync.js?v=20261116s"></script>
@@ -57,7 +59,7 @@
   <div id="kegModal" class="modal-overlay-v2 hidden center">
     <div class="modal-sheet-v2">
       <div class="modal-sheet-v2-header">
-        <div style="font-size:15px;font-weight:700;color:var(--accent);">📦 Cập nhật vỏ bình</div>
+        <div style="font-size:15px;font-weight:700;color:var(--accent);"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Cập nhật vỏ bình</div>
         <button onclick="closeKegModal()" class="modal-sheet-v2-close">×</button>
       </div>
       <div class="modal-sheet-v2-body">
@@ -72,13 +74,13 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:12px;">
           <div>
-            <label style="display:block;font-size:12px;font-weight:600;color:var(--success);margin-bottom:6px;">📦 Giao vỏ</label>
+            <label style="display:block;font-size:12px;font-weight:600;color:var(--success);margin-bottom:6px;"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao vỏ</label>
             <input type="number" id="kegDeliver" value="0" inputmode="numeric" min="0"
               style="width:100%;height:44px;padding:0 12px;border-radius:8px;border:2px solid var(--success);background:var(--card);color:var(--text-primary);font-size:16px;font-weight:700;text-align:center;outline:none;box-sizing:border-box;"
               oninput="typeof updateKegModalPreview === 'function' && updateKegModalPreview()" onchange="typeof updateKegModalPreview === 'function' && updateKegModalPreview()">
           </div>
           <div>
-            <label style="display:block;font-size:12px;font-weight:600;color:var(--danger);margin-bottom:6px;">🔄 Thu vỏ</label>
+            <label style="display:block;font-size:12px;font-weight:600;color:var(--danger);margin-bottom:6px;"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Thu vỏ</label>
             <input type="number" id="kegReturn" value="0" inputmode="numeric" min="0"
               style="width:100%;height:44px;padding:0 12px;border-radius:8px;border:2px solid var(--danger);background:var(--card);color:var(--text-primary);font-size:16px;font-weight:700;text-align:center;outline:none;box-sizing:border-box;"
               oninput="typeof updateKegModalPreview === 'function' && updateKegModalPreview()" onchange="typeof updateKegModalPreview === 'function' && updateKegModalPreview()">
@@ -89,10 +91,10 @@
             <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--text-muted);font-size:13px;">Sẽ thu về:</span><span id="kegReturnPreview" style="font-weight:700;color:var(--accent);">0</span></div>
             <div style="display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid var(--border);margin-top:6px;"><span style="color:var(--text-muted);font-size:13px;font-weight:600;">Số vỏ tại khách:</span><span id="kegNewBalance" style="font-weight:700;color:var(--success);">0</span></div>
           </div>
-          <div id="kegModalWarning" class="hidden" style="padding:10px;border:1px solid var(--danger);border-radius:8px;text-align:center;font-size:13px;color:var(--danger);background:var(--red-dim);">⚠️ Số vỏ thu vượt quá khách đang giữ</div>
+          <div id="kegModalWarning" class="hidden" style="padding:10px;border:1px solid var(--danger);border-radius:8px;text-align:center;font-size:13px;color:var(--danger);background:var(--red-dim);"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Số vỏ thu vượt quá khách đang giữ</div>
         </div>
         <div style="margin-top:12px;">
-          <button onclick="typeof saveKegUpdate === 'function' && saveKegUpdate()" id="kegSaveBtn" class="btn btn-primary w-full" style="height:44px;">💾 <span id="kegSaveBtnText">Lưu</span></button>
+          <button onclick="typeof saveKegUpdate === 'function' && saveKegUpdate()" id="kegSaveBtn" class="btn btn-primary w-full" style="height:44px;"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> <span id="kegSaveBtnText">Lưu</span></button>
         </div>
       </div>
     </div>
@@ -102,30 +104,30 @@
   <div id="collectKegModal" class="modal-overlay-v2 hidden center">
     <div class="modal-sheet-v2" style="max-width:400px;margin:auto;">
       <div class="modal-sheet-v2-header">
-        <div style="font-size:15px;font-weight:700;color:var(--accent);">📦 Giao / Thu vỏ</div>
+        <div style="font-size:15px;font-weight:700;color:var(--accent);"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao / Thu vỏ</div>
         <button onclick="closeCollectKegModal()" class="modal-sheet-v2-close">×</button>
       </div>
       <div class="modal-sheet-v2-body">
         <div id="collectKegInfo" class="card p-3 mb-4 text-center text-sm" style="background:var(--primary-dim);border:1px solid rgba(252,213,53,0.2);border-radius:8px;color:var(--accent);"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;">
           <div>
-            <label style="display:block;font-size:11px;font-weight:600;color:var(--success);margin-bottom:6px;text-align:center;">📦 Giao vỏ</label>
+            <label style="display:block;font-size:11px;font-weight:600;color:var(--success);margin-bottom:6px;text-align:center;"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao vỏ</label>
             <input type="number" id="collectKegDeliver" value="0" min="0" inputmode="numeric"
               style="width:100%;height:44px;padding:0 12px;border-radius:8px;border:2px solid var(--success);background:var(--card);color:var(--text-primary);font-size:16px;font-weight:700;text-align:center;outline:none;box-sizing:border-box;"
               oninput="typeof updateCollectKegPreview === 'function' && updateCollectKegPreview()">
           </div>
           <div>
-            <label style="display:block;font-size:11px;font-weight:600;color:var(--danger);margin-bottom:6px;text-align:center;">🔄 Thu vỏ</label>
+            <label style="display:block;font-size:11px;font-weight:600;color:var(--danger);margin-bottom:6px;text-align:center;"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Thu vỏ</label>
             <input type="number" id="collectKegReturn" value="0" min="0" inputmode="numeric"
               style="width:100%;height:44px;padding:0 12px;border-radius:8px;border:2px solid var(--danger);background:var(--card);color:var(--text-primary);font-size:16px;font-weight:700;text-align:center;outline:none;box-sizing:border-box;"
               oninput="typeof updateCollectKegPreview === 'function' && updateCollectKegPreview()">
           </div>
         </div>
         <div class="card p-3 mb-4" style="background:var(--card-soft);border:1px solid var(--border);border-radius:8px;">
-          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--text-muted);font-size:13px;">📦 Tồn trước đơn:</span><span id="collectKegCurrentBalance" style="font-weight:700;color:var(--text-primary);">0</span></div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span id="collectKegCurrentLabel" style="color:var(--text-muted);font-size:13px;">📊 Tồn hiện tại khách:</span><span id="collectKegCurrentCustomerBalance" style="font-weight:700;color:var(--text-muted);">—</span></div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--text-muted);font-size:13px;">📦 Giao thêm:</span><span id="collectKegDeliverPreview" style="font-weight:700;color:var(--success);">0</span></div>
-          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--text-muted);font-size:13px;">🔄 Thu về:</span><span id="collectKegReturnPreview" style="font-weight:700;color:var(--accent);">0</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--text-muted);font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Tồn trước đơn:</span><span id="collectKegCurrentBalance" style="font-weight:700;color:var(--text-primary);">0</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span id="collectKegCurrentLabel" style="color:var(--text-muted);font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Tồn hiện tại khách:</span><span id="collectKegCurrentCustomerBalance" style="font-weight:700;color:var(--text-muted);">—</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--text-muted);font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao thêm:</span><span id="collectKegDeliverPreview" style="font-weight:700;color:var(--success);">0</span></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px;"><span style="color:var(--text-muted);font-size:13px;"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Thu về:</span><span id="collectKegReturnPreview" style="font-weight:700;color:var(--accent);">0</span></div>
           <div style="display:flex;justify-content:space-between;padding-top:6px;border-top:1px solid var(--border);margin-top:6px;"><span style="color:var(--text-muted);font-size:13px;font-weight:600;">Tồn sau đơn:</span><span id="collectKegRemaining" style="font-weight:700;color:var(--success);">0</span></div>
         </div>
         <div id="collectKegWarning" class="hidden mb-3 p-2 text-center text-sm" style="border:1px solid var(--danger);border-radius:8px;color:var(--danger);background:var(--red-dim);"></div>
@@ -141,25 +143,25 @@
   <div id="replacementModal" class="modal-overlay-v2 hidden center">
     <div class="modal-sheet-v2">
       <div class="modal-sheet-v2-header">
-        <div style="font-size:15px;font-weight:700;color:var(--accent);">🔄 Đổi bia lỗi</div>
+        <div style="font-size:15px;font-weight:700;color:var(--accent);"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Đổi bia lỗi</div>
         <button onclick="typeof closeReplacementModal === 'function' && closeReplacementModal()" class="modal-sheet-v2-close">×</button>
       </div>
       <div class="modal-sheet-v2-body">
         <div style="display:flex;flex-direction:column;gap:12px;">
           <div id="giftGuestRow" class="hidden">
-            <label style="display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">👤 Tên khách tặng</label>
+            <label style="display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg> Tên khách tặng</label>
             <input type="text" id="giftGuestName" placeholder="Nhập tên khách"
               style="width:100%;height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text-primary);font-size:16px;outline:none;box-sizing:border-box;">
           </div>
           <div>
-            <label style="display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">👤 Khách hàng</label>
+            <label style="display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg> Khách hàng</label>
             <select id="replacementCustomer" onchange="typeof loadReplacementProducts === 'function' && loadReplacementProducts()"
               style="width:100%;height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text-primary);font-size:16px;outline:none;box-sizing:border-box;">
               <option value="">-- Chọn khách hàng --</option>
             </select>
           </div>
           <div>
-            <label style="display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;">📦 Sản phẩm</label>
+            <label style="display:block;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:6px;"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Sản phẩm</label>
             <select id="replacementProduct"
               style="width:100%;height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text-primary);font-size:16px;outline:none;box-sizing:border-box;">
               <option value="">-- Chọn sản phẩm --</option>
@@ -183,13 +185,13 @@
           <div style="padding:12px;border:1px solid rgba(252,213,53,0.3);border-radius:8px;background:var(--primary-dim);">
             <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
               <input type="checkbox" id="giftKegs" onchange="typeof toggleGiftMode === 'function' && toggleGiftMode()" style="width:18px;height:18px;margin-top:2px;accent-color:var(--accent);">
-              <span style="font-size:13px;font-weight:600;color:var(--text-primary);line-height:1.4;">🎁 Tặng uống thử (khách mới)</span>
+              <span style="font-size:13px;font-weight:600;color:var(--text-primary);line-height:1.4;"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Tặng uống thử (khách mới)</span>
             </label>
           </div>
         </div>
         <div style="display:flex;gap:8px;margin-top:16px;">
           <button type="button" onclick="typeof closeReplacementModal === 'function' && closeReplacementModal()" style="flex:1;height:44px;border:1px solid var(--border);background:transparent;color:var(--text-muted);border-radius:8px;font-weight:600;cursor:pointer;font-size:14px;">Huỷ</button>
-          <button type="button" onclick="typeof submitReplacement === 'function' && submitReplacement()" style="flex:1;height:44px;border:none;background:var(--accent);color:var(--btn-primary-color);border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;">💾 Cập nhật</button>
+          <button type="button" onclick="typeof submitReplacement === 'function' && submitReplacement()" style="flex:1;height:44px;border:none;background:var(--accent);color:var(--btn-primary-color);border-radius:8px;font-weight:700;cursor:pointer;font-size:14px;"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Cập nhật</button>
         </div>
       </div>
     </div>
@@ -243,11 +245,11 @@
           <!-- Bottle inline -->
           <div class="bottle">
             <div class="bottle-row">
-              <span>📦 Giao vỏ</span>
+              <span><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao vỏ</span>
               <span class="green" id="invKegDeliver">0</span>
             </div>
             <div class="bottle-row">
-              <span>🔄 Thu vỏ</span>
+              <span><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Thu vỏ</span>
               <span class="red" id="invKegReturn">0</span>
             </div>
             <div class="bottle-row">
@@ -298,7 +300,7 @@
       /* ═══ 3. Render shell dùng chung (app bar + main + bottom nav) ═══ */
       window.DrvShell.mount({
         key: 'sale',
-        icon: '🛒',
+        icon: '',
         title: 'Bán hàng',
         layout: 'ds-main--pos',
         content:
@@ -306,7 +308,7 @@
           '<div class="sale-section sale-section--customer">' +
             '<div class="sale-section-label">KHÁCH HÀNG</div>' +
             '<div style="position:relative;">' +
-              '<input type="text" id="customerSearch" placeholder="🔍 Tìm khách hàng..."' +
+              '<input type="text" id="customerSearch" placeholder="<svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg> Tìm khách hàng..."' +
                 ' autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"' +
                 ' class="sale-search-input"' +
                 ' oninput="typeof filterCustomerOptions === \'function\' && filterCustomerOptions(this.value)" onfocus="typeof showCustomerDropdown === \'function\' && showCustomerDropdown(true)">' +
@@ -317,7 +319,7 @@
             '<div id="newShopBadge" class="hidden" style="margin-top:6px;padding:8px 12px;background:var(--color-warning-bg);border:1px solid var(--color-warning-border);border-radius:8px;font-size:13px;font-weight:600;color:var(--color-warning-text);"></div>' +
             '<div id="newShopActiveNotice" class="hidden" style="margin-top:6px;padding:8px 12px;background:var(--color-promotion-bg);border:1px solid var(--color-promotion-border);border-radius:8px;font-size:12px;color:var(--color-promotion-text);"></div>' +
             '<div id="monthlyRewardBadge" class="hidden" style="margin-top:6px;padding:8px 12px;background:var(--color-info-bg);border:1px solid var(--color-info-border);border-radius:8px;font-size:12px;color:var(--color-info-text);"></div>' +
-            '<div id="promoDisabledBadge" class="hidden" style="margin-top:6px;padding:8px 12px;background:var(--color-danger-bg);border:1px solid var(--color-danger-border);border-radius:8px;font-size:13px;font-weight:600;color:var(--color-danger-text);text-align:center;">🚫 Khách tắt CTKM — Không áp dụng khuyến mãi</div>' +
+            '<div id="promoDisabledBadge" class="hidden" style="margin-top:6px;padding:8px 12px;background:var(--color-danger-bg);border:1px solid var(--color-danger-border);border-radius:8px;font-size:13px;font-weight:600;color:var(--color-danger-text);text-align:center;"><svg class="ico" aria-hidden="true"><use href="#i-ban"></use></svg> Khách tắt CTKM — Không áp dụng khuyến mãi</div>' +
             '</div>' +
 
           /* Product list */
@@ -329,7 +331,7 @@
           /* Edit auxiliary sheet — shown when editing a sale */
           '<div id="saleEditAuxSheet" class="hidden sale-edit-aux">' +
             '<div class="sale-edit-aux__inner">' +
-              '<div id="saleEditAuxText" class="sale-edit-aux__text">✏️ Đang chỉnh sửa đơn</div>' +
+              '<div id="saleEditAuxText" class="sale-edit-aux__text"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Đang chỉnh sửa đơn</div>' +
               '<button onclick="cancelEdit()" class="btn btn--secondary btn--sm">Huỷ</button>' +
             '</div>' +
           '</div>' +
@@ -342,8 +344,8 @@
             '</div>' +
             '<div id="promoPreview" class="hidden" style="margin:4px 0;font-size:13px;font-weight:600;color:var(--color-warning-text);"></div>' +
             '<div class="sale-checkout-actions">' +
-              '<button type="button" onclick="openReplacementModal()" class="btn btn--accent-outline btn--sm">🔄 Đổi lỗi</button>' +
-              '<button type="button" onclick="openCheckoutModal()" id="sellBtn" class="sale-btn-checkout" disabled>✅ BÁN HÀNG</button>' +
+              '<button type="button" onclick="openReplacementModal()" class="btn btn--accent-outline btn--sm"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Đổi lỗi</button>' +
+              '<button type="button" onclick="openCheckoutModal()" id="sellBtn" class="sale-btn-checkout" disabled><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> BÁN HÀNG</button>' +
             '</div>' +
           '</div>' +
 

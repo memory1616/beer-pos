@@ -198,7 +198,7 @@ function initDashboard(data) {
     const header = document.getElementById('lowStockHeader');
     if (section) section.classList.remove('hidden');
     if (header && data.stockLowThreshold) {
-      header.textContent = '⚠️ Hàng sắp hết (dưới ' + data.stockLowThreshold + ')';
+      header.textContent = ' Hàng sắp hết (dưới ' + data.stockLowThreshold + ')';
     }
     if (list) {
       list.innerHTML = data.lowStockProducts.map(p =>
@@ -222,7 +222,7 @@ function initDashboard(data) {
     if (list) {
       list.innerHTML = data.kpiAlerts.map(c => {
         const prevQty = Math.round(Number(c.prev_month_qty) || 0);
-        const phoneBtn = c.phone ? '<a href="tel:' + c.phone + '" class="text-success shrink-0">📞</a>' : '';
+        const phoneBtn = c.phone ? '<a href="tel:' + c.phone + '" class="text-success shrink-0"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg></a>' : '';
         return '<div class="dsh-sale-row">' +
           '<div class="dsh-sale-row-left">' +
             '<a href="/customers/' + c.id + '" class="dsh-customer-name">' + c.name + '</a>' +

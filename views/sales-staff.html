@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260410-binance"></script>
   <script src="/js/format.js"></script>
   <script src="/js/utils.js"></script>
@@ -532,11 +534,11 @@
       .ss-card-list--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
 
-    /* ⚠️ Grid theo CONTAINER THỰC, không theo viewport.
+    /*  Grid theo CONTAINER THỰC, không theo viewport.
        Lý do: media query chỉ biết chiều rộng CỬA SỔ, nhưng `.ss-content` nằm
        trong layout có sidebar → ở viewport 1000px container thực chỉ ~500px.
        Nếu dùng `repeat(3, minmax(0,1fr))` → mỗi card bị bóp còn ~147px →
-       tên/phone bị cắt, nút "🏪 Khách" không vừa.
+       tên/phone bị cắt, nút " Khách" không vừa.
        `auto-fill` + `minmax(210px, 1fr)` → số cột tự co theo container thật. */
     .ss-card-list--auto {
       display: grid;
@@ -560,7 +562,7 @@
     }
     .ss-card-list--attendance .ss-card { margin-bottom: 0; }
     /* Compact metrics cho card chấm công — tiết kiệm chiều cao.
-       ⚠️ PHẢI ép 2 cột: media query 640px đổi `.ss-metrics` thành 4 cột, nhưng
+        PHẢI ép 2 cột: media query 640px đổi `.ss-metrics` thành 4 cột, nhưng
        card chấm công chỉ rộng ~225px → 4 cột làm mỗi ô ~44px → chữ bị cắt. */
     .ss-card-list--attendance .ss-metrics {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -609,9 +611,9 @@
     <!-- ── Primary nav (3 nhóm) ───────────────────────────────────── -->
     <nav class="ss-nav" aria-label="Điều hướng chính">
       <div class="ss-nav-group" role="tablist">
-        <button type="button" class="ss-nav-btn active" data-group="sales" role="tab" aria-selected="true">👔 Sales</button>
-        <button type="button" class="ss-nav-btn" data-group="driver" role="tab" aria-selected="false">🚚 Tài xế</button>
-        <button type="button" class="ss-nav-btn" data-group="attendance" role="tab" aria-selected="false">📅 Chấm công</button>
+        <button type="button" class="ss-nav-btn active" data-group="sales" role="tab" aria-selected="true"><svg class="ico" aria-hidden="true"><use href="#i-briefcase"></use></svg> Sales</button>
+        <button type="button" class="ss-nav-btn" data-group="driver" role="tab" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Tài xế</button>
+        <button type="button" class="ss-nav-btn" data-group="attendance" role="tab" aria-selected="false"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> Chấm công</button>
       </div>
       <div class="ss-subtabs" id="ssSubtabs"><!-- render động theo nhóm --></div>
     </nav>
@@ -622,13 +624,13 @@
       <div id="content-list">
         <div class="ss-sec-head">
           <div>
-            <div class="ss-sec-title">👔 Nhân viên Sales</div>
+            <div class="ss-sec-title"><svg class="ico" aria-hidden="true"><use href="#i-briefcase"></use></svg> Nhân viên Sales</div>
             <div class="ss-sec-sub">Danh sách nhân viên phụ trách cửa hàng và số khách hàng được gán.</div>
           </div>
           <button type="button" class="ss-btn ss-btn--primary" onclick="openAddStaffModal()">+ Thêm Sales</button>
         </div>
         <div id="staffList" class="ss-card-list ss-card-list--auto">
-          <div class="ss-empty"><div class="ss-empty-icon">⏳</div>Đang tải...</div>
+          <div class="ss-empty"><div class="ss-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg></div>Đang tải...</div>
         </div>
       </div>
 
@@ -636,7 +638,7 @@
       <div id="content-salary" style="display: none;">
         <div class="ss-sec-head">
           <div>
-            <div class="ss-sec-title">💰 Tính lương tháng</div>
+            <div class="ss-sec-title"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Tính lương tháng</div>
             <div class="ss-sec-sub">Chọn tháng để xem lương từng nhân viên Sales.</div>
           </div>
           <select id="salaryMonth" class="ss-select" style="width:auto;min-width:140px;" onchange="loadSalarySummary()">
@@ -659,7 +661,7 @@
       <div id="content-config" style="display: none;">
         <div class="ss-card">
           <div class="ss-sec-head">
-            <div class="ss-sec-title">💰 Lương theo nhân viên</div>
+            <div class="ss-sec-title"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Lương theo nhân viên</div>
           </div>
           <div class="ss-field">
             <label class="ss-label" for="salaryConfigStaffSelect">Chọn nhân viên</label>
@@ -671,17 +673,17 @@
 
         <div id="salaryConfigContent" style="display: none;">
           <div class="ss-card">
-            <div class="ss-sec-title" style="margin-bottom: 12px;">🍺 Lương theo loại sản phẩm (VNĐ / lít)</div>
+            <div class="ss-sec-title" style="margin-bottom: 12px;"><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg> Lương theo loại sản phẩm (VNĐ / lít)</div>
             <div id="salaryTypeConfig"></div>
             <div class="ss-info">
-              💡 Mức lương này sẽ được áp dụng khi tính lương tháng cho nhân viên.
+              <svg class="ico" aria-hidden="true"><use href="#i-bulb"></use></svg> Mức lương này sẽ được áp dụng khi tính lương tháng cho nhân viên.
               Nếu không đặt, hệ thống sẽ dùng mức lương mặc định từ tab <strong>Cấu hình</strong>.
             </div>
           </div>
         </div>
 
         <div class="ss-card">
-          <div class="ss-sec-title" style="margin-bottom: 12px;">🏪 Hoa hồng mở cửa hàng</div>
+          <div class="ss-sec-title" style="margin-bottom: 12px;"><svg class="ico" aria-hidden="true"><use href="#i-store"></use></svg> Hoa hồng mở cửa hàng</div>
           <div class="ss-field">
             <label class="ss-label" for="newShopCommission">Tiền hoa hồng (VNĐ)</label>
             <input type="number" id="newShopCommission" class="ss-input" inputmode="numeric" placeholder="500000" min="0">
@@ -703,7 +705,7 @@
 
         <div class="ss-card">
           <div class="ss-sec-head">
-            <div class="ss-sec-title">🏷️ Hoa hồng theo sản phẩm</div>
+            <div class="ss-sec-title"><svg class="ico" aria-hidden="true"><use href="#i-tag"></use></svg> Hoa hồng theo sản phẩm</div>
             <button type="button" class="ss-btn ss-btn--primary ss-btn--sm" onclick="openAddProductCommission()">+ Thêm</button>
           </div>
           <div id="productCommissionsList"></div>
@@ -714,7 +716,7 @@
       <div id="content-drivers" style="display: none;">
         <div class="ss-sec-head">
           <div>
-            <div class="ss-sec-title">🚚 Danh sách tài xế</div>
+            <div class="ss-sec-title"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Danh sách tài xế</div>
             <div class="ss-sec-sub">Mỗi tài xế có 1 tài khoản đăng nhập Driver Portal và 1 hồ sơ lương.</div>
           </div>
           <button type="button" class="ss-btn ss-btn--primary" onclick="openDriverModal()">+ Thêm tài xế</button>
@@ -724,12 +726,12 @@
           Hiện cả tài xế đã khoá
         </label>
         <div id="driverList" class="ss-card-list ss-card-list--auto">
-          <div class="ss-empty"><div class="ss-empty-icon">⏳</div>Đang tải...</div>
+          <div class="ss-empty"><div class="ss-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg></div>Đang tải...</div>
         </div>
         <div class="ss-info">
-          ℹ️ <strong>Công thức lương:</strong> (lương tháng ÷ 26) × số ngày làm —
+          <svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg> <strong>Công thức lương:</strong> (lương tháng ÷ 26) × số ngày làm —
           số ngày làm tính từ ngày vào làm đến ngày hiện tại, <strong>không tính Chủ Nhật</strong>.
-          Ngày Chủ Nhật tài xế đi làm được tính ở tab <strong>📅 Chấm công</strong>.
+          Ngày Chủ Nhật tài xế đi làm được tính ở tab <strong><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> Chấm công</strong>.
           Khoá tài xế sẽ huỷ luôn phiên đăng nhập đang hoạt động.
         </div>
       </div>
@@ -738,7 +740,7 @@
       <div id="content-driverSalary" style="display: none;">
         <div class="ss-sec-head">
           <div>
-            <div class="ss-sec-title">💵 Lương tài xế theo tháng</div>
+            <div class="ss-sec-title"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Lương tài xế theo tháng</div>
             <div class="ss-sec-sub">Số ngày làm = lịch (không tính CN) ∪ chấm công.</div>
           </div>
           <select id="driverSalaryMonth" class="ss-select" style="width:auto;min-width:140px;" onchange="loadDriverSalarySummary()">
@@ -764,7 +766,7 @@
       <div id="content-attendance" style="display: none;">
         <div class="ss-sec-head">
           <div>
-            <div class="ss-sec-title">📅 Bảng chấm công tài xế</div>
+            <div class="ss-sec-title"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> Bảng chấm công tài xế</div>
             <div class="ss-sec-sub">Tick ngày Chủ Nhật tài xế đi làm để được tính lương.</div>
           </div>
         </div>
@@ -794,7 +796,7 @@
               <div class="ss-sec-title" id="attendanceGridTitle">Lịch chấm công</div>
               <div style="display:flex; gap:8px;">
                 <button type="button" class="ss-btn ss-btn--sm" onclick="attendanceMarkWeekdays()">✓ Tick T2–T7</button>
-                <button type="button" class="ss-btn ss-btn--danger ss-btn--sm" onclick="attendanceClearMonth()">🗑 Xoá</button>
+                <button type="button" class="ss-btn ss-btn--danger ss-btn--sm" onclick="attendanceClearMonth()"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá</button>
               </div>
             </div>
             <div id="attendanceGrid"></div>
@@ -1066,17 +1068,17 @@
     };
     // Nhãn + icon cho từng sub-tab (render động theo nhóm)
     const TAB_META = {
-      list: { icon: '📋', label: 'Danh sách' },
-      salary: { icon: '💰', label: 'Tính lương' },
-      config: { icon: '⚙️', label: 'Cấu hình' },
-      drivers: { icon: '🚚', label: 'Danh sách' },
-      driverSalary: { icon: '💵', label: 'Tính lương' },
-      attendance: { icon: '📅', label: 'Lịch chấm công' },
+      list: { icon: '', label: 'Danh sách' },
+      salary: { icon: '', label: 'Tính lương' },
+      config: { icon: '', label: 'Cấu hình' },
+      drivers: { icon: '', label: 'Danh sách' },
+      driverSalary: { icon: '', label: 'Tính lương' },
+      attendance: { icon: '', label: 'Lịch chấm công' },
     };
 
     // ══════════ BOOTSTRAP ══════════
     document.addEventListener('DOMContentLoaded', async () => {
-      document.getElementById('app').innerHTML = getHeader('Quản lý Nhân viên', '👔');
+      document.getElementById('app').innerHTML = getHeader('Quản lý Nhân viên', '');
       loadVersion();
       loadStaffList();
       loadCommissionConfig();
@@ -1276,7 +1278,7 @@
         await loadAttendanceDriverOptions(rows);
 
         if (rows.length === 0) {
-          container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon">🚚</div>Chưa có tài xế nào.</div>';
+          container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg></div>Chưa có tài xế nào.</div>';
           return;
         }
 
@@ -1411,11 +1413,11 @@
           body: JSON.stringify({ date: date })
         });
         var data = await res.json();
-        if (!data.success) { toast('✗ ' + (data.error || 'Lỗi chấm công'), 'error'); return; }
+        if (!data.success) { toast(' ' + (data.error || 'Lỗi chấm công'), 'error'); return; }
         await loadAttendanceGrid();
         await loadAttendanceSummary();
       } catch (e) {
-        toast('✗ ' + e.message, 'error');
+        toast(' ' + e.message, 'error');
       }
     }
 
@@ -1434,12 +1436,12 @@
           body: JSON.stringify({ dates: dates })
         });
         var data = await res.json();
-        if (!data.success) { toast('✗ ' + (data.error || 'Lỗi'), 'error'); return; }
+        if (!data.success) { toast(' ' + (data.error || 'Lỗi'), 'error'); return; }
         await loadAttendanceGrid();
         await loadAttendanceSummary();
         toast('Đã tick ' + dates.length + ' ngày', 'success');
       } catch (e) {
-        toast('✗ ' + e.message, 'error');
+        toast(' ' + e.message, 'error');
       }
     }
 
@@ -1452,12 +1454,12 @@
       try {
         var res = await authFetch('/api/admin/driver-staff/' + id + '/attendance/month?year=' + period.year + '&month=' + period.month, { method: 'DELETE' });
         var data = await res.json();
-        if (!data.success) { toast('✗ ' + (data.error || 'Lỗi'), 'error'); return; }
+        if (!data.success) { toast(' ' + (data.error || 'Lỗi'), 'error'); return; }
         await loadAttendanceGrid();
         await loadAttendanceSummary();
         toast('Đã xoá chấm công tháng', 'success');
       } catch (e) {
-        toast('✗ ' + e.message, 'error');
+        toast(' ' + e.message, 'error');
       }
     }
 
@@ -1487,7 +1489,7 @@
       var container = document.getElementById('driverList');
       if (!container) return;
       if (driverList.length === 0) {
-        container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon">🚚</div>Chưa có tài xế nào.' +
+        container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg></div>Chưa có tài xế nào.' +
           '<br><button type="button" class="ss-btn ss-btn--primary" onclick="openDriverModal()">+ Thêm tài xế đầu tiên</button></div>';
         return;
       }
@@ -1515,18 +1517,18 @@
             '<div class="ss-metric"><span class="ss-metric-label">Ngân hàng</span><span class="ss-metric-value">' + escapeHtml(d.bank_account || '—') + '</span></div>' +
           '</div>' +
           '<div class="ss-actions ss-actions--3">' +
-            '<button type="button" class="ss-btn ss-btn--sm" onclick="openDriverModal(' + d.id + ')">✏️ Sửa</button>' +
-            '<button type="button" class="ss-btn ss-btn--sm" onclick="openDriverSalaryModal(' + d.id + ')" title="Sửa lương">💵 Lương</button>' +
-            '<button type="button" class="ss-btn ss-btn--sm" onclick="resetDriverPassword(' + d.id + ')" title="Đổi mật khẩu">🔑 MK</button>' +
+            '<button type="button" class="ss-btn ss-btn--sm" onclick="openDriverModal(' + d.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa</button>' +
+            '<button type="button" class="ss-btn ss-btn--sm" onclick="openDriverSalaryModal(' + d.id + ')" title="Sửa lương"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Lương</button>' +
+            '<button type="button" class="ss-btn ss-btn--sm" onclick="resetDriverPassword(' + d.id + ')" title="Đổi mật khẩu"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> MK</button>' +
           '</div>' +
           '<div class="ss-actions" style="margin-top: 8px;">' +
             (locked
-              ? '<button type="button" class="ss-btn ss-btn--success ss-btn--sm ss-btn--block" onclick="toggleDriverActive(' + d.id + ', 1)">🔓 Mở khoá</button>'
-              : '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm ss-btn--block" onclick="toggleDriverActive(' + d.id + ', 0)">🔒 Khoá tài xế</button>') +
+              ? '<button type="button" class="ss-btn ss-btn--success ss-btn--sm ss-btn--block" onclick="toggleDriverActive(' + d.id + ', 1)"><svg class="ico" aria-hidden="true"><use href="#i-unlock"></use></svg> Mở khoá</button>'
+              : '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm ss-btn--block" onclick="toggleDriverActive(' + d.id + ', 0)"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Khoá tài xế</button>') +
           '</div>' +
           ((locked)
             ? '<div class="ss-actions" style="margin-top: 6px;">' +
-                '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm ss-btn--block" onclick="purgeDriver(' + d.id + ')">🗑️ Xoá tài xế đã khoá</button>' +
+                '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm ss-btn--block" onclick="purgeDriver(' + d.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá tài xế đã khoá</button>' +
               '</div>'
             : '') +
         '</div>';
@@ -1736,7 +1738,7 @@
       var container = document.getElementById('driverSalarySummary');
       if (!container) return;
       if (driverSalarySummary.length === 0) {
-        container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon">🚚</div>Chưa có tài xế nào.' +
+        container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg></div>Chưa có tài xế nào.' +
           '<br><button type="button" class="ss-btn ss-btn--primary" onclick="switchGroup(\'driver\'); switchTab(\'drivers\')">+ Thêm tài xế</button></div>';
         return;
       }
@@ -1776,7 +1778,7 @@
                 '<span class="ss-row-value">' + formatVND(d.total || 0) + '</span>' +
               '</div>' +
               '<div class="ss-actions">' +
-                '<button type="button" class="ss-btn ss-btn--sm" onclick="openDriverSalaryModal(' + d.driverId + ')">✏️ Sửa lương</button>' +
+                '<button type="button" class="ss-btn ss-btn--sm" onclick="openDriverSalaryModal(' + d.driverId + ')"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa lương</button>' +
                 '<button type="button" class="ss-btn ss-btn--success ss-btn--sm" onclick="markDriverSalaryPaidById(' + d.driverId + ')">✓ Đánh dấu đã trả</button>' +
               '</div>' +
             '</div>';
@@ -2124,7 +2126,7 @@
       var container = document.getElementById('staffList');
       if (!container) return;
       if (staffList.length === 0) {
-        container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon">👔</div>Chưa có nhân viên sales nào.' +
+        container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-briefcase"></use></svg></div>Chưa có nhân viên sales nào.' +
           '<br><button type="button" class="ss-btn ss-btn--primary" onclick="openAddStaffModal()">+ Thêm Sales đầu tiên</button></div>';
         return;
       }
@@ -2134,14 +2136,14 @@
             '<div class="ss-avatar">' + escapeHtml(initials(s.name)) + '</div>' +
             '<div class="ss-card-title-wrap">' +
               '<div class="ss-card-title">' + escapeHtml(s.name) + '</div>' +
-              '<div class="ss-card-sub">📱 ' + escapeHtml(s.phone || 'Chưa có') + '</div>' +
-              '<div class="ss-card-sub">🏪 ' + (s.total_customers || 0) + ' cửa hàng</div>' +
+              '<div class="ss-card-sub"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg> ' + escapeHtml(s.phone || 'Chưa có') + '</div>' +
+              '<div class="ss-card-sub"><svg class="ico" aria-hidden="true"><use href="#i-store"></use></svg> ' + (s.total_customers || 0) + ' cửa hàng</div>' +
             '</div>' +
           '</div>' +
           '<div class="ss-actions ss-actions--3">' +
-            '<button type="button" class="ss-btn ss-btn--sm" onclick="event.stopPropagation(); editStaff(' + s.id + ')">✏️ Sửa</button>' +
-            '<button type="button" class="ss-btn ss-btn--sm" onclick="event.stopPropagation(); viewCustomers(' + s.id + ')">🏪 Khách</button>' +
-            '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm" onclick="event.stopPropagation(); deleteStaff(' + s.id + ')">🗑 Xoá</button>' +
+            '<button type="button" class="ss-btn ss-btn--sm" onclick="event.stopPropagation(); editStaff(' + s.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa</button>' +
+            '<button type="button" class="ss-btn ss-btn--sm" onclick="event.stopPropagation(); viewCustomers(' + s.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-store"></use></svg> Khách</button>' +
+            '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm" onclick="event.stopPropagation(); deleteStaff(' + s.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá</button>' +
           '</div>' +
         '</div>';
       }).join('');
@@ -2275,7 +2277,7 @@
       var container = document.getElementById('salarySummary');
       if (!container) return;
       if (list.length === 0) {
-        container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon">💰</div>Không có nhân viên sales nào</div>';
+        container.innerHTML = '<div class="ss-empty"><div class="ss-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></div>Không có nhân viên sales nào</div>';
         return;
       }
       var total = list.reduce(function (s, x) { return s + (x.totalAmount || 0); }, 0);
@@ -2458,7 +2460,7 @@
     function renderSalaryTypeConfig(configs) {
       var container = document.getElementById('salaryTypeConfig');
       if (!container) return;
-      var typeLabels = { keg: '🍺 Keg (Bồn)', pet: '🍶 Pet (Chai nhựa)', box: '📦 Box (Thùng)' };
+      var typeLabels = { keg: ' Keg (Bồn)', pet: ' Pet (Chai nhựa)', box: ' Box (Thùng)' };
 
       container.innerHTML = '<div class="ss-metrics" style="grid-template-columns:repeat(3,minmax(0,1fr));">' +
         ['keg', 'pet', 'box'].map(function (type) {
@@ -2548,7 +2550,7 @@
               '<div class="ss-card-title" style="font-size:13.5px;">' + escapeHtml(getCommissionLabel(p)) + '</div>' +
               '<div class="ss-card-sub">' + escapeHtml(p.product_type) + '</div>' +
             '</div>' +
-            '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm" onclick="deleteProductCommission(' + p.id + ')">🗑</button>' +
+            '<button type="button" class="ss-btn ss-btn--danger ss-btn--sm" onclick="deleteProductCommission(' + p.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
           '</div>' +
           '<div style="display:flex;align-items:center;gap:8px;">' +
             '<input type="number" class="ss-input" style="flex:1;" inputmode="numeric" value="' + p.salary_per_liter + '" ' +

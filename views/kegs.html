@@ -29,6 +29,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260410-binance"></script>
   <script src="/js/utils.js"></script>
   <script>requireAuth();</script>
@@ -43,7 +45,7 @@
   <div id="adjustModal" class="modal-overlay-v2 hidden center">
     <div class="modal-sheet-v2">
       <div class="modal-sheet-v2-header">
-        <div class="modal-sheet-v2-title text-primary">⚙️ Điều chỉnh vỏ rỗng</div>
+        <div class="modal-sheet-v2-title text-primary"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Điều chỉnh vỏ rỗng</div>
         <button onclick="closeModal('adjustModal')" class="modal-sheet-v2-close">×</button>
       </div>
       <div class="modal-sheet-v2-body">
@@ -72,17 +74,17 @@
   <div id="historyModal" class="modal-overlay-v2 hidden center">
     <div class="modal-sheet-v2 bn-modal--tall">
       <div class="modal-sheet-v2-header">
-        <div class="modal-sheet-v2-title">📋 Lịch sử giao dịch vỏ</div>
+        <div class="modal-sheet-v2-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Lịch sử giao dịch vỏ</div>
         <button onclick="closeModal('historyModal')" class="modal-sheet-v2-close">×</button>
       </div>
       <div class="px-3 pt-2 flex-shrink-0">
         <div class="flex gap-2 overflow-x-auto pb-2">
           <button onclick="setHistoryFilter('all')" id="filterAll" class="bn-chip bn-chip--active">Tất cả</button>
-          <button onclick="setHistoryFilter('deliver')" id="filterDeliver" class="bn-chip">📦 Giao</button>
-          <button onclick="setHistoryFilter('collect')" id="filterCollect" class="bn-chip">🔄 Thu</button>
-          <button onclick="setHistoryFilter('import')" id="filterImport" class="bn-chip">🏭 Nhập</button>
-          <button onclick="setHistoryFilter('adjust')" id="filterAdjust" class="bn-chip">⚙️ Điều chỉnh</button>
-          <button onclick="setHistoryFilter('lost')" id="filterLost" class="bn-chip">❌ Mất</button>
+          <button onclick="setHistoryFilter('deliver')" id="filterDeliver" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao</button>
+          <button onclick="setHistoryFilter('collect')" id="filterCollect" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Thu</button>
+          <button onclick="setHistoryFilter('import')" id="filterImport" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-factory"></use></svg> Nhập</button>
+          <button onclick="setHistoryFilter('adjust')" id="filterAdjust" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Điều chỉnh</button>
+          <button onclick="setHistoryFilter('lost')" id="filterLost" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg> Mất</button>
         </div>
         <div class="flex gap-2 mb-2">
           <select id="historyCustomerFilter" class="bn-select bn-select--sm flex-1" onchange="loadHistory()">
@@ -217,7 +219,7 @@
     }
 
     function typeLabel(type) {
-      var map = { deliver:'📦 Giao', collect:'🔄 Thu', import:'🏭 Nhập', adjust:'⚙️ Điều chỉnh', sell_empty:'💰 Bán vỏ rỗng', lost:'❌ Vỏ mất' };
+      var map = { deliver:' Giao', collect:' Thu', import:' Nhập', adjust:' Điều chỉnh', sell_empty:' Bán vỏ rỗng', lost:' Vỏ mất' };
       return map[type] || type;
     }
 
@@ -314,7 +316,7 @@
           '<div class="flex items-center gap-2"><span class="' + typeBadgeClass(log.type) + '">' + typeLabel(log.type) + '</span>' +
           '<span class="text-sm font-bold text-main">' + log.quantity + ' vỏ</span></div>' +
           '<span class="text-xs text-muted">' + date + '</span></div>' +
-          '<div class="text-xs text-muted mb-1">👤 ' + customer + '</div>' +
+          '<div class="text-xs text-muted mb-1"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg> ' + customer + '</div>' +
           importInfo +
           '<div class="grid grid-cols-3 gap-1 mt-2 text-xs text-center">' +
           '<div class="bg-bg rounded p-1"><div class="text-muted">Tồn kho</div><div class="font-bold text-success">' + (log.inventory_after||0) + '</div></div>' +
@@ -372,31 +374,31 @@
     // ========== INIT ==========
     async function init() {
       var headerActions =
-        '<button onclick="syncKegs()" class="bn-icon-btn" title="Đồng bộ">🔄</button>' +
-        '<button onclick="openHistoryModal()" class="bn-icon-btn" title="Lịch sử chi tiết">📋</button>';
+        '<button onclick="syncKegs()" class="bn-icon-btn" title="Đồng bộ"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg></button>' +
+        '<button onclick="openHistoryModal()" class="bn-icon-btn" title="Lịch sử chi tiết"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg></button>';
 
       document.getElementById('app').innerHTML =
-        getHeaderWithActions('Quản lý vỏ bia', '🍺', headerActions) +
+        getHeaderWithActions('Quản lý vỏ bia', '', headerActions) +
         getContent(`
           <!-- Stats Grid -->
           <div class="grid grid-cols-2 gap-3 mb-4">
             <div class="card stat-card--green cursor-pointer" onclick="openModal('adjustModal')">
-              <div class="sc-label"><span class="sc-icon">📦</span> Vỏ đầy (kho)</div>
+              <div class="sc-label"><span class="sc-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></span> Vỏ đầy (kho)</div>
               <div class="sc-value" id="statInventory">-</div>
               <div class="sc-sub">Sẵn sàng giao</div>
             </div>
             <div class="card stat-card--info cursor-pointer" onclick="openModal('adjustModal')">
-              <div class="sc-label"><span class="sc-icon">🧹</span> Vỏ rỗng</div>
+              <div class="sc-label"><span class="sc-icon"><svg class="ico" aria-hidden="true"><use href="#i-broom"></use></svg></span> Vỏ rỗng</div>
               <div class="sc-value" id="statEmpty">-</div>
               <div class="sc-sub" id="statEmptySub">Chờ nạp lại</div>
             </div>
             <div class="card stat-card--amber">
-              <div class="sc-label"><span class="sc-icon">👥</span> Khách giữ</div>
+              <div class="sc-label"><span class="sc-icon"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg></span> Khách giữ</div>
               <div class="sc-value" id="statHolding">-</div>
               <div class="sc-sub">Chưa thu hồi</div>
             </div>
             <div class="card stat-card--danger">
-              <div class="sc-label"><span class="sc-icon">❌</span> Vỏ mất</div>
+              <div class="sc-label"><span class="sc-icon"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg></span> Vỏ mất</div>
               <div class="sc-value" id="statLost">-</div>
               <div class="sc-sub">Không thu hồi được</div>
             </div>
@@ -406,7 +408,7 @@
           <div class="log-card card overflow-hidden">
             <div class="px-4 pt-3 pb-2 border-b border-muted/40 flex justify-between items-center">
               <h3 class="font-bold text-sm text-main flex items-center gap-1.5">
-                <span>📋</span> Giao dịch gần đây
+                <span><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg></span> Giao dịch gần đây
               </h3>
               <button onclick="openHistoryModal()" class="text-xs text-success font-semibold hover:text-success/80 transition-colors">Xem tất cả →</button>
             </div>

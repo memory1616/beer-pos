@@ -27,6 +27,8 @@
   <link rel="stylesheet" href="/css/unified.css?v=20261122b">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js"></script>
   <script>requireAuth();</script>
   <style>
@@ -295,7 +297,7 @@
   <!-- HERO -->
   <div class="po-hero">
     <div class="po-hero-title">
-      📅 Đặt hàng trước
+      <svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> Đặt hàng trước
       <span class="po-badge po-badge--wait" id="poWaitingBadge">— đơn chờ</span>
     </div>
     <div class="po-hero-desc">
@@ -308,7 +310,7 @@
 
   <!-- THỐNG KÊ -->
   <div class="po-section">
-    <div class="po-section-title">📊 Tình trạng</div>
+    <div class="po-section-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Tình trạng</div>
     <div class="po-section-desc">Cấu hình giờ đẩy đơn và xem lịch đơn đang chờ theo từng ngày giao.</div>
     <div class="po-stat-grid">
       <div class="po-stat">
@@ -330,15 +332,15 @@
     </div>
     <div class="po-toolbar" style="margin-top:12px">
       <select class="po-select" id="poReleaseHourSelect" aria-label="Giờ đẩy đơn"></select>
-      <button class="po-btn" onclick="saveReleaseHour()">💾 Lưu giờ</button>
-      <button class="po-btn" onclick="runRelease(true)">🔍 Xem trước</button>
-      <button class="po-btn po-btn--primary" onclick="runRelease(false)">🚀 Đẩy đơn hôm nay</button>
+      <button class="po-btn" onclick="saveReleaseHour()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu giờ</button>
+      <button class="po-btn" onclick="runRelease(true)"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg> Xem trước</button>
+      <button class="po-btn po-btn--primary" onclick="runRelease(false)"><svg class="ico" aria-hidden="true"><use href="#i-rocket"></use></svg> Đẩy đơn hôm nay</button>
     </div>
   </div>
 
   <!-- DANH SÁCH -->
   <div class="po-section">
-    <div class="po-section-title">📋 Đơn đặt trước</div>
+    <div class="po-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Đơn đặt trước</div>
     <div class="po-section-desc">
       Lọc theo trạng thái và ngày giao. Đơn ở trạng thái <strong>Chờ</strong> có thể đẩy ngay hoặc huỷ.
     </div>
@@ -349,7 +351,7 @@
         <option value="RELEASED">Đã đẩy</option>
       </select>
       <input type="date" class="po-input" id="poDateFilter" onchange="loadPreorders()" aria-label="Lọc ngày giao">
-      <button class="po-btn" onclick="clearFilters()">🔄 Xoá lọc</button>
+      <button class="po-btn" onclick="clearFilters()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Xoá lọc</button>
     </div>
     <div class="po-table-wrap">
       <table class="po-table">
@@ -447,7 +449,7 @@ function saveReleaseHour() {
     .then(function (r) { return r.json(); })
     .then(function (j) {
       if (!j.success) { toast(j.error || 'Lỗi lưu', 'error'); return; }
-      toast('✅ Đã lưu giờ đẩy đơn', 'success');
+      toast(' Đã lưu giờ đẩy đơn', 'success');
       loadSettings();
     })
     .catch(function (e) { toast('Lỗi: ' + e.message, 'error'); });
@@ -467,9 +469,9 @@ function runRelease(dryRun) {
       if (!j.success) { toast(j.error || 'Lỗi chạy', 'error'); return; }
       var d = j.data || {};
       if (dryRun) {
-        toast('🔍 Có ' + (d.total || 0) + ' đơn sẽ được đẩy ngày ' + formatDate(d.date), 'info');
+        toast(' Có ' + (d.total || 0) + ' đơn sẽ được đẩy ngày ' + formatDate(d.date), 'info');
       } else {
-        toast('🚀 Đã đẩy ' + (d.released || 0) + '/' + (d.total || 0) + ' đơn' +
+        toast(' Đã đẩy ' + (d.released || 0) + '/' + (d.total || 0) + ' đơn' +
           (d.failed ? ' — ' + d.failed + ' lỗi' : ''), d.failed ? 'warning' : 'success');
       }
       loadPreorders();
@@ -499,13 +501,13 @@ function loadPreorders() {
       tbody.innerHTML = rows.map(function (s) {
         var isWait = s.preorder_status === 'SCHEDULED';
         var badge = isWait
-          ? '<span class="po-badge po-badge--wait">⏳ Chờ đẩy</span>'
-          : '<span class="po-badge po-badge--done">✅ Đã đẩy</span>';
+          ? '<span class="po-badge po-badge--wait"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Chờ đẩy</span>'
+          : '<span class="po-badge po-badge--done"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Đã đẩy</span>';
         var actions = '';
         if (isWait) {
           actions =
-            '<button class="po-btn po-btn--sm" onclick="releaseOne(' + s.id + ')">🚀 Đẩy ngay</button>' +
-            '<button class="po-btn po-btn--sm po-btn--danger" onclick="cancelOne(' + s.id + ')">✕ Huỷ</button>';
+            '<button class="po-btn po-btn--sm" onclick="releaseOne(' + s.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-rocket"></use></svg> Đẩy ngay</button>' +
+            '<button class="po-btn po-btn--sm po-btn--danger" onclick="cancelOne(' + s.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg> Huỷ</button>';
         } else {
           actions = '<span style="font-size:11px;color:var(--text-muted)">' +
             (s.preorder_released_at ? escHtml(String(s.preorder_released_at).slice(0, 16)) : '—') + '</span>';
@@ -535,7 +537,7 @@ function releaseOne(id) {
     .then(function (r) { return r.json(); })
     .then(function (j) {
       if (!j.success) { toast(j.error || 'Lỗi', 'error'); return; }
-      toast('🚀 Đã đẩy đơn #' + id, 'success');
+      toast(' Đã đẩy đơn #' + id, 'success');
       loadPreorders(); loadSettings();
     })
     .catch(function (e) { toast('Lỗi: ' + e.message, 'error'); });
@@ -547,7 +549,7 @@ function cancelOne(id) {
     .then(function (r) { return r.json(); })
     .then(function (j) {
       if (!j.success) { toast(j.error || 'Lỗi', 'error'); return; }
-      toast('✅ Đã huỷ đơn #' + id, 'success');
+      toast(' Đã huỷ đơn #' + id, 'success');
       loadPreorders(); loadSettings();
     })
     .catch(function (e) { toast('Lỗi: ' + e.message, 'error'); });

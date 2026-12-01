@@ -112,7 +112,7 @@
         '</section>' +
 
         (r.note
-          ? '<section class="rp-note">📝 ' + esc(r.note) + '</section>'
+          ? '<section class="rp-note"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> ' + esc(r.note) + '</section>'
           : '') +
 
         '<section class="rp-sign">' +
@@ -203,13 +203,13 @@
           '<button type="button" class="rp-modal__close" id="rp-modal-close" aria-label="Đóng">&times;</button>' +
         '</div>' +
         '<div class="rp-modal__scroll">' +
-          '<div class="rp-modal__hint">📸 Chụp màn hình phần phiếu bên dưới để gửi khách</div>' +
+          '<div class="rp-modal__hint"><svg class="ico" aria-hidden="true"><use href="#i-camera"></use></svg> Chụp màn hình phần phiếu bên dưới để gửi khách</div>' +
           paperHtml(r) +
         '</div>' +
         '<div class="rp-modal__bar">' +
-          '<button type="button" class="rp-tbtn" id="rp-copy">📋 Copy</button>' +
-          '<button type="button" class="rp-tbtn" id="rp-share">📤 Chia sẻ</button>' +
-          '<button type="button" class="rp-tbtn" id="rp-print">🖨️ In</button>' +
+          '<button type="button" class="rp-tbtn" id="rp-copy"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Copy</button>' +
+          '<button type="button" class="rp-tbtn" id="rp-share"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Chia sẻ</button>' +
+          '<button type="button" class="rp-tbtn" id="rp-print"><svg class="ico" aria-hidden="true"><use href="#i-print"></use></svg> In</button>' +
         '</div>' +
       '</div>';
 

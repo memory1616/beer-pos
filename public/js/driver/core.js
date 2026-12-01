@@ -558,9 +558,9 @@
    */
   function getDriverBottomNav(activeKey) {
     var items = [
-      { key: 'home', href: '/driver', icon: '🏠', label: 'TRANG CHỦ' },
-      { key: 'sale', href: '/driver/ban-hang', icon: '🛒', label: 'BÁN HÀNG' },
-      { key: 'delivery', href: '/driver/giao-hang', icon: '🚚', label: 'GIAO HÀNG', badge: true }
+      { key: 'home', href: '/driver', icon: 'i-home', label: 'TRANG CHỦ' },
+      { key: 'sale', href: '/driver/ban-hang', icon: 'i-cart', label: 'BÁN HÀNG' },
+      { key: 'delivery', href: '/driver/giao-hang', icon: 'i-truck', label: 'GIAO HÀNG', badge: true }
     ];
 
     var html = items.map(function (item) {
@@ -569,7 +569,7 @@
         ? '<span class="drv-nav__badge" data-nav-badge style="display:none">0</span>'
         : '';
       return '<a class="drv-nav__item' + active + '" data-nav="' + item.key + '" href="' + item.href + '">' +
-        '<span class="drv-nav__icon">' + item.icon + '</span>' +
+        '<span class="drv-nav__icon">' + (window.DrvShell && window.DrvShell.icon ? window.DrvShell.icon(item.icon) : '') + '</span>' +
         '<span>' + item.label + '</span>' + badge +
       '</a>';
     }).join('');
@@ -577,7 +577,7 @@
     // Nút đăng xuất
     html += '<a class="drv-nav__item" data-nav="logout" href="/auth/driver/logout" ' +
       'onclick="event.preventDefault(); window.Drv.logout();">' +
-      '<span class="drv-nav__icon">🚪</span><span>ĐĂNG XUẤT</span></a>';
+      '<span class="drv-nav__icon"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg></span><span>ĐĂNG XUẤT</span></a>';
 
     return '<nav class="drv-nav">' + html + '</nav>';
   }
@@ -656,7 +656,7 @@
     }
   }
 
-  // ── Modal tài khoản (header nút 👤) ─────────────────────────────────────
+  // ── Modal tài khoản (header nút ) ─────────────────────────────────────
   /**
    * Mở modal thông tin tài xế.
    * Tách riêng khỏi inline `onclick` vì HTML chứa dấu nháy kép sẽ phá vỡ
@@ -679,7 +679,7 @@
       // ── Thông báo đơn giao mới (Web Push) ──────────────────────────────
       '<div class="drv-push-row">' +
         '<div class="drv-push-row__info">' +
-          '<div class="drv-push-row__label">🔔 Thông báo đơn giao mới</div>' +
+          '<div class="drv-push-row__label"><svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Thông báo đơn giao mới</div>' +
           '<div class="drv-push-row__hint" id="drv-push-hint">Đang kiểm tra…</div>' +
         '</div>' +
         '<button class="drv-btn drv-btn--primary" id="drv-push-toggle" type="button">' +

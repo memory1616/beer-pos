@@ -41,6 +41,8 @@
   <!-- Critical-first: auth, dark-mode (sync, blocks page render) -->
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260411-design-system"></script>
   <!-- Heavy/deferred scripts (don't block first paint) -->
   <script src="/js/vendor/dexie.min.js" defer></script>
@@ -72,8 +74,6 @@
       top: 0; left: 0; right: 0;
       height: calc(56px + env(safe-area-inset-top, 0px));
       background: rgba(255,255,255,0.92);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -126,8 +126,6 @@
       bottom: 0; left: 0; right: 0;
       height: calc(64px + env(safe-area-inset-bottom, 0px));
       background: rgba(255,255,255,0.95);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
       border-top: 1px solid var(--border);
       border-top-width: 3px;
       border-top-color: var(--primary);
@@ -595,10 +593,10 @@
       color: var(--text-muted);
       margin-top: 2px;
     }
-    /* Grid 3 cột (desktop) / 1 cột (mobile < 640px) */
+    /* Grid 2 cột (desktop) / 1 cột (mobile < 640px) */
     .dsh-settings-hub-grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
     }
     @media (max-width: 640px) {
       .dsh-settings-hub-grid {
@@ -607,102 +605,81 @@
     }
     .dsh-hub-card {
       display: flex;
-      flex-direction: column;
+      align-items: center;
       gap: 10px;
-      padding: 16px;
+      padding: 10px 12px;
       text-decoration: none;
       color: inherit;
       cursor: pointer;
-      transition: background 0.2s ease, transform 0.15s ease;
+      transition: background-color 0.15s;
       border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
       position: relative;
       background: transparent;
       border-top: none;
-      border-bottom: none;
       border-left: none;
       text-align: left;
       width: 100%;
       font-family: inherit;
-      min-height: 132px;
+      min-height: 52px;
     }
     .dsh-hub-card:last-child { border-right: none; }
     .dsh-hub-card:hover { background: var(--bg-hover); }
-    .dsh-hub-card:active { transform: scale(0.985); background: var(--bg-active); }
-    .dsh-hub-card:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .dsh-hub-card:active { background: var(--bg-active); }
+    .dsh-hub-card:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
     @media (max-width: 640px) {
-      .dsh-hub-card {
-        flex-direction: row;
-        align-items: center;
-        gap: 14px;
-        border-right: none;
-        border-bottom: 1px solid var(--border);
-        padding: 14px 16px;
-        min-height: 0;
-      }
+      .dsh-hub-card { border-right: none; }
       .dsh-hub-card:last-child { border-bottom: none; }
     }
     .dsh-hub-card-icon {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
+      color: var(--text-secondary);
+      background: var(--bg-hover);
       flex-shrink: 0;
     }
-    .dsh-hub-card-promo .dsh-hub-card-icon { background: rgba(168,85,247,0.15); }
-    .dsh-hub-card-qr .dsh-hub-card-icon { background: rgba(14,203,129,0.15); }
-    .dsh-hub-card-sales .dsh-hub-card-icon { background: rgba(59,122,254,0.15); }
-    .dsh-hub-card-report-notify .dsh-hub-card-icon { background: rgba(168,85,247,0.15); }
-    .dsh-hub-card-sessions .dsh-hub-card-icon { background: rgba(239,68,68,0.15); }
-    .dsh-hub-card-push-notify .dsh-hub-card-icon { background: rgba(250,204,21,0.15); }
-    .dsh-hub-card-debts .dsh-hub-card-icon { background: rgba(16,185,129,0.15); }
-.dsh-hub-card-preorders .dsh-hub-card-icon { background: rgba(14,165,233,0.15); }
-    .dsh-hub-card-debts .dsh-hub-card-cta { background: rgba(16,185,129,0.12); color: #10b981; }
-    .dsh-hub-card-regions .dsh-hub-card-icon { background: rgba(14,165,233,0.15); }
-    .dsh-hub-card-audit-log .dsh-hub-card-icon { background: rgba(100,116,139,0.15); }
-    .dsh-hub-card-delivery-recon .dsh-hub-card-icon { background: rgba(56,189,248,0.15); }
+    .dsh-hub-card-icon .ico { width: 17px; height: 17px; }
+    /* Màu nhấn theo nghiệp vụ — dùng token ngữ nghĩa, không hardcode hex */
+    .dsh-hub-card-debts .dsh-hub-card-icon { background: var(--success-dim); color: var(--success); }
+    .dsh-hub-card-sales .dsh-hub-card-icon { background: var(--info-dim); color: var(--info); }
+    .dsh-hub-card-qr .dsh-hub-card-icon { background: var(--success-dim); color: var(--success); }
+    .dsh-hub-card-promo .dsh-hub-card-icon { background: var(--color-promotion-bg); color: var(--color-promotion-text); }
+    .dsh-hub-card-regions .dsh-hub-card-icon { background: var(--info-dim); color: var(--info); }
+    .dsh-hub-card-preorders .dsh-hub-card-icon { background: var(--info-dim); color: var(--info); }
+    .dsh-hub-card-report-notify .dsh-hub-card-icon { background: var(--color-promotion-bg); color: var(--color-promotion-text); }
+    .dsh-hub-card-audit-log .dsh-hub-card-icon { background: var(--bg-active); color: var(--text-secondary); }
+    .dsh-hub-card-delivery-recon .dsh-hub-card-icon { background: var(--info-dim); color: var(--info); }
+    .dsh-hub-card-sessions .dsh-hub-card-icon { background: var(--danger-dim); color: var(--danger); }
+    .dsh-hub-card-push-notify .dsh-hub-card-icon { background: var(--warning-dim); color: var(--warning); }
     .dsh-hub-card-body { flex: 1; min-width: 0; }
     .dsh-hub-card-name {
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 13.5px;
+      font-weight: 600;
       color: var(--text-primary);
-      margin-bottom: 2px;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .dsh-hub-card-desc {
-      font-size: 11px;
+      font-size: 11.5px;
       color: var(--text-muted);
-      line-height: 1.35;
+      line-height: 1.3;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
-    .dsh-hub-card-cta {
-      align-self: flex-start;
+    .dsh-hub-card-arrow {
+      color: var(--text-muted);
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--primary);
-      background: rgba(252,213,53,0.12);
-      transition: background 0.2s;
-      margin-top: auto;
+      flex-shrink: 0;
     }
-    .dsh-hub-card-promo .dsh-hub-card-cta { background: var(--color-promotion-bg); color: var(--color-promotion-text); }
-    .dsh-hub-card-qr .dsh-hub-card-cta { background: rgba(14,203,129,0.12); color: #0ECB81; }
-    .dsh-hub-card-sales .dsh-hub-card-cta { background: rgba(59,122,254,0.12); color: #3b7afe; }
-    .dsh-hub-card-report-notify .dsh-hub-card-cta { background: var(--color-promotion-bg); color: var(--color-promotion-text); }
-    .dsh-hub-card-sessions .dsh-hub-card-cta { background: var(--color-danger-bg); color: var(--color-danger-text); }
-    .dsh-hub-card-push-notify .dsh-hub-card-cta { background: var(--color-warning-bg); color: var(--color-warning-text); }
-    .dsh-hub-card-regions .dsh-hub-card-cta { background: rgba(14,165,233,0.12); color: #0ea5e9; }
-.dsh-hub-card-preorders .dsh-hub-card-cta { background: rgba(14,165,233,0.12); color: #0ea5e9; }
-    .dsh-hub-card-audit-log .dsh-hub-card-cta { background: rgba(100,116,139,0.12); color: #64748b; }
-    .dsh-hub-card-delivery-recon .dsh-hub-card-cta { background: rgba(56,189,248,0.12); color: #38bdf8; }
-    .dsh-hub-card:hover .dsh-hub-card-cta { filter: brightness(1.1); }
-    @media (max-width: 640px) {
-      .dsh-hub-card-cta { display: none; }
-    }
+    .dsh-hub-card-arrow .ico { width: 16px; height: 16px; }
   </style>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
 </head>
@@ -735,11 +712,11 @@
 
     const headerActions = `
       <div class="dsh-hdr-settings-wrap">
-        <button id="dshSettingsBtn" class="dsh-hdr-settings-btn" title="Cài đặt">⚙️</button>
+        <button id="dshSettingsBtn" class="dsh-hdr-settings-btn" title="Cài đặt"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></button>
         <div class="dsh-hdr-overlay" id="dshSettingsOverlay"></div>
         <div class="dsh-hdr-dropdown" id="dshSettingsDropdown">
           <div class="dsh-hdr-drop-header">
-            <div class="dsh-hdr-drop-icon">⚙️</div>
+            <div class="dsh-hdr-drop-icon"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></div>
             <div>
               <div class="dsh-hdr-drop-title">Cài đặt hệ thống</div>
               <div class="dsh-hdr-drop-sub">Quản trị &amp; cấu hình</div>
@@ -751,7 +728,7 @@
             Giữ lại ở đây (với class "hidden") để dễ dàng khôi phục nếu cần.
           -->
           <a href="/promo-settings" class="dsh-hdr-drop-item dsh-hdr-drop-item-promo hidden" aria-hidden="true" tabindex="-1">
-            <div class="dsh-hdr-drop-item-icon">🎁</div>
+            <div class="dsh-hdr-drop-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg></div>
             <div class="dsh-hdr-drop-item-text">
               <div class="dsh-hdr-drop-item-name">Khuyến mãi</div>
               <div class="dsh-hdr-drop-item-desc">Cấu hình CTKM quán mới, thưởng DS</div>
@@ -759,7 +736,7 @@
             <div class="dsh-hdr-drop-item-arrow">›</div>
           </a>
           <a href="/qr-settings" class="dsh-hdr-drop-item dsh-hdr-drop-item-qr hidden" aria-hidden="true" tabindex="-1">
-            <div class="dsh-hdr-drop-item-icon">💳</div>
+            <div class="dsh-hdr-drop-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-card"></use></svg></div>
             <div class="dsh-hdr-drop-item-text">
               <div class="dsh-hdr-drop-item-name">QR Thanh toán</div>
               <div class="dsh-hdr-drop-item-desc">Mã QR nhận tiền, thông tin ngân hàng</div>
@@ -767,7 +744,7 @@
             <div class="dsh-hdr-drop-item-arrow">›</div>
           </a>
           <a href="/sales-staff" class="dsh-hdr-drop-item dsh-hdr-drop-item-sales hidden" aria-hidden="true" tabindex="-1">
-            <div class="dsh-hdr-drop-item-icon">👔</div>
+            <div class="dsh-hdr-drop-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-briefcase"></use></svg></div>
             <div class="dsh-hdr-drop-item-text">
               <div class="dsh-hdr-drop-item-name">Quản lý Sales</div>
               <div class="dsh-hdr-drop-item-desc">DS nhân viên, hoa hồng, lương</div>
@@ -775,7 +752,7 @@
             <div class="dsh-hdr-drop-item-arrow">›</div>
           </a>
           <div class="dsh-hdr-drop-item" onclick="closeSettingsDropdown(); showAlertSettings();">
-            <div class="dsh-hdr-drop-item-icon">⚠️</div>
+            <div class="dsh-hdr-drop-item-icon"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg></div>
             <div class="dsh-hdr-drop-item-text">
               <div class="dsh-hdr-drop-item-name">Cảnh báo &amp; Cloud</div>
               <div class="dsh-hdr-drop-item-desc">Ngưỡng tồn kho, kỳ vọng, đồng bộ</div>
@@ -784,7 +761,7 @@
           </div>
         </div>
       </div>
-      <button onclick="logout()" class="text-danger hover:bg-danger/10 px-2 rounded" style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:background 0.2s;">🚪</button>
+      <button onclick="logout()" class="text-danger hover:bg-danger/10 px-2 rounded" style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:background 0.2s;"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg></button>
     `;
   </script>
   <script>
@@ -1017,7 +994,7 @@
         const skeleton = document.getElementById('skeleton');
         if (skeleton) skeleton.remove();
         document.getElementById('app').innerHTML =
-          getHeaderWithActions('Gia Huy', '🍺', headerActions) +
+          getHeaderWithActions('Gia Huy', '', headerActions) +
           getContent(`<div id="loading" class="text-center py-8">
             <div class="spinner mx-auto"></div>
             <div class="text-muted mt-2">Đang tải...</div>
@@ -1031,21 +1008,21 @@
             <!-- Hôm nay -->
             <div class="kpi-grid mb-3">
               <div class="kpi-card">
-                <div class="kpi-card-label">💰 Doanh thu</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Doanh thu</div>
                 <div class="kpi-card-value green" id="todayRevenue">—</div>
               </div>
               <div class="kpi-card">
-                <div class="kpi-card-label">📦 Bán ra</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Bán ra</div>
                 <div class="kpi-card-value" id="todayUnits">0</div>
               </div>
             </div>
             <div class="kpi-grid mb-4">
               <div class="kpi-card">
-                <div class="kpi-card-label">📈 Lợi nhuận</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận</div>
                 <div class="kpi-card-value green" id="todayProfit">—</div>
               </div>
               <div class="kpi-card">
-                <div class="kpi-card-label">💸 Chi phí</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-down"></use></svg> Chi phí</div>
                 <div class="kpi-card-value red" id="todayExpense">—</div>
               </div>
             </div>
@@ -1053,11 +1030,11 @@
             <!-- Tháng này -->
             <div class="kpi-grid mb-4">
               <div class="kpi-card" style="cursor:pointer" onclick="location.href='/report'" title="Xem chi tiết lợi nhuận tháng">
-                <div class="kpi-card-label">📈 Lợi nhuận tháng</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận tháng</div>
                 <div class="kpi-card-value green" id="monthProfit">—</div>
               </div>
               <div class="kpi-card" style="cursor:pointer" onclick="location.href='/expenses'" title="Xem chi phí tháng">
-                <div class="kpi-card-label">💸 Chi phí tháng</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-down"></use></svg> Chi phí tháng</div>
                 <div class="kpi-card-value red" id="monthExpense">—</div>
               </div>
             </div>
@@ -1066,132 +1043,132 @@
                  Thứ tự: theo mức độ dùng hằng ngày (nghiệp vụ chính trước) -->
             <div class="dsh-settings-hub" id="dshSettingsHub">
               <div class="dsh-settings-hub-header">
-                <div class="dsh-settings-hub-icon">⚙️</div>
+                <div class="dsh-settings-hub-icon"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></div>
                 <div class="dsh-hub-header-text">
                   <div class="dsh-hub-card-name">Cài đặt hệ thống</div>
                   <div class="dsh-settings-hub-sub">Quản trị &amp; cấu hình</div>
                 </div>
                 <button type="button" class="dsh-hub-customize-btn" id="dshHubCustomizeBtn"
                         onclick="openHubCustomizeModal()" title="Tùy chỉnh ô hiển thị">
-                  <span aria-hidden="true">⚡</span>
+                  <span aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg></span>
                   <span class="dsh-hub-customize-label">Tùy chỉnh</span>
                 </button>
               </div>
               <div class="dsh-settings-hub-grid" id="dshSettingsHubGrid">
-                <!-- ⚠️ THỨ TỰ: xếp theo mức độ dùng hằng ngày (nghiệp vụ chính
+                <!-- <svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> THỨ TỰ: xếp theo mức độ dùng hằng ngày (nghiệp vụ chính
                      trước, cấu hình kỹ thuật sau). Thứ tự này được test ở
                      tests/dashboard-hub-order.test.js — sửa thì cập nhật test. -->
                 <a href="/debts" class="dsh-hub-card dsh-hub-card-debts" data-permission="debts">
-                  <div class="dsh-hub-card-icon">📒</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-ledger"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Sổ công nợ</div>
                     <div class="dsh-hub-card-desc">Theo dõi &amp; ghi nhận công nợ</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/sales-staff" class="dsh-hub-card dsh-hub-card-sales" data-permission="sales">
-                  <div class="dsh-hub-card-icon">👔</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-briefcase"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Quản lý Sales</div>
                     <div class="dsh-hub-card-desc">Quản lý nhân viên kinh doanh</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/qr-settings" class="dsh-hub-card dsh-hub-card-qr" data-permission="qr">
-                  <div class="dsh-hub-card-icon">💳</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-card"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">QR Thanh toán</div>
                     <div class="dsh-hub-card-desc">Quản lý mã QR nhận tiền</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/promo-settings" class="dsh-hub-card dsh-hub-card-promo" data-permission="promo">
-                  <div class="dsh-hub-card-icon">🎁</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Khuyến mãi</div>
                     <div class="dsh-hub-card-desc">Cấu hình chương trình khuyến mãi</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/regions" class="dsh-hub-card dsh-hub-card-regions" data-permission="regions">
-                  <div class="dsh-hub-card-icon">🗺️</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Khu vực giao hàng</div>
                     <div class="dsh-hub-card-desc">Phân công tài xế theo khu vực</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/preorders" class="dsh-hub-card dsh-hub-card-preorders" data-permission="preorders">
-                  <div class="dsh-hub-card-icon">📅</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Đặt hàng trước</div>
                     <div class="dsh-hub-card-desc">Đơn giao dở cho ngày mai</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/report-notify" class="dsh-hub-card dsh-hub-card-report-notify" data-permission="reportNotify">
-                  <div class="dsh-hub-card-icon">📨</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-send"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Báo cáo tự động</div>
                     <div class="dsh-hub-card-desc">Gửi báo cáo hằng ngày qua Zalo</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/audit-log" class="dsh-hub-card dsh-hub-card-audit-log" data-permission="auditLog">
-                  <div class="dsh-hub-card-icon">📜</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-scroll"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Nhật ký hệ thống</div>
                     <div class="dsh-hub-card-desc">Xem ai đã làm gì</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/delivery-recon" class="dsh-hub-card dsh-hub-card-delivery-recon" data-permission="deliveryRecon">
-                  <div class="dsh-hub-card-icon">🚚</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Đối soát phiếu giao</div>
                     <div class="dsh-hub-card-desc">Khoá số liệu đã xác nhận</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/sessions" class="dsh-hub-card dsh-hub-card-sessions" data-permission="sessions">
-                  <div class="dsh-hub-card-icon">🔐</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Phiên đăng nhập</div>
                     <div class="dsh-hub-card-desc">Xem &amp; huỷ phiên từ xa</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
                 <a href="/push-notify" class="dsh-hub-card dsh-hub-card-push-notify" data-permission="pushNotify">
-                  <div class="dsh-hub-card-icon">🔔</div>
+                  <div class="dsh-hub-card-icon"><svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg></div>
                   <div class="dsh-hub-card-body">
                     <div class="dsh-hub-card-name">Thông báo tài xế</div>
                     <div class="dsh-hub-card-desc">Đẩy đơn giao tới điện thoại</div>
                   </div>
-                  <div class="dsh-hub-card-cta">Mở ›</div>
+                  <div class="dsh-hub-card-arrow"><svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg></div>
                 </a>
               </div>
             </div>
 
             <!-- PROMOTION WIDGETS -->
-            <div class="section-title mb-2 mt-2" id="promoSectionLabel" style="display:none;">🎁 Khuyến mãi</div>
+            <div class="section-title mb-2 mt-2" id="promoSectionLabel" style="display:none;"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Khuyến mãi</div>
             <div id="promoWidgets" class="grid grid-cols-2 gap-3 mb-4" style="display:none;">
               <div class="kpi-card" style="--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);" title="Quán mới trong tháng mở quán đang được ưu đãi">
-                <div class="kpi-card-label">🔥 Quán mới</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg> Quán mới</div>
                 <div class="kpi-card-value" id="promoNewShopCount" style="font-size:22px;color:var(--warning);">—</div>
                 <div class="text-xs mt-1" style="color:var(--text-muted);">đang ưu đãi</div>
               </div>
               <div class="kpi-card" style="--card-accent:var(--green);--card-accent-dim:var(--green-dim);" title="Tổng lít tặng trong tháng">
-                <div class="kpi-card-label">🎁 Lít tặng tháng</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Lít tặng tháng</div>
                 <div class="kpi-card-value green" id="promoFreeLitersMonth" style="font-size:22px;">—</div>
                 <div class="text-xs mt-1" style="color:var(--text-muted);">lít</div>
               </div>
               <div class="kpi-card" style="--card-accent:var(--primary);--card-accent-dim:var(--primary-dim);" title="Khách gần đạt thưởng tháng">
-                <div class="kpi-card-label">🎯 Gần thưởng</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Gần thưởng</div>
                 <div class="kpi-card-value" id="promoNearTierCount" style="font-size:22px;color:var(--primary);">—</div>
                 <div class="text-xs mt-1" style="color:var(--text-muted);">khách</div>
               </div>
               <div class="kpi-card" style="--card-accent:var(--red);--card-accent-dim:var(--red-dim);" title="Chi phí khuyến mãi tháng">
-                <div class="kpi-card-label">💸 Chi phí KM</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-down"></use></svg> Chi phí KM</div>
                 <div class="kpi-card-value red" id="promoCostMonth" style="font-size:22px;">—</div>
                 <div class="text-xs mt-1" style="color:var(--text-muted);">tháng này</div>
               </div>
@@ -1221,7 +1198,7 @@
             <!-- Hàng sắp hết -->
             <div id="lowStockSection" class="hidden mb-4">
               <div class="kpi-card" style="border-color:var(--red);background:var(--red-dim);">
-                <div class="kpi-card-label text-danger">⚠️ Hàng sắp hết</div>
+                <div class="kpi-card-label text-danger"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Hàng sắp hết</div>
                 <div id="lowStockList" class="space-y-0 mt-2"></div>
               </div>
             </div>
@@ -1229,7 +1206,7 @@
             <!-- Cảnh báo doanh số bình tháng trước dưới mức Kỳ vọng bình/tháng (chung) (collapsible) -->
             <div id="customerAlertsSection" class="hidden mb-4">
               <button id="warningHeader" class="warning-header" onclick="toggleWarning()">
-                <span>⚠️ <span id="warningTitle">Cảnh báo doanh số</span> <span id="warningBadge" class="warning-badge"></span></span>
+                <span><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> <span id="warningTitle">Cảnh báo doanh số</span> <span id="warningBadge" class="warning-badge"></span></span>
                 <span id="warningIcon">▼</span>
               </button>
               <div id="warningContent" class="warning-content">
@@ -1251,15 +1228,15 @@
                 <!-- Tổng khoản thu -->
                 <div class="grid grid-cols-3 gap-3 mb-3">
                   <div class="kpi-card" style="--card-accent:var(--green);--card-accent-dim:var(--green-dim);">
-                    <div class="kpi-card-label">🥤 Vỏ thu</div>
+                    <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-cup"></use></svg> Vỏ thu</div>
                     <div class="kpi-card-value green" id="driverReportTotalKegs" style="font-size:20px;">0</div>
                   </div>
                   <div class="kpi-card" style="--card-accent:var(--primary);--card-accent-dim:var(--primary-dim);">
-                    <div class="kpi-card-label">💵 Tiền mặt thu</div>
+                    <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Tiền mặt thu</div>
                     <div class="kpi-card-value" id="driverReportTotalCash" style="font-size:20px;">0</div>
                   </div>
                   <div class="kpi-card" style="--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);">
-                    <div class="kpi-card-label">📦 Lít cần giao</div>
+                    <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Lít cần giao</div>
                     <div class="kpi-card-value" id="driverReportTotalLiters" style="font-size:20px;">0</div>
                   </div>
                 </div>
@@ -1287,15 +1264,15 @@
             <div class="quick-bar">
               <div class="quick-bar-inner">
                 <a href="/delivery" class="quick-bar-btn primary">
-                  <span class="qb-icon">🚚</span>
+                  <span class="qb-icon"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg></span>
                   <span class="qb-label">Giao</span>
                 </a>
                 <a href="/devices" class="quick-bar-btn">
-                  <span class="qb-icon">🧊</span>
+                  <span class="qb-icon"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></span>
                   <span class="qb-label">Tủ</span>
                 </a>
                 <a href="/expenses" class="quick-bar-btn">
-                  <span class="qb-icon">💸</span>
+                  <span class="qb-icon"><svg class="ico" aria-hidden="true"><use href="#i-trend-down"></use></svg></span>
                   <span class="qb-label">Chi phí</span>
                 </a>
               </div>
@@ -1384,8 +1361,8 @@
     <div class="w-full max-w-md flex flex-col"
          style="max-height:calc(100vh - 56px - 64px - 2rem);background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,0.4);overflow:hidden;">
       <div class="flex justify-between items-center mb-1 shrink-0">
-        <h3 class="font-bold text-lg" style="color:var(--text-primary);">⚡ Tùy chỉnh ô hiển thị</h3>
-        <button onclick="closeHubCustomizeModal()" class="text-2xl hover:opacity-70" style="color:var(--text-secondary);line-height:1;background:none;border:none;cursor:pointer;padding:0 4px;" aria-label="Đóng">✕</button>
+        <h3 class="font-bold text-lg" style="color:var(--text-primary);"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg> Tùy chỉnh ô hiển thị</h3>
+        <button onclick="closeHubCustomizeModal()" class="text-2xl hover:opacity-70" style="color:var(--text-secondary);line-height:1;background:none;border:none;cursor:pointer;padding:0 4px;" aria-label="Đóng"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
       <p class="text-xs mb-3 shrink-0" style="color:var(--text-muted);line-height:1.5;">
         Chọn ô nào muốn <strong style="color:var(--text-secondary);">hiển thị</strong> trong mục
@@ -1412,7 +1389,7 @@
           style="padding:10px 0;background:var(--bg-hover);border:1px solid var(--border);color:var(--text-secondary);">Đóng</button>
         <button type="button" onclick="saveHubCustomize()"
           class="flex-1 rounded-xl text-sm font-bold"
-          style="padding:10px 0;background:linear-gradient(135deg,#FCD535,#F0B90B);color:#1a1a1a;border:none;">💾 Lưu</button>
+          style="padding:10px 0;background:linear-gradient(135deg,#FCD535,#F0B90B);color:#1a1a1a;border:none;"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu</button>
       </div>
     </div>
   </div>
@@ -1426,16 +1403,16 @@
     <div class="w-full max-w-sm flex flex-col"
          style="max-height:calc(100vh - 56px - 64px - 2rem);background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,0.4);overflow:hidden;">
       <div class="flex justify-between items-center mb-3 shrink-0">
-        <h3 class="font-bold text-lg" style="color:var(--text-primary);">⚙️ Cài đặt</h3>
-        <button onclick="closeAlertSettings()" class="text-2xl hover:opacity-70" style="color:var(--text-secondary);line-height:1;background:none;border:none;cursor:pointer;padding:0 4px;" aria-label="Đóng">✕</button>
+        <h3 class="font-bold text-lg" style="color:var(--text-primary);"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cài đặt</h3>
+        <button onclick="closeAlertSettings()" class="text-2xl hover:opacity-70" style="color:var(--text-secondary);line-height:1;background:none;border:none;cursor:pointer;padding:0 4px;" aria-label="Đóng"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </div>
 
       <!-- Tab Navigation -->
       <div class="flex mb-3 shrink-0" style="border-bottom:1px solid var(--border);">
         <button id="tabAlertBtn" onclick="switchSettingsTab('alert')"
-          class="flex-1 text-sm font-medium text-center" style="padding:8px 0;color:var(--primary);border-bottom:2px solid var(--primary);">⚠️ Cảnh báo</button>
+          class="flex-1 text-sm font-medium text-center" style="padding:8px 0;color:var(--primary);border-bottom:2px solid var(--primary);"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Cảnh báo</button>
         <button id="tabCloudBtn" onclick="switchSettingsTab('cloud')"
-          class="flex-1 text-sm font-medium text-center" style="padding:8px 0;color:var(--text-secondary);border-bottom:2px solid transparent;">☁️ Cloud</button>
+          class="flex-1 text-sm font-medium text-center" style="padding:8px 0;color:var(--text-secondary);border-bottom:2px solid transparent;"><svg class="ico" aria-hidden="true"><use href="#i-cloud"></use></svg> Cloud</button>
       </div>
 
       <!-- Nội dung tab: cuộn riêng, nút Lưu luôn nhìn thấy -->
@@ -1443,13 +1420,13 @@
       <!-- Tab: Cảnh báo -->
       <div id="tabAlert" class="space-y-4">
         <div>
-          <label class="block text-sm font-medium mb-1" style="color:var(--text-primary);">🔴 Ngưỡng tồn kho thấp</label>
+          <label class="block text-sm font-medium mb-1" style="color:var(--text-primary);"><svg class="ico" aria-hidden="true"><use href="#i-dot-red"></use></svg> Ngưỡng tồn kho thấp</label>
           <input type="number" id="stockLowThreshold" min="1" max="100" value="10"
                  class="w-full rounded-lg px-3 py-2" style="background:var(--bg-hover);border:1px solid var(--border);color:var(--text-primary);" placeholder="VD: 10">
           <p class="text-xs mt-1" style="color:var(--text-secondary);">Báo khi tồn kho dưới giá trị này</p>
         </div>
         <div>
-          <label class="block text-sm font-medium mb-1" style="color:var(--text-primary);">🟡 Kỳ vọng bình/tháng (chung)</label>
+          <label class="block text-sm font-medium mb-1" style="color:var(--text-primary);"><svg class="ico" aria-hidden="true"><use href="#i-dot-yellow"></use></svg> Kỳ vọng bình/tháng (chung)</label>
           <input type="number" id="monthlyExpected" min="1" max="10000" value="300"
                  class="w-full rounded-lg px-3 py-2" style="background:var(--bg-hover);border:1px solid var(--border);color:var(--text-primary);" placeholder="VD: 300">
           <p class="text-xs mt-1" style="color:var(--text-secondary);">Cảnh báo khách lấy ít hơn kỳ vọng</p>
@@ -1464,12 +1441,12 @@
         </div>
 
         <button id="becomeCloudBtn" class="w-full p-3 rounded-xl" style="background:var(--bg-hover);border:2px solid var(--info);text-align:left;">
-          <div class="font-semibold" style="color:var(--info);">🖥️ Dùng máy này làm Cloud</div>
+          <div class="font-semibold" style="color:var(--info);"><svg class="ico" aria-hidden="true"><use href="#i-monitor"></use></svg> Dùng máy này làm Cloud</div>
           <div class="text-xs" style="color:var(--text-secondary);margin-top:2px;">Các thiết bị khác tự động phát hiện máy này</div>
         </button>
 
         <button id="scanCloudBtn" class="w-full p-3 rounded-xl" style="background:var(--bg-hover);border:2px solid var(--border);text-align:left;">
-          <div class="font-semibold" style="color:var(--text-primary);">🔍 Tìm Cloud trong mạng LAN</div>
+          <div class="font-semibold" style="color:var(--text-primary);"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg> Tìm Cloud trong mạng LAN</div>
           <div id="scanStatus" class="text-xs" style="color:var(--text-secondary);margin-top:2px;">Quét các máy trong mạng...</div>
         </button>
 
@@ -1478,7 +1455,7 @@
           <input id="cloudUrlInput" type="url" placeholder="http://192.168.1.x:3001"
                  class="w-full rounded-lg px-3 py-2 text-sm mb-2" style="background:var(--card);border:1px solid var(--border);color:var(--text-primary);">
           <button id="saveCloudUrlBtn" class="w-full text-sm font-medium rounded-lg" style="height:40px;background:var(--primary);color:var(--text-on-dark);border:none;">
-            💾 Lưu URL Cloud
+            <svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu URL Cloud
           </button>
         </div>
       </div>
@@ -1487,7 +1464,7 @@
       <!-- Chỉ nút Lưu cho tab Cảnh báo -->
       <div id="alertSaveSection" class="flex gap-2 shrink-0" style="margin-top:16px;">
         <button onclick="closeAlertSettings()" class="flex-1 text-sm font-medium rounded-lg" style="height:48px;background:var(--bg-hover);color:var(--text-secondary);border:none;">Hủy</button>
-        <button onclick="saveAlertSettings()" class="flex-1 text-sm font-medium rounded-lg" style="height:48px;background:var(--primary);color:var(--text-on-dark);border:none;">💾 Lưu</button>
+        <button onclick="saveAlertSettings()" class="flex-1 text-sm font-medium rounded-lg" style="height:48px;background:var(--primary);color:var(--text-on-dark);border:none;"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu</button>
       </div>
     </div>
   </div>
@@ -1694,7 +1671,7 @@
       animation: slideUp 0.3s ease;
     `;
     banner.innerHTML = `
-      <span style="font-size:24px">📱</span>
+      <span style="font-size:24px"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg></span>
       <div style="flex:1">
         <div style="font-weight:700">Cài đặt BeerPOS</div>
         <div style="font-size:12px;opacity:0.7">Thêm app vào màn hình chính để dùng offline</div>

@@ -26,7 +26,7 @@
   <link rel="icon" type="image/png" href="/icon-192.png">
 
   <link rel="preload" href="/js/layout.js?v=20260410-binance" as="script">
-  <!-- ⚠️ `as` cho CSS phải là "style" (không phải "stylesheet") — "stylesheet" là
+  <!--  `as` cho CSS phải là "style" (không phải "stylesheet") — "stylesheet" là
        giá trị không hợp lệ theo spec → console warning "must have a valid `as` value". -->
   <link rel="preload" href="/css/unified.css?v=20261121b" as="style">
 
@@ -34,6 +34,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260410-binance"></script>
   <script src="/js/numfmt.js"></script>
   <script>requireAuth();</script>
@@ -102,7 +104,7 @@
       text-align: center;
       line-height: 1.25;
       min-width: 0;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .dbt-tab.active {
       background: var(--primary);
@@ -271,7 +273,7 @@
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .dbt-chip:hover { border-color: var(--primary); color: var(--text-primary); }
     .dbt-chip.active {
@@ -314,7 +316,7 @@
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .dbt-copy-btn:hover { border-color: var(--primary); color: var(--text-primary); }
     .dbt-copy-btn.ok {
@@ -332,7 +334,7 @@
 
     /* ── Bảng ───────────────────────────────────────────────────────── */
     .dbt-table-wrap { overflow-x: auto; margin: 0 -4px; }
-    /* ⚠️ KHÔNG ép `min-width` cứng cho MỌI bảng:
+    /*  KHÔNG ép `min-width` cứng cho MỌI bảng:
        bảng 2 cột (Khách hàng + Số tiền đang nợ) trên màn hình điện thoại
        (~360px) sẽ bị đẩy cột tiền ra ngoài màn hình → phải kéo ngang mới
        thấy số tiền nợ.
@@ -481,7 +483,7 @@
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .dbt-sepay-chip.active {
       background: var(--primary);
@@ -562,7 +564,7 @@
       font-size: 16px;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .dbt-quick-btn.plus:hover { border-color: var(--color-success-text); color: var(--color-success-text); }
     .dbt-quick-btn.minus:hover { border-color: var(--color-warning-text); color: var(--color-warning-text); }
@@ -585,7 +587,7 @@
       font-size: 15px;
       font-weight: 800;
       cursor: pointer;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1070,7 +1072,7 @@
 </head>
 <body class="bg-main text-primary body--app">
 <div id="app">
-  <div class="dbt-empty">⏳ Đang tải sổ công nợ...</div>
+  <div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải sổ công nợ...</div>
 </div>
 
 <script>
@@ -1129,7 +1131,7 @@
   /**
    * Escape một giá trị để nhúng vào inline `onclick="fn(...)"` (chuỗi JS).
    *
-   * ⚠️ BẮT BUỘC dùng cho mọi giá trị CHUỖI lấy từ DB khi chèn vào onclick.
+   *  BẮT BUỘC dùng cho mọi giá trị CHUỖI lấy từ DB khi chèn vào onclick.
    *    Nếu chèn thẳng (không có dấu nháy) → JS hiểu là TÊN BIẾN:
    *      onclick="revokePerm(giaohang01, 42)" → ReferenceError: giaohang01 is not defined
    *    Nếu chèn thẳng CÓ dấu nháy → tên chứa `'` hoặc `\` sẽ phá vỡ cú pháp:
@@ -1258,7 +1260,7 @@
             '<td class="dbt-mono dbt-amount-neg" style="text-align:right">' + money(t.balance) + '</td></tr>';
         }).join('') +
         '</tbody></table></div>'
-      : '<div class="dbt-empty">🎉 Không có khách hàng nào đang nợ</div>';
+      : '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-sparkle"></use></svg> Không có khách hàng nào đang nợ</div>';
 
     return '' +
       '<div class="dbt-kpi-grid">' +
@@ -1277,13 +1279,13 @@
       '</div>' +
 
       '<div class="dbt-section">' +
-        '<div class="dbt-section-title">💰 Khách nợ cao nhất</div>' +
+        '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Khách nợ cao nhất</div>' +
         '<div class="dbt-section-desc">Sắp xếp theo số dư công nợ hiện tại (nguồn: sổ công nợ append-only).</div>' +
         topRows +
       '</div>' +
 
       '<div class="dbt-section">' +
-        '<div class="dbt-section-title">⚡ Nhập nhanh</div>' +
+        '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg> Nhập nhanh</div>' +
         '<div class="dbt-section-desc">Ghi nhanh thanh toán (+) hoặc nợ phát sinh (−). Đơn vị nhập là nghìn đồng (1000 = 1.000.000đ).</div>' +
         '<div class="dbt-field">' +
           '<label class="dbt-label">Khách hàng</label>' +
@@ -1317,7 +1319,7 @@
     }
 
     return '<div class="dbt-section">' +
-      '<div class="dbt-section-title">👥 Danh sách khách hàng (' + rows.length + ')</div>' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg> Danh sách khách hàng (' + rows.length + ')</div>' +
       '<div class="dbt-section-desc">Nhấn vào 1 khách để xem chi tiết công nợ.</div>' +
       '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--wide"><thead><tr>' +
         '<th>Tên</th><th>Mã</th><th>Nhóm Zalo</th>' +
@@ -1363,7 +1365,7 @@
 
     return '<div class="dbt-collect">' +
       '<div class="dbt-collect-title">' +
-        '<span>💵 Thu tiền nhanh</span>' +
+        '<span><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Thu tiền nhanh</span>' +
         '<span class="dbt-collect-amount' + (hasDebt ? '' : ' zero') + '">' +
           money(balance) + '</span>' +
       '</div>' +
@@ -1382,7 +1384,7 @@
   // ── Render: Detail ─────────────────────────────────────────────────────
   function renderDetail() {
     var d = state.detail;
-    if (!d) return '<div class="dbt-empty">⏳ Đang tải chi tiết...</div>';
+    if (!d) return '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải chi tiết...</div>';
 
     var b = d.breakdown || {};
     var cust = d.customer || {};
@@ -1438,7 +1440,7 @@
             '<td class="dbt-mono" style="text-align:right">' + money(od.original_amount || 0) + '</td>' +
             '<td class="dbt-mono dbt-amount-pos" style="text-align:right">' + money(od.paid_amount || 0) + '</td>' +
             '<td class="dbt-mono dbt-amount-neg" style="text-align:right">' + money(rem) + '</td>' +
-            '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="openPaymentModal(' + cust.id + ')">💵 Thu tiền</button></td>' +
+            '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="openPaymentModal(' + cust.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Thu tiền</button></td>' +
           '</tr>';
         }).join('') +
         '</tbody></table></div>'
@@ -1447,7 +1449,7 @@
     return '' +
       '<button class="dbt-back" onclick="showTab(\'customers\')">← Quay lại danh sách</button>' +
       '<div class="dbt-section">' +
-        '<div class="dbt-section-title">👤 ' + esc(cust.name || '') + ' <span class="dbt-muted">#' + (cust.id || '') + '</span></div>' +
+        '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg> ' + esc(cust.name || '') + ' <span class="dbt-muted">#' + (cust.id || '') + '</span></div>' +
         '<div class="dbt-section-desc">' + esc(cust.phone || '') + (cust.address ? ' · ' + esc(cust.address) : '') + '</div>' +
         renderCollectPanel(d, cust) +
         '<div class="dbt-detail-grid">' +
@@ -1459,33 +1461,33 @@
           '<div class="dbt-detail-cell"><div class="dbt-detail-label">Số dư cuối kỳ</div><div class="dbt-detail-value ' + (d.balance > 0 ? 'dbt-amount-neg' : '') + '">' + money(d.balance) + '</div></div>' +
         '</div>' +
         '<div class="dbt-btn-row">' +
-          '<button class="dbt-btn" onclick="openClaimContentModal(' + cust.id + ')">📨 Tạo nội dung công nợ</button>' +
+          '<button class="dbt-btn" onclick="openClaimContentModal(' + cust.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-send"></use></svg> Tạo nội dung công nợ</button>' +
         '</div>' +
       '</div>' +
 
       '<details class="dbt-collapse"' + (openOrders.length ? ' open' : '') + '>' +
-        '<summary>🧾 Đơn hàng đang nợ' +
+        '<summary><svg class="ico" aria-hidden="true"><use href="#i-receipt"></use></svg> Đơn hàng đang nợ' +
           (openOrders.length
             ? '<span class="dbt-collapse__count">' + openOrders.length + '</span>'
             : '<span class="dbt-collapse__count is-muted">0</span>') +
         '</summary>' +
         '<div class="dbt-collapse__body">' +
           '<div class="dbt-hint" style="margin:12px 0 0;padding:8px 10px;border-left:3px solid var(--primary);background:var(--card-soft);border-radius:0 6px 6px 0">' +
-            'Nhận tiền từ khách → bấm "💵 Nhập thanh toán" ở trên để ghi vào sổ.' +
+            'Nhận tiền từ khách → bấm " Nhập thanh toán" ở trên để ghi vào sổ.' +
           '</div>' +
           orderRows +
         '</div>' +
       '</details>' +
 
       '<details class="dbt-collapse">' +
-        '<summary>📜 Lịch sử giao dịch' +
+        '<summary><svg class="ico" aria-hidden="true"><use href="#i-scroll"></use></svg> Lịch sử giao dịch' +
           '<span class="dbt-collapse__count is-muted">' + ((d.transactions || []).length) + '</span>' +
         '</summary>' +
         '<div class="dbt-collapse__body">' + txRows + '</div>' +
       '</details>' +
 
       '<details class="dbt-collapse">' +
-        '<summary>💬 Nhóm Zalo liên kết' +
+        '<summary><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Nhóm Zalo liên kết' +
           '<span class="dbt-collapse__count is-muted">' + ((d.groups || []).length) + '</span>' +
         '</summary>' +
         '<div class="dbt-collapse__body">' +
@@ -1507,7 +1509,7 @@
 
   function renderSepay() {
     var s = state.sepay;
-    if (!s) return '<div class="dbt-empty">⏳ Đang tải trạng thái Sepay...</div>';
+    if (!s) return '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải trạng thái Sepay...</div>';
 
     var sum = s.summary || {};
     var configured = s.hasApiToken || s.hasWebhookSecret;
@@ -1544,7 +1546,7 @@
     var guideHtml = '';
     if (!configured) {
       guideHtml = '<div class="dbt-section" style="margin-bottom:12px;border-left:3px solid var(--primary)">' +
-        '<div class="dbt-section-title">📋 Làm 3 bước để bật tự động gạch nợ</div>' +
+        '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Làm 3 bước để bật tự động gạch nợ</div>' +
         '<div style="font-size:13px;line-height:1.9;color:var(--text-secondary)">' +
           '<div><b>1.</b> Vào <span class="dbt-sepay-code">my.sepay.vn</span> → menu <b>Tích hợp → Webhooks</b> → bấm <b>+ Thêm webhook</b>.</div>' +
           '<div>&nbsp;&nbsp;&nbsp;&nbsp;<b>Bước 1 – Cơ bản:</b> Tên "Gạch nợ Bia Tươi" · URL = <span class="dbt-sepay-code">' +
@@ -1552,9 +1554,9 @@
           '</span> · Loại sự kiện = <b>Tiền vào</b> · Content-Type = <b>application/json</b> · Bật "Tự động gửi lại".</div>' +
           '<div>&nbsp;&nbsp;&nbsp;&nbsp;<b>Bước 2 – Tài khoản:</b> Chọn <b>Tất cả tài khoản</b> (để mọi TK ngân hàng đều bắn webhook). Nếu bạn dùng "mã thanh toán" SePay thì mới chọn tiền tố mã — nếu không thì <b>không đặt bộ lọc</b> để không bỏ sót giao dịch.</div>' +
           '<div>&nbsp;&nbsp;&nbsp;&nbsp;<b>Bước 3 – Bảo mật:</b> Chọn <b>HMAC-SHA256</b> → bấm nút tạo <b>Secret Key</b> → <b>copy ngay</b> (SePay chỉ hiện 1 lần).</div>' +
-          '<div><b>2.</b> Quay lại tab này → dán Secret Key vào ô <b>Webhook secret</b> → bấm <b>💾 Lưu cấu hình</b>.</div>' +
+          '<div><b>2.</b> Quay lại tab này → dán Secret Key vào ô <b>Webhook secret</b> → bấm <b><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình</b>.</div>' +
           '<div><b>3.</b> (Tuỳ chọn) Lấy API token: <b>Cấu hình Công ty → API Access → + Thêm API</b> → dán vào ô <b>API token</b> → Lưu. Dùng để bấm nút "Đối soát tay" khi webhook lỗi.</div>' +
-          '<div style="margin-top:8px">💡 Kiểm tra ngay: trong SePay bấm <b>⋮ → Gửi thử</b> trên webhook vừa tạo. Giao dịch thử sẽ hiện ở bảng bên dưới (trạng thái "Chờ xử lý" nếu nội dung chưa có mã khách).</div>' +
+          '<div style="margin-top:8px"><svg class="ico" aria-hidden="true"><use href="#i-bulb"></use></svg> Kiểm tra ngay: trong SePay bấm <b>⋮ → Gửi thử</b> trên webhook vừa tạo. Giao dịch thử sẽ hiện ở bảng bên dưới (trạng thái "Chờ xử lý" nếu nội dung chưa có mã khách).</div>' +
         '</div>' +
       '</div>';
     }
@@ -1603,11 +1605,11 @@
 
           // Nhãn cách khớp (gạch nợ thông minh)
           var MATCH_LABEL = {
-            debt_code: '🎯 Mã KH',
-            bank_account: '🏦 Số TK',
-            name: '👤 Tên',
-            amount: '💰 Số tiền',
-            manual: '✋ Gán tay',
+            debt_code: ' Mã KH',
+            bank_account: ' Số TK',
+            name: ' Tên',
+            amount: ' Số tiền',
+            manual: ' Gán tay',
           };
           var matchTag = '';
           if (t.matchMethod && t.matchMethod !== 'manual') {
@@ -1633,12 +1635,12 @@
           '</tr>';
         }).join('') +
         '</tbody></table></div>'
-      : '<div class="dbt-empty" style="margin-top:12px">📭 Chưa có giao dịch Sepay nào</div>';
+      : '<div class="dbt-empty" style="margin-top:12px"><svg class="ico" aria-hidden="true"><use href="#i-inbox"></use></svg> Chưa có giao dịch Sepay nào</div>';
 
     // Bảng giao dịch gói trong accordion — mặc định thu gọn để trang gọn,
     // tự mở nếu có giao dịch chờ xử lý.
     var txTableHtml = '<details class="dbt-collapse"' + (pendingCount > 0 ? ' open' : '') + '>' +
-      '<summary>📜 Lịch sử giao dịch' +
+      '<summary><svg class="ico" aria-hidden="true"><use href="#i-scroll"></use></svg> Lịch sử giao dịch' +
         (pendingCount > 0
           ? '<span class="dbt-collapse__count">' + pendingCount + '</span>'
           : '<span class="dbt-collapse__count is-muted">' + items.length + '</span>') +
@@ -1664,25 +1666,25 @@
               '<td class="dbt-mono">' + esc(a.bank_account) + '</td>' +
               '<td class="dbt-muted">' + esc(a.bank_account_name || '—') + '</td>' +
               '<td style="text-align:right" class="dbt-muted">' + (a.matched_by_account || 0) + '</td>' +
-              '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="openSepayBankAccountModal(' + a.id + ')">✏️ Sửa</button></td>' +
+              '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="openSepayBankAccountModal(' + a.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa</button></td>' +
             '</tr>';
           }).join('') +
           '</tbody></table></div>'
         : '<div class="dbt-empty">Chưa đăng ký số tài khoản nào cho khách</div>';
 
       smartHtml = '<details class="dbt-collapse" style="margin-top:12px">' +
-        '<summary>🧠 Gạch nợ thông minh — nhận diện khách theo số tài khoản' +
+        '<summary><svg class="ico" aria-hidden="true"><use href="#i-brain"></use></svg> Gạch nợ thông minh — nhận diện khách theo số tài khoản' +
           '<span class="dbt-collapse__count is-muted">' + accounts.length + '</span>' +
         '</summary>' +
         '<div class="dbt-collapse__body">' +
           '<div class="dbt-hint" style="margin:12px 0 0;padding:8px 10px;border-left:3px solid var(--primary);background:var(--card-soft);border-radius:0 6px 6px 0">' +
-            '💡 Khách chuyển khoản theo SỐ TÀI KHOẢN (không quét mã QR) → nội dung CK không có mã KH. Đăng ký số tài khoản của khách ở đây, hệ thống sẽ tự nhận diện & gạch nợ — không cần nhân viên gán tay.<br>' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-bulb"></use></svg> Khách chuyển khoản theo SỐ TÀI KHOẢN (không quét mã QR) → nội dung CK không có mã KH. Đăng ký số tài khoản của khách ở đây, hệ thống sẽ tự nhận diện & gạch nợ — không cần nhân viên gán tay.<br>' +
             'Nội dung CK thực tế: <code>NHAN TU 1988888779779 TRACE 104688 ND BUI TRUONG VAN chuyen tien</code> → hệ thống tự lấy <b>số tài khoản gửi</b> & <b>tên người gửi</b> để dò khách.' +
           '</div>' +
           accRows +
           '<div class="dbt-action-bar">' +
-            '<button class="dbt-btn" onclick="openSepayBankAccountModal(null)">➕ Đăng ký số tài khoản</button>' +
-            '<button class="dbt-btn dbt-btn-secondary" onclick="sepaySmartRematch()">🧠 Khớp lại giao dịch chờ</button>' +
+            '<button class="dbt-btn" onclick="openSepayBankAccountModal(null)"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg> Đăng ký số tài khoản</button>' +
+            '<button class="dbt-btn dbt-btn-secondary" onclick="sepaySmartRematch()"><svg class="ico" aria-hidden="true"><use href="#i-brain"></use></svg> Khớp lại giao dịch chờ</button>' +
           '</div>' +
         '</div>' +
       '</details>';
@@ -1691,7 +1693,7 @@
     var settingsHtml = '';
     if (state.isAdmin) {
       settingsHtml = '<details class="dbt-collapse"' + (configured ? '' : ' open') + ' style="margin-bottom:14px">' +
-        '<summary>⚙️ Cấu hình SePay' +
+        '<summary><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình SePay' +
           '<span class="dbt-collapse__count' + (configured ? ' is-muted' : '') + '">' + (configured ? '✓' : '!') + '</span>' +
         '</summary>' +
         '<div class="dbt-collapse__body">' +
@@ -1699,12 +1701,12 @@
             '<div class="dbt-field">' +
               '<label class="dbt-label">API token (để đối soát tay)</label>' +
               '<input id="sepApiToken" class="dbt-input" type="password" placeholder="' + (s.hasApiToken ? '•••••••• (đã lưu)' : 'VD: 64 ký tự alphanumeric') + '">' +
-              '<div class="dbt-hint">📍 my.sepay.vn → Cấu hình Công ty → API Access → + Thêm API → Trạng thái: Hoạt động → copy API Token.</div>' +
+              '<div class="dbt-hint"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> my.sepay.vn → Cấu hình Công ty → API Access → + Thêm API → Trạng thái: Hoạt động → copy API Token.</div>' +
             '</div>' +
             '<div class="dbt-field">' +
               '<label class="dbt-label">Webhook secret (nhận giao dịch tự động)</label>' +
               '<input id="sepWebhookSecret" class="dbt-input" type="password" placeholder="' + (s.hasWebhookSecret ? '•••••••• (đã lưu)' : 'Dán Secret Key') + '">' +
-              '<div class="dbt-hint">📍 my.sepay.vn → Tích hợp → Webhooks → + Thêm webhook → Bước 3 "Bảo mật" → HMAC-SHA256 → tạo Secret Key → copy ngay (chỉ hiện 1 lần).</div>' +
+              '<div class="dbt-hint"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> my.sepay.vn → Tích hợp → Webhooks → + Thêm webhook → Bước 3 "Bảo mật" → HMAC-SHA256 → tạo Secret Key → copy ngay (chỉ hiện 1 lần).</div>' +
             '</div>' +
           '</div>' +
           '<div class="dbt-field" style="margin-top:12px">' +
@@ -1726,9 +1728,9 @@
             '<button class="dbt-sepay-toggle' + (s.autoPollEnabled !== false ? ' on' : '') + '" id="sepAutoPoll" onclick="toggleSepayAutoPoll()"></button>' +
           '</div>' +
           '<div class="dbt-action-bar">' +
-            '<button class="dbt-btn" onclick="saveSepaySettings()">💾 Lưu cấu hình</button>' +
-            '<button class="dbt-btn dbt-btn-secondary" onclick="reconcileSepay()">🔄 Đối soát tay (API)</button>' +
-            '<button class="dbt-btn dbt-btn-secondary" onclick="repairSepayCodes()">🔧 Sửa mã khách</button>' +
+            '<button class="dbt-btn" onclick="saveSepaySettings()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình</button>' +
+            '<button class="dbt-btn dbt-btn-secondary" onclick="reconcileSepay()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Đối soát tay (API)</button>' +
+            '<button class="dbt-btn dbt-btn-secondary" onclick="repairSepayCodes()"><svg class="ico" aria-hidden="true"><use href="#i-tool"></use></svg> Sửa mã khách</button>' +
           '</div>' +
           '<div class="dbt-hint" style="margin-top:10px">Sau khi lưu, copy URL webhook ở trên và dán vào ô "URL" khi tạo webhook trong SePay. Dùng nút <b>⋮ → Gửi thử</b> để kiểm tra ngay.</div>' +
         '</div>' +
@@ -1736,7 +1738,7 @@
     }
 
     return '<div class="dbt-section">' +
-      '<div class="dbt-section-title">🏦 Sepay — Gạch nợ tự động</div>' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-bank"></use></svg> Sepay — Gạch nợ tự động</div>' +
       '<div class="dbt-section-desc">Khách quét QR → chuyển tiền → hệ thống tự gạch nợ nhờ mã khách nhúng trong nội dung chuyển khoản.</div>' +
       settingsHtml +
       statusHtml +
@@ -1770,9 +1772,9 @@
 
     // Chips bộ lọc
     var chips = [
-      { id: 'linked', label: '🔗 Đã liên kết', count: rows.length },
-      { id: 'unlinked', label: '⚠️ Chưa liên kết', count: unlinked.length },
-      { id: 'all', label: '📋 Tất cả khách', count: (state.customers || []).length },
+      { id: 'linked', label: ' Đã liên kết', count: rows.length },
+      { id: 'unlinked', label: ' Chưa liên kết', count: unlinked.length },
+      { id: 'all', label: ' Tất cả khách', count: (state.customers || []).length },
     ].map(function (ch) {
       return '<button class="dbt-chip' + (filter === ch.id ? ' active' : '') +
         '" onclick="setGroupFilter(\'' + ch.id + '\')">' + ch.label +
@@ -1798,7 +1800,7 @@
               '<td class="dbt-muted" style="font-size:11px">' + esc(fmtDateTime(g.created_at)) + '</td>' +
               (state.isAdmin
                 ? '<td style="text-align:right;white-space:nowrap">' +
-                    '<button class="dbt-btn dbt-btn-sm" onclick="openGroupModalFor(' + g.customer_id + ')">✏️ Sửa</button> ' +
+                    '<button class="dbt-btn dbt-btn-sm" onclick="openGroupModalFor(' + g.customer_id + ')"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa</button> ' +
                     '<button class="dbt-btn dbt-btn-sm dbt-btn-danger" onclick="unlinkGroup(' + g.id + ')">Gỡ</button>' +
                   '</td>'
                 : '') +
@@ -1819,13 +1821,13 @@
               '<td class="dbt-muted">' + esc(c.phone || '—') + '</td>' +
               '<td class="dbt-muted">' + (debt > 0 ? money(debt) : '—') + '</td>' +
               (state.isAdmin
-                ? '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="openGroupModalFor(' + c.id + ')">💬 Liên kết</button></td>'
+                ? '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="openGroupModalFor(' + c.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Liên kết</button></td>'
                 : '<td></td>') +
             '</tr>';
           }).join('') +
           '</tbody></table></div>' +
-          '<div class="dbt-hint" style="margin-top:10px">💡 Bấm <b>💬 Liên kết</b> để gán nhóm Zalo cho khách này. Khách có công nợ > 0 nên gán nhóm để nhận thông báo tự động.</div>'
-        : '<div class="dbt-empty">✅ Tất cả khách hàng đều đã có nhóm Zalo</div>';
+          '<div class="dbt-hint" style="margin-top:10px"><svg class="ico" aria-hidden="true"><use href="#i-bulb"></use></svg> Bấm <b><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Liên kết</b> để gán nhóm Zalo cho khách này. Khách có công nợ > 0 nên gán nhóm để nhận thông báo tự động.</div>'
+        : '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Tất cả khách hàng đều đã có nhóm Zalo</div>';
 
     } else {
       // Tất cả khách — đánh dấu khách đã có nhóm
@@ -1844,7 +1846,7 @@
               '<td class="dbt-name">' + esc(c.name) + ' (#' + c.id + ')</td>' +
               '<td class="dbt-muted">' + (mine.length ? esc(names) : '<span style="color:var(--warning)">— Chưa có —</span>') + '</td>' +
               (state.isAdmin
-                ? '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="openGroupModalFor(' + c.id + ')">💬 Liên kết</button></td>'
+                ? '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="openGroupModalFor(' + c.id + ')"><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Liên kết</button></td>'
                 : '<td></td>') +
             '</tr>';
           }).join('') +
@@ -1854,12 +1856,12 @@
 
     var addBtn = state.isAdmin
       ? '<div class="dbt-btn-row" style="margin-top:12px">' +
-        '<button class="dbt-btn" onclick="openGroupModal()">➕ Liên kết nhóm Zalo</button></div>'
+        '<button class="dbt-btn" onclick="openGroupModal()"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg> Liên kết nhóm Zalo</button></div>'
       : '';
 
     return '<div class="dbt-section">' +
-      '<div class="dbt-section-title">💬 Nhóm Zalo ↔ Khách hàng</div>' +
-      '<div class="dbt-section-desc">Quy tắc <b>1 khách = 1 nhóm Zalo = 1 Group ID</b>. Hệ thống KHÔNG dùng Zalo OA. <b>Group ID</b> = Conversation ID (conv_id) của nhóm trong OmiCall — dùng để gửi tin nhắn thông báo công nợ (xem tab 🔔 Thông báo).</div>' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Nhóm Zalo ↔ Khách hàng</div>' +
+      '<div class="dbt-section-desc">Quy tắc <b>1 khách = 1 nhóm Zalo = 1 Group ID</b>. Hệ thống KHÔNG dùng Zalo OA. <b>Group ID</b> = Conversation ID (conv_id) của nhóm trong OmiCall — dùng để gửi tin nhắn thông báo công nợ (xem tab <svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Thông báo).</div>' +
       '<div class="dbt-chips">' + chips + '</div>' +
       body + addBtn +
     '</div>';
@@ -1876,7 +1878,7 @@
   // ── Render: Thông báo Zalo (OmiCall) ────────────────────────────────────
   function renderNotify() {
     var n = state.notify;
-    if (!n) return '<div class="dbt-empty">⏳ Đang tải cấu hình thông báo...</div>';
+    if (!n) return '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải cấu hình thông báo...</div>';
 
     var sum = n.summary || {};
     var configured = !!n.hasApiKey;
@@ -1906,9 +1908,9 @@
     '</div>';
 
     var guideHtml = '<div class="dbt-section" style="margin-bottom:12px;border-left:3px solid var(--primary)">' +
-      '<div class="dbt-section-title">📋 Cách hoạt động</div>' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Cách hoạt động</div>' +
       '<div style="font-size:13px;line-height:1.9;color:var(--text-secondary)">' +
-        '<div><b>1.</b> Mỗi khách cần được liên kết với <b>một nhóm Zalo</b> (tab <b>💬 Nhóm Zalo</b>). Giá trị "Group ID" là <b>Conversation ID (conv_id)</b> của nhóm trong hệ thống OmiCall multi-channel.</div>' +
+        '<div><b>1.</b> Mỗi khách cần được liên kết với <b>một nhóm Zalo</b> (tab <b><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Nhóm Zalo</b>). Giá trị "Group ID" là <b>Conversation ID (conv_id)</b> của nhóm trong hệ thống OmiCall multi-channel.</div>' +
         '<div><b>2.</b> Khi sổ công nợ ghi nhận tiền khách trả (khách quét QR hoá đơn qua Sepay, hoặc nhân viên ghi nợ tay / lệnh <b>+</b>), hệ thống tự gửi tin nhắn vào nhóm Zalo của khách: <b>đã nhận bao nhiêu, còn nợ bao nhiêu</b>.</div>' +
         '<div><b>3.</b> Khách chuyển <b>DƯ</b> → tin nhắn ghi rõ phần tiền còn dư. Khách chuyển <b>THIẾU</b> → hệ thống gạch một phần, tin nhắn báo rõ số dư còn nợ.</div>' +
         '<div><b>4.</b> Gửi tin nhắn <b>KHÔNG</b> làm hỏng việc ghi sổ công nợ — nếu OmiCall lỗi, giao dịch vẫn được ghi bình thường và lỗi nằm trong bảng lịch sử bên dưới.</div>' +
@@ -1918,7 +1920,7 @@
     var settingsHtml = '';
     if (state.isAdmin) {
       settingsHtml = '<details class="dbt-collapse"' + (configured ? '' : ' open') + ' style="margin-bottom:14px">' +
-        '<summary>⚙️ Cấu hình OmiCall' +
+        '<summary><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình OmiCall' +
           '<span class="dbt-collapse__count' + (configured ? ' is-muted' : '') + '">' + (configured ? '✓' : '!') + '</span>' +
         '</summary>' +
         '<div class="dbt-collapse__body">' +
@@ -1926,7 +1928,7 @@
             '<div class="dbt-field">' +
               '<label class="dbt-label">OmiCall API key</label>' +
               '<input id="omiApiKey" class="dbt-input" type="password" placeholder="' + (n.hasApiKey ? '•••••••• (đã lưu — ' + esc(n.apiKeyMasked || '') + ')' : 'Dán API key của bạn') + '">' +
-              '<div class="dbt-hint">📍 <b>omicall.com</b> → đăng nhập tài khoản quản trị → nhấp vào <b>tên tài khoản</b> → <b>Cấu hình</b> → <b>Quản lý API</b> → <b>Tạo mới API</b> → copy chuỗi API key.<br>ℹ️ Để trống ô này nếu không muốn thay đổi key đã lưu.</div>' +
+              '<div class="dbt-hint"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> <b>omicall.com</b> → đăng nhập tài khoản quản trị → nhấp vào <b>tên tài khoản</b> → <b>Cấu hình</b> → <b>Quản lý API</b> → <b>Tạo mới API</b> → copy chuỗi API key.<br><svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg> Để trống ô này nếu không muốn thay đổi key đã lưu.</div>' +
             '</div>' +
             '<div class="dbt-field">' +
               '<label class="dbt-label">Base URL</label>' +
@@ -1947,9 +1949,9 @@
             '<button class="dbt-sepay-toggle' + (n.notifyManualDebt ? ' on' : '') + '" id="omiManualDebt" onclick="toggleNotifyManualDebt()"></button>' +
           '</div>' +
           '<div class="dbt-action-bar">' +
-            '<button class="dbt-btn" onclick="saveNotifySettings()">💾 Lưu cấu hình</button>' +
-            '<button class="dbt-btn dbt-btn-secondary" onclick="testOmiCallConnection()">🔌 Kiểm tra kết nối</button>' +
-            '<button class="dbt-btn dbt-btn-secondary" onclick="openNotifyTestSendModal()">✉️ Gửi tin thử</button>' +
+            '<button class="dbt-btn" onclick="saveNotifySettings()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình</button>' +
+            '<button class="dbt-btn dbt-btn-secondary" onclick="testOmiCallConnection()"><svg class="ico" aria-hidden="true"><use href="#i-plug"></use></svg> Kiểm tra kết nối</button>' +
+            '<button class="dbt-btn dbt-btn-secondary" onclick="openNotifyTestSendModal()"><svg class="ico" aria-hidden="true"><use href="#i-mail"></use></svg> Gửi tin thử</button>' +
           '</div>' +
         '</div>' +
       '</details>';
@@ -1966,7 +1968,7 @@
     if (state.isAdmin) {
       missingHtml =
         '<details class="dbt-collapse"' + (missing.length ? ' open' : '') + ' style="margin-top:12px">' +
-          '<summary>📮 Tin chưa gửi' +
+          '<summary><svg class="ico" aria-hidden="true"><use href="#i-postbox"></use></svg> Tin chưa gửi' +
             (missing.length
               ? '<span class="dbt-collapse__count">' + missing.length + '</span>'
               : '<span class="dbt-collapse__count is-muted">0</span>') +
@@ -1985,14 +1987,14 @@
                 return '<tr>' +
                   '<td style="font-size:11.5px;white-space:nowrap">' + esc(fmtDateTime(m.transactionDate)) + '</td>' +
                   '<td class="dbt-name">' + esc(m.customerName) + '</td>' +
-                  '<td class="dbt-muted">' + esc(m.groupName || '⚠️ Chưa liên kết nhóm') + '</td>' +
+                  '<td class="dbt-muted">' + esc(m.groupName || ' Chưa liên kết nhóm') + '</td>' +
                   '<td class="dbt-mono" style="text-align:right">' + money(m.amount) + '</td>' +
                   '<td class="dbt-mono" style="text-align:right">' + money(m.balanceAfter) + '</td>' +
-                  '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="resendNotify(' + m.txId + ', ' + jsArg(m.customerName) + ')">📤 Gửi lại</button></td>' +
+                  '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="resendNotify(' + m.txId + ', ' + jsArg(m.customerName) + ')"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Gửi lại</button></td>' +
                 '</tr>';
               }).join('') +
               '</tbody></table></div>'
-              : '<div class="dbt-empty" style="margin-top:12px">✅ Không có tin nào bị mất</div>') +
+              : '<div class="dbt-empty" style="margin-top:12px"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Không có tin nào bị mất</div>') +
           '</div>' +
         '</details>';
     }
@@ -2014,11 +2016,11 @@
             '<div style="font-weight:700;font-size:13px">' + esc(pLabel) + '</div>' +
             '<div class="dbt-sepay-url" style="margin-top:3px">' +
               'Provider: <b>' + esc(ps.configuredProvider || ps.provider || '—') + '</b>' +
-              (ps.configured === false ? ' · ⚠️ Chưa cấu hình' : '') +
+              (ps.configured === false ? ' ·  Chưa cấu hình' : '') +
               (ps.reason ? ' · ' + esc(ps.reason) : '') +
             '</div>' +
           '</div>' +
-          '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary" onclick="checkProviderConnection()">🔌 Kiểm tra</button>' +
+          '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary" onclick="checkProviderConnection()"><svg class="ico" aria-hidden="true"><use href="#i-plug"></use></svg> Kiểm tra</button>' +
         '</div>';
     }
 
@@ -2026,7 +2028,7 @@
     var jobQueueHtml = renderJobQueue();
     var historyHtml =
       '<details class="dbt-collapse" style="margin-top:12px">' +
-        '<summary>📨 Lịch sử gửi tin nhắn' +
+        '<summary><svg class="ico" aria-hidden="true"><use href="#i-send"></use></svg> Lịch sử gửi tin nhắn' +
           '<span class="dbt-collapse__count is-muted">' + items.length + '</span>' +
         '</summary>' +
         '<div class="dbt-collapse__body">' +
@@ -2053,12 +2055,12 @@
               '</tr>';
             }).join('') +
             '</tbody></table></div>'
-          : '<div class="dbt-empty" style="margin-top:12px">📭 Chưa có tin nhắn nào được gửi</div>') +
+          : '<div class="dbt-empty" style="margin-top:12px"><svg class="ico" aria-hidden="true"><use href="#i-inbox"></use></svg> Chưa có tin nhắn nào được gửi</div>') +
         '</div>' +
       '</details>';
 
     return '<div class="dbt-section">' +
-      '<div class="dbt-section-title">🔔 Thông báo công nợ qua Zalo</div>' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Thông báo công nợ qua Zalo</div>' +
       '<div class="dbt-section-desc">Tự động báo khách trong nhóm Zalo khi sổ công nợ ghi nhận tiền — khách biết ngay đã nhận bao nhiêu và còn nợ bao nhiêu.</div>' +
       providerStatusHtml +
       settingsHtml +
@@ -2136,7 +2138,7 @@
           if (canRetry) {
             var isUnknown = j.status === 'unknown';
             retryBtn = '<button class="dbt-btn dbt-btn-sm" onclick="retryNotifyJob(' + j.id + ', ' +
-              (isUnknown ? 'true' : 'false') + ')">📤 Gửi lại</button>';
+              (isUnknown ? 'true' : 'false') + ')"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Gửi lại</button>';
           }
           var err = j.last_error
             ? '<div class="dbt-hint" style="margin:2px 0 0;font-size:10.5px;color:var(--color-danger-text)">' + esc(j.last_error) + '</div>'
@@ -2153,10 +2155,10 @@
           '</tr>';
         }).join('') +
         '</tbody></table></div>'
-      : '<div class="dbt-empty" style="margin-top:12px">📭 Chưa có job thông báo nào</div>';
+      : '<div class="dbt-empty" style="margin-top:12px"><svg class="ico" aria-hidden="true"><use href="#i-inbox"></use></svg> Chưa có job thông báo nào</div>';
 
     return '<details class="dbt-collapse" style="margin-top:12px" open>' +
-      '<summary>🧾 Hàng đợi thông báo' +
+      '<summary><svg class="ico" aria-hidden="true"><use href="#i-receipt"></use></svg> Hàng đợi thông báo' +
         '<span class="dbt-collapse__count">' + (sum.total || 0) + '</span>' +
       '</summary>' +
       '<div class="dbt-collapse__body">' +
@@ -2183,7 +2185,7 @@
   /**
    * Gửi lại 1 job thông báo.
    *
-   * ⚠️ Job trạng thái 'unknown' (không xác định kết quả) → BẮT BUỘC xác nhận
+   *  Job trạng thái 'unknown' (không xác định kết quả) → BẮT BUỘC xác nhận
    *    mạnh hơn vì tin có thể đã tới khách → gửi lại có thể gây TRÙNG.
    */
   function retryNotifyJob(jobId, isUnknown) {
@@ -2198,25 +2200,25 @@
       body: JSON.stringify({ force: isUnknown === true }),
     })
       .then(function () {
-        toast('📤 Đã đưa job vào hàng đợi gửi lại', 'ok');
+        toast(' Đã đưa job vào hàng đợi gửi lại', 'ok');
         loadNotifyJobs();
       })
-      .catch(function (e) { toast('✗ ' + e.message, 'err'); });
+      .catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   /**
    * Kiểm tra kết nối provider (không gửi tin).
    */
   function checkProviderConnection() {
-    toast('⏳ Đang kiểm tra kết nối provider…');
+    toast(' Đang kiểm tra kết nối provider…');
     api(API + '/notify/provider-status')
       .then(function (res) {
         var d = res.data || {};
         state.notifyProviderStatus = d;
         render();
-        toast(d.available ? '✅ Provider sẵn sàng: ' + (d.configuredProvider || d.provider) : '⚠️ ' + (d.reason || 'Provider không khả dụng'), d.available ? 'ok' : 'err');
+        toast(d.available ? ' Provider sẵn sàng: ' + (d.configuredProvider || d.provider) : ' ' + (d.reason || 'Provider không khả dụng'), d.available ? 'ok' : 'err');
       })
-      .catch(function (e) { toast('✗ ' + e.message, 'err'); });
+      .catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   // ── Render: Permissions ────────────────────────────────────────────────
@@ -2234,7 +2236,7 @@
           return '<tr>' +
             '<td class="dbt-name">' + esc(x.staff_id) + '</td>' +
             '<td>' + esc(x.customer_name || ('#' + x.customer_id)) + '</td>' +
-            '<td>' + (Number(x.can_record_payment) === 1 ? '✅ Có' : '❌ Không') + '</td>' +
+            '<td>' + (Number(x.can_record_payment) === 1 ? ' Có' : ' Không') + '</td>' +
             '<td><span class="dbt-badge ' + (x.status === 'active' ? 'dbt-badge-ok' : 'dbt-badge-warn') + '">' + esc(x.status) + '</span></td>' +
             (state.isAdmin ? '<td style="text-align:right"><button class="dbt-btn dbt-btn-danger dbt-btn-sm" onclick="revokePerm(' + jsArg(x.staff_id) + ',' + x.customer_id + ')">Thu hồi</button></td>' : '') +
           '</tr>';
@@ -2244,11 +2246,11 @@
 
     var addBtn = state.isAdmin && staff.length
       ? '<div class="dbt-btn-row" style="margin-top:12px">' +
-        '<button class="dbt-btn" onclick="openPermModal()">➕ Phân quyền nhân viên</button></div>'
+        '<button class="dbt-btn" onclick="openPermModal()"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg> Phân quyền nhân viên</button></div>'
       : '';
 
     return '<div class="dbt-section">' +
-      '<div class="dbt-section-title">🔐 Phân quyền nhân viên</div>' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> Phân quyền nhân viên</div>' +
       '<div class="dbt-section-desc">Nhân viên chỉ ghi được thanh toán / ghi nợ cho khách hàng được phân công. Quản trị viên có toàn quyền.</div>' +
       body + addBtn +
     '</div>';
@@ -2257,7 +2259,7 @@
   // ── Render: Reconciliation ─────────────────────────────────────────────
   function renderReconciliation() {
     var r = state.reconciliation;
-    if (!r) return '<div class="dbt-empty">⏳ Đang chạy đối soát...</div>';
+    if (!r) return '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang chạy đối soát...</div>';
 
     var s = r.summary || {};
     var issues = r.issues || [];
@@ -2277,10 +2279,10 @@
           '</tr>';
         }).join('') +
         '</tbody></table></div>'
-      : '<div class="dbt-empty">✅ Không phát hiện sai lệch</div>';
+      : '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Không phát hiện sai lệch</div>';
 
     return '<div class="dbt-section">' +
-      '<div class="dbt-section-title">🔍 Đối soát sổ công nợ</div>' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg> Đối soát sổ công nợ</div>' +
       '<div class="dbt-section-desc">Đối chiếu đơn hàng DELIVERED với bút toán ORDER_DEBT, phát hiện giao dịch trùng và số dư không khớp.</div>' +
       '<div class="dbt-kpi-grid">' +
         '<div class="dbt-kpi"><div class="dbt-kpi-label">Tổng lỗi</div><div class="dbt-kpi-value">' + (s.total || 0) + '</div></div>' +
@@ -2290,7 +2292,7 @@
       '</div>' +
       (state.isAdmin && (s.total || 0) > 0
         ? '<div class="dbt-btn-row" style="margin-bottom:12px">' +
-          '<button class="dbt-btn" onclick="applyReconciliation()">🔧 Xử lý tự động (có audit log)</button></div>'
+          '<button class="dbt-btn" onclick="applyReconciliation()"><svg class="ico" aria-hidden="true"><use href="#i-tool"></use></svg> Xử lý tự động (có audit log)</button></div>'
         : '') +
       issueRows +
     '</div>';
@@ -2315,7 +2317,7 @@
     var unavailable = b.available === false;
 
     return '<div class="dbt-section">' +
-      '<div class="dbt-section-title">🔌 Trạng thái Zalo Personal Bridge</div>' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-plug"></use></svg> Trạng thái Zalo Personal Bridge</div>' +
       '<div class="dbt-section-desc">' +
         (unavailable
           ? 'Bridge chưa khả dụng → hệ thống dùng <b>Nhập nhanh trên Beer POS</b> thay thế. Sổ công nợ hoạt động bình thường.'
@@ -2337,14 +2339,14 @@
 
   // ── Render shell ───────────────────────────────────────────────────────
   var TABS = [
-    { id: 'overview', label: '📊 Tổng quan' },
-    { id: 'customers', label: '👥 Khách hàng' },
-    { id: 'sepay', label: '🏦 Sepay' },
-    { id: 'groups', label: '💬 Nhóm Zalo' },
-    { id: 'notify', label: '🔔 Thông báo' },
-    { id: 'permissions', label: '🔐 Phân quyền' },
-    { id: 'reconciliation', label: '🔍 Đối soát' },
-    { id: 'bridge', label: '🔌 Bridge' },
+    { id: 'overview', label: ' Tổng quan' },
+    { id: 'customers', label: ' Khách hàng' },
+    { id: 'sepay', label: ' Sepay' },
+    { id: 'groups', label: ' Nhóm Zalo' },
+    { id: 'notify', label: ' Thông báo' },
+    { id: 'permissions', label: ' Phân quyền' },
+    { id: 'reconciliation', label: ' Đối soát' },
+    { id: 'bridge', label: ' Bridge' },
   ];
 
   // Mô tả ngắn cho từng tab → hiển thị ngay dưới dãy tab,
@@ -2382,7 +2384,7 @@
       : '';
 
     document.getElementById('app').innerHTML =
-      (typeof getHeader === 'function' ? getHeader('Sổ công nợ', '📒') : '') +
+      (typeof getHeader === 'function' ? getHeader('Sổ công nợ', '') : '') +
       (typeof getContent === 'function'
         ? getContent(
             '<div class="dbt-page">' +
@@ -2460,7 +2462,7 @@
       state.detail = res.data;
       render();
     }).catch(function (e) {
-      toast('✗ ' + e.message, 'err');
+      toast(' ' + e.message, 'err');
       state.tab = 'customers';
       render();
     });
@@ -2518,7 +2520,7 @@
     var customerId = sel && sel.value;
     var content = input ? input.value.trim() : '';
 
-    if (!customerId) { toast('✗ Chọn khách hàng trước', 'err'); return; }
+    if (!customerId) { toast(' Chọn khách hàng trước', 'err'); return; }
 
     if (mode === '+' || mode === '-') {
       // Nút "+ Thu tiền" / "− Ghi nợ": chỉ CHỌN DẤU rồi focus ô nhập.
@@ -2537,18 +2539,18 @@
       content = buildQuickContent(content, state.quickSign);
     }
 
-    if (!content) { toast('✗ Nhập số tiền (VD: 1000)', 'err'); return; }
+    if (!content) { toast(' Nhập số tiền (VD: 1000)', 'err'); return; }
 
     api(API + '/quick-entry', {
       method: 'POST',
       body: JSON.stringify({ customerId: parseInt(customerId, 10), content: content })
     }).then(function (res) {
-      toast('✅ ' + (res.reply || 'Đã ghi nhận').split('\n').filter(Boolean).slice(-2).join(' · '), 'ok');
+      toast(' ' + (res.reply || 'Đã ghi nhận').split('\n').filter(Boolean).slice(-2).join(' · '), 'ok');
       if (input) input.value = '';
       refreshOverview();
       if (state.detail) openDetail(state.detailCustomerId);
     }).catch(function (e) {
-      toast('✗ ' + e.message, 'err');
+      toast(' ' + e.message, 'err');
     });
   }
 
@@ -2588,7 +2590,7 @@
   // ══════════════════════════════════════════════════════════════════════
   // Mục đích: nhân viên XEM TRƯỚC đầy đủ thông báo công nợ + QR trước khi
   //   tự chia sẻ qua Zalo (chụp màn hình / gửi ảnh QR cho khách).
-  // ⚠️ KHÔNG tự động gửi Zalo — người dùng tự chia sẻ.
+  //  KHÔNG tự động gửi Zalo — người dùng tự chia sẻ.
   // Dữ liệu lấy nguyên từ modal soạn nội dung (không tính lại).
   var previewState = {
     refNo: '',
@@ -2672,11 +2674,11 @@
    * Sinh nội dung nhắc nhở mặc định.
    * ── Nội dung GỬI KHÁCH (ngắn gọn, đúng nhu cầu):
    *    Xin chào <tên>,
-   *    🔔 THÔNG BÁO CÔNG NỢ
+   *     THÔNG BÁO CÔNG NỢ
    *    Số dư công nợ hiện tại: <số tiền>
    *    Các đơn hàng đang nợ:
    *      • Đơn #... : <số tiền>
-   *    ⚠️ Lưu ý: Công nợ chưa được thanh toán đầy đủ sẽ ảnh hưởng đến tiến
+   *     Lưu ý: Công nợ chưa được thanh toán đầy đủ sẽ ảnh hưởng đến tiến
    *      độ xét thưởng doanh số tháng sau của quý khách.
    * ── KHÔNG có hạn thanh toán / lời cảm ơn / chữ ký trong nội dung này.
    */
@@ -2685,7 +2687,7 @@
     var lines = [];
     lines.push('Xin chào ' + name + ',');
     lines.push('');
-    lines.push('🔔 THÔNG BÁO CÔNG NỢ');
+    lines.push(' THÔNG BÁO CÔNG NỢ');
     lines.push('Số dư công nợ hiện tại: ' + money(balance));
 
     if (orders && orders.length) {
@@ -2698,7 +2700,7 @@
     }
 
     lines.push('');
-    lines.push('⚠️ Lưu ý: Công nợ chưa được thanh toán đầy đủ sẽ ảnh hưởng đến tiến độ xét thưởng doanh số tháng sau của quý khách.');
+    lines.push(' Lưu ý: Công nợ chưa được thanh toán đầy đủ sẽ ảnh hưởng đến tiến độ xét thưởng doanh số tháng sau của quý khách.');
     return lines.join('\n');
   }
 
@@ -2733,7 +2735,7 @@
     // Mở modal NGAY (không chờ tải QR) → không bị giật nếu mạng chậm.
     showModal('Tạo nội dung công nợ — ' + (cust.name || ''), '' +
       '<div class="dbt-claim-warn">' +
-        '<strong>⚠️ Cảnh báo về tiến độ trả thưởng:</strong> ' +
+        '<strong><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Cảnh báo về tiến độ trả thưởng:</strong> ' +
         'Nội dung dưới đây sẽ được gửi cho khách để họ nắm trước rằng công nợ chưa trả sẽ ảnh hưởng đến tiến độ xét thưởng doanh số tháng sau.' +
       '</div>' +
       '<div class="dbt-claim-grid">' +
@@ -2760,9 +2762,9 @@
       '</div>' +
       '<div class="dbt-claim-actions">' +
         '<button class="dbt-btn dbt-btn-secondary" onclick="closeModal()">Hủy</button>' +
-        '<button class="dbt-btn dbt-btn-secondary" onclick="regenerateClaimMessage()">🔄 Tạo lại nội dung</button>' +
-        '<button class="dbt-btn dbt-btn-secondary" onclick="copyClaimMessage()">📋 Sao chép nội dung</button>' +
-        '<button class="dbt-btn" onclick="openClaimPreviewModal()">💬 Gửi Zalo</button>' +
+        '<button class="dbt-btn dbt-btn-secondary" onclick="regenerateClaimMessage()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Tạo lại nội dung</button>' +
+        '<button class="dbt-btn dbt-btn-secondary" onclick="copyClaimMessage()"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Sao chép nội dung</button>' +
+        '<button class="dbt-btn" onclick="openClaimPreviewModal()"><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Gửi Zalo</button>' +
       '</div>', true);
 
     populateClaimQRSelect();
@@ -2793,9 +2795,9 @@
   // ══════════════════════════════════════════════════════════════════════
   // MODAL XEM TRƯỚC CÔNG NỢ
   // ══════════════════════════════════════════════════════════════════════
-  // Mở từ nút "💬 Gửi Zalo" ở modal Tạo nội dung công nợ.
+  // Mở từ nút " Gửi Zalo" ở modal Tạo nội dung công nợ.
   //
-  // ⚠️ KHÔNG gửi Zalo tự động — chỉ mở modal xem trước để nhân viên tự
+  //  KHÔNG gửi Zalo tự động — chỉ mở modal xem trước để nhân viên tự
   //    chụp màn hình / chia sẻ ảnh QR cho khách.
   //
   // Dữ liệu lấy NGUYÊN TỪ modal soạn nội dung (message đã soạn, số tiền
@@ -2817,11 +2819,11 @@
     var message = msgEl ? String(msgEl.value || '') : '';
 
     if (!message.trim()) {
-      toast('✗ Chưa có nội dung công nợ', 'err');
+      toast(' Chưa có nội dung công nợ', 'err');
       return;
     }
     if (!qr) {
-      toast('✗ Chưa chọn tài khoản nhận tiền', 'err');
+      toast(' Chưa chọn tài khoản nhận tiền', 'err');
       return;
     }
 
@@ -2919,7 +2921,7 @@
     var msg = buildClaimMessage(cust, balance, orders);
     var ta = document.getElementById('clMessage');
     if (ta) ta.value = msg;
-    toast('✅ Đã tạo lại nội dung', 'ok');
+    toast(' Đã tạo lại nội dung', 'ok');
   }
 
   function populateClaimQRSelect() {
@@ -2982,8 +2984,8 @@
     var hintEl = document.getElementById('clDebtCodeHint');
     if (hintEl) {
       hintEl.innerHTML = claimState.debtCode
-        ? '🔖 Mã khách <span class="dbt-sepay-code">' + esc(claimState.debtCode) + '</span> đã được nhúng vào nội dung chuyển khoản — tiền vào là tự gạch nợ.'
-        : '🔖 Mã khách chưa có — sẽ tự sinh sau vài giây.';
+        ? '<svg class="ico" aria-hidden="true"><use href="#i-bookmark"></use></svg> Mã khách <span class="dbt-sepay-code">' + esc(claimState.debtCode) + '</span> đã được nhúng vào nội dung chuyển khoản — tiền vào là tự gạch nợ.'
+        : ' Mã khách chưa có — sẽ tự sinh sau vài giây.';
     }
   }
 
@@ -2994,8 +2996,8 @@
     var ta = document.getElementById('clMessage');
     if (!ta) return;
     var text = ta.value;
-    var done = function () { toast('✅ Đã sao chép nội dung', 'ok'); };
-    var fail = function () { toast('✗ Không sao chép được, hãy chọn và copy thủ công', 'err'); };
+    var done = function () { toast(' Đã sao chép nội dung', 'ok'); };
+    var fail = function () { toast(' Không sao chép được, hãy chọn và copy thủ công', 'err'); };
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(fail);
@@ -3016,7 +3018,7 @@
       '<div class="dbt-field"><label class="dbt-label">Ghi chú</label>' +
         '<input id="pmNote" class="dbt-input" placeholder="VD: Khách trả tiền mặt"></div>' +
       '<div class="dbt-btn-row"><button class="dbt-btn dbt-btn-secondary" onclick="closeModal()">Hủy</button>' +
-        '<button class="dbt-btn" style="flex:1" onclick="submitPayment()">💵 Ghi nhận thanh toán</button></div>');
+        '<button class="dbt-btn" style="flex:1" onclick="submitPayment()"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Ghi nhận thanh toán</button></div>');
   }
 
   function openGroupModal(customerId) {
@@ -3038,9 +3040,9 @@
       '<div class="dbt-field"><label class="dbt-label">Khách hàng</label>' +
         '<select id="gpCustomer" class="dbt-select"' + (isEdit ? ' disabled' : '') + '>' + customerOptions(customerId) + '</select></div>' +
       '<div class="dbt-field"><label class="dbt-label">Nhóm Zalo (OmiCall)</label>' +
-        '<button class="dbt-btn dbt-btn-secondary" style="width:100%" id="gpLoadBtn" onclick="loadOmiGroups()">🔄 Tải danh sách nhóm từ OmiCall</button>' +
+        '<button class="dbt-btn dbt-btn-secondary" style="width:100%" id="gpLoadBtn" onclick="loadOmiGroups()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Tải danh sách nhóm từ OmiCall</button>' +
         '<div class="dbt-search-wrap">' +
-          '<span class="dbt-search-icon">🔍</span>' +
+          '<span class="dbt-search-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>' +
           '<input id="gpGroupSearch" class="dbt-input" placeholder="Tìm nhóm theo tên (gõ rồi Enter)…" ' +
             'onkeydown="if(event.key===\'Enter\'){event.preventDefault();searchOmiGroups(this.value);}" ' +
             'oninput="filterOmiGroups(this.value)" autocomplete="off"></div>' +
@@ -3052,9 +3054,9 @@
           '<input id="gpGroupId" class="dbt-input dbt-input--copyable" placeholder="VD: 6afe6913fca59218a5d662a9" ' +
             'value="' + (existing ? esc(existing.group_id || '') : '') + '" ' +
             'onfocus="this.select()" onclick="this.select()">' +
-          '<button class="dbt-copy-btn" id="gpCopyBtn" onclick="copyGroupId()" disabled>📋<span>Chép</span></button>' +
+          '<button class="dbt-copy-btn" id="gpCopyBtn" onclick="copyGroupId()" disabled><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg><span>Chép</span></button>' +
         '</div>' +
-        '<div class="dbt-hint">Đây là <b>Conversation ID</b> của nhóm Zalo trong hệ thống OmiCall multi-channel — dùng để gửi tin nhắn thông báo công nợ tới nhóm. Bấm <b>📋 Chép</b> để sao chép.</div></div>' +
+        '<div class="dbt-hint">Đây là <b>Conversation ID</b> của nhóm Zalo trong hệ thống OmiCall multi-channel — dùng để gửi tin nhắn thông báo công nợ tới nhóm. Bấm <b><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Chép</b> để sao chép.</div></div>' +
       '<div class="dbt-field"><label class="dbt-label">Tên nhóm</label>' +
         '<input id="gpGroupName" class="dbt-input" placeholder="VD: Nhóm Zalo Anh Hùng" ' +
           'value="' + (existing ? esc(existing.group_name || '') : '') + '"></div>' +
@@ -3063,7 +3065,7 @@
         '<div class="dbt-hint">Chỉ hỗ trợ nhóm Zalo cá nhân. Hệ thống KHÔNG dùng Zalo OA.</div></div>' +
       '<div class="dbt-btn-row"><button class="dbt-btn dbt-btn-secondary" onclick="closeModal()">Hủy</button>' +
         '<button class="dbt-btn" style="flex:1" onclick="submitGroup()">' +
-          (isEdit ? '💾 Lưu thay đổi' : '💬 Liên kết') + '</button></div>');
+          (isEdit ? ' Lưu thay đổi' : ' Liên kết') + '</button></div>');
   }
 
   /**
@@ -3094,11 +3096,11 @@
     if (!append) {
       _omiGroupsCache = [];
       state.omiGroupPage = 1;
-      sel.innerHTML = '<option value="">⏳ Đang tải…</option>';
+      sel.innerHTML = '<option value=""><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải…</option>';
     } else {
       var optMore = document.createElement('option');
       optMore.value = '';
-      optMore.textContent = '⏳ Đang tải thêm…';
+      optMore.textContent = ' Đang tải thêm…';
       sel.appendChild(optMore);
     }
     if (btn) btn.disabled = true;
@@ -3122,7 +3124,7 @@
 
       if (!_omiGroupsCache.length) {
         sel.innerHTML = '<option value="">— Không tìm thấy nhóm Zalo nào —</option>';
-        toast('⚠ Không tìm thấy nhóm Zalo nào trong OmiCall', 'err');
+        toast(' Không tìm thấy nhóm Zalo nào trong OmiCall', 'err');
         return;
       }
 
@@ -3131,17 +3133,17 @@
       // Backend tu dong va link nhom Zalo dang tro den conv da chet.
       var healed = (res.data && res.data.healedLinks) || [];
       if (healed.length) {
-        toast('✅ Đã tự động cập nhật ' + healed.length + ' nhóm Zalo đã chết → nhóm mới', 'ok');
+        toast(' Đã tự động cập nhật ' + healed.length + ' nhóm Zalo đã chết → nhóm mới', 'ok');
       }
 
       if (countEl) {
         countEl.innerHTML = 'Đã tải <b>' + _omiGroupsCache.length + '</b> nhóm Zalo' +
           (groups.length >= 100 ? ' · <a href="#" onclick="loadOmiGroups(true);return false;">Tải thêm nhóm</a>' : '');
       }
-      toast('✅ Đã tải ' + _omiGroupsCache.length + ' nhóm Zalo', 'ok');
+      toast(' Đã tải ' + _omiGroupsCache.length + ' nhóm Zalo', 'ok');
     }).catch(function (e) {
       if (!append) sel.innerHTML = '<option value="">— Lỗi tải danh sách —</option>';
-      toast('✗ ' + e.message, 'err');
+      toast(' ' + e.message, 'err');
     }).then(function () {
       if (btn) btn.disabled = false;
     });
@@ -3150,7 +3152,7 @@
   /**
    * Tìm nhóm Zalo trên SERVER (OmiCall keyword search).
    *
-   * ⚠️ Cần thiết vì OmiCall chỉ trả về ~337 hội thoại đầu theo last_message_time.
+   *  Cần thiết vì OmiCall chỉ trả về ~337 hội thoại đầu theo last_message_time.
    * Nhóm vừa tạo (chưa có tin nhắn) xếp CUỐI → không có trong danh sách mặc định,
    * nhưng LUÔN tìm được bằng keyword (tên nhóm hoặc convId).
    */
@@ -3161,7 +3163,7 @@
     var kw = String(query || '').trim();
     if (!kw) { loadOmiGroups(); return; }
 
-    sel.innerHTML = '<option value="">⏳ Đang tìm "' + esc(kw) + '"…</option>';
+    sel.innerHTML = '<option value=""><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tìm "' + esc(kw) + '"…</option>';
 
     api(API + '/notify/conversations?size=100&keyword=' + encodeURIComponent(kw)).then(function (res) {
       var list = (res.data && res.data.conversations) || [];
@@ -3191,10 +3193,10 @@
         countEl.innerHTML = 'Tìm "<b>' + esc(kw) + '</b>": <b>' + groups.length + '</b> nhóm' +
           ' · <a href="#" onclick="loadOmiGroups();return false;">Xem tất cả</a>';
       }
-      toast('✅ Tìm thấy ' + groups.length + ' nhóm', 'ok');
+      toast(' Tìm thấy ' + groups.length + ' nhóm', 'ok');
     }).catch(function (e) {
       sel.innerHTML = '<option value="">— Lỗi tìm kiếm —</option>';
-      toast('✗ ' + e.message, 'err');
+      toast(' ' + e.message, 'err');
     });
   }
 
@@ -3269,7 +3271,7 @@
     var btn = document.getElementById('gpCopyBtn');
     if (!input) return;
     var val = String(input.value || '');
-    if (!val) { toast('⚠ Chưa có Group ID để sao chép', 'err'); return; }
+    if (!val) { toast(' Chưa có Group ID để sao chép', 'err'); return; }
 
     var done = function () {
       if (btn) {
@@ -3277,10 +3279,10 @@
         btn.innerHTML = '✓<span>Đã chép</span>';
         setTimeout(function () {
           btn.classList.remove('ok');
-          btn.innerHTML = '📋<span>Chép</span>';
+          btn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg><span>Chép</span>';
         }, 1800);
       }
-      toast('✅ Đã sao chép Group ID', 'ok');
+      toast(' Đã sao chép Group ID', 'ok');
     };
 
     // Ưu tiên execCommand('copy') vì:
@@ -3305,11 +3307,11 @@
       navigator.clipboard.writeText(val).then(done).catch(function () {
         // Clipboard API bị từ chối → fallback execCommand
         if (!fallback()) {
-          toast('⚠ Không copy được — hãy bấm vào ô và copy thủ công', 'err');
+          toast(' Không copy được — hãy bấm vào ô và copy thủ công', 'err');
         }
       });
     } else if (!fallback()) {
-      toast('⚠ Không copy được — hãy bấm vào ô và copy thủ công', 'err');
+      toast(' Không copy được — hãy bấm vào ô và copy thủ công', 'err');
     }
   }
 
@@ -3324,7 +3326,7 @@
       '<div class="dbt-field"><label class="dbt-label">Khách hàng</label>' +
         '<select id="pmPermCustomer" class="dbt-select">' + customerOptions() + '</select></div>' +
       '<div class="dbt-btn-row"><button class="dbt-btn dbt-btn-secondary" onclick="closeModal()">Hủy</button>' +
-        '<button class="dbt-btn" style="flex:1" onclick="submitPerm()">🔐 Phân quyền</button></div>');
+        '<button class="dbt-btn" style="flex:1" onclick="submitPerm()"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> Phân quyền</button></div>');
   }
 
   function customerOptions(selectedId) {
@@ -3364,24 +3366,24 @@
    */
   function collectAll(customerId) {
     var id = parseInt(customerId, 10);
-    if (!id) { toast('✗ Khách hàng không hợp lệ', 'err'); return; }
+    if (!id) { toast(' Khách hàng không hợp lệ', 'err'); return; }
 
     var d = state.detail;
     var balance = d && d.customer && String(d.customer.id) === String(id)
       ? Number(d.balance || 0)
       : 0;
 
-    if (balance <= 0) { toast('✗ Khách không có công nợ', 'err'); return; }
+    if (balance <= 0) { toast(' Khách không có công nợ', 'err'); return; }
     if (!window.confirm('Thu toàn bộ ' + money(balance) + ' cho khách này?')) return;
 
     api(API + '/payment', {
       method: 'POST',
       body: JSON.stringify({ customerId: id, amount: balance, note: 'Thu toàn bộ công nợ' })
     }).then(function (res) {
-      toast('✅ Đã thu ' + money(res.data.appliedAmount) + ' · Còn nợ ' + money(res.data.balanceAfter), 'ok');
+      toast(' Đã thu ' + money(res.data.appliedAmount) + ' · Còn nợ ' + money(res.data.balanceAfter), 'ok');
       refreshOverview();
       if (state.detail) openDetail(state.detailCustomerId);
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   /**
@@ -3390,14 +3392,14 @@
    */
   function collectPartial(customerId) {
     var id = parseInt(customerId, 10);
-    if (!id) { toast('✗ Khách hàng không hợp lệ', 'err'); return; }
+    if (!id) { toast(' Khách hàng không hợp lệ', 'err'); return; }
 
     var d = state.detail;
     var balance = d && d.customer && String(d.customer.id) === String(id)
       ? Number(d.balance || 0)
       : 0;
 
-    if (balance <= 0) { toast('✗ Khách không có công nợ', 'err'); return; }
+    if (balance <= 0) { toast(' Khách không có công nợ', 'err'); return; }
 
     showModal('Thu một phần — ' + ((d && d.customer && d.customer.name) || ''), '' +
       '<div class="dbt-field"><label class="dbt-label">Số tiền thu (đ)</label>' +
@@ -3406,7 +3408,7 @@
       '<div class="dbt-field"><label class="dbt-label">Ghi chú</label>' +
         '<input id="cpNote" class="dbt-input" placeholder="VD: Khách trả một phần"></div>' +
       '<div class="dbt-btn-row"><button class="dbt-btn dbt-btn-secondary" onclick="closeModal()">Hủy</button>' +
-        '<button class="dbt-btn" style="flex:1" onclick="submitCollectPartial()">💵 Thu tiền</button></div>');
+        '<button class="dbt-btn" style="flex:1" onclick="submitCollectPartial()"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Thu tiền</button></div>');
   }
 
   function submitCollectPartial() {
@@ -3414,34 +3416,34 @@
     var amount = parseMoney(document.getElementById('cpAmount').value);
     var note = document.getElementById('cpNote').value;
 
-    if (!customerId || !amount) { toast('✗ Thiếu khách hàng hoặc số tiền', 'err'); return; }
+    if (!customerId || !amount) { toast(' Thiếu khách hàng hoặc số tiền', 'err'); return; }
 
     api(API + '/payment', {
       method: 'POST',
       body: JSON.stringify({ customerId: customerId, amount: amount, note: note || 'Thu một phần' })
     }).then(function (res) {
       closeModal();
-      toast('✅ Đã thu ' + money(res.data.appliedAmount) + ' · Còn nợ ' + money(res.data.balanceAfter), 'ok');
+      toast(' Đã thu ' + money(res.data.appliedAmount) + ' · Còn nợ ' + money(res.data.balanceAfter), 'ok');
       refreshOverview();
       if (state.detail) openDetail(state.detailCustomerId);
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function submitPayment() {
     var customerId = parseInt(document.getElementById('pmCustomer').value, 10);
     var amount = parseMoney(document.getElementById('pmAmount').value);
     var note = document.getElementById('pmNote').value;
-    if (!customerId || !amount) { toast('✗ Thiếu khách hàng hoặc số tiền', 'err'); return; }
+    if (!customerId || !amount) { toast(' Thiếu khách hàng hoặc số tiền', 'err'); return; }
 
     api(API + '/payment', {
       method: 'POST',
       body: JSON.stringify({ customerId: customerId, amount: amount, note: note })
     }).then(function (res) {
       closeModal();
-      toast('✅ Đã thu ' + money(res.data.appliedAmount) + ' · Còn nợ ' + money(res.data.balanceAfter), 'ok');
+      toast(' Đã thu ' + money(res.data.appliedAmount) + ' · Còn nợ ' + money(res.data.balanceAfter), 'ok');
       refreshOverview();
       if (state.detail) openDetail(state.detailCustomerId);
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function submitGroup() {
@@ -3449,46 +3451,46 @@
     var groupId = document.getElementById('gpGroupId').value.trim();
     var groupName = document.getElementById('gpGroupName').value.trim();
     var platform = document.getElementById('gpPlatform').value;
-    if (!customerId || !groupId) { toast('✗ Thiếu khách hàng hoặc Group ID', 'err'); return; }
+    if (!customerId || !groupId) { toast(' Thiếu khách hàng hoặc Group ID', 'err'); return; }
 
     api(API + '/notify/customer-groups', {
       method: 'POST',
       body: JSON.stringify({ customerId: customerId, groupId: groupId, groupName: groupName, platform: platform })
     }).then(function () {
       closeModal();
-      toast('✅ Đã liên kết nhóm Zalo cho khách', 'ok');
+      toast(' Đã liên kết nhóm Zalo cho khách', 'ok');
       loadGroups();
       if (state.tab === 'notify') loadNotify();
     }).catch(function (e) {
-      toast('✗ ' + (e.message || 'Không liên kết được'), 'err');
+      toast(' ' + (e.message || 'Không liên kết được'), 'err');
     });
   }
 
   function unlinkGroup(id) {
     if (!window.confirm('Gỡ liên kết nhóm Zalo này?')) return;
     api(API + '/groups/' + id, { method: 'DELETE' }).then(function () {
-      toast('✅ Đã gỡ liên kết', 'ok');
+      toast(' Đã gỡ liên kết', 'ok');
       // Xoá khỏi state NGAY để dòng biến mất tức thì (không phụ thuộc
       // request GET lại) → tránh cảm giác "đã gỡ nhưng vẫn hiện".
       state.groups = (state.groups || []).filter(function (g) { return g.id !== id; });
       render();
       loadGroups();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function submitPerm() {
     var staffId = document.getElementById('pmStaff').value;
     var customerId = parseInt(document.getElementById('pmPermCustomer').value, 10);
-    if (!staffId || !customerId) { toast('✗ Thiếu nhân viên hoặc khách hàng', 'err'); return; }
+    if (!staffId || !customerId) { toast(' Thiếu nhân viên hoặc khách hàng', 'err'); return; }
 
     api(API + '/permissions', {
       method: 'POST',
       body: JSON.stringify({ staffId: staffId, customerId: customerId, canRecordPayment: true })
     }).then(function () {
       closeModal();
-      toast('✅ Đã phân quyền', 'ok');
+      toast(' Đã phân quyền', 'ok');
       loadPermissions();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function revokePerm(staffId, customerId) {
@@ -3497,19 +3499,19 @@
       method: 'DELETE',
       body: JSON.stringify({ staffId: staffId, customerId: customerId })
     }).then(function () {
-      toast('✅ Đã thu hồi quyền', 'ok');
+      toast(' Đã thu hồi quyền', 'ok');
       loadPermissions();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function applyReconciliation() {
     if (!window.confirm('Xử lý các sai lệch đối soát?\n\n• Ghi bút toán ORDER_DEBT cho đơn thiếu\n• Đồng bộ số dư khách với sổ công nợ\n\nMọi thay đổi đều được ghi audit log.')) return;
     api(API + '/reconciliation', { method: 'POST', body: JSON.stringify({ apply: true }) })
       .then(function (res) {
-        toast('✅ Đã xử lý ' + res.data.summary.fixed + ' vấn đề', 'ok');
+        toast(' Đã xử lý ' + res.data.summary.fixed + ' vấn đề', 'ok');
         loadReconciliation();
         refreshOverview();
-      }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+      }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   // ── Loaders ────────────────────────────────────────────────────────────
@@ -3529,14 +3531,14 @@
       : pGroups;
     return p.then(function () {
       render();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function loadPermissions() {
     return api(API + '/permissions').then(function (res) {
       state.permissions = res.data || { permissions: [], staff: [] };
       render();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function loadReconciliation() {
@@ -3545,14 +3547,14 @@
     return api(API + '/reconciliation').then(function (res) {
       state.reconciliation = res.data;
       render();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function loadBridge() {
     return api(API + '/bridge').then(function (res) {
       state.bridge = res.data;
       render();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   // ── Thông báo Zalo (OmiCall) ───────────────────────────────────────────
@@ -3580,7 +3582,7 @@
       state.notifyJobSummary = (res[5].data && res[5].data.jobs) || null;
       state.notifyProviderStatus = res[6].data || null;
       render();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   /**
@@ -3596,7 +3598,7 @@
       state.notifyJobs = res[0].data || null;
       state.notifyJobSummary = (res[1].data && res[1].data.jobs) || null;
       render();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function toggleNotifyEnabled() {
@@ -3609,7 +3611,7 @@
 
   /**
    * Gửi lại tin thông báo cho 1 giao dịch (được nhân viên xác nhận).
-   * ⚠️ Gửi THẬT vào nhóm Zalo của khách — luôn hỏi trước.
+   *  Gửi THẬT vào nhóm Zalo của khách — luôn hỏi trước.
    */
   function resendNotify(txId, customerName) {
     if (!window.confirm('Gửi tin thông báo công nợ tới nhóm Zalo của "' + customerName + '"?')) return;
@@ -3618,10 +3620,10 @@
       body: JSON.stringify({ txId: txId }),
     })
       .then(function () {
-        toast('📤 Đã gửi lại tin thông báo', 'ok');
+        toast(' Đã gửi lại tin thông báo', 'ok');
         loadNotify();
       })
-      .catch(function (e) { toast('✗ ' + e.message, 'err'); });
+      .catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function toggleNotifyManualDebt() {    var btn = document.getElementById('omiManualDebt');
@@ -3649,9 +3651,9 @@
       method: 'POST',
       body: JSON.stringify(patch),
     }).then(function () {
-      toast('✅ Đã lưu cấu hình thông báo', 'ok');
+      toast(' Đã lưu cấu hình thông báo', 'ok');
       loadNotify();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function testOmiCallConnection() {
@@ -3664,19 +3666,19 @@
     // Chưa có key nào (không nhập, cũng chưa lưu) → báo ngay, không gọi API
     var savedHasKey = state.notify && state.notify.hasApiKey;
     if (!patch.apiKey && !savedHasKey) {
-      toast('✗ Chưa có OmiCall API key. Dán key vào ô "OmiCall API key" rồi thử lại.', 'err');
+      toast(' Chưa có OmiCall API key. Dán key vào ô "OmiCall API key" rồi thử lại.', 'err');
       return;
     }
 
-    toast('⏳ Đang kiểm tra kết nối OmiCall...');
+    toast(' Đang kiểm tra kết nối OmiCall...');
     api(API + '/notify/test', {
       method: 'POST',
       body: JSON.stringify(patch),
     }).then(function () {
-      toast('✅ Kết nối OmiCall thành công', 'ok');
+      toast(' Kết nối OmiCall thành công', 'ok');
     }).catch(function (e) {
       var msg = (e && e.message) || 'Lỗi không xác định';
-      toast('✗ ' + msg, 'err');
+      toast(' ' + msg, 'err');
       console.warn('[OmiCall] Kiểm tra kết nối thất bại:', e);
     });
   }
@@ -3695,16 +3697,16 @@
         '<select id="ntConvId" class="dbt-select">' +
           (opts ? opts : '<option value="">— Chưa có nhóm nào được liên kết —</option>') +
         '</select>' +
-        '<div class="dbt-hint">Chỉ gửi thử vào nhóm đã liên kết trong tab <b>💬 Nhóm Zalo</b> của Sổ công nợ.</div>' +
+        '<div class="dbt-hint">Chỉ gửi thử vào nhóm đã liên kết trong tab <b><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Nhóm Zalo</b> của Sổ công nợ.</div>' +
       '</div>' +
       '<div class="dbt-field">' +
         '<label class="dbt-label">Nội dung tin nhắn</label>' +
         '<textarea id="ntText" class="dbt-input" rows="3" placeholder="Để trống để dùng tin nhắn mặc định"></textarea>' +
       '</div>';
-    showModal('✉️ Gửi tin thử qua OmiCall', body +
+    showModal(' Gửi tin thử qua OmiCall', body +
       '<div class="dbt-btn-row">' +
         '<button class="dbt-btn dbt-btn-secondary" onclick="closeModal()">Huỷ</button>' +
-        '<button class="dbt-btn" style="flex:1" onclick="sendNotifyTest()">✉️ Gửi tin</button>' +
+        '<button class="dbt-btn" style="flex:1" onclick="sendNotifyTest()"><svg class="ico" aria-hidden="true"><use href="#i-mail"></use></svg> Gửi tin</button>' +
       '</div>');
   }
 
@@ -3713,15 +3715,15 @@
     var txtEl = document.getElementById('ntText');
     // CHỈ gửi vào nhóm đã liên kết trong Sổ công nợ — không nhận conv_id tự do.
     var convId = (selEl && selEl.value) || '';
-    if (!convId) { toast('✗ Chưa chọn nhóm Zalo', 'err'); return; }
+    if (!convId) { toast(' Chưa chọn nhóm Zalo', 'err'); return; }
 
     api(API + '/notify/test-send', {
       method: 'POST',
       body: JSON.stringify({ convId: convId, text: txtEl ? txtEl.value : '' }),
     }).then(function () {
-      toast('✅ Đã gửi tin nhắn thử', 'ok');
+      toast(' Đã gửi tin nhắn thử', 'ok');
       closeModal();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   // ── Sepay ──────────────────────────────────────────────────────────────
@@ -3737,7 +3739,7 @@
       state.sepayTx = (res[1].data && res[1].data.items) || [];
       state.sepayBankAccounts = res[2].data || [];
       render();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function filterSepay(status) {
@@ -3785,44 +3787,44 @@
       method: 'POST',
       body: JSON.stringify(patch),
     }).then(function () {
-      toast('✅ Đã lưu cấu hình Sepay', 'ok');
+      toast(' Đã lưu cấu hình Sepay', 'ok');
       loadSepay();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function reconcileSepay() {
-    toast('⏳ Đang đối soát với Sepay...');
+    toast(' Đang đối soát với Sepay...');
     api(SEPAY_API + '/reconcile', { method: 'POST', body: JSON.stringify({}) })
       .then(function (res) {
         var d = res.data || {};
-        var msg = '✅ Đối soát xong — thêm ' + (d.added || 0) + ', gạch nợ ' + (d.settled || 0) + ', lỗi ' + (d.failed || 0);
+        var msg = ' Đối soát xong — thêm ' + (d.added || 0) + ', gạch nợ ' + (d.settled || 0) + ', lỗi ' + (d.failed || 0);
         var repaired = d.repairedCodes && d.repairedCodes.fixed;
         if (repaired) msg += ' · đã sửa ' + repaired + ' mã khách';
         toast(msg, 'ok');
         loadSepay();
         refreshOverview();
-      }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+      }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   /**
    * Sửa mã khách lưu sai trong giao dịch Sepay.
    *
-   * ⚠️ Lỗi lịch sử: bản cũ bỏ hết dấu phân tách rồi match `KH\d{3,8}` (greedy)
+   *  Lỗi lịch sử: bản cũ bỏ hết dấu phân tách rồi match `KH\d{3,8}` (greedy)
    * → nội dung "…KH0006-211126-18:37:58…" bị trích thành "KH00062111".
    * Nút này trích lại mã đúng cho toàn bộ giao dịch đã lưu.
    */
   function repairSepayCodes() {
-    toast('⏳ Đang sửa mã khách trong giao dịch Sepay...');
+    toast(' Đang sửa mã khách trong giao dịch Sepay...');
     api(SEPAY_API + '/repair-codes', { method: 'POST', body: JSON.stringify({}) })
       .then(function (res) {
         var d = res.data || {};
         if (d.fixed) {
-          toast('✅ Đã sửa ' + d.fixed + '/' + d.scanned + ' mã khách', 'ok');
+          toast(' Đã sửa ' + d.fixed + '/' + d.scanned + ' mã khách', 'ok');
         } else {
-          toast('✅ Tất cả mã khách đều đúng (không cần sửa)', 'ok');
+          toast(' Tất cả mã khách đều đúng (không cần sửa)', 'ok');
         }
         loadSepay();
-      }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+      }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function assignSepayCustomer(txId) {
@@ -3833,10 +3835,10 @@
       body: JSON.stringify({ customerId: parseInt(custId, 10) }),
     }).then(function (res) {
       var d = res.data || {};
-      toast('✅ Đã gạch nợ ' + money(d.applied || 0) + (d.credit ? ' · Dư ' + money(d.credit) : ''), 'ok');
+      toast(' Đã gạch nợ ' + money(d.applied || 0) + (d.credit ? ' · Dư ' + money(d.credit) : ''), 'ok');
       loadSepay();
       refreshOverview();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function ignoreSepayTx(txId) {
@@ -3845,9 +3847,9 @@
       method: 'POST',
       body: JSON.stringify({ note: 'Bỏ qua bởi nhân viên' }),
     }).then(function () {
-      toast('✅ Đã bỏ qua', 'ok');
+      toast(' Đã bỏ qua', 'ok');
       loadSepay();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   // ── Gạch nợ thông minh: đăng ký số tài khoản cho khách ──────────────
@@ -3863,7 +3865,7 @@
       var raw = prompt('Nhập ID khách hàng cần đăng ký số tài khoản (ví dụ 29):');
       if (!raw) return;
       cid = parseInt(raw, 10);
-      if (!cid || isNaN(cid)) { toast('✗ ID khách không hợp lệ', 'err'); return; }
+      if (!cid || isNaN(cid)) { toast(' ID khách không hợp lệ', 'err'); return; }
     }
 
     var number = prompt(
@@ -3874,7 +3876,7 @@
     );
     if (number === null) return;
     number = String(number).replace(/\D/g, '');
-    if (!number) { toast('✗ Số tài khoản không được để trống', 'err'); return; }
+    if (!number) { toast(' Số tài khoản không được để trống', 'err'); return; }
 
     var holder = prompt('Tên chủ tài khoản (VD: BUI TRUONG VAN) — có thể bỏ trống:', acc ? (acc.bank_account_name || '') : '');
     if (holder === null) holder = '';
@@ -3888,14 +3890,14 @@
       }),
     }).then(function (res) {
       var d = res.data || {};
-      var msg = '✅ Đã đăng ký số TK ' + d.accountNumber + ' cho khách #' + cid;
+      var msg = ' Đã đăng ký số TK ' + d.accountNumber + ' cho khách #' + cid;
       if (d.resmart && d.resmart.settled > 0) {
         msg += ' · Đã gạch nợ ' + d.resmart.settled + ' giao dịch chờ';
       }
       toast(msg, 'ok');
       loadSepay();
       refreshOverview();
-    }).catch(function (e) { toast('✗ ' + e.message, 'err'); });
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function sepaySmartRematch() {
@@ -3904,14 +3906,14 @@
       .then(function (res) {
         var d = res.data || {};
         toast(
-          '🧠 Đã xử lý ' + d.scanned + ' giao dịch · gạch nợ ' + d.settled +
+          ' Đã xử lý ' + d.scanned + ' giao dịch · gạch nợ ' + d.settled +
           ' · còn lại ' + d.failed,
           d.settled > 0 ? 'ok' : 'info'
         );
         loadSepay();
         refreshOverview();
       })
-      .catch(function (e) { toast('✗ ' + e.message, 'err'); });
+      .catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
   function loadForTab(tab) {
@@ -3931,7 +3933,7 @@
       await refreshOverview();
     } catch (e) {
       document.getElementById('app').innerHTML =
-        '<div class="dbt-empty">✗ Không tải được dữ liệu: ' + esc(e.message) + '</div>';
+        '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg> Không tải được dữ liệu: ' + esc(e.message) + '</div>';
     }
   })();
 

@@ -24,9 +24,9 @@
 
   // Các lớp bản đồ hỗ trợ (khớp với LAYERS trong routes/mapTiles.js)
   var LAYERS = [
-    { id: 'google', label: 'Google', icon: '🗺️' },
-    { id: 'satellite', label: 'Vệ tinh', icon: '🛰️' },
-    { id: 'dark', label: 'Tối', icon: '🌙' },
+    { id: 'google', label: 'Google', icon: 'i-map' },
+    { id: 'satellite', label: 'Vệ tinh', icon: 'i-satellite' },
+    { id: 'dark', label: 'Tối', icon: 'i-moon' },
   ];
 
   function proxyUrl(layer) {
@@ -45,7 +45,7 @@
     var current = opts.layer || 'google';
 
     var base = L.tileLayer(proxyUrl(current), {
-      attribution: '© Google Maps · Esri · OpenStreetMap',
+      attribution: ' Google Maps · Esri · OpenStreetMap',
       maxZoom: maxZoom,
       crossOrigin: false,
     }).addTo(map);
@@ -57,7 +57,7 @@
       fellBack = true;
       try { map.removeLayer(base); } catch (_) {}
       L.tileLayer(OSM_DIRECT, {
-        attribution: '© OpenStreetMap contributors',
+        attribution: ' OpenStreetMap contributors',
         maxZoom: maxZoom,
       }).addTo(map);
     };
@@ -106,7 +106,8 @@
         btn.className = 'drv-map-layer-btn' + (l.id === layerId ? ' is-active' : '');
         btn.title = l.label;
         btn.setAttribute('aria-label', l.label);
-        btn.innerHTML = '<span class="drv-map-layer-ico">' + l.icon + '</span>';
+        btn.innerHTML = '<span class="drv-map-layer-ico">' +
+          '<svg class="ico" aria-hidden="true"><use href="#' + l.icon + '"></use></svg></span>';
         btn.addEventListener('click', function () {
           tiles.setLayer(l.id);
           layerId = l.id;

@@ -29,6 +29,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/dark-mode.js"></script>
   <script src="/js/auth.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260410-binance"></script>
   <style>
     .animate-fade { animation: fade 0.3s ease-in; }
@@ -48,21 +50,21 @@
       await loadVersion();
 
       document.getElementById('app').innerHTML =
-        getHeader('Phân tích', '📊') +
+        getHeader('Phân tích', '') +
         getContent(`
           <div class="page-analytics">
             <!-- Stats -->
             <div class="grid grid-cols-2 gap-3 mb-4">
               <div class="kpi-card">
-                <div class="kpi-card-label">💰 Hôm nay</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Hôm nay</div>
                 <div class="kpi-card-value gold" id="todayRevenue">—</div>
               </div>
               <div class="kpi-card">
-                <div class="kpi-card-label">📈 Lợi nhuận HT</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận HT</div>
                 <div class="kpi-card-value green" id="todayProfit">—</div>
               </div>
               <div class="kpi-card col-span-2">
-                <div class="kpi-card-label">🧾 Tháng này</div>
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-receipt"></use></svg> Tháng này</div>
                 <div class="kpi-card-value gold" id="monthRevenue">—</div>
               </div>
             </div>
@@ -70,7 +72,7 @@
             <!-- Chart -->
             <div class="mb-4">
               <div class="card">
-                <div class="section-title">📈 Doanh thu 6 tháng</div>
+                <div class="section-title"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Doanh thu 6 tháng</div>
                 <div class="chart-container">
                   <canvas id="revenueChart"></canvas>
                 </div>
@@ -79,7 +81,7 @@
 
             <!-- Top Products -->
             <div class="mb-4">
-              <div class="section-title">🏆 Top sản phẩm</div>
+              <div class="section-title"><svg class="ico" aria-hidden="true"><use href="#i-trophy"></use></svg> Top sản phẩm</div>
               <div class="card">
                 <div id="topProductsList">
                   <div class="text-muted text-center py-4">Đang tải...</div>
@@ -89,7 +91,7 @@
 
             <!-- Top Customers -->
             <div class="mb-4">
-              <div class="section-title">👑 Top khách hàng</div>
+              <div class="section-title"><svg class="ico" aria-hidden="true"><use href="#i-crown"></use></svg> Top khách hàng</div>
               <div class="card">
                 <div id="topCustomersList">
                   <div class="text-muted text-center py-4">Đang tải...</div>

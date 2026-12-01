@@ -29,6 +29,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260410-binance"></script>
   <script>requireAuth();</script>
   <script src="/js/utils.js"></script>
@@ -59,9 +61,9 @@
           <div>
             <label class="field-label">Loại bao bì</label>
             <select id="productType" class="bn-select">
-              <option value="keg">📦 Bình (Keg)</option>
-              <option value="pet">🧴 Chai Nhựa (Pet)</option>
-              <option value="box">📦 Hộp (Box) 23L</option>
+              <option value="keg"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Bình (Keg)</option>
+              <option value="pet"><svg class="ico" aria-hidden="true"><use href="#i-flask"></use></svg> Chai Nhựa (Pet)</option>
+              <option value="box"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Hộp (Box) 23L</option>
             </select>
           </div>
           <div>
@@ -87,7 +89,7 @@
             <button type="button" onclick="closeProductModal()" class="btn btn-ghost flex-1 h-11">Huỷ</button>
             <button type="submit" class="btn btn-primary flex-1 h-11">Lưu</button>
           </div>
-          <button type="button" id="deleteProductBtn" onclick="deleteProduct()" class="btn btn-danger w-full h-11 hidden">🗑️ Xoá sản phẩm</button>
+          <button type="button" id="deleteProductBtn" onclick="deleteProduct()" class="btn btn-danger w-full h-11 hidden"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá sản phẩm</button>
         </form>
       </div>
     </div>
@@ -124,7 +126,7 @@
     <div class="modal-sheet-v2 bn-modal--tall">
       <div class="modal-sheet-v2-header">
         <div class="modal-sheet-v2-title flex items-center gap-2">
-          <span>📋</span>
+          <span><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg></span>
           <div>
             <div id="auditProductName">Lịch sử kho</div>
             <div class="text-xs text-muted font-normal" id="auditProductStock">Tồn kho: —</div>
@@ -136,9 +138,9 @@
         <!-- Filter chips -->
         <div class="flex gap-2 mb-4">
           <button onclick="setAuditFilter('all')" id="afilterAll" class="bn-chip bn-chip--active">Tất cả</button>
-          <button onclick="setAuditFilter('import')" id="afilterImport" class="bn-chip">📥 Nhập</button>
-          <button onclick="setAuditFilter('export')" id="afilterExport" class="bn-chip">📤 Xuất</button>
-          <button onclick="setAuditFilter('restore')" id="afilterRestore" class="bn-chip">♻️ Hoàn</button>
+          <button onclick="setAuditFilter('import')" id="afilterImport" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg> Nhập</button>
+          <button onclick="setAuditFilter('export')" id="afilterExport" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Xuất</button>
+          <button onclick="setAuditFilter('restore')" id="afilterRestore" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-recycle"></use></svg> Hoàn</button>
         </div>
         <div id="auditList">
           <!-- Loaded via JS -->
@@ -151,7 +153,7 @@
     (async () => {
       await loadVersion();
       document.getElementById('app').innerHTML =
-        getHeader('Kho hàng', '📦') +
+        getHeader('Kho hàng', '') +
       getContent(`
         <!-- Loading -->
         <div id="loading" class="text-center py-8">
@@ -163,7 +165,7 @@
           <!-- STOCK SUMMARY -->
           <div class="section-title">Tổng tồn kho</div>
           <div class="card stat-card--green mb-4">
-            <div class="sc-label"><span class="sc-icon">📦</span> Tổng tồn kho</div>
+            <div class="sc-label"><span class="sc-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></span> Tổng tồn kho</div>
             <div class="sc-value text-primary" id="totalStock">0</div>
             <div class="sc-sub">bình các loại</div>
           </div>
@@ -173,7 +175,7 @@
             <div class="section-title">Danh sách sản phẩm</div>
             <!-- Search Input -->
             <div class="mb-3">
-              <input type="text" id="stockSearchInput" placeholder="🔍 Tìm sản phẩm..." 
+              <input type="text" id="stockSearchInput" placeholder="<svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg> Tìm sản phẩm..." 
                 class="w-full border border-muted rounded-xl px-4 py-3 text-base shadow-sm focus:border-primary focus:ring-2 focus:ring-primary focus:outline-none"
                 oninput="handleStockSearch(this.value)">
             </div>
@@ -184,7 +186,7 @@
 
           <!-- IMPORT FORM -->
           <div class="card mb-4" id="importFormCard">
-            <h3 class="font-bold text-base mb-3">📦 Nhập hàng</h3>
+            <h3 class="font-bold text-base mb-3"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Nhập hàng</h3>
             <div id="importProducts" class="space-y-4 max-h-96 overflow-y-auto mb-3">
               <!-- Products loaded via JS -->
             </div>
@@ -197,13 +199,13 @@
                 <span class="font-medium text-main">Tổng tiền:</span>
                 <div id="importTotal"><div class="money text-money"><span class="value text-xl font-bold tabular-nums">0</span><span class="unit">đ</span></div></div>
               </div>
-              <button type="button" id="submitImportBtn" onclick="submitImport()" class="btn btn-primary w-full h-12">✅ Nhập kho</button>
+              <button type="button" id="submitImportBtn" onclick="submitImport()" class="btn btn-primary w-full h-12"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Nhập kho</button>
             </div>
           </footer>
 
           <!-- Purchase History -->
           <div id="purchaseHistorySection" class="card mb-4">
-            <h3 class="font-bold text-base mb-3">📋 Lịch sử nhập hàng</h3>
+            <h3 class="font-bold text-base mb-3"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Lịch sử nhập hàng</h3>
             <div id="purchaseHistoryList">
               <!-- Loaded via JS -->
             </div>

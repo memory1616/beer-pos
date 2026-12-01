@@ -5,7 +5,7 @@
  *  - Nhận event `push` từ server → hiện thông báo hệ thống của điện thoại.
  *  - Xử lý click vào thông báo → mở đúng trang (màn "Giao hàng").
  *
- * ⚠️ Không cache bất kỳ request nào — SW chỉ lo phần thông báo.
+ *  Không cache bất kỳ request nào — SW chỉ lo phần thông báo.
  */
 
 // ── Khi cài đặt: kích hoạt ngay (không cần reload) ────────────────────────
@@ -29,7 +29,7 @@ self.addEventListener('push', function (event) {
     payload = { title: 'BeerPOS', body: event.data ? event.data.text() : '' };
   }
 
-  var title = payload.title || '🔔 Đơn giao mới';
+  var title = payload.title || ' Đơn giao mới';
   var options = {
     body: payload.body || '',
     tag: payload.tag || 'beerpos-notification',

@@ -30,6 +30,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260410-binance"></script>
   <script>requireAuth();</script>
   <style>
@@ -298,7 +300,7 @@
       align-items: center;
       justify-content: center;
       z-index: 40;
-      transition: all 0.15s ease;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       -webkit-tap-highlight-color: transparent;
     }
     .device-fab-edit:active {
@@ -363,7 +365,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.15s ease;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
     }
     .modal-sheet-v2-close:active {
       transform: scale(0.92);
@@ -420,7 +422,7 @@
       padding: 16px;
       text-align: center;
       cursor: pointer;
-      transition: all 0.15s ease;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       position: relative;
     }
     .device-type-card.selected {
@@ -542,7 +544,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.15s ease;
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
       -webkit-tap-highlight-color: transparent;
       border: none;
     }
@@ -723,13 +725,13 @@
 
   <!-- FAB Buttons -->
   <button onclick="openAddModal()" class="device-fab" title="Nhập tủ mới">+</button>
-  <button onclick="openEditModal()" class="device-fab-edit" title="Sửa kho">✏️</button>
+  <button onclick="openEditModal()" class="device-fab-edit" title="Sửa kho"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></button>
 
   <!-- Add Modal -->
   <div id="addModal" class="modal-overlay-v2" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
     <div class="modal-sheet-v2">
       <div class="modal-sheet-v2-header">
-        <div class="modal-sheet-v2-title" id="addModalTitle">📦 Nhập tủ mới</div>
+        <div class="modal-sheet-v2-title" id="addModalTitle"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Nhập tủ mới</div>
         <button type="button" onclick="closeAddModal()" class="modal-sheet-v2-close" aria-label="Đóng">×</button>
       </div>
       <form id="addForm" class="modal-sheet-v2-body" onsubmit="submitAddForm(event)">
@@ -738,12 +740,12 @@
           <div class="device-type-grid">
             <label class="device-type-card selected" id="typeHorizontalCard">
               <input type="radio" name="type" value="horizontal" checked>
-              <div class="device-type-icon">❄️</div>
+              <div class="device-type-icon"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></div>
               <div class="device-type-name">Tủ nằm</div>
             </label>
             <label class="device-type-card" id="typeVerticalCard">
               <input type="radio" name="type" value="vertical">
-              <div class="device-type-icon">🥶</div>
+              <div class="device-type-icon"><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg></div>
               <div class="device-type-name">Tủ đứng</div>
             </label>
           </div>
@@ -774,13 +776,13 @@
   <div id="editModal" class="modal-overlay-v2" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <div class="modal-sheet-v2">
       <div class="modal-sheet-v2-header">
-        <div class="modal-sheet-v2-title" id="editModalTitle">✏️ Sửa tồn kho</div>
+        <div class="modal-sheet-v2-title" id="editModalTitle"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa tồn kho</div>
         <button type="button" onclick="closeEditModal()" class="modal-sheet-v2-close" aria-label="Đóng">×</button>
       </div>
       <form id="editForm" class="modal-sheet-v2-body" onsubmit="submitEditForm(event)">
         <div class="device-edit-grid">
           <div class="device-edit-cell">
-            <div class="device-edit-cell-icon">❄️</div>
+            <div class="device-edit-cell-icon"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></div>
             <div class="device-edit-cell-label">Tủ nằm</div>
             <div class="device-stepper">
               <button type="button" class="device-stepper-btn minus" onclick="adjustEditQty('editHorizontal', -1)" aria-label="Giảm">−</button>
@@ -789,7 +791,7 @@
             </div>
           </div>
           <div class="device-edit-cell">
-            <div class="device-edit-cell-icon">🥶</div>
+            <div class="device-edit-cell-icon"><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg></div>
             <div class="device-edit-cell-label">Tủ đứng</div>
             <div class="device-stepper">
               <button type="button" class="device-stepper-btn minus" onclick="adjustEditQty('editVertical', -1)" aria-label="Giảm">−</button>
@@ -813,7 +815,7 @@
   <div id="detailModal" class="modal-overlay-v2" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
     <div class="modal-sheet-v2">
       <div class="modal-sheet-v2-header">
-        <div class="modal-sheet-v2-title" id="detailModalTitle">📋 Chi tiết khách hàng</div>
+        <div class="modal-sheet-v2-title" id="detailModalTitle"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Chi tiết khách hàng</div>
         <button type="button" onclick="closeDetailModal()" class="modal-sheet-v2-close" aria-label="Đóng">×</button>
       </div>
       <div class="modal-sheet-v2-body">
@@ -833,7 +835,7 @@
     (async () => {
       await loadVersion();
       document.getElementById('app').innerHTML = 
-        getHeader('Thiết bị', '📦') +
+        getHeader('Thiết bị', '') +
         getContent(`
           <div class="devices-page">
             <div id="loadingState">
@@ -847,13 +849,13 @@
               <!-- KPI Cards -->
               <div class="device-kpi-grid">
                 <div class="device-kpi-card horizontal">
-                  <div class="device-kpi-icon">❄️</div>
+                  <div class="device-kpi-icon"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></div>
                   <div class="device-kpi-label">Tủ nằm</div>
                   <div class="device-kpi-value" id="kpiHorizontal">0</div>
                   <div class="device-kpi-sub">trong kho</div>
                 </div>
                 <div class="device-kpi-card vertical">
-                  <div class="device-kpi-icon">🥶</div>
+                  <div class="device-kpi-icon"><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg></div>
                   <div class="device-kpi-label">Tủ đứng</div>
                   <div class="device-kpi-value" id="kpiVertical">0</div>
                   <div class="device-kpi-sub">trong kho</div>
@@ -862,7 +864,7 @@
 
               <!-- Search -->
               <div class="device-search-wrap">
-                <span class="device-search-icon">🔍</span>
+                <span class="device-search-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>
                 <input type="text" id="searchInput" class="device-search-input" placeholder="Tìm kiếm khách hàng..." oninput="filterDevices()">
               </div>
 
@@ -870,7 +872,7 @@
               <div class="device-section-card" id="horizontalSection">
                 <div class="device-section-header">
                   <div class="device-section-title">
-                    <span>❄️</span> Tủ nằm đang được giữ
+                    <span><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></span> Tủ nằm đang được giữ
                   </div>
                   <span class="device-section-badge" id="horizontalCount">0 khách</span>
                 </div>
@@ -883,7 +885,7 @@
               <div class="device-section-card" id="verticalSection">
                 <div class="device-section-header">
                   <div class="device-section-title">
-                    <span>🥶</span> Tủ đứng đang được giữ
+                    <span><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg></span> Tủ đứng đang được giữ
                   </div>
                   <span class="device-section-badge" id="verticalCount">0 khách</span>
                 </div>
@@ -945,7 +947,7 @@
       if (customers.length === 0) {
         container.innerHTML = `
           <div class="device-empty">
-            <div class="device-empty-icon">📦</div>
+            <div class="device-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></div>
             <div class="device-empty-text">Chưa có khách giữ tủ nằm</div>
           </div>
         `;
@@ -954,12 +956,12 @@
 
       container.innerHTML = customers.map(c => `
         <div class="customer-device-item" onclick="showCustomerDetail(${c.id}, 'horizontal')">
-          <div class="customer-device-avatar">👤</div>
+          <div class="customer-device-avatar"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></div>
           <div class="customer-device-info">
             <div class="customer-device-name">${escapeHtml(c.name)}</div>
             <div class="customer-device-phone">${c.phone || 'Không có SĐT'}</div>
           </div>
-          <div class="customer-device-count horizontal">❄️ ${c.horizontal_fridge}</div>
+          <div class="customer-device-count horizontal"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg> ${c.horizontal_fridge}</div>
         </div>
       `).join('');
     }
@@ -972,7 +974,7 @@
       if (customers.length === 0) {
         container.innerHTML = `
           <div class="device-empty">
-            <div class="device-empty-icon">📦</div>
+            <div class="device-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></div>
             <div class="device-empty-text">Chưa có khách giữ tủ đứng</div>
           </div>
         `;
@@ -981,12 +983,12 @@
 
       container.innerHTML = customers.map(c => `
         <div class="customer-device-item" onclick="showCustomerDetail(${c.id}, 'vertical')">
-          <div class="customer-device-avatar">👤</div>
+          <div class="customer-device-avatar"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></div>
           <div class="customer-device-info">
             <div class="customer-device-name">${escapeHtml(c.name)}</div>
             <div class="customer-device-phone">${c.phone || 'Không có SĐT'}</div>
           </div>
-          <div class="customer-device-count vertical">🥶 ${c.vertical_fridge}</div>
+          <div class="customer-device-count vertical"><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg> ${c.vertical_fridge}</div>
         </div>
       `).join('');
     }
@@ -1023,23 +1025,23 @@
 
         document.getElementById('detailContent').innerHTML = `
           <div class="detail-header">
-            <div class="detail-avatar">👤</div>
+            <div class="detail-avatar"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></div>
             <div class="detail-name">${escapeHtml(customer.name)}</div>
             <div class="detail-phone">${customer.phone || 'Không có SĐT'}</div>
           </div>
 
           <div class="detail-section">
-            <div class="detail-section-title">📦 Thiết bị đang giữ</div>
+            <div class="detail-section-title"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Thiết bị đang giữ</div>
             <div class="detail-device-row">
               <div class="detail-device-info">
-                <span class="detail-device-icon">❄️</span>
+                <span class="detail-device-icon"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></span>
                 <span class="detail-device-name">Tủ nằm</span>
               </div>
               <span class="detail-device-count horizontal">${customer.horizontal_fridge || 0}</span>
             </div>
             <div class="detail-device-row">
               <div class="detail-device-info">
-                <span class="detail-device-icon">🥶</span>
+                <span class="detail-device-icon"><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg></span>
                 <span class="detail-device-name">Tủ đứng</span>
               </div>
               <span class="detail-device-count vertical">${customer.vertical_fridge || 0}</span>
@@ -1048,7 +1050,7 @@
 
           ${customer.deposit ? `
           <div class="detail-section">
-            <div class="detail-section-title">💰 Đặt cọc</div>
+            <div class="detail-section-title"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Đặt cọc</div>
             <div style="font-size:18px;font-weight:700;color:var(--color-success);">
               ${formatNumber(customer.deposit)}đ
             </div>
@@ -1057,14 +1059,14 @@
 
           ${customer.address ? `
           <div class="detail-section">
-            <div class="detail-section-title">📍 Địa chỉ</div>
+            <div class="detail-section-title"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Địa chỉ</div>
             <div style="font-size:14px;color:var(--color-text);">${escapeHtml(customer.address)}</div>
           </div>
           ` : ''}
 
           ${customer.note ? `
           <div class="detail-section">
-            <div class="detail-section-title">📝 Ghi chú</div>
+            <div class="detail-section-title"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Ghi chú</div>
             <div style="font-size:14px;color:var(--color-text-secondary);">${escapeHtml(customer.note)}</div>
           </div>
           ` : ''}

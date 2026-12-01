@@ -39,14 +39,30 @@ var _defaultCategories = [
 
 var _customCategories = []; // { id, name, icon }
 
+// DB vẫn lưu chuỗi emoji trong categories.icon (giữ nguyên schema).
+// Ở lớp UI, chuỗi đó được ánh xạ sang symbol SVG của sprite nội bộ.
+function _spriteId(emoji) {
+  if (!emoji) return null;
+  var bare = String(emoji).replace(/[\uFE0F\uFE0E]$/u, '');
+  var map = (typeof window !== 'undefined' && window.ICON_MAP) ? window.ICON_MAP : null;
+  if (!map) return null;
+  return map[bare] || map[String(emoji)] || null;
+}
+
+function _iconHtml(emoji, cls) {
+  var id = _spriteId(emoji);
+  if (!id) return '';
+  return '<svg class="ico ' + (cls || 'ico-md') + '" aria-hidden="true"><use href="#' + id + '"></use></svg>';
+}
+
 function _getIconByName(name) {
   for (var i = 0; i < _defaultCategories.length; i++) {
     if (_defaultCategories[i].name === name) return _defaultCategories[i].icon;
   }
   for (var j = 0; j < _customCategories.length; j++) {
-    if (_customCategories[j].name === name) return _customCategories[j].icon || '📋';
+    if (_customCategories[j].name === name) return _customCategories[j].icon || '\u{1F4CB}';
   }
-  return '📋';
+  return '\u{1F4CB}';
 }
 
 function _getLabelByName(name) {
@@ -326,7 +342,7 @@ function renderExpenses() {
     var noteHtml = e.description ? '<div class="expense-note">' + e.description + '</div>' : '';
     html.push(
       '<div class="expense-item" data-expense-id="' + e.id + '">' +
-        '<div class="expense-icon">' + icon + '</div>' +
+        '<div class="expense-icon">' + _iconHtml(icon) + '</div>' +
         '<div class="expense-info">' +
           '<div class="expense-cat">' + catLabel + '</div>' +
           noteHtml +
@@ -334,8 +350,8 @@ function renderExpenses() {
         '</div>' +
         '<div class="expense-amount">' + formatVND(e.amount) + '</div>' +
         '<div class="expense-actions">' +
-          '<button onclick="editExpense(' + e.id + ')" class="expense-action-btn">✏️</button>' +
-          '<button onclick="deleteExpense(' + e.id + ')" class="expense-action-btn delete">🗑️</button>' +
+          '<button onclick="editExpense(' + e.id + ')" class="expense-action-btn" title="Sửa">' + _iconHtml('\u270F\uFE0F') + '</button>' +
+          '<button onclick="deleteExpense(' + e.id + ')" class="expense-action-btn delete" title="Xóa">' + _iconHtml('\u{1F5D1}\uFE0F') + '</button>' +
         '</div>' +
       '</div>'
     );
@@ -352,7 +368,7 @@ function renderCategoryChips(summary) {
   // All chip
   var allTotal = Object.values(summary).reduce(function(s, v) { return s + v; }, 0);
   var html = '<div class="cat-chip ' + (_currentCategory === 'all' ? 'active' : '') + '" onclick="filterCategory(\'all\')">' +
-    '<span class="cat-chip-icon">📋</span>' +
+    '<span class="cat-chip-icon">' + _iconHtml('\u{1F4CB}') + '</span>' +
     '<span class="cat-chip-label">Tất cả</span>' +
     '<span class="cat-chip-amount">' + formatVND(allTotal) + '</span>' +
     '</div>';
@@ -361,7 +377,7 @@ function renderCategoryChips(summary) {
     var cat = allCats[i];
     var amt = summary[cat.name] || 0;
     html += '<div class="cat-chip ' + (_currentCategory === cat.name ? 'active' : '') + '" onclick="filterCategory(\'' + cat.name.replace(/'/g, "\\'") + '\')">' +
-      '<span class="cat-chip-icon">' + cat.icon + '</span>' +
+      '<span class="cat-chip-icon">' + _iconHtml(cat.icon) + '</span>' +
       '<span class="cat-chip-label">' + (cat.label || cat.name) + '</span>' +
       '<span class="cat-chip-amount">' + formatVND(amt) + '</span>' +
       '</div>';
@@ -369,7 +385,7 @@ function renderCategoryChips(summary) {
 
   // Add category button
   html += '<div class="cat-chip" onclick="showAddCategoryModal()" style="border-style:dashed;">' +
-    '<span class="cat-chip-icon">➕</span>' +
+    '<span class="cat-chip-icon">' + _iconHtml('\u2795') + '</span>' +
     '<span class="cat-chip-label">Thêm</span>' +
     '<span class="cat-chip-amount"></span>' +
     '</div>';
@@ -533,15 +549,15 @@ function rebuildExpenseCategorySelect() {
 
   for (var i = 0; i < _defaultCategories.length; i++) {
     var cat = _defaultCategories[i];
-    html += '<option value="' + cat.name + '">' + cat.icon + ' ' + cat.label + '</option>';
+    html += '<option value="' + cat.name + '">' + cat.label + '</option>';
   }
 
   for (var j = 0; j < _customCategories.length; j++) {
     var cat = _customCategories[j];
-    html += '<option value="' + cat.name + '">' + (cat.icon || '📋') + ' ' + cat.name + '</option>';
+    html += '<option value="' + cat.name + '">' + cat.name + '</option>';
   }
 
-  html += '<option value="__add_new__">➕ Thêm loại mới...</option>';
+  html += '<option value="__add_new__">+ Thêm loại mới...</option>';
 
   sel.innerHTML = html;
 
@@ -551,16 +567,18 @@ function rebuildExpenseCategorySelect() {
   }
 }
 
-// ── Emoji picker ─────────────────────────────────────────────────────────────
+// ── Icon picker ──────────────────────────────────────────────────────────────
 
 function renderEmojiPicker() {
   var picker = document.getElementById('emojiPicker');
   if (!picker) return;
   var html = '';
   for (var i = 0; i < _emojiList.length; i++) {
+    var glyph = _iconHtml(_emojiList[i], 'ico-lg');
     html += '<button type="button" class="emoji-btn" ' +
             'onclick="selectEmoji(\'' + _emojiList[i].replace(/'/g, "\\'") + '\')" ' +
-            'data-emoji="' + _emojiList[i] + '">' + _emojiList[i] + '</button>';
+            'title="' + _emojiList[i] + '" ' +
+            'data-emoji="' + _emojiList[i] + '">' + (glyph || _emojiList[i]) + '</button>';
   }
   picker.innerHTML = html;
 }
@@ -585,8 +603,8 @@ function showAddCategoryModal(fromSelect) {
   var categoryIconEl = document.getElementById('categoryIcon');
   var m = document.getElementById('categoryModal');
   if (categoryNameEl) categoryNameEl.value = '';
-  if (categoryIconEl) categoryIconEl.value = '📋';
-  selectEmoji('📋');
+  if (categoryIconEl) categoryIconEl.value = '\u{1F4CB}';
+  selectEmoji('\u{1F4CB}');
   renderEmojiPicker();
   if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
   var nameFocusEl = document.getElementById('categoryName');
@@ -603,7 +621,7 @@ function saveCategory(e) {
   var nameEl = document.getElementById('categoryName');
   var iconEl = document.getElementById('categoryIcon');
   var name = nameEl ? nameEl.value.trim() : '';
-  var icon = iconEl ? iconEl.value : '📋';
+  var icon = iconEl ? iconEl.value : '\u{1F4CB}';
 
   if (!name || name.length < 2) {
     alert('Tên loại chi phí phải có ít nhất 2 ký tự.');
@@ -677,8 +695,8 @@ function deleteCustomCategory(id, name) {
       alert('Không xóa được: ' + (err.message || 'Lỗi không xác định'));
       // Restore button
       if (btn) {
-        btn.disabled = false;
-        btn.textContent = '🗑️';
+      btn.disabled = false;
+      btn.innerHTML = _iconHtml('\u{1F5D1}\uFE0F');
       }
     });
 }

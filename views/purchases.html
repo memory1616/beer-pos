@@ -29,6 +29,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260410-binance"></script>
   <script>requireAuth();</script>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
@@ -78,7 +80,7 @@
       var pagePurchases = allPurchases.slice(start, start + HISTORY_PAGE_SIZE);
 
       if (total === 0) {
-        historyList.innerHTML = '<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-title">Chưa có phiếu nhập nào</div><div class="empty-state-desc">Nhấn <strong>+ Nhập mới</strong> để tạo đơn nhập hàng đầu tiên</div></div>';
+        historyList.innerHTML = '<div class="empty-state"><div class="empty-state-icon"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg></div><div class="empty-state-title">Chưa có phiếu nhập nào</div><div class="empty-state-desc">Nhấn <strong>+ Nhập mới</strong> để tạo đơn nhập hàng đầu tiên</div></div>';
         if (pagination) pagination.classList.add('hidden');
         return;
       }
@@ -92,8 +94,8 @@
           '<div class="font-semibold text-primary">Đơn #' + p.id + '</div>' +
           '<div class="text-xs text-muted mt-0.5">' + dateStr + ' · ' + count + ' sản phẩm</div></div>' +
           '<div class="flex items-center gap-0.5 shrink-0">' +
-          '<button type="button" onclick="editPurchase(' + p.id + ')" class="btn btn-ghost btn-sm min-w-[2.25rem] h-9 px-0" title="Sửa">✏️</button>' +
-          '<button type="button" onclick="deletePurchase(' + p.id + ')" class="btn btn-ghost btn-sm min-w-[2.25rem] h-9 px-0 text-danger" title="Xóa">🗑️</button>' +
+          '<button type="button" onclick="editPurchase(' + p.id + ')" class="btn btn-ghost btn-sm min-w-[2.25rem] h-9 px-0" title="Sửa"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></button>' +
+          '<button type="button" onclick="deletePurchase(' + p.id + ')" class="btn btn-ghost btn-sm min-w-[2.25rem] h-9 px-0 text-danger" title="Xóa"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg></button>' +
           '</div></div>' +
           '<div class="mt-2.5 pt-2.5 border-t border-muted/70 flex items-center justify-between gap-3 min-w-0">' +
           '<span class="text-xs text-muted shrink-0">Tổng tiền</span>' +
@@ -209,15 +211,15 @@
     }
 
     // --- Render layout: header + content + bottom nav ---
-    var headerActions = '<a href="/" class="btn btn-ghost">🏠</a>';
+    var headerActions = '<a href="/" class="btn btn-ghost"><svg class="ico" aria-hidden="true"><use href="#i-home"></use></svg></a>';
 
     document.getElementById('app').innerHTML =
-      getHeaderWithActions('Nhập hàng', '📥', headerActions) +
+      getHeaderWithActions('Nhập hàng', '', headerActions) +
       getContent(`
         <!-- Tab Navigation -->
         <div class="flex gap-2 mb-4">
-          <button onclick="switchTab('new')" id="tabNew" class="tab-btn active flex-1">📝 Nhập mới</button>
-          <button onclick="switchTab('history')" id="tabHistory" class="tab-btn flex-1">📋 Lịch sử</button>
+          <button onclick="switchTab('new')" id="tabNew" class="tab-btn active flex-1"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Nhập mới</button>
+          <button onclick="switchTab('history')" id="tabHistory" class="tab-btn flex-1"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Lịch sử</button>
         </div>
 
         <!-- Loading -->
@@ -230,19 +232,19 @@
         <div id="newPurchaseSection" class="hidden">
           <!-- Keg Inventory Status -->
           <div id="kegInventorySection" class="card stat-card--green mb-4">
-            <div class="sc-label"><span class="sc-icon">📦</span> Kho vỏ</div>
+            <div class="sc-label"><span class="sc-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></span> Kho vỏ</div>
             <div class="sc-value" id="kegInventoryDisplay">-</div>
-            <div class="sc-sub"><a href="/kegs" class="text-xs text-info hover:underline">📋 Quản lý</a></div>
+            <div class="sc-sub"><a href="/kegs" class="text-xs text-info hover:underline"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Quản lý</a></div>
           </div>
 
           <div class="card stat-card--success mb-4">
-            <h3 class="font-bold text-lg mb-3">📦 Nhập hàng</h3>
+            <h3 class="font-bold text-lg mb-3"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Nhập hàng</h3>
             <div class="space-y-4 max-h-96 overflow-y-auto" id="productList"></div>
           </div>
 
           <!-- Cart Summary -->
           <div class="card stat-card--profit mb-4 sticky top-24">
-            <h3 class="font-bold text-lg mb-2">🛒 Giỏ nhập hàng</h3>
+            <h3 class="font-bold text-lg mb-2"><svg class="ico" aria-hidden="true"><use href="#i-cart"></use></svg> Giỏ nhập hàng</h3>
             <div id="cartItems" class="space-y-2 mb-3 max-h-40 overflow-y-auto">
               <div class="text-muted text-sm text-center py-2">Chưa chọn sản phẩm nào</div>
             </div>
@@ -251,7 +253,7 @@
               <div id="cartTotal"><div class="money text-money"><span class="value text-xl font-bold tabular-nums">0</span><span class="unit">đ</span></div></div>
             </div>
             <input type="text" id="purchaseNote" placeholder="Ghi chú (tùy chọn)" class="w-full border border-muted rounded-lg px-3 py-2 mt-3 focus:ring-2 focus:ring-amber-500">
-            <button onclick="submitPurchase()" id="submitBtn" class="btn btn-primary w-full h-12 mt-3" disabled>✅ Xác nhận nhập hàng</button>
+            <button onclick="submitPurchase()" id="submitBtn" class="btn btn-primary w-full h-12 mt-3" disabled><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Xác nhận nhập hàng</button>
           </div>
         </div>
 

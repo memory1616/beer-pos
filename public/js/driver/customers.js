@@ -20,10 +20,10 @@
       '<section class="ds-section ds-customers__section">' +
         '<div class="ds-field ds-customers__search">' +
           '<input class="ds-input" id="cust-search" type="search" inputmode="search" ' +
-            'placeholder="🔍 Tìm khách theo tên, SĐT, địa chỉ…" autocomplete="off">' +
+            'placeholder=" Tìm khách theo tên, SĐT, địa chỉ…" autocomplete="off">' +
         '</div>' +
         '<button class="ds-btn ds-btn--primary ds-btn--block ds-customers__new" id="btn-new-cust" type="button">' +
-          '➕ Thêm khách hàng mới' +
+          ' Thêm khách hàng mới' +
         '</button>' +
       '</section>' +
       '<section class="ds-section ds-customers__section">' +
@@ -40,7 +40,7 @@
       var list = res.customers || [];
 
       if (!list.length) {
-        el.innerHTML = window.DrvShell.empty('🔍', 'Không tìm thấy khách hàng');
+        el.innerHTML = window.DrvShell.empty('', 'Không tìm thấy khách hàng');
         return;
       }
 
@@ -55,7 +55,7 @@
           '<span class="ds-row__body">' +
             '<span class="ds-row__title">' + esc(c.name) + '</span>' +
             (c.region_name
-              ? '<span class="ds-row__meta">🗺️ ' + esc(c.region_name) + '</span>'
+              ? '<span class="ds-row__meta"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> ' + esc(c.region_name) + '</span>'
               : '') +
             '<span class="ds-row__meta">' +
               (c.phone
@@ -69,7 +69,7 @@
         '</div>';
       }).join('');
     } catch (err) {
-      el.innerHTML = window.DrvShell.empty('⚠️', esc(err.message));
+      el.innerHTML = window.DrvShell.empty('', esc(err.message));
     }
   }
 
@@ -80,7 +80,7 @@
 
       var html =
         '<div class="drv-cart__row"><span class="drv-cart__label">Khu vực</span>' +
-          '<strong>' + (c.region_name ? '🗺️ ' + esc(c.region_name) : '—') + '</strong></div>' +
+          '<strong>' + (c.region_name ? ' ' + esc(c.region_name) : '—') + '</strong></div>' +
         '<div class="drv-cart__row"><span class="drv-cart__label">Số điện thoại</span>' +
           '<strong>' + (c.phone
             ? '<a href="tel:' + esc(c.phone) + '" style="color:var(--accent);">' + esc(c.phone) + '</a>'
@@ -100,7 +100,7 @@
           '<button class="drv-btn drv-btn--ghost" id="cd-close" type="button">Đóng</button>' +
           '<button class="drv-btn drv-btn--primary" id="cd-order" type="button">Bán cho khách này</button>' +
         '</div>' +
-        '<button class="drv-btn drv-btn--warning drv-mt-8" id="cd-pay" type="button">💰 Thu tiền công nợ</button>' +
+        '<button class="drv-btn drv-btn--warning drv-mt-8" id="cd-pay" type="button"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Thu tiền công nợ</button>' +
 
         (history.length
           ? '<div class="drv-section__title drv-mt-16">Lịch sử đã mua</div>' +
@@ -195,7 +195,7 @@
       return;
     }
 
-    gpsEl.textContent = '⏳ Đang lấy vị trí GPS...';
+    gpsEl.textContent = ' Đang lấy vị trí GPS...';
     try {
       var pos = await new Promise(function (resolve, reject) {
         navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -211,7 +211,7 @@
       window.__ncLat = lat;
       window.__ncLng = lng;
 
-      gpsEl.textContent = '📍 ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — đang tra địa chỉ...';
+      gpsEl.textContent = ' ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — đang tra địa chỉ...';
 
       var res = await fetch('/api/geocode/reverse?lat=' + lat + '&lng=' + lng);
       var data = await res.json();
@@ -222,7 +222,7 @@
         }
         gpsEl.textContent = '✓ Đã tự động điền địa chỉ từ GPS';
       } else {
-        gpsEl.textContent = '📍 ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — chưa tra được địa chỉ, nhập tay giúp nhé';
+        gpsEl.textContent = ' ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — chưa tra được địa chỉ, nhập tay giúp nhé';
       }
     } catch (err) {
       gpsEl.textContent = 'Không lấy được vị trí GPS — vui lòng nhập địa chỉ tay.';
@@ -244,7 +244,7 @@
     // Dựng shell dùng chung (app bar + main + bottom nav)
     window.DrvShell.mount({
       key: 'customers',
-      icon: '👥',
+      icon: 'i-users',
       title: 'Khách hàng',
       content: markup()
     });

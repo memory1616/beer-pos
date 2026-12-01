@@ -58,9 +58,12 @@ describe('GatewayAdapter — kết quả bàn giao', () => {
   test('Gateway tiếp nhận job → success, deliveryStatus = accepted (KHÔNG delivered)', async () => {
     const { adapter, calls } = makeAdapter({
       ok: true,
+      // ⚠️ `status` = HTTP status của Gateway (được `classifyGatewayError` đọc
+      //    khi xử lý lỗi). Trước đây có 2 key `status` trùng nhau → key sau đè
+      //    key trước, `status` thành chuỗi 'queued' (duplicate key → ESLint
+      //    `no-dupe-keys`) và HTTP status thật bị mất.
       status: 202,
       jobId: 'JOB001',
-      status: 'queued',
       duplicate: false,
     });
 

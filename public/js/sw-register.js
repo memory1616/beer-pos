@@ -30,7 +30,7 @@
 
   // URL script SW kèm version HASH ỔN ĐỊNH (không dùng Date.now()).
   //
-  // ⚠️ BUG (2026-11-25): `?v=Date.now()` tạo URL MỚI mỗi lần load trang →
+  //  BUG (2026-11-25): `?v=Date.now()` tạo URL MỚI mỗi lần load trang →
   // browser luôn coi đó là SW mới → install → skipWaiting() → activate →
   // clients.claim() → reload → lặp lại (reload liên tục).
   //

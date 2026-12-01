@@ -26,6 +26,8 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/dark-mode.js"></script>
   <script src="/js/auth.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js"></script>
   <script src="/js/format.js" defer></script>
   <style>
@@ -183,7 +185,7 @@
       font-weight: 600;
       color: var(--text-muted);
       cursor: pointer;
-      transition: all 0.15s;
+      transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .month-chip:hover { border-color: var(--primary); color: var(--primary); }
     .month-chip.active {
@@ -402,7 +404,7 @@
     (async () => {
       await loadVersion();
 
-      document.getElementById('app').innerHTML = getHeader('Vỏ Khách Lẻ', '🍺');
+      document.getElementById('app').innerHTML = getHeader('Vỏ Khách Lẻ', '');
       const main = document.getElementById('mainContent');
 
       let currentMonth = '';
@@ -422,7 +424,7 @@
       };
 
       window.openCollectModal = function(saleId, deliverKegs, returnKegs) {
-        // ⚠️ Luôn GET LẠI ĐƠN từ server để lấy số vỏ giao/thu MỚI NHẤT.
+        //  Luôn GET LẠI ĐƠN từ server để lấy số vỏ giao/thu MỚI NHẤT.
         //    Nếu user vừa sửa đơn (đổi số vỏ giao) mà danh sách chưa refresh,
         //    tham số deliverKegs/returnKegs truyền vào là số CŨ → modal hiển thị sai.
         fetch('/api/sales/' + saleId, { cache: 'no-store' })
@@ -635,7 +637,7 @@
 
             let kegBadge = '';
             if (notReturned > 0) {
-              kegBadge = '<div class="walkin-kegs-badge">🍺 ' + notReturned + ' vỏ</div>';
+              kegBadge = '<div class="walkin-kegs-badge"><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg> ' + notReturned + ' vỏ</div>';
             } else if (s.deliver_kegs > 0) {
               kegBadge = '<div class="walkin-collected-all">✓ Đã thu đủ</div>';
             }
@@ -666,7 +668,7 @@
           }).join('');
         } else {
           salesHtml = '<div class="empty-state">' +
-            '<div class="empty-state-icon">🍺</div>' +
+            '<div class="empty-state-icon"><svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg></div>' +
             '<div class="empty-state-title">Không có đơn nào</div>' +
             '<div class="empty-state-desc">Chưa có đơn bán cho khách lẻ nào.</div>' +
           '</div>';

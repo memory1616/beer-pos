@@ -67,7 +67,7 @@
       '<div class="ds-field">' +
         '<label class="ds-label" for="kr-search">Khách hàng *</label>' +
         '<input class="ds-input" id="kr-search" type="search" inputmode="search" ' +
-          'placeholder="🔍 Tìm khách hàng…" autocomplete="off">' +
+          'placeholder=" Tìm khách hàng…" autocomplete="off">' +
         '<div class="ds-list ds-mt-2" id="kr-cust-list" ' +
           'style="max-height:34vh;overflow-y:auto;"></div>' +
       '</div>' +
@@ -89,10 +89,10 @@
       '<div class="ds-btn-row ds-mt-4">' +
         '<button class="ds-btn ds-btn--ghost" id="kr-cancel" type="button">Huỷ</button>' +
         '<button class="ds-btn ds-btn--primary" id="kr-save" type="button" disabled>' +
-          '📄 Tạo phiếu thu vỏ' +
+          ' Tạo phiếu thu vỏ' +
         '</button>' +
       '</div>',
-      { title: '📄 Phiếu thu vỏ' }
+      { title: ' Phiếu thu vỏ' }
     );
     if (!body) return;
 
@@ -115,7 +115,7 @@
 
       if (!rows.length) {
         listEl.innerHTML = '<div class="ds-empty ds-mb-3">' +
-          '<span class="ds-empty__icon">🔍</span>' +
+          '<span class="ds-empty__icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>' +
           '<span class="ds-empty__text">Không tìm thấy khách</span></div>';
         return;
       }
@@ -236,9 +236,9 @@
 
       '<div class="ds-btn-row ds-mt-4">' +
         '<button class="ds-btn ds-btn--ghost" id="kr-e-cancel" type="button">Huỷ</button>' +
-        '<button class="ds-btn ds-btn--primary" id="kr-e-save" type="button">💾 Lưu thay đổi</button>' +
+        '<button class="ds-btn ds-btn--primary" id="kr-e-save" type="button"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu thay đổi</button>' +
       '</div>',
-      { title: '✏️ Sửa phiếu ' + (receipt.receipt_no || '') }
+      { title: ' Sửa phiếu ' + (receipt.receipt_no || '') }
     );
     if (!body) return;
 
@@ -309,7 +309,7 @@
       'Xoá phiếu <b>' + esc(receipt.receipt_no || '') + '</b> của khách <b>' +
       esc(receipt.customer_name || '—') + '</b>?<br><br>' +
       '<b>' + D.num(receipt.kegs || 0) + ' vỏ</b> sẽ được hoàn lại cho khách đang giữ.',
-      { title: '🗑 Xoá phiếu thu vỏ', okText: 'Xoá phiếu', danger: true }
+      { title: ' Xoá phiếu thu vỏ', okText: 'Xoá phiếu', danger: true }
     );
     if (!ok) return;
     try {
@@ -353,7 +353,7 @@
           '</div>' +
 
           (r.note
-            ? '<div class="ds-receipt__note">📝 ' + esc(r.note) + '</div>'
+            ? '<div class="ds-receipt__note"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> ' + esc(r.note) + '</div>'
             : '') +
         '</div>' +
 
@@ -375,10 +375,10 @@
     var body = D.openSheet(
       receiptHtml(r) +
       '<div class="ds-receipt__actions">' +
-        '<button class="ds-btn ds-btn--ghost" id="kr-print" type="button">📄 In / Chụp phiếu</button>' +
-        '<button class="ds-btn ds-btn--ghost" id="kr-edit" type="button">✏️ Sửa</button>' +
-        '<button class="ds-btn ds-btn--danger" id="kr-delete" type="button">🗑 Xoá</button>' +
-        '<button class="ds-btn ds-btn--primary" id="kr-copy" type="button">📋 Copy nội dung</button>' +
+        '<button class="ds-btn ds-btn--ghost" id="kr-print" type="button"><svg class="ico" aria-hidden="true"><use href="#i-document"></use></svg> In / Chụp phiếu</button>' +
+        '<button class="ds-btn ds-btn--ghost" id="kr-edit" type="button"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa</button>' +
+        '<button class="ds-btn ds-btn--danger" id="kr-delete" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá</button>' +
+        '<button class="ds-btn ds-btn--primary" id="kr-copy" type="button"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Copy nội dung</button>' +
       '</div>',
       { title: 'Phiếu ' + r.receipt_no }
     );
@@ -444,7 +444,7 @@
 
     if (!state.receipts.length) {
       el.innerHTML = window.DrvShell.empty(
-        '📄',
+        '',
         'Chưa có phiếu thu vỏ nào. Nhấn "Tạo phiếu thu vỏ" để lập phiếu đầu tiên.'
       );
       return;
@@ -452,7 +452,7 @@
 
     el.innerHTML = state.receipts.map(function (r) {
       return '<div class="ds-row ds-card--tap" data-receipt-id="' + r.id + '">' +
-        '<span class="ds-row__lead" aria-hidden="true">📄</span>' +
+        '<span class="ds-row__lead" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-document"></use></svg></span>' +
         '<span class="ds-row__body">' +
           '<span class="ds-row__title">' + esc(r.customer_name || '—') + '</span>' +
           '<span class="ds-row__meta">' +
@@ -486,7 +486,7 @@
       state.receipts = res.receipts || [];
       renderReceipts(target);
     } catch (err) {
-      if (target) target.innerHTML = window.DrvShell.empty('⚠️', esc(err.message));
+      if (target) target.innerHTML = window.DrvShell.empty('', esc(err.message));
     }
   }
 
@@ -541,12 +541,12 @@
 
     window.DrvShell.mount({
       key: 'keg-receipts',
-      icon: '📄',
+      icon: 'i-receipt',
       title: 'Phiếu thu vỏ',
       content:
         '<section class="ds-section">' +
           '<button class="ds-btn ds-btn--primary ds-btn--block" id="kr-new" type="button">' +
-            '📄 Tạo phiếu thu vỏ</button>' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-document"></use></svg> Tạo phiếu thu vỏ</button>' +
         '</section>' +
         '<section class="ds-section">' +
           '<div class="ds-section__head">' +
