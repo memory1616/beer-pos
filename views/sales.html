@@ -202,6 +202,52 @@
     </div>
   </div>
 
+  <!-- ═══ SỬA ĐƠN MODAL ═══ -->
+  <div id="saleEditModal" class="modal-overlay-v2 hidden center">
+    <div class="modal-sheet-v2 sale-edit-modal">
+      <div class="modal-sheet-v2-header">
+        <div class="modal-sheet-v2-title" id="saleEditModalTitle">
+          <svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa đơn
+        </div>
+        <button onclick="closeEditSaleModal()" id="saleEditCloseBtn" class="modal-sheet-v2-close" aria-label="Đóng">
+          <svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+      <div class="modal-sheet-v2-body sale-edit-modal__body" id="saleEditModalBody">
+        <div id="saleEditAlert" class="sale-edit-alert hidden"></div>
+        <div class="sale-edit-modal__section">
+          <div class="sale-edit-modal__label">Khách hàng</div>
+          <div style="position:relative;">
+            <input type="text" id="saleEditCustomerSearch" placeholder="Tìm khách hàng..." autocomplete="off"
+              class="sale-search-input"
+              oninput="typeof filterEditCustomerOptions === 'function' && filterEditCustomerOptions(this.value)"
+              onfocus="typeof showEditCustomerDropdown === 'function' && showEditCustomerDropdown(true)">
+            <input type="hidden" id="saleEditCustomerId">
+            <div id="saleEditCustomerDropdown" class="hidden sale-customer-dropdown"></div>
+          </div>
+          <div id="saleEditCustomerName" class="sale-edit-modal__meta"></div>
+        </div>
+        <div class="sale-edit-modal__section">
+          <div class="sale-edit-modal__label">Sản phẩm</div>
+          <div id="saleEditItems" class="sale-edit-items"></div>
+          <button type="button" onclick="openEditProductPicker()" id="saleEditAddProduct" class="btn btn--secondary btn--sm">
+            <svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Thêm sản phẩm
+          </button>
+        </div>
+      </div>
+      <div class="modal-sheet-v2-footer sale-edit-modal__foot">
+        <div class="sale-edit-total">
+          <span class="sale-edit-total__label">Tổng</span>
+          <span class="sale-edit-total__value" id="saleEditTotal">0đ</span>
+        </div>
+        <button type="button" onclick="closeEditSaleModal()" class="btn btn-ghost" style="flex:0 0 auto;">Huỷ</button>
+        <button type="button" onclick="saveEditSaleModal()" id="saleEditSaveBtn" class="btn btn-primary" style="flex:0 0 auto;">
+          <svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Sync status indicator -->
   <div id="syncStatusIndicator" style="position:fixed;top:8px;right:8px;z-index:200;font-size:11px;padding:4px 8px;border-radius:20px;background:var(--card-soft);border:1px solid var(--border);opacity:0.8;display:none;"></div>
 
@@ -318,14 +364,6 @@
           '<div class="sale-section">' +
             '<div class="sale-section-label">SẢN PHẨM</div>' +
             '<div id="productList"></div>' +
-          '</div>' +
-
-          /* Edit auxiliary sheet — shown when editing a sale */
-          '<div id="saleEditAuxSheet" class="hidden sale-edit-aux">' +
-            '<div class="sale-edit-aux__inner">' +
-              '<div id="saleEditAuxText" class="sale-edit-aux__text"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Đang chỉnh sửa đơn</div>' +
-              '<button onclick="cancelEdit()" class="btn btn--secondary btn--sm">Huỷ</button>' +
-            '</div>' +
           '</div>' +
 
           /* Checkout box — between products and history */
