@@ -128,6 +128,52 @@ function collectNewShopRewards(rewardYear, rewardMonth) {
   };
 }
 
+// ============================================================
+// THƯỞNG SẢN LƯỢNG — helper dùng chung cho /bonus-report & /bonus-months
+// ============================================================
+// Tách ra để "cần trả" ở báo cáo trả thưởng và ở danh sách tháng LUÔN
+// khớp nhau (trước đây mỗi endpoint tự tính → dễ lệch số).
+// SSOT thưởng quán mới: `collectNewShopRewards()`; khách quán mới KHÔNG
+// nhận thưởng doanh số (loại trừ chéo 2 nguồn).
+function computeVolumeBonus(rewardYear, rewardMonth, nsRewards) {
+  const eligibleCustomers = db.prepare(`
+    SELECT cms.customer_id, cms.purchased_liters, cms.purchased_yellow_liters, cms.purchased_black_liters,
+           c.name as customer_name, c.phone, c.created_at, c.reward_enabled, c.new_shop_enabled, c.promotion_enabled
+    FROM customer_monthly_stats cms
+    JOIN customers c ON c.id = cms.customer_id
+    WHERE cms.year = ? AND cms.month = ?
+      AND c.archived = 0
+      AND c.reward_enabled = 1
+      AND c.promotion_enabled != 0
+  `).all(rewardYear, rewardMonth);
+
+  let needTotal = 0;
+  let needYellow = 0;
+  let needBlack = 0;
+  let eligibleCount = 0;
+
+  eligibleCustomers.forEach(function(c) {
+    // Khách quán mới (tháng mở quán) KHÔNG nhận thưởng doanh số.
+    if (nsRewards.candidateIds[c.customer_id]) return;
+
+    const calc = promoCalc.calculatePromotion(
+      c.purchased_yellow_liters || 0,
+      c.purchased_black_liters || 0
+    );
+    if (calc.totalReward > 0) eligibleCount++;
+    needTotal += calc.totalReward;
+    needYellow += calc.yellowReward;
+    needBlack += calc.blackReward;
+  });
+
+  return {
+    needTotal: needTotal,
+    needYellow: needYellow,
+    needBlack: needBlack,
+    eligibleCount: eligibleCount
+  };
+}
+
 router.get('/data', (req, res) => {
   try {
     const now = new Date();
@@ -534,41 +580,16 @@ router.get('/bonus-report', (req, res) => {
     }
 
     // Bia Inox V2: lấy yellow/black breakdown
-    // Lấy danh sách khách có stats trong tháng thưởng (rewardMonth)
-    const eligibleCustomers = db.prepare(`
-      SELECT cms.customer_id, cms.purchased_liters, cms.purchased_yellow_liters, cms.purchased_black_liters,
-             c.name as customer_name, c.phone, c.created_at, c.reward_enabled, c.new_shop_enabled, c.promotion_enabled
-      FROM customer_monthly_stats cms
-      JOIN customers c ON c.id = cms.customer_id
-      WHERE cms.year = ? AND cms.month = ?
-        AND c.archived = 0
-        AND c.reward_enabled = 1
-        AND c.promotion_enabled != 0
-    `).all(rewardYear, rewardMonth);
-
-    let yellowNeeded = 0;
-    let blackNeeded = 0;
-    let needToPay = 0;
-
     // ── Thưởng quán mới ("10 tặng 1") của kỳ thưởng ──────────────────
     // SSOT: `collectNewShopRewards()` → `PromotionService.calculateNewShopMonthlyReward()`.
     // Khách quán mới KHÔNG nhận thưởng doanh số → loại trừ chéo 2 nguồn.
     const nsRewards = collectNewShopRewards(rewardYear, rewardMonth);
 
-    eligibleCustomers.forEach(function(c) {
-      // Loại trừ khách quán mới (tháng mở quán) — theo đúng luật
-      // `PromotionService.determinePromotionProgram()`: tháng mở quán KHÔNG
-      // nhận thưởng doanh số (dù đủ 300L/500L).
-      if (nsRewards.candidateIds[c.customer_id]) return;
-
-      // Bia Inox V2: dùng calculatePromotion(yellow, black)
-      const yellow = c.purchased_yellow_liters || 0;
-      const black = c.purchased_black_liters || 0;
-      const calc = promoCalc.calculatePromotion(yellow, black);
-      needToPay += calc.totalReward;
-      yellowNeeded += calc.yellowReward;
-      blackNeeded += calc.blackReward;
-    });
+    // SSOT dùng chung với `/report/bonus-months` → số liệu 2 endpoint luôn khớp.
+    const volume = computeVolumeBonus(rewardYear, rewardMonth, nsRewards);
+    const yellowNeeded = volume.needYellow;
+    const blackNeeded = volume.needBlack;
+    const needToPay = volume.needTotal;
 
     // Đã trả = tổng reward_liters_used của các đơn MONTHLY_BONUS của kỳ thưởng đó
     // B18: Dùng JS regex filter thay vì LIKE với wildcard để tránh false positive.
@@ -656,5 +677,55 @@ router.get('/bonus-report', (req, res) => {
     });
   } catch(e) {
     res.status(500).json({ error: e.message });
+  }
+});
+
+// ============================================================
+// BONUS MONTHS API - Danh sách tháng có dữ liệu thưởng
+// ============================================================
+// Mục đích: bộ chọn tháng ở tab "Trả thưởng" của trang Báo cáo cần biết
+// những tháng nào thực sự có thưởng (tháng M trả trong tháng M+1).
+//
+// `month`/`year` là THÁNG BÁO CÁO — khớp với `/report/bonus-report?month=M&year=Y`
+// (kỳ thưởng = M-1). `needToPay` = tổng cần trả (sản lượng + quán mới),
+// tính bằng đúng SSOT dùng cho `/report/bonus-report` → không lệch số.
+router.get('/bonus-months', (req, res) => {
+  try {
+    const now = new Date();
+    const vn = new Date(now.getTime() + 7 * 3600000);
+    const currentYear = vn.getUTCFullYear();
+    const currentMonth = vn.getUTCMonth() + 1;
+
+    const months = [];
+    for (let back = 0; back < 12; back++) {
+      const d = new Date(Date.UTC(currentYear, currentMonth - 1 - back, 1));
+      const year = d.getUTCFullYear();
+      const month = d.getUTCMonth() + 1;
+
+      // Kỳ thưởng = tháng trước (tháng M trả trong tháng M+1)
+      const rewardMonth = month === 1 ? 12 : month - 1;
+      const rewardYear = month === 1 ? year - 1 : year;
+
+      const nsRewards = collectNewShopRewards(rewardYear, rewardMonth);
+      const volume = computeVolumeBonus(rewardYear, rewardMonth, nsRewards);
+
+      const needToPay = Math.round(volume.needTotal + nsRewards.needTotal);
+      const customerCount = volume.eligibleCount + (nsRewards.customers ? nsRewards.customers.length : 0);
+
+      // Chỉ hiện tháng thực sự có việc (cần trả > 0 hoặc có khách đủ điều kiện)
+      if (needToPay <= 0 && customerCount <= 0) continue;
+
+      months.push({
+        month: month,
+        year: year,
+        label: 'Tháng ' + String(month).padStart(2, '0') + '/' + year,
+        needToPay: needToPay,
+        customerCount: customerCount
+      });
+    }
+
+    res.json({ months: months });
+  } catch (e) {
+    res.status(500).json({ error: e.message, months: [] });
   }
 });
