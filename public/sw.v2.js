@@ -392,6 +392,25 @@ self.addEventListener('activate', event => {
       // clients.claim() chiếm quyền control các tab đang mở → controller đổi
       // → client script reload → vòng lặp reload.
       // Client sẽ tự reload 1 lần khi nhận thông điệp SW_READY (xem client).
+
+      // ── Xoá entry endpoint BÁO CÁO (JSON) đã bị cache nhầm ──────────────
+      // Bug 2026-12-01: nhánh "App Shell → Cache-First" đã cache
+      // `/report/bonus-report` + `/report/bonus-detail` (JSON tính toán theo kỳ
+      // thưởng). SW mới đã thêm rule Network-First cho /report/*, nhưng cache
+      // CŨ vẫn còn → phải xoá thì client mới nhận được số liệu mới.
+      try {
+        const cache = await caches.open(cname);
+        const keys = await cache.keys();
+        const staleReports = keys.filter(req => {
+          try {
+            const p = new URL(req.url).pathname;
+            return p.startsWith('/report/') || p.startsWith('/analytics/');
+          } catch {
+            return false;
+          }
+        });
+        await Promise.all(staleReports.map(req => cache.delete(req)));
+      } catch { /* im lặng — cache API có thể không khả dụng */ }
     })
   );
 });
@@ -681,6 +700,24 @@ self.addEventListener('fetch', event => {
 
   // Page data endpoints (/sale/data, /purchases/data, etc.) — never cache
   if (parsed.pathname.endsWith('/data') && event.request.method === 'GET') {
+    event.respondWith(
+      networkFetchWithRetry(event.request)
+        .catch(() => new Response(JSON.stringify({ error: 'Network unavailable' }), {
+          status: 503, headers: { 'Content-Type': 'application/json' }
+        }))
+    );
+    return;
+  }
+
+  // ── Báo cáo trả thưởng (/report/bonus-report, /report/bonus-detail) ────
+  // ⚠️ KHÔNG được cache: đây là endpoint TÍNH TOÁN theo kỳ thưởng
+  // (thưởng sản lượng + thưởng quán mới "10 tặng 1"). Cache sẽ giữ số liệu
+  // Cũ → admin thấy "Cần trả" sai sau khi đã trả thưởng.
+  //
+  // Bug 2026-12-01: URL `/report/bonus-report` không khớp rule `/api/` và cũng
+  // không kết thúc bằng `/data` → rơi xuống nhánh cuối "App Shell → Cache-First"
+  // → SW trả JSON cũ vĩnh viễn. Đã sửa bằng rule tường minh dưới đây.
+  if (parsed.pathname.startsWith('/report/') && event.request.method === 'GET') {
     event.respondWith(
       networkFetchWithRetry(event.request)
         .catch(() => new Response(JSON.stringify({ error: 'Network unavailable' }), {

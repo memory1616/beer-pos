@@ -227,3 +227,29 @@ describe('sw.v2.js KHÔNG cache-first logo/icon', () => {
     expect(block).toContain("parsed.pathname === '/favicon.ico'");
   });
 });
+
+describe('sw.v2.js KHÔNG cache endpoint báo cáo trả thưởng', () => {
+  // Bug 2026-12-01: `/report/bonus-report` không khớp rule `/api/` và cũng
+  // không kết thúc bằng `/data` → rơi xuống nhánh cuối "App Shell → Cache-First"
+  // → SW trả JSON CŨ vĩnh viễn → admin thấy "Cần trả" sai sau khi đã trả thưởng.
+  test('có rule riêng cho /report/* dùng networkFetchWithRetry', () => {
+    const idx = swSrc.indexOf("addEventListener('fetch'");
+    expect(idx).toBeGreaterThan(-1);
+    const block = swSrc.slice(idx, idx + 12000);
+    const reportIdx = block.indexOf("parsed.pathname.startsWith('/report/')");
+    expect(reportIdx).toBeGreaterThan(-1);
+    const segment = block.slice(reportIdx, reportIdx + 600);
+    expect(segment).toContain('networkFetchWithRetry');
+  });
+
+  test('rule /report/* nằm TRƯỚC nhánh cacheFirst cuối cùng', () => {
+    const idx = swSrc.indexOf("addEventListener('fetch'");
+    expect(idx).toBeGreaterThan(-1);
+    const block = swSrc.slice(idx, idx + 12000);
+    const reportIdx = block.indexOf("parsed.pathname.startsWith('/report/')");
+    const cacheFirstIdx = block.indexOf('cacheFirst(event.request)');
+    expect(reportIdx).toBeGreaterThan(-1);
+    expect(cacheFirstIdx).toBeGreaterThan(-1);
+    expect(reportIdx).toBeLessThan(cacheFirstIdx);
+  });
+});
