@@ -12,8 +12,8 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  background: var(--bg-secondary, #161A1E);
-  border: 1px solid var(--border, #2B3139);
+  background: var(--bg-secondary, #1C1B1A);
+  border: 1px solid var(--border, #302E2C);
   border-radius: 16px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   animation: ipb-slide-up 0.35s cubic-bezier(0.16, 1, 0.3, 1);
@@ -54,7 +54,7 @@
 .ipb-text strong {
   font-size: 13.5px;
   font-weight: 700;
-  color: var(--text-primary, #EAECEF);
+  color: var(--text-primary, #E8E4DE);
   line-height: 1.3;
 }
 .ipb-text span {
@@ -77,8 +77,8 @@
 
 .ipb-btn-primary {
   padding: 9px 16px;
-  background: var(--accent, #FCD535);
-  color: #0B0E11;
+  background: var(--accent, #F2A93B);
+  color: #141413;
   white-space: nowrap;
 }
 

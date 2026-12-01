@@ -739,11 +739,11 @@
 
         var root = document.documentElement;
         var textColor = getComputedStyle(root).getPropertyValue('--text-muted').trim() || '#848E9C';
-        var gridColor = getComputedStyle(root).getPropertyValue('--border').trim() || '#2B3139';
-        var primaryColor = getComputedStyle(root).getPropertyValue('--primary').trim() || '#FCD535';
-        var greenColor = getComputedStyle(root).getPropertyValue('--green').trim() || '#0ECB81';
-        var tooltipBg = getComputedStyle(root).getPropertyValue('--card').trim() || '#1E2329';
-        var tooltipText = getComputedStyle(root).getPropertyValue('--text-primary').trim() || '#EAECEF';
+        var gridColor = getComputedStyle(root).getPropertyValue('--border').trim() || '#302E2C';
+        var primaryColor = getComputedStyle(root).getPropertyValue('--primary').trim() || '#F2A93B';
+        var greenColor = getComputedStyle(root).getPropertyValue('--green').trim() || '#3FB37C';
+        var tooltipBg = getComputedStyle(root).getPropertyValue('--card').trim() || '#24221F';
+        var tooltipText = getComputedStyle(root).getPropertyValue('--text-primary').trim() || '#E8E4DE';
 
         if (_chart) _chart.destroy();
 
@@ -756,7 +756,7 @@
                 label: 'Doanh thu',
                 data: revenues,
                 borderColor: primaryColor,
-                backgroundColor: 'rgba(252,213,53,0.08)',
+                backgroundColor: 'rgba(242, 169, 59, 0.08)',
                 borderWidth: 2,
                 fill: true,
                 tension: 0.4,
@@ -768,7 +768,7 @@
                 label: 'Lợi nhuận',
                 data: netProfits,
                 borderColor: greenColor,
-                backgroundColor: 'rgba(14,203,129,0.06)',
+                backgroundColor: 'rgba(63, 179, 124, 0.06)',
                 borderWidth: 2,
                 fill: true,
                 tension: 0.4,

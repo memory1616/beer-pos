@@ -207,6 +207,29 @@
   --shadow-info:    0 1px 2px rgba(0, 0, 0, 0.30);
   --shadow-gold:    0 1px 2px rgba(0, 0, 0, 0.30);
 
+  /* ── Binance glass layer ──────────────────────────────────────
+     Header / bottom nav / filter bar dùng nền kính mờ 16px,
+     nền bán trong suốt để nội dung lướt qua vẫn thấy. */
+  --glass-blur:        16px;
+  --glass-bg:          rgba(20, 20, 19, 0.82);
+  --glass-bg-strong:   rgba(20, 20, 19, 0.94);
+  --glass-border:      rgba(255, 255, 255, 0.08);
+  --glass-shadow:      0 8px 32px rgba(0, 0, 0, 0.36);
+
+  /* ── Binance gradient accent (hổ phách) ──────────────────────
+     Gradient chỉ nằm trên nút chính / card nhấn — chữ luôn là
+     --accent-ink tối để đạt WCAG AA trên cả hai đầu gradient. */
+  --grad-accent:       linear-gradient(135deg, #F2A93B 0%, #C97612 55%, #B45309 100%);
+  --grad-accent-hover: linear-gradient(135deg, #F7B863 0%, #D9821A 55%, #C25E0C 100%);
+  --grad-accent-soft:  linear-gradient(135deg, rgba(242,169,59,0.16) 0%, rgba(180,83,9,0.10) 100%);
+
+  /* ── Binance glow (tiết chế) ────────────────────────────────
+     Chỉ dùng cho focus ring và trạng thái active của nút accent. */
+  --glow-accent:       0 0 0 3px var(--accent-dim), 0 0 12px rgba(242, 169, 59, 0.18);
+  --glow-accent-sm:    0 0 10px rgba(242, 169, 59, 0.22);
+  --glow-success:      0 0 10px rgba(63, 179, 124, 0.20);
+  --glow-danger:       0 0 10px rgba(242, 85, 90, 0.20);
+
   /* ── Semantic aliases ── */
   --color-success:        var(--success);
   --color-success-bg:     var(--success-dim);
@@ -343,6 +366,26 @@
   --shadow-danger:  0 1px 2px rgba(31, 29, 26, 0.06);
   --shadow-info:    0 1px 2px rgba(31, 29, 26, 0.06);
   --shadow-gold:    0 1px 2px rgba(31, 29, 26, 0.06);
+
+  /* ── Binance glass layer (light) ─────────────────────────────
+     Nền kính sáng đục hơn để chữ luôn dễ đọc trên nền nội dung. */
+  --glass-blur:        16px;
+  --glass-bg:          rgba(255, 255, 255, 0.86);
+  --glass-bg-strong:   rgba(255, 255, 255, 0.94);
+  --glass-border:      rgba(31, 29, 26, 0.10);
+  --glass-shadow:      0 8px 28px rgba(31, 29, 26, 0.10);
+
+  /* ── Binance gradient accent (hổ phách, light) ─────────────
+     Gradient đảo chiều để đầu đậm hơn — chữ trắng đạt AA. */
+  --grad-accent:       linear-gradient(135deg, #C97612 0%, #B45309 60%, #9A4707 100%);
+  --grad-accent-hover: linear-gradient(135deg, #D9821A 0%, #C25E0C 60%, #A94F08 100%);
+  --grad-accent-soft:  linear-gradient(135deg, rgba(180, 83, 9, 0.10) 0%, rgba(154, 71, 7, 0.07) 100%);
+
+  /* ── Binance glow (light) — dịu hơn vì nền sáng ──────────── */
+  --glow-accent:       0 0 0 3px var(--accent-dim), 0 0 10px rgba(180, 83, 9, 0.16);
+  --glow-accent-sm:    0 0 8px rgba(180, 83, 9, 0.18);
+  --glow-success:      0 0 8px rgba(21, 128, 61, 0.16);
+  --glow-danger:       0 0 8px rgba(220, 38, 38, 0.16);
 
   --color-success:        var(--success);
   --color-success-bg:     var(--success-dim);

@@ -7,7 +7,7 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/favicon-32.png">
-  <meta name="theme-color" content="#0B0E11">
+  <meta name="theme-color" content="#141413">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="BeerPOS">
@@ -215,7 +215,7 @@
           countWithGPS++;
         }
         var gpsIcon = c.lat && c.lng
-          ? '<span style="color:#0ECB81"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>'
+          ? '<span style="color:#3FB37C"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>'
           : '<span style="color:var(--ds-text-3)"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>';
         var totalStr = c.total ? formatVND(c.total) + 'đ' : '';
         var st = c.delivery_status
@@ -335,7 +335,7 @@
         }).addTo(map);
       }
 
-      L.marker([lat, lng], { icon: icon('#0ECB81', 16) }).addTo(map).bindPopup(' Kho');
+      L.marker([lat, lng], { icon: icon('#3FB37C', 16) }).addTo(map).bindPopup(' Kho');
 
       var pts = [[lat, lng]];
       customers.forEach(function (c) {
@@ -386,7 +386,7 @@
         if (map) {
           map.setView([curLat, curLng], 14);
           if (userMarker) map.removeLayer(userMarker);
-          userMarker = L.marker([curLat, curLng], { icon: icon('#F6465D', 14) })
+          userMarker = L.marker([curLat, curLng], { icon: icon('#F2555A', 14) })
             .addTo(map).bindPopup(' Bạn');
         }
         render();
