@@ -39,36 +39,36 @@
  * ═══════════════════════════════════════════════════════════════════════ */
 :root {
   /* ── Brand ─────────────────────────────────────────────────────────── */
-  --ds-brand-500: #F2A93B;
-  --ds-brand-600: #C97612;
+  --ds-brand-500: #FCD535;
+  --ds-brand-600: #F0B90B;
   --ds-brand-700: #D9A400;
   --ds-brand-ink: #1A1405;
 
   /* ── Surfaces ──────────────────────────────────────────────────────── */
-  --ds-bg: var(--bg-primary, #141413);
-  --ds-surface-1: var(--bg-secondary, #1C1B1A);
-  --ds-surface-2: var(--bg-card, #24221F);
-  --ds-surface-3: var(--bg-hover, #302E2C);
+  --ds-bg: var(--bg-primary, #0B0E11);
+  --ds-surface-1: var(--bg-secondary, #161A1E);
+  --ds-surface-2: var(--bg-card, #1E2329);
+  --ds-surface-3: var(--bg-hover, #2B3139);
 
   /* ── Text ──────────────────────────────────────────────────────────── */
-  --ds-text-1: var(--text-primary, #E8E4DE);
+  --ds-text-1: var(--text-primary, #EAECEF);
   --ds-text-2: var(--text-secondary, #848E9C);
   --ds-text-3: var(--text-disabled, #5E6673);
-  --ds-text-inverse: var(--text-on-dark, #141413);
+  --ds-text-inverse: var(--text-on-dark, #0B0E11);
 
   /* ── Lines ─────────────────────────────────────────────────────────── */
   --ds-line: rgba(255, 255, 255, .08);
   --ds-line-strong: rgba(255, 255, 255, .16);
 
   /* ── Status ────────────────────────────────────────────────────────── */
-  --ds-ok: #3FB37C;
-  --ds-ok-dim: rgba(63, 179, 124, .14);
-  --ds-warn: #C97612;
+  --ds-ok: #0ECB81;
+  --ds-ok-dim: rgba(14, 203, 129, .14);
+  --ds-warn: #F0B90B;
   --ds-warn-dim: rgba(240, 185, 11, .14);
-  --ds-info: #4C8DD9;
-  --ds-info-dim: rgba(76, 141, 217, .14);
-  --ds-danger: #F2555A;
-  --ds-danger-dim: rgba(242, 85, 90, .14);
+  --ds-info: #3B7AFE;
+  --ds-info-dim: rgba(59, 122, 254, .14);
+  --ds-danger: #F6465D;
+  --ds-danger-dim: rgba(246, 70, 93, .14);
 
   /* ── Radii ─────────────────────────────────────────────────────────── */
   --ds-r-xs: 8px;
@@ -120,8 +120,8 @@
   /* ── Gradients ─────────────────────────────────────────────────────── */
   --ds-grad-brand: linear-gradient(135deg, var(--ds-brand-500) 0%, var(--ds-brand-600) 100%);
   --ds-grad-surface: linear-gradient(165deg, var(--ds-surface-2) 0%, var(--ds-surface-1) 100%);
-  --ds-grad-tint: linear-gradient(165deg, rgba(242, 169, 59, .12) 0%, rgba(242, 169, 59, 0) 55%);
-  --ds-grad-text: linear-gradient(120deg, #F2A93B 0%, #F5A623 55%, #F2A93B 100%);
+  --ds-grad-tint: linear-gradient(165deg, rgba(252, 213, 53, .12) 0%, rgba(252, 213, 53, 0) 55%);
+  --ds-grad-text: linear-gradient(120deg, #FCD535 0%, #F5A623 55%, #FCD535 100%);
 
   /* ── Motion ────────────────────────────────────────────────────────── */
   --ds-ease: cubic-bezier(.22, 1, .36, 1);
@@ -145,7 +145,7 @@ body.ds-app {
   margin: 0;
   min-height: 100dvh;
   background:
-    radial-gradient(130% 55% at 50% 0%, rgba(242, 169, 59, .07) 0%, rgba(242, 169, 59, 0) 58%),
+    radial-gradient(130% 55% at 50% 0%, rgba(252, 213, 53, .07) 0%, rgba(252, 213, 53, 0) 58%),
     var(--ds-bg);
   color: var(--ds-text-1);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -218,7 +218,7 @@ body.ds-app > .app {
   background:
     var(--ds-grad-tint),
     rgba(30, 35, 41, .92);
-  border-bottom: 1px solid rgba(242, 169, 59, .16);
+  border-bottom: 1px solid rgba(252, 213, 53, .16);
 }
 
 .ds-appbar__icon {
@@ -317,9 +317,7 @@ body.ds-app > .app {
   grid-auto-columns: 1fr;
   height: calc(var(--ds-nav-h) + env(safe-area-inset-bottom));
   padding: 0 var(--ds-s-1) env(safe-area-inset-bottom);
-  background: rgba(20, 20, 19, .82);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(22, 26, 30, .93);
   border-top: 1px solid var(--ds-line);
   box-shadow: 0 -6px 24px rgba(0, 0, 0, .34);
 }
@@ -357,7 +355,7 @@ body.ds-app > .app {
 .ds-nav__item.is-active { color: var(--ds-brand-500); }
 .ds-nav__item.is-active::before {
   background: var(--ds-grad-tint);
-  box-shadow: inset 0 0 0 1px rgba(242, 169, 59, .22);
+  box-shadow: inset 0 0 0 1px rgba(252, 213, 53, .22);
 }
 
 .ds-nav__icon {
@@ -453,7 +451,7 @@ body.ds-app > .app {
 .ds-side__item.is-active {
   background: var(--ds-grad-tint);
   color: var(--ds-brand-500);
-  box-shadow: inset 0 0 0 1px rgba(242, 169, 59, .22);
+  box-shadow: inset 0 0 0 1px rgba(252, 213, 53, .22);
 }
 
 .ds-side__icon {
@@ -599,7 +597,7 @@ body.ds-app > .app {
 .ds-btn--primary {
   background: var(--ds-grad-brand);
   color: var(--ds-brand-ink);
-  border-color: rgba(242, 169, 59, .5);
+  border-color: rgba(252, 213, 53, .5);
   box-shadow: 0 6px 18px rgba(240, 185, 11, .26);
 }
 .ds-btn--success { background: var(--ds-ok); color: var(--ds-text-inverse); }
@@ -611,8 +609,8 @@ body.ds-app > .app {
   color: var(--ds-text-2);
 }
 .ds-btn--soft {
-  background: rgba(242, 169, 59, .13);
-  border-color: rgba(242, 169, 59, .28);
+  background: rgba(252, 213, 53, .13);
+  border-color: rgba(252, 213, 53, .28);
   color: var(--ds-brand-500);
 }
 .ds-btn--block { display: flex; width: 100%; }
@@ -661,7 +659,7 @@ body.ds-app > .app {
 .ds-select:focus {
   outline: none;
   border-color: var(--ds-brand-500);
-  box-shadow: 0 0 0 3px rgba(242, 169, 59, .16);
+  box-shadow: 0 0 0 3px rgba(252, 213, 53, .16);
 }
 .ds-input::placeholder { color: var(--ds-text-3); }
 
@@ -685,7 +683,7 @@ body.ds-app > .app {
 }
 .ds-chip.is-active {
   background: var(--ds-grad-brand);
-  border-color: rgba(242, 169, 59, .5);
+  border-color: rgba(252, 213, 53, .5);
   color: var(--ds-brand-ink);
 }
 
@@ -703,11 +701,11 @@ body.ds-app > .app {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.ds-badge--ok     { background: var(--ds-ok-dim);     color: var(--ds-ok);     border-color: rgba(63, 179, 124, .3); }
+.ds-badge--ok     { background: var(--ds-ok-dim);     color: var(--ds-ok);     border-color: rgba(14, 203, 129, .3); }
 .ds-badge--warn   { background: var(--ds-warn-dim);   color: var(--ds-warn);   border-color: rgba(240, 185, 11, .3); }
-.ds-badge--info   { background: var(--ds-info-dim);   color: var(--ds-info);   border-color: rgba(76, 141, 217, .3); }
-.ds-badge--danger { background: var(--ds-danger-dim); color: var(--ds-danger); border-color: rgba(242, 85, 90, .3); }
-.ds-badge--brand  { background: rgba(242, 169, 59, .14); color: var(--ds-brand-500); border-color: rgba(242, 169, 59, .3); }
+.ds-badge--info   { background: var(--ds-info-dim);   color: var(--ds-info);   border-color: rgba(59, 122, 254, .3); }
+.ds-badge--danger { background: var(--ds-danger-dim); color: var(--ds-danger); border-color: rgba(246, 70, 93, .3); }
+.ds-badge--brand  { background: rgba(252, 213, 53, .14); color: var(--ds-brand-500); border-color: rgba(252, 213, 53, .3); }
 .ds-badge--mute   { background: rgba(255, 255, 255, .06); color: var(--ds-text-2); border-color: var(--ds-line); }
 
 /* ── 4.5 Divider ────────────────────────────────────────────────────── */
@@ -736,7 +734,7 @@ body.ds-app > .app {
 
 .ds-card--tint {
   background: var(--ds-grad-tint), var(--ds-grad-surface);
-  border-color: rgba(242, 169, 59, .22);
+  border-color: rgba(252, 213, 53, .22);
 }
 
 .ds-card--flat { box-shadow: none; background: var(--ds-surface-2); }
@@ -885,9 +883,9 @@ body.ds-app > .app {
 .ds-rowact:active { transform: scale(.94); }
 .ds-rowact svg { width: 15px; height: 15px; }
 
-.ds-rowact--view   { color: var(--ds-info); border-color: rgba(76, 141, 217, .35); }
-.ds-rowact--edit   { color: var(--ds-brand-500); border-color: rgba(242, 169, 59, .35); }
-.ds-rowact--delete { color: var(--ds-danger); border-color: rgba(242, 85, 90, .35); }
+.ds-rowact--view   { color: var(--ds-info); border-color: rgba(59, 122, 254, .35); }
+.ds-rowact--edit   { color: var(--ds-brand-500); border-color: rgba(252, 213, 53, .35); }
+.ds-rowact--delete { color: var(--ds-danger); border-color: rgba(246, 70, 93, .35); }
 .ds-rowact--delete:hover { background: var(--ds-danger-dim); }
 
 /* ── 5.4 Stat / KPI ─────────────────────────────────────────────────── */
@@ -966,8 +964,8 @@ body.ds-app > .app {
   gap: 4px;
   padding: 5px 11px;
   border-radius: var(--ds-r-full);
-  background: rgba(242, 169, 59, .13);
-  border: 1px solid rgba(242, 169, 59, .3);
+  background: rgba(252, 213, 53, .13);
+  border: 1px solid rgba(252, 213, 53, .3);
 }
 .ds-qty b {
   font-size: var(--ds-f-md);
@@ -1005,7 +1003,7 @@ body.ds-app > .app {
   overscroll-behavior: contain;
   padding: var(--ds-s-5) var(--ds-s-4) calc(var(--ds-s-5) + env(safe-area-inset-bottom));
   border-radius: var(--ds-r-xl) var(--ds-r-xl) 0 0;
-  border-top: 1px solid rgba(242, 169, 59, .2);
+  border-top: 1px solid rgba(252, 213, 53, .2);
   background: var(--ds-surface-1);
   box-shadow: var(--ds-shadow-3);
   animation: ds-sheet-in .24s var(--ds-ease);
@@ -1028,7 +1026,7 @@ body.ds-app > .app {
     max-width: 600px;
     max-height: min(86dvh, 780px);
     border-radius: var(--ds-r-xl);
-    border: 1px solid rgba(242, 169, 59, .2);
+    border: 1px solid rgba(252, 213, 53, .2);
     padding: var(--ds-s-5) var(--ds-s-5) var(--ds-s-5);
     animation: ds-dialog-in .2s var(--ds-ease);
   }
@@ -1133,7 +1131,7 @@ body.ds-app > .app {
     calc(var(--ds-s-5) + env(safe-area-inset-bottom))
     calc(var(--ds-s-5) + env(safe-area-inset-left));
   background:
-    radial-gradient(120% 70% at 50% 0%, rgba(242, 169, 59, .14) 0%, rgba(242, 169, 59, 0) 58%),
+    radial-gradient(120% 70% at 50% 0%, rgba(252, 213, 53, .14) 0%, rgba(252, 213, 53, 0) 58%),
     var(--ds-bg);
 }
 
@@ -1141,7 +1139,7 @@ body.ds-app > .app {
   width: 100%;
   max-width: 400px;
   padding: var(--ds-s-6) var(--ds-s-5);
-  border: 1px solid rgba(242, 169, 59, .2);
+  border: 1px solid rgba(252, 213, 53, .2);
   border-radius: var(--ds-r-xl);
   background: var(--ds-grad-tint), var(--ds-grad-surface);
   box-shadow: var(--ds-shadow-3);
@@ -1461,7 +1459,7 @@ body.ds-app .topbar.app-header {
   background:
     var(--ds-grad-tint),
     rgba(30, 35, 41, .92);
-  border-bottom: 1px solid rgba(242, 169, 59, .16);
+  border-bottom: 1px solid rgba(252, 213, 53, .16);
   box-shadow: none;
 }
 
@@ -1636,7 +1634,7 @@ body.ds-app .btn-primary,
 body.ds-app .sale-btn-checkout {
   background: var(--ds-grad-brand) !important;
   color: var(--ds-brand-ink) !important;
-  border-color: rgba(242, 169, 59, .5) !important;
+  border-color: rgba(252, 213, 53, .5) !important;
   box-shadow: 0 6px 18px rgba(240, 185, 11, .26);
   font-weight: 800;
   border-radius: var(--ds-r-sm) !important;
@@ -1667,7 +1665,7 @@ body.ds-app .pos-modal-body select {
 body.ds-app .pos-modal-sheet,
 body.ds-app .modal-sheet-v2 {
   border-radius: var(--ds-r-xl) var(--ds-r-xl) 0 0 !important;
-  border-top: 1px solid rgba(242, 169, 59, .2) !important;
+  border-top: 1px solid rgba(252, 213, 53, .2) !important;
   background: var(--ds-surface-1) !important;
   box-shadow: var(--ds-shadow-3) !important;
 }
@@ -1693,7 +1691,7 @@ body.ds-app .pos-modal-overlay {
     max-width: 560px !important;
     max-height: min(86dvh, 780px) !important;
     border-radius: var(--ds-r-xl) !important;
-    border: 1px solid rgba(242, 169, 59, .2) !important;
+    border: 1px solid rgba(252, 213, 53, .2) !important;
     margin: auto !important;
   }
 
@@ -1785,8 +1783,8 @@ body.ds-app .sale-checkout-actions .btn--accent-outline {
 /* ── Nút phụ (Đổi lỗi) ───────────────────────────────────────────── */
 body.ds-app .btn--accent-outline {
   border-radius: var(--ds-r-sm) !important;
-  border-color: rgba(242, 169, 59, .3) !important;
-  background: rgba(242, 169, 59, .1) !important;
+  border-color: rgba(252, 213, 53, .3) !important;
+  background: rgba(252, 213, 53, .1) !important;
   color: var(--ds-brand-500) !important;
   font-weight: 700 !important;
 }
@@ -1801,7 +1799,7 @@ body.ds-app .btn--accent-outline {
   align-items: center;
   gap: var(--ds-s-3);
   padding: var(--ds-s-4);
-  border: 1px solid rgba(242, 169, 59, .2);
+  border: 1px solid rgba(252, 213, 53, .2);
   border-radius: var(--ds-r-lg);
   background: var(--ds-grad-tint), var(--ds-grad-surface);
   box-shadow: var(--ds-shadow-2);
@@ -1879,7 +1877,7 @@ body.ds-app .btn--accent-outline {
   gap: 1px;
   padding: var(--ds-s-2) var(--ds-s-3);
   border-radius: var(--ds-r-md);
-  border: 1px solid rgba(242, 169, 59, .28);
+  border: 1px solid rgba(252, 213, 53, .28);
   background: var(--ds-surface-3);
   text-align: right;
 }
@@ -1994,10 +1992,10 @@ body.ds-app .btn--accent-outline {
   cursor: pointer;
   transition: border-color var(--ds-fast), background var(--ds-fast), color var(--ds-fast);
 }
-.ds-day.has-data { color: var(--ds-text-1); border-color: rgba(63, 179, 124, .3); background: rgba(63, 179, 124, .07); }
+.ds-day.has-data { color: var(--ds-text-1); border-color: rgba(14, 203, 129, .3); background: rgba(14, 203, 129, .07); }
 .ds-day.is-selected {
   background: var(--ds-grad-brand);
-  border-color: rgba(242, 169, 59, .5);
+  border-color: rgba(252, 213, 53, .5);
   color: var(--ds-brand-ink);
   font-weight: 800;
 }
@@ -2059,7 +2057,7 @@ body.ds-app .btn--accent-outline {
 /* Hàng cần giao hôm nay */
 .ds-load {
   padding: var(--ds-s-4);
-  border: 1px solid rgba(242, 169, 59, .22);
+  border: 1px solid rgba(252, 213, 53, .22);
   border-radius: var(--ds-r-lg);
   background: var(--ds-grad-tint), var(--ds-grad-surface);
   box-shadow: var(--ds-shadow-3);
@@ -2143,7 +2141,7 @@ body.ds-app .btn--accent-outline {
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
 }
-.drv-map-layer-btn:hover { background: rgba(76, 141, 217, .85); }
+.drv-map-layer-btn:hover { background: rgba(59, 122, 254, .85); }
 .drv-map-layer-btn:active { transform: scale(.94); }
 .drv-map-layer-btn.is-active {
   background: var(--ds-brand-500);
@@ -2167,8 +2165,8 @@ body.ds-app .btn--accent-outline {
 }
 .ds-delivery.is-open {
   border-left-color: var(--ds-ok);
-  border-color: rgba(63, 179, 124, .32);
-  box-shadow: var(--ds-shadow-3), 0 0 0 1px rgba(63, 179, 124, .22);
+  border-color: rgba(14, 203, 129, .32);
+  box-shadow: var(--ds-shadow-3), 0 0 0 1px rgba(14, 203, 129, .22);
 }
 
 /* Đầu card: tên khách + các badge trạng thái/khu vực */
@@ -2260,8 +2258,8 @@ body.ds-app .btn--accent-outline {
   gap: 4px;
   padding: 4px 10px;
   border-radius: var(--ds-r-full);
-  background: rgba(76, 141, 217, .12);
-  border: 1px solid rgba(76, 141, 217, .28);
+  background: rgba(59, 122, 254, .12);
+  border: 1px solid rgba(59, 122, 254, .28);
   font-size: var(--ds-f-xs);
   font-weight: 700;
   color: #7EA6FF;
@@ -2297,13 +2295,13 @@ body.ds-app .btn--accent-outline {
 }
 .ds-chip--beer {
   color: var(--ds-brand-500);
-  background: rgba(242, 169, 59, .12);
-  border: 1px solid rgba(242, 169, 59, .30);
+  background: rgba(252, 213, 53, .12);
+  border: 1px solid rgba(252, 213, 53, .30);
 }
 .ds-chip--keg {
   color: #7EA6FF;
-  background: rgba(76, 141, 217, .12);
-  border: 1px solid rgba(76, 141, 217, .28);
+  background: rgba(59, 122, 254, .12);
+  border: 1px solid rgba(59, 122, 254, .28);
 }
 .ds-chip--muted {
   color: var(--ds-text-2);
@@ -2322,8 +2320,8 @@ body.ds-app .btn--accent-outline {
   font-size: var(--ds-f-xs);
   font-weight: 600;
   color: var(--ds-accent);
-  background: rgba(63, 179, 124, .12);
-  border: 1px solid rgba(63, 179, 124, .28);
+  background: rgba(14, 203, 129, .12);
+  border: 1px solid rgba(14, 203, 129, .28);
 }
 
 /* Card giao hàng là "container" để hàng nút thích ứng theo BỀ RỘNG THẬT của card,
@@ -2421,7 +2419,7 @@ body.ds-app .btn--accent-outline {
 .ds-map-layer-btn.is-active {
   background: #3b82f6;
   border-color: #93c5fd;
-  box-shadow: 0 0 0 2px rgba(76, 141, 217, .35);
+  box-shadow: 0 0 0 2px rgba(59, 122, 254, .35);
 }
 
 /* ── 9.2 Trạng thái đơn giao ─────────────────────────────────────────── */
@@ -2436,10 +2434,10 @@ body.ds-app .btn--accent-outline {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.ds-status--PENDING       { background: rgba(240, 185, 11, .16); color: #C97612; border: 1px solid rgba(240, 185, 11, .3); }
-.ds-status--IN_PROGRESS   { background: rgba(76, 141, 217, .16); color: #7EA6FF; border: 1px solid rgba(76, 141, 217, .3); }
-.ds-status--DELIVERED     { background: rgba(63, 179, 124, .16); color: #3FB37C; border: 1px solid rgba(63, 179, 124, .3); }
-.ds-status--FAILED        { background: rgba(242, 85, 90, .16); color: #F2555A; border: 1px solid rgba(242, 85, 90, .3); }
+.ds-status--PENDING       { background: rgba(240, 185, 11, .16); color: #F0B90B; border: 1px solid rgba(240, 185, 11, .3); }
+.ds-status--IN_PROGRESS   { background: rgba(59, 122, 254, .16); color: #7EA6FF; border: 1px solid rgba(59, 122, 254, .3); }
+.ds-status--DELIVERED     { background: rgba(14, 203, 129, .16); color: #0ECB81; border: 1px solid rgba(14, 203, 129, .3); }
+.ds-status--FAILED        { background: rgba(246, 70, 93, .16); color: #F6465D; border: 1px solid rgba(246, 70, 93, .3); }
 .ds-status--DISCREPANCY   { background: rgba(249, 115, 22, .16); color: #FB923C; border: 1px solid rgba(249, 115, 22, .3); }
 
 /* ── 9.3 Danh sách sản phẩm trong panel giao ────────────────────────── */
@@ -2515,7 +2513,7 @@ body.ds-app .btn--accent-outline {
   padding: var(--ds-s-3);
   border-radius: var(--ds-r-sm);
   background: var(--ds-danger-dim);
-  border: 1px solid rgba(242, 85, 90, .28);
+  border: 1px solid rgba(246, 70, 93, .28);
 }
 .ds-disc.is-open { display: flex; }
 .ds-disc .ds-field { flex: 1 1 76px; margin: 0; }
@@ -2528,9 +2526,9 @@ body.ds-app .btn--accent-outline {
   gap: 6px;
   min-width: 0;
   padding: var(--ds-s-2) var(--ds-s-3);
-  border: 1px solid rgba(63, 179, 124, .4);
+  border: 1px solid rgba(14, 203, 129, .4);
   border-radius: var(--ds-r-xs);
-  background: linear-gradient(135deg, #3FB37C, #00B370);
+  background: linear-gradient(135deg, #0ECB81, #00B370);
   color: #06240f;
   font-weight: 700;
   font-size: var(--ds-f-sm);
@@ -2570,9 +2568,9 @@ body.ds-app .btn--accent-outline {
   min-width: 0;
   padding: var(--ds-s-2) var(--ds-s-3);
   min-height: var(--ds-touch-sm);
-  border: 1px solid rgba(76, 141, 217, .4);
+  border: 1px solid rgba(59, 122, 254, .4);
   border-radius: var(--ds-r-xs);
-  background: rgba(76, 141, 217, .14);
+  background: rgba(59, 122, 254, .14);
   color: #7EA6FF;
   font-weight: 700;
   font-size: var(--ds-f-sm);
@@ -2692,7 +2690,7 @@ body.ds-app .btn--accent-outline {
   overscroll-behavior: contain;
   padding: var(--ds-s-5) var(--ds-s-4) calc(var(--ds-s-5) + env(safe-area-inset-bottom));
   border-radius: var(--ds-r-xl) var(--ds-r-xl) 0 0;
-  border-top: 1px solid rgba(242, 169, 59, .2);
+  border-top: 1px solid rgba(252, 213, 53, .2);
   background: var(--ds-surface-1);
   box-shadow: var(--ds-shadow-3);
   animation: ds-sheet-in .24s var(--ds-ease);
@@ -2708,7 +2706,7 @@ body.ds-app .btn--accent-outline {
     max-width: 560px;
     max-height: min(86dvh, 780px);
     border-radius: var(--ds-r-xl);
-    border: 1px solid rgba(242, 169, 59, .2);
+    border: 1px solid rgba(252, 213, 53, .2);
     padding: var(--ds-s-5);
   }
 }
@@ -2765,7 +2763,7 @@ body.ds-app .btn--accent-outline {
 .drv-btn--primary {
   background: var(--ds-grad-brand);
   color: var(--ds-brand-ink);
-  border-color: rgba(242, 169, 59, .5);
+  border-color: rgba(252, 213, 53, .5);
   box-shadow: 0 6px 18px rgba(240, 185, 11, .26);
 }
 .drv-btn--success { background: var(--ds-ok);     color: var(--ds-text-inverse); }
@@ -2799,7 +2797,7 @@ body.ds-app .btn--accent-outline {
 .drv-select:focus {
   outline: none;
   border-color: var(--ds-brand-500);
-  box-shadow: 0 0 0 3px rgba(242, 169, 59, .16);
+  box-shadow: 0 0 0 3px rgba(252, 213, 53, .16);
 }
 .drv-input::placeholder { color: var(--ds-text-3); }
 
@@ -2845,7 +2843,7 @@ body.ds-app .btn--accent-outline {
 .drv-badge--delivered { background: var(--ds-ok-dim);     color: var(--ds-ok); }
 .drv-badge--failed    { background: var(--ds-danger-dim); color: var(--ds-danger); }
 .drv-badge--discrep   { background: var(--ds-warn-dim);   color: var(--ds-warn); }
-.drv-badge--reward    { background: rgba(242, 169, 59, .14); color: var(--ds-brand-500); }
+.drv-badge--reward    { background: rgba(252, 213, 53, .14); color: var(--ds-brand-500); }
 
 /* Cart rows */
 .drv-cart {

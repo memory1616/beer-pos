@@ -62,9 +62,24 @@ const BUILD_ID = process.env.BUILD_ID || `${APP_VERSION}-${Date.now().toString()
 // Đọc public/icons/sprite.svg 1 lần, cache theo mtime+size.
 // Inject vào mọi trang HTML → `<use href="#i-money">` hoạt động mọi trình duyệt
 // (Safari không hỗ trợ external `use` reference).
-// Logic nằm ở src/utils/iconSprite.js để route đọc template thủ công
-// (vd routes/delivery.js) cũng dùng lại được.
-const { injectIconSprite } = require('./src/utils/iconSprite');
+let _spriteCache = { key: '', html: '' };
+function getInlineSprite() {
+  try {
+    const p = path.join(__dirname, 'public', 'icons', 'sprite.svg');
+    const st = fs.statSync(p);
+    const key = `${st.mtimeMs}:${st.size}`;
+    if (_spriteCache.key === key) return _spriteCache.html;
+    const raw = fs.readFileSync(p, 'utf8');
+    // Chỉ lấy phần <symbol>...</symbol> — bỏ comment + thẻ svg gốc.
+    const symbols = raw.match(/<symbol\b[\s\S]*?<\/symbol>/g);
+    if (!symbols || !symbols.length) return '';
+    const html = '<svg xmlns="http://www.w3.org/2000/svg" style="display:none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + symbols.join('') + '</svg>';
+    _spriteCache = { key, html };
+    return html;
+  } catch (e) {
+    return '';
+  }
+}
 
 const app = express();
 app.set('trust proxy', 1);
@@ -658,21 +673,7 @@ app.use((req, res, next) => {
   if (!isLocalCode) return next();
 
   const q = req.query.v;
-  // Không có ?v= → vẫn redirect để thêm content-hash.
-  // Lý do (2026-12-01): `@import url('/css/tokens.css')` trong unified.css
-  // KHÔNG có ?v= (server chỉ inject ?v= vào thẻ <link>/<script> của HTML,
-  // không vào trong file CSS). Nếu không redirect, tokens.css được serve với
-  // `Cache-Control: immutable, max-age=31536000` → browser giữ bản cũ vĩnh
-  // viễn → token mới (vd. --glass-bg) không được định nghĩa → `var(--glass-bg)`
-  // rỗng → CSS property dùng nó bị bỏ qua (background: transparent,
-  // backdrop-filter: none). Đây chính là lý do theme mới "không áp dụng".
-  if (q === undefined) {
-    const current = assetVersion(p);
-    if (!current) return next();   // file không tồn tại → 404 bình thường
-    const newUrl = `${req.originalUrl.split('?')[0]}?v=${current}`;
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    return res.redirect(302, newUrl);
-  }
+  if (q === undefined) return next();
 
   // Hash hiện tại của file trên đĩa (mtime+size). Nếu file không tồn tại
   // → không redirect (để express.static trả 404 bình thường).
@@ -708,7 +709,8 @@ app.use((req, res, next) => {
 });
 
 app.use(express.static(path.join(__dirname, 'public'), {
-  setHeaders(res, filePath) {    // Asset có content-hash trong tên (vd. hero-freezer.edbb3639.webp)
+  setHeaders(res, filePath) {
+    // Asset có content-hash trong tên (vd. hero-freezer.edbb3639.webp)
     // → URL thay đổi mỗi khi nội dung đổi → cache immutable 1 năm là an toàn.
     // File KHÔNG có hash (vd. video-poster.svg) → cache ngắn hơn để cập nhật kịp.
     if (/\.[0-9a-f]{8}\.(webp|png|jpg|jpeg|mp4|svg|woff2?)$/i.test(filePath)) {
@@ -880,7 +882,14 @@ app.use((req, res, next) => {
         //   Inject inline `<symbol id="i-money">` vào <body> → mọi trình duyệt
         //   đều hỗ trợ, không cần request thêm, không phụ thuộc mạng.
         //   Cache: đọc file 1 lần, hash theo mtime → reload khi file đổi.
-        html = injectIconSprite(html);
+        if (!html.includes('id="beerpos-icon-sprite"')) {
+          const sprite = getInlineSprite();
+          if (sprite) {
+            html = html.replace(/<body([^>]*)>/i, (m) =>
+              m + '<div id="beerpos-icon-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">' + sprite + '</div>'
+            );
+          }
+        }
 
         // Inject app context globals
         const effectiveMode = isDriverPage ? 'driver' : mode;
