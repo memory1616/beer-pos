@@ -12,6 +12,7 @@
  */
 
 const db = require('../../database');
+const PreOrderSQL = require('./PreOrderSQL');
 
 // ── Ngày giờ Việt Nam ────────────────────────────────────────────────────────
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
@@ -98,6 +99,8 @@ function litersFromProductName(name) {
  */
 function queryDayStats(dateStr) {
   const dateCol = salesDateColumn();
+  // Mốc "không tính đơn giao tương lai" — dùng ngày hôm nay giờ VN.
+  const notFutureParam = db.getVietnamDateStr();
 
   // Điều kiện lọc bán hàng hợp lệ — PHẢI có tiền tố bảng để tránh
   // "ambiguous column name" khi JOIN (products/sales đều có type, archived).
@@ -113,9 +116,11 @@ function queryDayStats(dateStr) {
               COALESCE(SUM(s.deliver_kegs), 0) AS deliveredKegs,
               COALESCE(SUM(s.return_kegs), 0)  AS returnedKegs
        FROM sales s
-       WHERE ${salesWhere('s')} AND date(s.${dateCol}) = date(?)`
+       WHERE ${salesWhere('s')} AND date(s.${dateCol}) = date(?)
+         AND ${PreOrderSQL.COUNTED_FILTER}
+         AND ${PreOrderSQL.NOT_FUTURE_FILTER}`
     )
-    .get(dateStr);
+    .get(dateStr, notFutureParam);
 
   const expenses = db
     .prepare(
@@ -142,11 +147,13 @@ function queryDayStats(dateStr) {
        JOIN sales s ON s.id = si.sale_id
        JOIN products pr ON pr.id = si.product_id
        WHERE ${salesWhere('s')} AND date(s.${dateCol}) = date(?)
+         AND ${PreOrderSQL.COUNTED_FILTER}
+         AND ${PreOrderSQL.NOT_FUTURE_FILTER}
        GROUP BY pr.id
        ORDER BY qty DESC
        LIMIT 5`
     )
-    .all(dateStr);
+    .all(dateStr, notFutureParam);
 
   // Khách mua nhiều nhất
   const topCustomers = db
@@ -159,11 +166,13 @@ function queryDayStats(dateStr) {
        JOIN customers c ON c.id = s.customer_id
        JOIN sale_items si ON si.sale_id = s.id AND si.price > 0
        WHERE ${salesWhere('s')} AND date(s.${dateCol}) = date(?)
+         AND ${PreOrderSQL.COUNTED_FILTER}
+         AND ${PreOrderSQL.NOT_FUTURE_FILTER}
        GROUP BY c.id
        ORDER BY revenue DESC
        LIMIT 5`
     )
-    .all(dateStr);
+    .all(dateStr, notFutureParam);
 
   // Tổng lít bán được — PHẢI khớp SSOT của PromotionService:
   // sản lượng = SUM(si.quantity) với sản phẩm type='keg' và price > 0
@@ -175,9 +184,11 @@ function queryDayStats(dateStr) {
        JOIN sales s ON s.id = si.sale_id
        JOIN products pr ON pr.id = si.product_id
        WHERE ${salesWhere('s')} AND date(s.${dateCol}) = date(?)
-         AND pr.type = 'keg' AND si.price > 0`
+         AND pr.type = 'keg' AND si.price > 0
+         AND ${PreOrderSQL.COUNTED_FILTER}
+         AND ${PreOrderSQL.NOT_FUTURE_FILTER}`
     )
-    .get(dateStr);
+    .get(dateStr, notFutureParam);
 
   const liters = literRow.total || 0;
 

@@ -68,6 +68,69 @@ const DELIVERY_DATE_EXPR_NO_ALIAS = `CASE
   END`;
 
 /**
+ * Điều kiện loại đơn GIAO TƯƠNG LAI khỏi kỳ (ngày/tháng/tuần) hiện tại.
+ *
+ * ⚠️ VÌ SAO CẦN:
+ *   Với đơn ĐẶT TRƯỚC, `sales.date` = NGÀY GIAO (có thể tương lai).
+ *   `COUNTED_FILTER` đã loại đơn `SCHEDULED` (chưa release), nhưng đơn
+ *   `RELEASED` có `date` = ngày giao cũng có thể vượt sang tháng sau khi
+ *   kỳ tính doanh thu đã mở (ví dụ báo cáo tháng 12 lấy từ 01/12 trong khi
+ *   đơn giao 05/12 đã release).
+ *
+ *   → Khi lọc theo KỲ, luôn dùng CẢ HAI điều kiện:
+ *       AND <COUNTED_FILTER>              -- đơn chờ không tính doanh thu
+ *       AND DATE(s.date) <= DATE(:today)  -- không tính đơn giao tương lai
+ *
+ * AN TOÀN: đơn thường có `date` = ngày lập ≤ hôm nay; đơn RELEASED có
+ * `date` = `preorder_date` (nếu ≤ hôm nay thì `date` cũng ≤ hôm nay).
+ */
+const NOT_FUTURE_FILTER = 'DATE(s.date) <= DATE(?)';
+
+/** Bản không cần alias (dùng khi query không có JOIN, ví dụ `FROM sales`). */
+const NOT_FUTURE_FILTER_NO_ALIAS = 'DATE(date) <= DATE(?)';
+
+/**
+ * NGÀY GIAO của 1 đơn — nguồn sự thật duy nhất ở tầng JS.
+ *
+ * - Đơn đặt trước đã RELEASED → `preorder_date` (ngày giao mong muốn).
+ * - Đơn đặt trước còn SCHEDULED → `created_on`, trừ khi `includeScheduled`
+ *   (dùng bởi `DuplicateSaleCheck` để chặn trùng sớm theo ngày giao dự kiến).
+ * - Đơn thường → `created_on` (ngày lập), fallback `date`.
+ *
+ * ⚠️ Hành vi cũ được bảo toàn:
+ *   `DeliveryService.getScheduledDateForSale`  → `includeScheduled = false`
+ *   `DuplicateSaleCheck.getSaleDeliveryDate`   → `includeScheduled = true`
+ *
+ * @param {object} sale - row `sales`
+ * @param {{includeScheduled?: boolean}} [opts]
+ * @returns {string|null} YYYY-MM-DD
+ */
+function getDeliveryDate(sale, opts = {}) {
+  if (!sale) return null;
+
+  const take = (v) => {
+    if (!v) return null;
+    const m = String(v).trim().match(/^(\d{4}-\d{2}-\d{2})/);
+    return m ? m[1] : null;
+  };
+
+  const status = sale.preorder_status;
+
+  if (status === 'RELEASED') {
+    const preorderDate = take(sale.preorder_date);
+    if (preorderDate) return preorderDate;
+  } else if (status && opts.includeScheduled) {
+    // `includeScheduled` = dùng `preorder_date` cho MỌI đơn đặt trước còn
+    // chờ (kể cả trạng thái lạ) — giữ đúng hành vi cũ của
+    // `DuplicateSaleCheck` (cũ: BẤT KỲ `preorder_status` khác null).
+    const preorderDate = take(sale.preorder_date);
+    if (preorderDate) return preorderDate;
+  }
+
+  return take(sale.created_on) || take(sale.date);
+}
+
+/**
  * Bo khoi canh bao doanh so khach MO QUAN trong ky danh gia.
  *
  * Ly do: khach moi mo quan trong ky danh gia (hoac sau do) CHUA co don nao
@@ -102,6 +165,9 @@ module.exports = {
   PENDING_FILTER_NO_ALIAS,
   DELIVERY_DATE_EXPR,
   DELIVERY_DATE_EXPR_NO_ALIAS,
+  NOT_FUTURE_FILTER,
+  NOT_FUTURE_FILTER_NO_ALIAS,
+  getDeliveryDate,
   newShopExcludeFilter,
   // Alias cũ — giữ để không phá code đang gọi.
   REVENUE_FILTER: COUNTED_FILTER,

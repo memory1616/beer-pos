@@ -162,13 +162,20 @@ router.get('/:id', (req, res) => {
     if (!customer) return res.status(404).json({ error: 'Không tìm thấy khách hàng' });
 
     // Tinh last_sale_days_ago (dùng giờ Việt Nam UTC+7)
+    // Ngày mua gần nhất — dùng NGÀY GIAO THỰC (không phải `sales.date`,
+    // với đơn đặt trước `date` là ngày giao TƯƠNG LAI).
     const lastSale = db.prepare(`
-      SELECT date, (CAST(strftime('%s', datetime('now', '+7 hours')) AS INTEGER) - CAST(strftime('%s', date) AS INTEGER)) / 86400 as days_ago
-      FROM sales WHERE customer_id = ? AND archived = 0 AND type = 'sale'
-      ORDER BY date DESC LIMIT 1
-    `).get(id);
+      SELECT ${PreOrderSQL.DELIVERY_DATE_EXPR_NO_ALIAS} AS delivery_date,
+             (CAST(strftime('%s', datetime('now', '+7 hours')) AS INTEGER) -
+              CAST(strftime('%s', ${PreOrderSQL.DELIVERY_DATE_EXPR_NO_ALIAS}) AS INTEGER)) / 86400 as days_ago
+      FROM sales
+      WHERE customer_id = ? AND archived = 0 AND type = 'sale'
+        AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+        AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
+      ORDER BY delivery_date DESC LIMIT 1
+    `).get(id, db.getVietnamDateStr());
     customer.last_sale_days_ago = lastSale ? lastSale.days_ago : null;
-    customer.last_sale_date = lastSale ? lastSale.date : null;
+    customer.last_sale_date = lastSale ? lastSale.delivery_date : null;
 
     // Công nợ theo SỔ CÔNG NỢ (ledger) — nguồn sự thật duy nhất, KHỚP với
     // trang "Sổ công nợ" và KPI "Công nợ hiện tại".
@@ -887,11 +894,17 @@ router.get('/:id/stats', (req, res) => {
       AND ${PreOrderSQL.COUNTED_FILTER}
   `).get(customerId, currentYear.toString(), currentMonth.toString().padStart(2, '0')).kegs;
   
-  // Lần giao gần nhất
+  // Lần giao gần nhất — dùng NGÀY GIAO THỰC (đơn đặt trước có `date` =
+  // ngày giao TƯƠNG LAI nên không được dùng làm "mua gần nhất").
   const lastSale = db.prepare(`
-    SELECT date, julianday('now') - julianday(date) as days_ago FROM sales
-    WHERE customer_id = ? AND archived = 0 ORDER BY date DESC LIMIT 1
-  `).get(customerId);
+    SELECT ${PreOrderSQL.DELIVERY_DATE_EXPR_NO_ALIAS} AS delivery_date,
+           julianday('now') - julianday(${PreOrderSQL.DELIVERY_DATE_EXPR_NO_ALIAS}) as days_ago
+    FROM sales
+    WHERE customer_id = ? AND archived = 0 AND type = 'sale'
+      AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+      AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
+    ORDER BY delivery_date DESC LIMIT 1
+  `).get(customerId, db.getVietnamDateStr());
 
   // Lấy keg_balance + công nợ trong 1 query duy nhất (thay vì query riêng ở res.json)
   const customer = db.prepare('SELECT keg_balance FROM customers WHERE id = ?').get(customerId);
@@ -906,7 +919,7 @@ router.get('/:id/stats', (req, res) => {
     monthlyRevenue,
     monthlyKegs,
     currentDebt,
-    lastSaleDate: lastSale ? lastSale.date : null,
+    lastSaleDate: lastSale ? lastSale.delivery_date : null,
     lastSaleDaysAgo: lastSale ? Math.floor(lastSale.days_ago) : null
   });
 });

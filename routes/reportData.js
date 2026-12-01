@@ -9,6 +9,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../database');
 const promoCalc = require('../src/services/promotionCalc');
+const PreOrderSQL = require('../src/services/PreOrderSQL');
 
 function litersFromProductName(name) {
   if (!name) return 1;
@@ -83,6 +84,22 @@ router.get('/data', (req, res) => {
     const dateParams = [startDay, endDay];
     const salesDateBare = dateCol.indexOf('created_at') !== -1 ? 'created_at' : 'date';
 
+    // ⚠️ ĐƠN ĐẶT TRƯỚC CHƯA RELEASE (`SCHEDULED`) chưa giao → chưa ghi nhận
+    //    doanh thu → phải loại khỏi MỌI query doanh thu/sản lượng ở đây.
+    //
+    //    `dateCond` dùng chung cho nhiều query (có alias `s`) VÀ cho query
+    //    `purchases` (bảng khác) → KHÔNG nhúng điều kiện của `sales` vào
+    //    `dateCond`; nối riêng vào từng query `sales`.
+    //
+    //    Về `NOT_FUTURE_FILTER`: trong file này MỌI query doanh thu đều lọc
+    //    theo khoảng [startDay, endDay] — kỳ "tháng hiện tại" đã có
+    //    upper bound = `today` nên đơn giao tương lai vốn đã bị loại.
+    //    Thêm `NOT_FUTURE_FILTER` (cắn cứa `today`) sẽ làm sai báo cáo
+    //    tháng TƯƠNG LAI (người dùng chọn tháng 12 → đơn giao tháng 12 bị
+    //    loại dù đã release). → Không thêm; `COUNTED_FILTER` là đủ ở đây.
+    const countedCond = PreOrderSQL.COUNTED_FILTER; // alias `s`
+    const countedCondBare = PreOrderSQL.COUNTED_FILTER_NO_ALIAS;
+
     // Main sales query - CHỈ lấy type='sale', KHÔNG lấy replacement/gift (đúng với KPI)
     const sales = db.prepare(
       "SELECT s.id, s.customer_id, s.date, s.total, s.profit, s.type, s.deliver_kegs, s.return_kegs, COALESCE(c.name, 'Khách lẻ') as customer_name, (SELECT COALESCE(SUM(si.quantity), 0) FROM sale_items si WHERE si.sale_id = s.id) as quantity FROM sales s LEFT JOIN customers c ON c.id = s.customer_id WHERE s.archived = 0 AND s.type = 'sale' AND (s.status IS NULL OR s.status != 'returned') AND " + dateCond +
@@ -90,9 +107,9 @@ router.get('/data', (req, res) => {
     ).all(...dateParams);
 
     // Aggregated KPIs - loại trừ returned (bao gồm MONTHLY_BONUS vì có doanh thu thực)
-    const revR = db.prepare('SELECT COALESCE(SUM(total), 0) as t FROM sales WHERE archived = 0 AND (status IS NULL OR status != \'returned\') AND type = \'sale\' AND date(' + salesDateBare + ') >= date(?) AND date(' + salesDateBare + ') <= date(?)').get(...dateParams);
-    const profR = db.prepare('SELECT COALESCE(SUM(profit), 0) as t FROM sales WHERE archived = 0 AND (status IS NULL OR status != \'returned\') AND type = \'sale\' AND date(' + salesDateBare + ') >= date(?) AND date(' + salesDateBare + ') <= date(?)').get(...dateParams);
-    const ordR = db.prepare('SELECT COUNT(*) as t FROM sales WHERE archived = 0 AND (status IS NULL OR status != \'returned\') AND type = \'sale\' AND date(' + salesDateBare + ') >= date(?) AND date(' + salesDateBare + ') <= date(?)').get(...dateParams);
+    const revR = db.prepare('SELECT COALESCE(SUM(total), 0) as t FROM sales WHERE archived = 0 AND (status IS NULL OR status != \'returned\') AND type = \'sale\' AND date(' + salesDateBare + ') >= date(?) AND date(' + salesDateBare + ') <= date(?) AND ' + countedCondBare).get(...dateParams);
+    const profR = db.prepare('SELECT COALESCE(SUM(profit), 0) as t FROM sales WHERE archived = 0 AND (status IS NULL OR status != \'returned\') AND type = \'sale\' AND date(' + salesDateBare + ') >= date(?) AND date(' + salesDateBare + ') <= date(?) AND ' + countedCondBare).get(...dateParams);
+    const ordR = db.prepare('SELECT COUNT(*) as t FROM sales WHERE archived = 0 AND (status IS NULL OR status != \'returned\') AND type = \'sale\' AND date(' + salesDateBare + ') >= date(?) AND date(' + salesDateBare + ') <= date(?) AND ' + countedCondBare).get(...dateParams);
     const totalRevenue = revR ? revR.t : 0;
     const totalProfit = profR ? profR.t : 0;
     const totalOrders = ordR ? ordR.t : 0;
@@ -106,6 +123,7 @@ router.get('/data', (req, res) => {
       COUNT(*) as order_count
       FROM sales WHERE archived = 0 AND type = 'sale' AND (status IS NULL OR status != 'returned')
       AND date(date) = date(?)
+      AND ${countedCondBare}
     `).get(todayStr);
     const todayKegs = (todayDeliver ? todayDeliver.total_deliver : 0) - (todayDeliver ? todayDeliver.total_return : 0);
     const todayOrderCount = todayDeliver ? todayDeliver.order_count : 0;
@@ -119,19 +137,20 @@ router.get('/data', (req, res) => {
       WHERE s.archived = 0 AND s.type = 'sale'
       AND (s.status IS NULL OR s.status != 'returned')
       AND date(s.date) = date(?)
+      AND ${countedCond}
       GROUP BY p.id
       ORDER BY qty DESC
     `).all(todayStr);
 
     // Daily breakdown - bao gồm tất cả đơn có doanh thu
     const daily = db.prepare(
-      "SELECT date(" + dateCol + ") as date, COALESCE(SUM(s.total), 0) as revenue, COALESCE(SUM(s.profit), 0) as profit, COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.archived = 0 AND date(e.date) = date(" + dateCol + ")), 0) as expense FROM sales s WHERE s.archived = 0 AND s.type = 'sale' AND (s.status IS NULL OR s.status != 'returned') AND " + dateCond +
+      "SELECT date(" + dateCol + ") as date, COALESCE(SUM(s.total), 0) as revenue, COALESCE(SUM(s.profit), 0) as profit, COALESCE((SELECT SUM(e.amount) FROM expenses e WHERE e.archived = 0 AND date(e.date) = date(" + dateCol + ")), 0) as expense FROM sales s WHERE s.archived = 0 AND s.type = 'sale' AND (s.status IS NULL OR s.status != 'returned') AND " + dateCond + " AND " + countedCond +
       " GROUP BY date(" + dateCol + ") ORDER BY date DESC LIMIT 30"
     ).all(...dateParams);
 
     // Profit by product (loại trừ items free/price=0)
     const profitByProduct = db.prepare(
-      'SELECT p.id, p.name, p.type, SUM(si.quantity) as quantity_sold, COUNT(DISTINCT si.sale_id) as order_count, SUM(si.quantity * si.price) as revenue, SUM(si.quantity * si.cost_price) as cost, SUM(si.profit) as profit FROM sale_items si JOIN products p ON p.id = si.product_id JOIN sales s ON s.id = si.sale_id WHERE s.archived = 0 AND s.type = \'sale\' AND si.price > 0 AND (s.status IS NULL OR s.status != \'returned\') AND ' + dateCond +
+      'SELECT p.id, p.name, p.type, SUM(si.quantity) as quantity_sold, COUNT(DISTINCT si.sale_id) as order_count, SUM(si.quantity * si.price) as revenue, SUM(si.quantity * si.cost_price) as cost, SUM(si.profit) as profit FROM sale_items si JOIN products p ON p.id = si.product_id JOIN sales s ON s.id = si.sale_id WHERE s.archived = 0 AND s.type = \'sale\' AND si.price > 0 AND (s.status IS NULL OR s.status != \'returned\') AND ' + dateCond + ' AND ' + countedCond +
       ' GROUP BY p.id ORDER BY SUM(si.profit) DESC LIMIT 20'
     ).all(...dateParams);
 
@@ -139,7 +158,7 @@ router.get('/data', (req, res) => {
     // Dùng SUM(si.profit) thay vì SUM(s.profit) để tránh duplicate khi JOIN tạo multiple rows
     let profitByCustomer = db.prepare(
       'SELECT c.id, c.name, COUNT(DISTINCT s.id) as order_count, SUM(s.total) as revenue, SUM(si.profit) as profit, SUM(si.quantity) as qty ' +
-      'FROM sales s JOIN customers c ON c.id = s.customer_id JOIN sale_items si ON si.sale_id = s.id AND si.price > 0 WHERE s.archived = 0 AND s.type = \'sale\' AND ' + dateCond +
+      'FROM sales s JOIN customers c ON c.id = s.customer_id JOIN sale_items si ON si.sale_id = s.id AND si.price > 0 WHERE s.archived = 0 AND s.type = \'sale\' AND ' + dateCond + ' AND ' + countedCond +
       ' GROUP BY c.id ORDER BY profit DESC'
     ).all(...dateParams);
 
@@ -148,7 +167,7 @@ router.get('/data', (req, res) => {
       'FROM sale_items si ' +
       'JOIN sales s ON s.id = si.sale_id ' +
       'JOIN products p ON p.id = si.product_id ' +
-      "WHERE s.archived = 0 AND s.type = 'sale' AND si.price > 0 AND (s.status IS NULL OR s.status != 'returned') AND " + dateCond
+      "WHERE s.archived = 0 AND s.type = 'sale' AND si.price > 0 AND (s.status IS NULL OR s.status != 'returned') AND " + dateCond + " AND " + countedCond
     ).all(...dateParams);
     const literByCustomerId = {};
     for (let lr = 0; lr < literRows.length; lr++) {

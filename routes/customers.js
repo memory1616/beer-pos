@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../database');
 const path = require('path');
+const PreOrderSQL = require('../src/services/PreOrderSQL');
 
 // GET /customers - Serve HTML file
 router.get('/', (req, res) => {
@@ -13,9 +14,10 @@ router.get('/', (req, res) => {
 
 // GET /customers/data - Get customers page data
 router.get('/data', (req, res) => {
-  const currentYear = new Date().getFullYear();
-  const currentMonth = new Date().getMonth() + 1;
-  const currentMonthStr = currentMonth.toString().padStart(2, '0');
+  // ⚠️ Tháng/năm theo GIỜ VIỆT NAM (không dùng `new Date()` — giờ máy).
+  const todayStr = db.getVietnamDateStr();
+  const currentYear = todayStr.slice(0, 4);
+  const currentMonthStr = todayStr.slice(5, 7);
 
   // Pagination: page=1&limit=100 (default 100 per page for client-side search)
   const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -68,17 +70,21 @@ router.get('/data', (req, res) => {
       WHERE s.type = 'sale' AND s.archived = 0
         AND strftime('%Y', s.date) = ? AND strftime('%m', s.date) = ?
         AND si.price > 0 AND p.type = 'keg'
+        AND ${PreOrderSQL.COUNTED_FILTER}
+        AND ${PreOrderSQL.NOT_FUTURE_FILTER}
       GROUP BY customer_id
     ) cm ON cm.customer_id = c.id
     LEFT JOIN (
       SELECT customer_id, COALESCE(SUM(total), 0) as total_revenue
-      FROM sales WHERE type = 'sale' AND archived = 0 GROUP BY customer_id
+      FROM sales WHERE type = 'sale' AND archived = 0
+        AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
+      GROUP BY customer_id
     ) cs ON cs.customer_id = c.id
     WHERE ${whereClause}${searchClause}${regionClause}
     ORDER BY c.name
   `;
 
-  const queryParams = [currentYear.toString(), currentMonthStr, ...searchParams];
+  const queryParams = [currentYear.toString(), currentMonthStr, todayStr, ...searchParams];
 
   if (tab === 'archived') {
     const countQuery = `SELECT COUNT(*) as total FROM customers c WHERE c.archived = 1${searchClause}${regionClause}`;

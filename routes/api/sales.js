@@ -1149,11 +1149,13 @@ router.get('/walkin-kegs/summary', (req, res) => {
     const totalDelivered = db.prepare(`
       SELECT COALESCE(SUM(deliver_kegs), 0) as total FROM sales
       WHERE type = 'sale' AND archived = 0 AND (customer_id IS NULL OR customer_id = 0)
+        AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
     `).get();
 
     const totalReturned = db.prepare(`
       SELECT COALESCE(SUM(return_kegs), 0) as total FROM sales
       WHERE type = 'sale' AND archived = 0 AND (customer_id IS NULL OR customer_id = 0)
+        AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
     `).get();
 
     const notCollected = totalDelivered.total - totalReturned.total;
@@ -1165,6 +1167,7 @@ router.get('/walkin-kegs/summary', (req, res) => {
         COALESCE(SUM(return_kegs), 0) as returned
       FROM sales
       WHERE type = 'sale' AND archived = 0 AND (customer_id IS NULL OR customer_id = 0)
+        AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
       GROUP BY strftime('%Y-%m', date)
       ORDER BY month DESC
       LIMIT 12
