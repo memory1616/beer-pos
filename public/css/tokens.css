@@ -1,535 +1,514 @@
 /**
  * ============================================================
- * Beer POS — Design Tokens  v5 (Binance Finance System)
+ * Beer POS — Design Tokens  v9 (Beer Warehouse)
  * ============================================================
- * This file defines ALL design tokens for the Beer POS system.
- * All colors MUST be referenced via CSS variables, never hard-coded.
- * Light mode uses .light class on <html>, dark mode uses .dark.
+ * Nguồn sự thật DUY NHẤT cho mọi token. Mọi màu/size/gap trong app
+ * PHẢI tham chiếu qua biến ở đây — không hardcode.
  *
- * Usage:
- *   :root { --token: value; }          ← default (dark)
- *   :root.light { --token: value; }    ← light override
+ * Thế giới sản phẩm: kho bia & thùng nhôm giữa trưa ở Tây Ninh.
+ *   - Nền & chữ: ramp trung tính ấm (nhôm xướt, giấy giao nhận)
+ *   - Accent: hổ phách bia (amber), đủ tương phản AA ở CẢ 2 theme
+ *   - Ngữ nghĩa: xanh lá / đỏ / hổ phách / xanh dương — chỉ mang ý nghĩa
+ *
+ * Theme: `.light` hoặc [data-theme="light"] trên <html> = sáng.
+ *        `.dark`  hoặc [data-theme="dark"]  trên <html> = tối (mặc định).
  * ============================================================
  */
 
-/* =====================   TOKEN VERSION   ===================== */
+@import url('/fonts/be-vietnam-pro.css');
+
 :root {
-  --dt-version: "6.0.0-spacing";
+  --dt-version: "9.0.0-beer";
 }
 
-/* =====================   CORE PALETTE   ===================== */
-/* Dark (default) — Binance Palette */
+/* =====================   TYPE   ===================== */
 :root {
-  /* Brand */
-  --accent:           #FCD535;
-  --accent-hover:     #F0B90B;
-  --accent-dim:      rgba(252, 213, 53, 0.12);
-  --accent-shadow:   rgba(252, 213, 53, 0.28);
+  --font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Mono cho chữ số: cột số vỏ, tiền, mã — cần canh cột chính xác */
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', Menlo, Consolas, monospace;
 
-  /* Financial */
-  --success:         #0ECB81;
-  --success-dim:     rgba(14, 203, 129, 0.12);
-  --success-hover:   #00B370;
-  --success-shadow:  rgba(14, 203, 129, 0.25);
+  /* Scale — 6 bước. Không thêm bước mới. */
+  --text-xs:   12px;   /* label, meta, caption */
+  --text-sm:   13px;   /* caption dài, chú thích */
+  --text-base: 14px;   /* body, nav, hầu hết UI */
+  --text-lg:   16px;   /* tiêu đề section, input */
+  --text-md:   15px;   /* alias cho --text-lg */
+  --text-xl:   20px;   /* tiêu đề trang, con số lớn */
+  --text-2xl:  28px;   /* figure chính */
+  --text-3xl:  34px;   /* dùng rất hiếm */
+  --text-4xl:  44px;   /* dùng rất hiếm */
 
-  --danger:          #F6465D;
-  --danger-dim:      rgba(246, 70, 93, 0.12);
-  --danger-hover:    #E53E52;
-  --danger-shadow:   rgba(246, 70, 93, 0.25);
+  /* 2 weight + 1 nhấn mạnh hiếm. Không 700/800/900. */
+  --font-normal:   400;
+  --font-medium:   500;
+  --font-semibold: 600;
+  --font-bold:     600;   /* alias cũ → dùng weight 600 */
+  --font-extrabold: 600;  /* alias cũ → dùng weight 600 */
 
-  /* Status */
-  --warning:         #F0B90B;
-  --warning-dim:     rgba(240, 185, 11, 0.12);
-  --info:            #3B7AFE;
-  --info-dim:        rgba(59, 122, 254, 0.12);
-  --info-shadow:     rgba(59, 122, 254, 0.25);
-
-  /* Aliases */
-  --primary:         var(--accent);
-  --green:           var(--success);
-  --red:             var(--danger);
-  --color-primary:   var(--accent);
-  --color-success:   var(--success);
-  --color-danger:    var(--danger);
-  --color-info:      var(--info);
-  --color-warning:   var(--warning);
-
-  /* Background */
-  --bg-primary:      #0B0E11;
-  --bg-secondary:    #161A1E;
-  --bg-card:         #1E2329;
-  --bg-hover:        #2B3139;
-
-  /* Text */
-  --text-primary:    #EAECEF;
-  --text-secondary:  #848E9C;
-  --text-disabled:   #5E6673;
-  --text-on-dark:    #0B0E11;
-  --text-on-light:   #EAECEF;
-
-  /* Border */
-  --border:          #2B3139;
-  --border-strong:   #3A4250;
-
-  /* Interactive */
-  --bg-active:       rgba(255, 255, 255, 0.10);
-
-  /* Aliases */
-  --bg:              var(--bg-primary);
-  --card:            var(--bg-card);
-  --text-main:       var(--text-primary);
-  --text-muted:      var(--text-secondary);
-  --color-bg:        var(--bg-primary);
-  --color-card:      var(--bg-card);
-  --color-text:      var(--text-primary);
-
-  /* Typography */
-  --font-family:        'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono:          'JetBrains Mono', 'Fira Code', monospace;
-
-  /* Font Sizes — Standard Scale */
-  --text-xs:   12px;
-  --text-sm:   13px;
-  --text-base: 14px;
-  --text-md:   14px;
-  --text-lg:   16px;
-  --text-xl:   18px;
-  --text-2xl:  20px;
-  --text-3xl:  24px;
-  --text-4xl:  28px;
-
-  /* Font Weights */
-  --font-normal:    400;
-  --font-medium:    500;
-  --font-semibold:  600;
-  --font-bold:      700;
-  --font-extrabold: 800;
-
-  /* Line Heights */
-  --lh-tight:   1.2;
+  --lh-tight:   1.25;
   --lh-normal:  1.5;
-  --lh-relaxed: 1.6;
+  --lh-relaxed: 1.65;
+}
 
-  /* Spacing Scale — 4px base, production standard */
+/* =====================   SPACING (4px grid)   ===================== */
+:root {
   --space-0:  0px;
-  --space-1:  4px;   /* Tight spacing */
-  --space-2:  8px;   /* Compact spacing */
-  --space-3:  12px;  /* Default small */
-  --space-4:  16px;  /* Default medium */
-  --space-5:  24px;  /* Default large */
-  --space-6:  32px;  /* Section spacing */
-  --space-7:  48px;  /* Extra large */
-  --space-8:  64px;  /* Section gap */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-7:  32px;
+  --space-8:  40px;
+  --space-9:  48px;
+  --space-10: 64px;
+}
 
-  /* Border Radius Scale — consistent with 4px base */
+/* =====================   RADIUS (lồng nhau)   ===================== */
+/* inner = outer − padding, không bao giờ < 4 */
+:root {
   --radius-none: 0px;
-  --radius-xs:   4px;
-  --radius-sm:   6px;
-  --radius-md:   8px;
-  --radius-lg:   12px;
-  --radius-xl:   16px;
-  --radius-2xl:  20px;
+  --radius-xs:   4px;   /* keycap, tag nhỏ */
+  --radius-sm:   6px;   /* control nhỏ */
+  --radius-md:   8px;   /* input, button */
+  --radius-lg:  12px;   /* row, card */
+  --radius-xl:  16px;   /* panel */
+  --radius-2xl: 20px;
   --radius-full: 9999px;
+}
 
-  /* Shadows — Dark Theme */
-  --shadow-xs:     0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm:     0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-md:     0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lg:     0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-xl:     0 16px 48px rgba(0, 0, 0, 0.6);
-  --shadow-primary: 0 4px 14px var(--primary-shadow);
-  --shadow-success: 0 4px 14px var(--green-shadow);
-  --shadow-danger:  0 4px 14px var(--red-shadow);
-  --shadow-info:    0 4px 14px var(--info-shadow);
+/* =====================   MOTION   ===================== */
+:root {
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Layout */
-  --header-height:      56px;
-  --bottomnav-height:  64px;
+  --transition-fast:   0.15s var(--ease-out);   /* hover, press */
+  --transition-normal: 0.2s var(--ease-out);    /* menu, popover */
+  --transition-slow:   0.32s var(--ease-out);   /* entrance */
+}
+
+/* =====================   LAYOUT   ===================== */
+:root {
+  --header-height:     52px;
+  --bottomnav-height:  60px;
+  --bottom-nav-height: 60px;
   --safe-area-top:     env(safe-area-inset-top, 0px);
   --safe-area-bottom:  env(safe-area-inset-bottom, 0px);
 
-  /* Z-Index */
-  --z-base:       0;
-  --z-dropdown:   200;
-  --z-sticky:     500;
-  --z-header:     1000;
-  --z-bottomnav:  999;
-  --z-overlay:    5000;
-  --z-modal:      10000;
-  --z-toast:      9999;
-  --z-tooltip:    11000;
+  --z-base:      0;
+  --z-dropdown:  200;
+  --z-sticky:    500;
+  --z-header:    1000;
+  --z-bottomnav: 999;
+  --z-overlay:   5000;
+  --z-modal:     10000;
+  --z-toast:     9999;
+  --z-tooltip:   11000;
 
-  /* Transitions */
-  --transition-fast:   0.15s ease;
-  --transition-normal: 0.2s ease;
-  --transition-slow:   0.3s ease;
-
-  /* Touch targets */
   --touch-min: 44px;
-
-  /* Skeleton colors */
-  --skeleton-bg: rgba(148, 163, 184, 0.1);
-  --skeleton-highlight: rgba(148, 163, 184, 0.2);
-
-  /* Opacity */
-  --opacity-disabled: 0.4;
-  --opacity-muted:     0.6;
+  --tap:       44px;
 }
 
-/* =====================   SEMANTIC COLOR TOKENS   =====================
-   Mỗi nghiệp vụ dùng MỘT semantic token. Mỗi theme cung cấp giá trị riêng
-   cho cùng token đó → cùng ý nghĩa nghiệp vụ, khác biểu hiện trực quan.
-
-   Token gốc (--success, --danger…) KHÔNG đổi → mọi code cũ vẫn chạy đúng.
-   Token semantic bổ sung cho các case cần biến thể theo theme. */
-
-/* ── Semantic: SUCCESS (tổng thanh toán, doanh thu, giao vỏ) ── */
-:root {
-  --color-success:        var(--success);
-  --color-success-bg:     var(--success-dim);
-  --color-success-border: rgba(14, 203, 129, 0.35);
-  --color-success-text:   var(--success);
-}
-
-/* ── Semantic: DANGER (thu vỏ, công nợ quá hạn) ── */
-:root {
-  --color-danger:        var(--danger);
-  --color-danger-bg:     var(--danger-dim);
-  --color-danger-border: rgba(246, 70, 93, 0.35);
-  --color-danger-text:   var(--danger);
-}
-
-/* ── Semantic: WARNING (đang giữ vỏ, sản lượng tích lũy, tiến độ thưởng) ── */
-:root {
-  --color-warning:        var(--warning);
-  --color-warning-bg:     var(--warning-dim);
-  --color-warning-border: rgba(240, 185, 11, 0.35);
-  --color-warning-text:   var(--warning);
-}
-
-/* ── Semantic: INFO (thông tin hệ thống) ── */
-:root {
-  --color-info:        var(--info);
-  --color-info-bg:     var(--info-dim);
-  --color-info-border: rgba(59, 122, 254, 0.35);
-  --color-info-text:   var(--info);
-}
-
-/* ── Semantic: PROMOTION (thưởng quán mới, thưởng sản lượng tháng) ── */
-:root {
-  --color-promotion:        #B66CFF;
-  --color-promotion-bg:     rgba(182, 108, 255, 0.14);
-  --color-promotion-border: rgba(182, 108, 255, 0.40);
-  --color-promotion-text:   #DDD6FE;
-  --color-promotion-strong: #F0ABFC;
-}
-
-/* ── Card thưởng trên hoá đơn (`.promo-note--volume`) ──
-   Mỗi biến thể có bộ token riêng:
-     is-reward  → tím (đã đạt mốc / thưởng quán mới)
-     is-pending → cam  (chưa đạt mốc) */
-:root {
-  --promo-card-bg:        #1E1B2E;
-  --promo-card-border:    #7C3AED;
-
-  --promo-title:          #C084FC;
-  --promo-text:           #DDD6FE;
-  --promo-strong:         #F0ABFC;
-
-  --promo-pending-bg:      rgba(245, 158, 11, 0.18);
-  --promo-pending-border:  rgba(245, 158, 11, 0.45);
-  --promo-pending-title:   #FBBF24;
-  --promo-pending-text:    #FDE68A;
-  --promo-pending-strong:  #FCD34D;
-
-  --promo-newshop-bg:      rgba(251, 191, 36, 0.20);
-  --promo-newshop-border:  rgba(251, 191, 36, 0.50);
-  --promo-newshop-title:   #FCD34D;
-  --promo-newshop-text:    #FEF3C7;
-  --promo-newshop-strong:  #FBBF24;
-}
-
-/* =====================   LIGHT MODE TOKENS   ===================== */
-:root.light,
-:root[data-theme="light"] {
-  /* Background — Stripe inspired (nền xám nhạt, card trắng) */
-  --bg-primary:      #F8FAFC;
-  --bg-secondary:    #F1F5F9;
-  --bg-card:        #FFFFFF;
-  --bg-hover:       #F1F5F9;
-
-  /* Text */
-  --text-primary:    #1E293B;
-  --text-secondary:  #475569;
-  --text-disabled:   #94A3B8;
-  --text-on-dark:    #EAECEF;
-  --text-on-light:   #1E293B;
-
-  /* Border */
-  --border:          #E2E8F0;
-  --border-strong:    #CBD5E1;
-
-  /* Shadows */
-  --shadow-xs:     0 1px 2px rgba(15, 23, 42, 0.05);
-  --shadow-sm:     0 2px 8px rgba(15, 23, 42, 0.06);
-  --shadow-md:     0 4px 16px rgba(15, 23, 42, 0.08);
-  --shadow-lg:     0 8px 32px rgba(15, 23, 42, 0.10);
-  --shadow-xl:     0 16px 48px rgba(15, 23, 42, 0.14);
-  --shadow-primary: 0 4px 14px rgba(245, 158, 11, 0.24);
-  --shadow-success: 0 4px 14px rgba(21, 128, 61, 0.20);
-  --shadow-danger:  0 4px 14px rgba(220, 38, 38, 0.20);
-  --shadow-info:    0 4px 14px rgba(29, 78, 216, 0.20);
-
-  /* ── Semantic: sắc độ đậm hơn để đạt WCAG AA trên nền sáng ── */
-  --success:        #15803D;
-  --success-dim:    rgba(21, 128, 61, 0.10);
-  --success-hover:  #166534;
-  --success-shadow: rgba(21, 128, 61, 0.25);
-
-  --danger:         #DC2626;
-  --danger-dim:     rgba(220, 38, 38, 0.10);
-  --danger-hover:   #B91C1C;
-  --danger-shadow:  rgba(220, 38, 38, 0.25);
-
-  --warning:        #946200;
-  --warning-dim:    rgba(146, 98, 0, 0.12);
-  --info:           #1D4ED8;
-  --info-dim:       rgba(29, 78, 216, 0.10);
-  --info-shadow:    rgba(29, 78, 216, 0.25);
-
-  --color-success:        var(--success);
-  --color-success-bg:     var(--success-dim);
-  --color-success-border: rgba(21, 128, 61, 0.30);
-  --color-success-text:   var(--success);
-
-  --color-danger:        var(--danger);
-  --color-danger-bg:     var(--danger-dim);
-  --color-danger-border: rgba(220, 38, 38, 0.30);
-  --color-danger-text:   var(--danger);
-
-  --color-warning:        var(--warning);
-  --color-warning-bg:     var(--warning-dim);
-  --color-warning-border: rgba(146, 98, 0, 0.30);
-  --color-warning-text:   var(--warning);
-
-  --color-info:        var(--info);
-  --color-info-bg:     var(--info-dim);
-  --color-info-border: rgba(29, 78, 216, 0.30);
-  --color-info-text:   var(--info);
-
-  --color-promotion:        #6D28D9;
-  --color-promotion-bg:     #F5F0FF;
-  --color-promotion-border: #8B5CF6;
-  --color-promotion-text:   #5B21B6;
-  --color-promotion-strong: #5B21B6;
-
-  /* ── Card thưởng trên hoá đơn — nền tím nhạt, chữ tím đậm ── */
-  --promo-card-bg:        #F5F0FF;
-  --promo-card-border:    #8B5CF6;
-
-  --promo-title:          #6D28D9;
-  --promo-text:           #5B21B6;
-  --promo-strong:         #5B21B6;
-
-  --promo-pending-bg:      #FFFBEB;
-  --promo-pending-border:  #FCD34D;
-  --promo-pending-title:   #946200;
-  --promo-pending-text:    #78350F;
-  --promo-pending-strong:  #78350F;
-
-  --promo-newshop-bg:      #FFFBEB;
-  --promo-newshop-border:  #FCD34D;
-  --promo-newshop-title:   #946200;
-  --promo-newshop-text:    #78350F;
-  --promo-newshop-strong:  #78350F;
-}
-
-/* =====================   DARK MODE (EXPLICIT)   ===================== */
+/* ============================================================
+   DARK (mặc định) — kho bia giữa đêm
+   ============================================================ */
+:root,
 :root.dark,
 :root[data-theme="dark"] {
-  /* Background */
-  --bg-primary:      #0B0E11;
-  --bg-secondary:    #161A1E;
-  --bg-card:        #1E2329;
-  --bg-hover:        #2B3139;
+  /* ── Accent: hổ phách bia ── */
+  --accent:         #F2A93B;
+  --accent-hover:   #F7B863;
+  --accent-dim:     rgba(242, 169, 59, 0.12);
+  --accent-shadow:  rgba(242, 169, 59, 0.22);
+  --accent-ink:     #1A1208;          /* chữ trên nền accent */
+  --text-on-accent: #1A1208;
 
-  /* Text */
-  --text-primary:    #EAECEF;
-  --text-secondary:  #848E9C;
-  --text-disabled:   #5E6673;
-  --text-on-dark:    #0B0E11;
-  --text-on-light:   #EAECEF;
+  /* Alias cũ — giữ để code cũ chạy đúng */
+  --primary:        var(--accent);
+  --primary-hover:  var(--accent-hover);
+  --primary-dim:    var(--accent-dim);
+  --primary-shadow: var(--accent-shadow);
+  --color-primary:  var(--accent);
 
-  /* Border */
-  --border:          #2B3139;
-  --border-strong:   #3A4250;
+  /* ── Ngữ nghĩa ── */
+  --success:        #3FB37C;
+  --success-dim:    rgba(63, 179, 124, 0.13);
+  --success-hover:  #4FC78E;
+  --success-shadow: rgba(63, 179, 124, 0.20);
+  --green:          var(--success);
+  --green-dim:      var(--success-dim);
+  --green-shadow:   var(--success-shadow);
 
-  /* Shadows */
-  --shadow-xs:     0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-sm:     0 2px 8px rgba(0, 0, 0, 0.35);
-  --shadow-md:     0 4px 16px rgba(0, 0, 0, 0.4);
-  --shadow-lg:     0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-xl:     0 16px 48px rgba(0, 0, 0, 0.6);
-  --shadow-primary: 0 4px 14px rgba(252, 213, 53, 0.28);
-  --shadow-success: 0 4px 14px rgba(14, 203, 129, 0.25);
-  --shadow-danger:  0 4px 14px rgba(246, 70, 93, 0.25);
-  --shadow-info:    0 4px 14px rgba(59, 122, 254, 0.25);
+  --danger:         #F2555A;
+  --danger-dim:     rgba(242, 85, 90, 0.13);
+  --danger-hover:   #F56B70;
+  --danger-shadow:  rgba(242, 85, 90, 0.20);
+  --red:            var(--danger);
+  --red-dim:        var(--danger-dim);
+  --red-hover:      var(--danger-hover);
+  --red-shadow:     var(--danger-shadow);
 
-  /* ── Semantic tokens (explicit) ── */
-  --color-success:        #0ECB81;
-  --color-success-bg:     rgba(14, 203, 129, 0.12);
-  --color-success-border: rgba(14, 203, 129, 0.35);
-  --color-success-text:   #0ECB81;
+  --warning:        #D9A02B;
+  --warning-dim:    rgba(217, 160, 43, 0.13);
+  --warning-hover:  #E5AF42;
+  --info:           #4C8DD9;
+  --info-dim:       rgba(76, 141, 217, 0.13);
+  --info-hover:     #609BE0;
+  --info-shadow:    rgba(76, 141, 217, 0.20);
 
-  --color-danger:        #F6465D;
-  --color-danger-bg:     rgba(246, 70, 93, 0.12);
-  --color-danger-border: rgba(246, 70, 93, 0.35);
-  --color-danger-text:   #F6465D;
+  /* ── Bề mặt ── */
+  --bg-primary:   #141413;
+  --bg-secondary: #1C1B1A;
+  --bg-card:      #232120;
+  --bg-hover:     #2C2A28;
+  --bg-active:    rgba(237, 234, 228, 0.08);
 
-  --color-warning:        #F0B90B;
-  --color-warning-bg:     rgba(240, 185, 11, 0.12);
-  --color-warning-border: rgba(240, 185, 11, 0.35);
-  --color-warning-text:   #F0B90B;
+  /* Alias cũ — trước đây KHÔNG ĐỊNH NGHĨA, khiến rule mất nền */
+  --bg:            var(--bg-primary);
+  --bg-soft:       var(--bg-secondary);
+  --bg-tertiary:   var(--bg-hover);
+  --bg-card-soft:  var(--bg-hover);
+  --card:          var(--bg-card);
+  --card-soft:     var(--bg-hover);
+  --card-secondary:var(--bg-secondary);
+  --card-active:   var(--bg-hover);
+  --color-bg:      var(--bg-primary);
+  --color-bg-hover:var(--bg-hover);
+  --color-card:    var(--bg-card);
 
-  --color-info:        #3B7AFE;
-  --color-info-bg:     rgba(59, 122, 254, 0.12);
-  --color-info-border: rgba(59, 122, 254, 0.35);
-  --color-info-text:   #3B7AFE;
+  /* ── Chữ ── */
+  --text-primary:   #EDEAE4;
+  --text-secondary: #A6A19A;
+  --text-disabled:  #8A857C;
+  --text-main:      var(--text-primary);
+  --text-muted:     var(--text-secondary);
+  --color-text:     var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted:     var(--text-secondary);
+  --text-on-dark:   #141413;   /* chữ trên nền accent */
+  --text-on-light:  #EDEAE4;
 
-  --color-promotion:        #B66CFF;
-  --color-promotion-bg:     rgba(182, 108, 255, 0.14);
-  --color-promotion-border: rgba(182, 108, 255, 0.40);
-  --color-promotion-text:   #DDD6FE;
-  --color-promotion-strong: #F0ABFC;
+  /* ── Viền ── */
+  --border:        #302E2C;
+  --border-strong: #454240;
+  --border-default:var(--border);
+  --border-light:  #302E2C;
+  --color-border:  var(--border);
 
-  /* ── Card thưởng trên hoá đơn (dark) ── */
-  --promo-card-bg:        #1E1B2E;
-  --promo-card-border:    #A78BFA;
+  /* ── Shadow: trên nền tối, độ sâu đến từ surface step, không từ bóng đen đậm ── */
+  --shadow-xs:     0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-sm:     0 1px 3px rgba(0, 0, 0, 0.34);
+  --shadow-md:     0 4px 14px rgba(0, 0, 0, 0.40);
+  --shadow-lg:     0 10px 30px rgba(0, 0, 0, 0.46);
+  --shadow-xl:     0 18px 48px rgba(0, 0, 0, 0.54);
+  --shadow-primary: 0 1px 2px rgba(0, 0, 0, 0.30);   /* KHÔNG glow màu */
+  --shadow-success: 0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-danger:  0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-info:    0 1px 2px rgba(0, 0, 0, 0.30);
+  --shadow-gold:    0 1px 2px rgba(0, 0, 0, 0.30);
 
-  --promo-title:          #C084FC;
-  --promo-text:           #DDD6FE;
-  --promo-strong:         #F0ABFC;
+  /* ── Semantic aliases ── */
+  --color-success:        var(--success);
+  --color-success-bg:     var(--success-dim);
+  --color-success-border: rgba(63, 179, 124, 0.32);
+  --color-success-text:   var(--success);
 
-  --promo-pending-bg:      rgba(245, 158, 11, 0.18);
-  --promo-pending-border:  rgba(245, 158, 11, 0.45);
-  --promo-pending-title:   #FBBF24;
-  --promo-pending-text:    #FDE68A;
-  --promo-pending-strong:  #FCD34D;
+  --color-danger:        var(--danger);
+  --color-danger-bg:     var(--danger-dim);
+  --color-danger-border: rgba(242, 85, 90, 0.32);
+  --color-danger-text:   var(--danger);
 
-  --promo-newshop-bg:      rgba(251, 191, 36, 0.20);
-  --promo-newshop-border:  rgba(251, 191, 36, 0.50);
-  --promo-newshop-title:   #FCD34D;
-  --promo-newshop-text:    #FEF3C7;
-  --promo-newshop-strong:  #FBBF24;
+  --color-warning:        var(--warning);
+  --color-warning-bg:     var(--warning-dim);
+  --color-warning-border: rgba(217, 160, 43, 0.32);
+  --color-warning-text:   var(--warning);
+
+  --color-info:        var(--info);
+  --color-info-bg:     var(--info-dim);
+  --color-info-border: rgba(76, 141, 217, 0.32);
+  --color-info-text:   var(--info);
+
+  /* Khuyến mãi — TEAL, không phải tím (tím là dấu hiệu "AI/crypto") */
+  --color-promotion:        #2FA79A;
+  --color-promotion-bg:     rgba(47, 167, 154, 0.12);
+  --color-promotion-border: rgba(47, 167, 154, 0.34);
+  --color-promotion-text:   #8FDDD0;
+  --color-promotion-strong: #5FD3C2;
+
+  /* Card thưởng trên hoá đơn */
+  --promo-card-bg:     #16211F;
+  --promo-card-border: #2FA79A;
+  --promo-title:       #5FD3C2;
+  --promo-text:        #8FDDD0;
+  --promo-strong:      #5FD3C2;
+
+  --promo-pending-bg:      #241D12;
+  --promo-pending-border:  #D9A02B;
+  --promo-pending-title:   #F5C06B;
+  --promo-pending-text:    #E8D4A8;
+  --promo-pending-strong:  #F5C06B;
+
+  --promo-newshop-bg:      #241D12;
+  --promo-newshop-border:  #D9A02B;
+  --promo-newshop-title:   #F5C06B;
+  --promo-newshop-text:    #E8D4A8;
+  --promo-newshop-strong:  #F5C06B;
 }
 
-/* =====================   STATUS / CONTEXT TOKENS   ===================== */
-/* Status badge colors */
+/* ============================================================
+   LIGHT — kho bia giữa trưa
+   ============================================================ */
+:root.light,
+:root[data-theme="light"] {
+  --accent:         #B45309;
+  --accent-hover:   #9A4707;
+  --accent-dim:     rgba(180, 83, 9, 0.09);
+  --accent-shadow:  rgba(180, 83, 9, 0.18);
+  --accent-ink:     #FFFFFF;
+  --text-on-accent: #FFFFFF;
+
+  --primary:        var(--accent);
+  --primary-hover:  var(--accent-hover);
+  --primary-dim:    var(--accent-dim);
+  --primary-shadow: var(--accent-shadow);
+  --color-primary:  var(--accent);
+
+  --success:        #15803D;
+  --success-dim:    rgba(21, 128, 61, 0.09);
+  --success-hover:  #166534;
+  --success-shadow: rgba(21, 128, 61, 0.16);
+  --green:          var(--success);
+  --green-dim:      var(--success-dim);
+  --green-shadow:   var(--success-shadow);
+
+  --danger:         #DC2626;
+  --danger-dim:     rgba(220, 38, 38, 0.09);
+  --danger-hover:   #B91C1C;
+  --danger-shadow:  rgba(220, 38, 38, 0.16);
+  --red:            var(--danger);
+  --red-dim:        var(--danger-dim);
+  --red-hover:      var(--danger-hover);
+  --red-shadow:     var(--danger-shadow);
+
+  --warning:        #946200;
+  --warning-dim:    rgba(148, 98, 0, 0.10);
+  --warning-hover:  #7A4A08;
+  --info:           #1D4ED8;
+  --info-dim:       rgba(29, 78, 216, 0.09);
+  --info-hover:     #1E40AF;
+  --info-shadow:    rgba(29, 78, 216, 0.16);
+
+  --bg-primary:   #F7F5F2;
+  --bg-secondary: #FFFFFF;
+  --bg-card:      #FFFFFF;
+  --bg-hover:     #EFEDE8;
+  --bg-active:    rgba(31, 29, 26, 0.05);
+
+  --bg:            var(--bg-primary);
+  --bg-soft:       var(--bg-secondary);
+  --bg-tertiary:   var(--bg-hover);
+  --bg-card-soft:  var(--bg-hover);
+  --card:          var(--bg-card);
+  --card-soft:     var(--bg-hover);
+  --card-secondary:var(--bg-secondary);
+  --card-active:   var(--bg-hover);
+  --color-bg:      var(--bg-primary);
+  --color-bg-hover:var(--bg-hover);
+  --color-card:    var(--bg-card);
+
+  --text-primary:   #1F1D1A;
+  --text-secondary: #57534C;
+  --text-disabled:  #6E6960;
+  --text-main:      var(--text-primary);
+  --text-muted:     var(--text-secondary);
+  --color-text:     var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted:     var(--text-secondary);
+  --text-on-dark:   #FFFFFF;
+  --text-on-light:  #1F1D1A;
+
+  --border:        #E2DED6;
+  --border-strong: #CDC7BB;
+  --border-default:var(--border);
+  --border-light:  #EAE6DE;
+  --color-border:  var(--border);
+
+  --shadow-xs:     0 1px 2px rgba(31, 29, 26, 0.05);
+  --shadow-sm:     0 1px 2px rgba(31, 29, 26, 0.06);
+  --shadow-md:     0 4px 12px rgba(31, 29, 26, 0.07);
+  --shadow-lg:     0 10px 28px rgba(31, 29, 26, 0.09);
+  --shadow-xl:     0 18px 44px rgba(31, 29, 26, 0.12);
+  --shadow-primary: 0 1px 2px rgba(31, 29, 26, 0.06);
+  --shadow-success: 0 1px 2px rgba(31, 29, 26, 0.06);
+  --shadow-danger:  0 1px 2px rgba(31, 29, 26, 0.06);
+  --shadow-info:    0 1px 2px rgba(31, 29, 26, 0.06);
+  --shadow-gold:    0 1px 2px rgba(31, 29, 26, 0.06);
+
+  --color-success:        var(--success);
+  --color-success-bg:     var(--success-dim);
+  --color-success-border: rgba(21, 128, 61, 0.28);
+  --color-success-text:   var(--success);
+
+  --color-danger:        var(--danger);
+  --color-danger-bg:     var(--danger-dim);
+  --color-danger-border: rgba(220, 38, 38, 0.28);
+  --color-danger-text:   var(--danger);
+
+  --color-warning:        var(--warning);
+  --color-warning-bg:     var(--warning-dim);
+  --color-warning-border: rgba(148, 98, 0, 0.28);
+  --color-warning-text:   var(--warning);
+
+  --color-info:        var(--info);
+  --color-info-bg:     var(--info-dim);
+  --color-info-border: rgba(29, 78, 216, 0.28);
+  --color-info-text:   var(--info);
+
+  /* Alias utility-legacy: trước đây dùng nhưng KHÔNG định nghĩa ở đâu
+     → các class light-theme rơi về `unset`. Định nghĩa lại cho đúng. */
+  --accent-green:   var(--success);
+  --accent-info:    var(--info);
+  --accent-warning: var(--warning);
+  --accent-red:     var(--danger);
+  --accent-yellow:  var(--warning);
+  --purple:         #7C3AED;
+  --purple-light:   #EDE9FE;
+  --teal:           #0F766E;
+  --teal-light:     #CCFBF1;
+  --card-hover:     var(--bg-hover);
+  --border-color:   var(--border);
+  --bg-base:        var(--bg-primary);
+
+  --color-promotion:        #0F766E;
+  --color-promotion-bg:     #F0F6F5;
+  --color-promotion-border: #0F766E;
+  --color-promotion-text:   #0B5F58;
+  --color-promotion-strong: #0B5F58;
+
+  --promo-card-bg:     #F0F6F5;
+  --promo-card-border: #0F766E;
+  --promo-title:       #0B5F58;
+  --promo-text:        #0F766E;
+  --promo-strong:      #0B5F58;
+
+  --promo-pending-bg:      #FBF3E6;
+  --promo-pending-border:  #B45309;
+  --promo-pending-title:   #8F4007;
+  --promo-pending-text:    #7A4A08;
+  --promo-pending-strong:  #8F4007;
+
+  --promo-newshop-bg:      #FBF3E6;
+  --promo-newshop-border:  #B45309;
+  --promo-newshop-title:   #8F4007;
+  --promo-newshop-text:    #7A4A08;
+  --promo-newshop-strong:  #8F4007;
+
+  /* Alias utility-legacy (xem ghi chú ở light theme) */
+  --accent-green:   var(--success);
+  --accent-info:    var(--info);
+  --accent-warning: var(--warning);
+  --accent-red:     var(--danger);
+  --accent-yellow:  var(--warning);
+  --purple:         #A78BFA;
+  --purple-light:   #2E1065;
+  --teal:           #2FA79A;
+  --teal-light:     #134E4A;
+  --card-hover:     var(--bg-hover);
+  --border-color:   var(--border);
+  --bg-base:        var(--bg-primary);
+}
+
+/* =====================   STATUS   ===================== */
 :root {
-  --status-online:  var(--green);
-  --status-offline: var(--red);
+  --status-online:  var(--success);
+  --status-offline: var(--danger);
   --status-pending: var(--warning);
   --status-info:    var(--info);
+
+  --alert-danger-bg:   var(--danger-dim);
+  --alert-danger-border: rgba(220, 38, 38, 0.28);
+  --alert-success-bg:  var(--success-dim);
+  --alert-warning-bg:  var(--warning-dim);
+  --alert-info-bg:     var(--info-dim);
 }
 
-/* Alert / Danger tokens */
-:root {
-  --alert-danger-bg:   rgba(246, 70, 93, 0.12);
-  --alert-danger-border: rgba(246, 70, 93, 0.3);
-  --alert-success-bg:  rgba(14, 203, 129, 0.12);
-  --alert-warning-bg:  rgba(240, 185, 11, 0.12);
-  --alert-info-bg:    rgba(59, 122, 254, 0.12);
-}
-
-/* =====================   COMPONENT TOKENS   ===================== */
-/* Button tokens */
+/* =====================   COMPONENTS   ===================== */
 :root {
   --btn-primary-bg:     var(--accent);
-  --btn-primary-color:   var(--text-on-dark);
-  --btn-primary-shadow:   var(--shadow-primary);
-  --btn-primary-hover:    var(--accent-hover);
+  --btn-primary-color:  var(--text-on-accent);
+  --btn-primary-shadow: var(--shadow-primary);
+  --btn-primary-hover:  var(--accent-hover);
 
   --btn-secondary-bg:     var(--bg-hover);
   --btn-secondary-color:  var(--text-primary);
-  --btn-secondary-hover:  var(--border);
+  --btn-secondary-hover:  var(--border-strong);
 
-  --btn-danger-bg:       var(--danger);
-  --btn-danger-color:    var(--text-on-dark);
-  --btn-danger-shadow:    var(--shadow-danger);
+  --btn-danger-bg:     var(--danger);
+  --btn-danger-color:  var(--text-on-accent);
+  --btn-danger-shadow: var(--shadow-danger);
 
-  --btn-ghost-bg:         transparent;
-  --btn-ghost-color:      var(--text-secondary);
-  --btn-ghost-border:     var(--border);
+  --btn-ghost-bg:       transparent;
+  --btn-ghost-color:    var(--text-secondary);
+  --btn-ghost-border:   var(--border);
 
-  --btn-disabled-bg:     var(--bg-hover);
-  --btn-disabled-color:  var(--text-disabled);
-}
+  --btn-disabled-bg:    var(--bg-hover);
+  --btn-disabled-color: var(--text-disabled);
 
-/* Input tokens */
-:root {
   --input-bg:           var(--bg-secondary);
-  --input-border:        var(--border);
-  --input-color:         var(--text-primary);
-  --input-placeholder:   var(--text-secondary);
-  --input-focus-border:  var(--accent);
+  --input-border:       var(--border);
+  --input-color:        var(--text-primary);
+  --input-placeholder:  var(--text-secondary);
+  --input-focus-border: var(--accent);
   --input-focus-shadow: 0 0 0 3px var(--accent-dim);
-  --input-height:        44px;
-  --input-height-lg:     48px;
-}
+  --input-height:       44px;
+  --input-height-lg:    48px;
 
-/* Modal tokens */
-:root {
-  --modal-overlay-bg:     rgba(0, 0, 0, 0.65);
-  --modal-backdrop-bg:   rgba(0, 0, 0, 0.7);
-  --modal-card-bg:       var(--bg-card);
-  --modal-radius:        var(--radius-xl);
-}
+  --modal-overlay-bg:   rgba(20, 20, 19, 0.62);
+  --modal-backdrop-bg:  rgba(20, 20, 19, 0.62);
+  --modal-card-bg:      var(--bg-card);
+  --modal-radius:       var(--radius-xl);
 
-/* Card tokens */
-:root {
-  --card-bg:     var(--bg-card);
-  --card-border: var(--border);
-  --card-radius: var(--radius-lg);
-  --card-padding: 10px;
-  --card-shadow: var(--shadow-sm);
-  --card-hover-shadow: var(--shadow-md);
+  --card-bg:        var(--bg-card);
+  --card-border:    var(--border);
+  --card-radius:    var(--radius-lg);
+  --card-padding:   12px;
+  --card-shadow:    var(--shadow-xs);
+  --card-hover-shadow: var(--shadow-sm);
   --card-shadow-sm: var(--shadow-xs);
-}
 
-/* QR Code tokens */
-:root {
   --qr-bg:     #FFFFFF;
   --qr-radius: var(--radius-lg);
   --qr-padding: 12px;
   --qr-shadow: var(--shadow-sm);
 }
 
-/* =====================   SCROLLBAR TOKENS   ===================== */
 :root {
   --scrollbar-width:  4px;
   --scrollbar-track:  transparent;
   --scrollbar-thumb:  var(--border-strong);
   --scrollbar-thumb-hover: var(--text-muted);
-}
 
-/* =====================   FOCUS TOKENS (Accessibility)   ===================== */
-:root {
-  --focus-ring-color:   var(--primary);
+  --focus-ring-color:   var(--accent);
   --focus-ring-width:    2px;
   --focus-ring-offset:   2px;
   --focus-ring:          var(--focus-ring-width) solid var(--focus-ring-color);
+
+  --skeleton-bg:        var(--bg-hover);
+  --skeleton-highlight: var(--border-strong);
+
+  --opacity-disabled: 0.45;
+  --opacity-muted:    0.7;
 }
 
-/* =====================   INLINE STYLE FALLBACKS ===================== */
-/* Safe fallbacks if CSS variables are undefined */
+/* =====================   INLINE FALLBACKS   ===================== */
 :root {
-  --fallback-text-on-dark: #EAECEF;
-  --fallback-text-on-light: #1E2329;
-  --fallback-text-muted: #848E9C;
-  --fallback-bg-dark: #0B0E11;
-  --fallback-bg-light: #FFFFFF;
-  --fallback-card-dark: #1E2329;
-  --fallback-card-light: #FFFFFF;
-  --fallback-border-dark: #2B3139;
-  --fallback-border-light: #EAECEF;
+  --fallback-text-on-dark:  #FFFFFF;
+  --fallback-text-on-light: #1F1D1A;
+  --fallback-text-muted:    #A6A19A;
+  --fallback-bg-dark:       #141413;
+  --fallback-bg-light:      #F7F5F2;
+  --fallback-card-dark:     #232120;
+  --fallback-card-light:    #FFFFFF;
+  --fallback-border-dark:   #302E2C;
+  --fallback-border-light:  #E2DED6;
 }

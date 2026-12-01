@@ -95,8 +95,6 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
 .navbar {
   position: fixed; top: 0; left: 0; right: 0; z-index: 100;
   background: rgba(11, 14, 17, 0.86);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--line);
   transition: box-shadow 0.25s, background 0.25s;
 }
@@ -702,8 +700,6 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
   gap: 0.55rem;
   padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
   background: rgba(11, 14, 17, 0.94);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
 }
 .sticky-btn {
@@ -1062,8 +1058,6 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
     gap: 0.6rem;
     padding: 0.55rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom));
     background: rgba(11, 14, 17, 0.94);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--line);
   }
   .sticky-btn { flex: 1; justify-content: center; min-height: 48px; padding: 10px 12px; font-size: 0.82rem; }

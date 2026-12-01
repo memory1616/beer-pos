@@ -379,7 +379,7 @@ body.drv-receipt-print {
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   background: rgba(255, 255, 255, .96);
   border-top: 1px solid #e3e6ea;
-  backdrop-filter: blur(12px);
+
   transition: transform .22s ease, opacity .22s ease;
 }
 .rp-toolbar.is-hidden {

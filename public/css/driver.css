@@ -9,6 +9,9 @@
 
 @import url('/css/tokens.css');
 
+/* Hệ icon nội bộ (SVG sprite) — dùng chung với Admin */
+@import url('/css/icons.css');
+
 :root {
   --driver-nav-h: 68px;
   --driver-header-h: 56px;
@@ -183,8 +186,6 @@ body.body--app .app-main {
   height: calc(var(--driver-header-h) + env(safe-area-inset-top));
   background: var(--drv-grad-surface);
   border-bottom: 1px solid var(--drv-border);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 .drv-header__brand {
@@ -584,8 +585,6 @@ body.body--app .app-main {
   background: rgba(22, 26, 30, .92);
   border-top: 1px solid var(--drv-border);
   box-shadow: 0 -6px 24px rgba(0, 0, 0, .32);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   will-change: transform;
 }
 
@@ -1237,8 +1236,6 @@ body.body--app .app-header {
     var(--drv-grad-gold),
     rgba(30, 35, 41, .92);
   border-bottom-color: rgba(252, 213, 53, .18);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 body.body--app .app-header-title,
@@ -1291,8 +1288,6 @@ body.body--app .page-content {
     var(--drv-grad-gold),
     var(--drv-grad-surface);
   border-bottom: 1px solid rgba(252, 213, 53, .16);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
 }
 
 .drv-home-header__brand {
