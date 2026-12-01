@@ -4,11 +4,15 @@
  * Yêu cầu nghiệp vụ (2026-12-01):
  *   Bia thưởng nằm BÊN TRONG số lượng khách đặt, nhưng trên hoá đơn phải
  *   hiện TÁCH RIÊNG để khách thấy rõ "tặng bao nhiêu lít":
- *     "Bia Bom Vàng            x20 · 15.000đ"
- *     "Tặng Bia Bom Vàng      TẶNG x10 · Miễn phí"
+ *     "Bia Bom Vàng            x10 · 21.000đ              210.000đ"
+ *     "Tặng Bia Bom Vàng      TẶNG x40 · Miễn phí"
  *
  *   Nhãn "TẶNG" nằm ở DÒNG DƯỚI (cùng dòng với số lượng + Miễn phí),
  *   không phải badge nhỏ cạnh tên sản phẩm.
+ *
+ * Nguyên tắc thiết kế (unslop): MỖI CON SỐ CHỈ XUẤT HIỆN MỘT LẦN.
+ *   Số lượng → "xN"; đơn giá → "21.000đ"; thành tiền → cột phải.
+ *   → KHÔNG có dòng phụ "giao XL · tính tiền YL" (lặp lại số lượng).
  *
  * Đây là test client-side (assert trên nội dung file) — theo pattern của
  * `tests/sale-edit-modal.test.js`.
@@ -28,23 +32,37 @@ describe('Hoá đơn — tách dòng thưởng', () => {
 
   test('nhãn TẶNG nằm ở dòng dưới, gộp với số lượng + Miễn phí', () => {
     // Dòng con: "TẶNG x40 · Miễn phí"
-    expect(salesJs).toContain('">TẶNG</span> x');
-    expect(salesJs).toContain('Miễn phí</span>');
+    expect(salesJs).toContain('<span class="invoice-tag">TẶNG</span> x');
+    expect(salesJs).toContain('<span class="invoice-tag">Miễn phí</span>');
   });
 
   test('KHÔNG còn badge "TẶNG" nhỏ cạnh tên sản phẩm', () => {
     expect(salesJs).not.toContain('font-size:10px;">TẶNG</small>');
   });
 
+  test('KHÔNG lặp số lượng ở dòng phụ (mỗi con số chỉ hiện 1 lần)', () => {
+    // Không còn dòng "giao XL · tính tiền YL" → tránh lặp số lượng.
+    expect(salesJs).not.toContain("parts.push('tính tiền ' + paidQty + 'L')");
+    expect(salesJs).not.toContain('detailHtml');
+  });
+
   test('dòng đặt có thưởng hiện phần TÍNH TIỀN (không phải số lượng đặt)', () => {
-    // "tính tiền N L" trong chi tiết dòng
-    expect(salesJs).toContain("parts.push('tính tiền ' + paidQty + 'L')");
     // Số lượng dòng chính = paidQty khi có thưởng
     expect(salesJs).toContain("'x' + (hasReward ? paidQty : orderedQty)");
   });
 
   test('dòng thưởng tách hiện đúng LƯỢNG TẶNG', () => {
-    expect(salesJs).toContain("'<small><span style=\"color:var(--color-warning-text);\">TẶNG</span> x' + rewardQty");
+    expect(salesJs).toContain("'<small><span class=\"invoice-tag\">TẶNG</span> x' + rewardQty");
+  });
+
+  test('cột phải của dòng thưởng để TRỐNG (món miễn phí không có thành tiền)', () => {
+    // Không lặp "Miễn phí" ở cột phải dòng thưởng khi không phải ultra mode.
+    expect(salesJs).toContain("(isUltra ? rewardQty + 'L × <span class=\"invoice-tag\">Miễn phí</span>' : '')");
+  });
+
+  test('màu cảnh báo dùng class .invoice-tag thay vì inline style rải rác', () => {
+    expect(css).toContain('.invoice-tag');
+    expect(salesJs).not.toContain('style="color:var(--color-warning-text);"');
   });
 
   test('mode compact/ultra tính theo SỐ DÒNG RENDER THẬT (có dòng thưởng tách thêm)', () => {

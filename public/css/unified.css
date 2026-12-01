@@ -5441,10 +5441,14 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 /* ── DÒNG THƯỞNG (tách riêng khỏi dòng đặt) ───────────────────────────
    Bia thưởng là 1 PHẦN của số lượng khách đặt, nhưng trên hoá đơn phải
    hiện RIÊNG để khách thấy rõ "tặng bao nhiêu lít" — không gộp chung
-   vào dòng đặt. */
+   vào dòng đặt.
+
+   Dòng thưởng = món MIỄN PHÍ → dùng màu cảnh báo cho TÊN + NHÃN, nhưng
+   cột phải (thành tiền) để trống → trục số của các dòng có tiền không bị
+   gãy. */
 .invoice-item-reward {
-  margin-top: 2px;
-  padding-top: 2px;
+  margin-top: 4px;
+  padding-top: 4px;
   border-top: 1px dashed var(--border-light, var(--border, rgba(128, 128, 128, 0.18)));
 }
 
@@ -5452,7 +5456,9 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   color: var(--color-warning-text);
 }
 
-.invoice-item-reward .invoice-item-total {
+/* Nhãn ngữ nghĩa (TẶNG / Miễn phí) — dùng chung 1 class thay vì inline
+   style rải rác, để màu nhất quán trên light/dark theme. */
+.invoice-tag {
   color: var(--color-warning-text);
 }
 

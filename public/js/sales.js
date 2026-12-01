@@ -857,10 +857,10 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
     var orderedQty = Number(item.quantity) || 0;
     var paidQty = Number(item.paid_quantity != null ? item.paid_quantity : item.quantity) || 0;
     var rewardQty = Number(item.reward_quantity || 0);
-    // ⚠️ `delivered_quantity` = 0 ở dữ liệu legacy (chưa backfill) → phải
-    //    fallback về số lượng ĐẶT, nếu không hoá đơn hiện "giao 0L" (sai).
-    var deliveredQty = Number(item.delivered_quantity) || 0;
-    if (deliveredQty <= 0) deliveredQty = orderedQty;
+    // ⚠️ KHÔNG thêm dòng "giao XL · tính tiền YL" (2026-12-01): dòng đó lặp
+    //    lại số lượng đã hiện ở "xN" → hoá đơn rối mà không thêm thông tin.
+    //    Mỗi con số chỉ xuất hiện MỘT lần: số lượng ở "xN", đơn giá ở
+    //    "21.000đ", thành tiền ở cột phải.
     var hasReward = rewardQty > 0 || paidQty !== orderedQty;
 
     // Tổng tiền = phần TÍNH TIỀN × giá (bia thưởng không tính tiền).
@@ -879,19 +879,10 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
     //  (b) Dòng thưởng riêng (price=0, reward_quantity>0) → dòng "Tặng X".
     var isRewardRow = isFree && rewardQty > 0;
     var nameHtml = isRewardRow
-      ? '<div class="invoice-item-name" style="color:var(--color-warning-text);"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> ' + escHtml(shortName) + '</div>'
+      ? '<div class="invoice-item-name"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> ' + escHtml(shortName) + '</div>'
       : (isFree
-        ? '<div class="invoice-item-name" style="color:var(--color-warning-text);"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> ' + escHtml(shortName) + '</div>'
+        ? '<div class="invoice-item-name"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> ' + escHtml(shortName) + '</div>'
         : '<div class="invoice-item-name">' + escHtml(shortName) + '</div>');
-
-    // Chi tiết dòng: giao / tính tiền (chỉ hiện khi có thưởng).
-    var detailHtml = '';
-    if (hasReward && !isFree) {
-      var parts = [];
-      if (deliveredQty !== orderedQty) parts.push('giao ' + deliveredQty + 'L');
-      parts.push('tính tiền ' + paidQty + 'L');
-      detailHtml = '<small style="display:block;opacity:.75;">' + escHtml(parts.join(' · ')) + '</small>';
-    }
 
     // Số lượng hiện ở cột phải:
     //  - Dòng thưởng (price=0) → hiện LƯỢNG TẶNG.
@@ -905,25 +896,33 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
         nameHtml +
         (isUltra ? '' : '<small>' +
           (isRewardRow
-            ? '<span style="color:var(--color-warning-text);">TẶNG</span> x' + rewardQty + ' · <span style="color:var(--color-warning-text);">Miễn phí</span>'
-            : 'x' + (hasReward ? paidQty : orderedQty) + ' · ' + (isFree ? '<span style="color:var(--color-warning-text);">Miễn phí</span>' : formatVND(item.price))) +
-        '</small>' + detailHtml) +
+            ? '<span class="invoice-tag">TẶNG</span> x' + rewardQty + ' · <span class="invoice-tag">Miễn phí</span>'
+            : 'x' + (hasReward ? paidQty : orderedQty) + ' · ' + (isFree ? '<span class="invoice-tag">Miễn phí</span>' : formatVND(item.price))) +
+        '</small>') +
       '</div>' +
-      '<div class="invoice-item-total">' + (isUltra ? qtyLabel + ' × ' : '') + (isFree ? '<span style="color:var(--color-warning-text);">Miễn phí</span>' : formatVND(lineTotal)) + '</div>' +
+      '<div class="invoice-item-total">' +
+        (isUltra
+          ? qtyLabel + ' × ' + (isFree ? '<span class="invoice-tag">Miễn phí</span>' : formatVND(lineTotal))
+          : (isFree ? '' : formatVND(lineTotal))) +
+      '</div>' +
     '</div>';
 
     // ── DÒNG THƯỞNG RIÊNG (tách khỏi dòng đặt) ───────────────────────
     // Dòng trong DB chứa CẢ đặt và tặng → hóa đơn phải TÁCH RA 2 dòng:
-    //   "Bia Bom Vàng  x20 · 15.000đ"   (đặt, tính tiền)
-    //   "Tặng Bia Bom Vàng  TẶNG x10 · Miễn phí"  (tặng, miễn phí)
+    //   "Bia Bom Vàng  x10 · 21.000đ"                   210.000đ
+    //   "Tặng Bia Bom Vàng  TẶNG x40 · Miễn phí"   (cột phải để trống)
+    //
+    // Cột phải để TRỐNG cho dòng thưởng: món miễn phí không có thành
+    // tiền, nên để trống giữ trục số của các dòng có tiền thẳng hàng.
+    // "Miễn phí" đã nằm ở dòng con → không lặp lần nữa ở cột phải.
     var rewardSplitRow = '';
     if (!isRewardRow && hasReward && rewardQty > 0) {
       rewardSplitRow = '<div class="invoice-item invoice-item-reward">' +
         '<div class="invoice-item-left">' +
-          '<div class="invoice-item-name" style="color:var(--color-warning-text);"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Tặng ' + escHtml(shortName) + '</div>' +
-          (isUltra ? '' : '<small><span style="color:var(--color-warning-text);">TẶNG</span> x' + rewardQty + ' · <span style="color:var(--color-warning-text);">Miễn phí</span></small>') +
+          '<div class="invoice-item-name"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Tặng ' + escHtml(shortName) + '</div>' +
+          (isUltra ? '' : '<small><span class="invoice-tag">TẶNG</span> x' + rewardQty + ' · <span class="invoice-tag">Miễn phí</span></small>') +
         '</div>' +
-        '<div class="invoice-item-total">' + (isUltra ? rewardQty + 'L × ' : '') + '<span style="color:var(--color-warning-text);">Miễn phí</span></div>' +
+        '<div class="invoice-item-total">' + (isUltra ? rewardQty + 'L × <span class="invoice-tag">Miễn phí</span>' : '') + '</div>' +
       '</div>';
     }
 
