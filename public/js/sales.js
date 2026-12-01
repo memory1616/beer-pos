@@ -1245,68 +1245,376 @@ function deleteSale(saleId) {
     .catch(function(err) { showToast('Lỗi kết nối', 'error'); });
 }
 
-function openEditSale(saleId) {
-  editingSaleId = saleId;
+// ============================================================
+// MODAL SỬA ĐƠN — state riêng, KHÔNG đụng saleState của trang bán hàng
+// ============================================================
+// Lý do tách state: trang bán hàng có thể đang bán 1 đơn dở. Nếu modal sửa
+// dùng chung `saleState`, người dùng gõ nhầm vào ô phía sau → mất đơn dở,
+// hoặc bấm "BÁN HÀNG" → tạo đơn mới thay vì sửa đơn cũ.
+let _editModalState = null;
 
-  fetch('/sale/' + saleId, { cache: 'no-store' })
-    .then(function(res) { return safeJson(res); })
-    .then(function(data) {
-      if (!data) { showToast('Lỗi tải đơn', 'error'); return; }
-      var sale = data.sale || data;
-      if (!sale) { showToast('Không tìm thấy đơn', 'error'); return; }
-      if (sale.status === 'returned') {
-        showToast('Đơn đã trả hàng, không thể sửa', 'error');
-        return;
-      }
+/**
+ * Đơn đã gắn thưởng sản lượng / quán mới → server chặn sửa
+ * (code MONTHLY_BONUS_PROTECTED). Khoá NGAY khi mở modal, không đợi
+ * bấm "Lưu" rồi mới báo lỗi.
+ */
+function isSaleRewardLocked(sale) {
+  if (!sale) return false;
+  if (sale.promo_type === 'MONTHLY_BONUS' || sale.promo_type === 'NEW_SHOP_BONUS') return true;
+  if (Number(sale.reward_liters_used || 0) > 0) return true;
+  if (sale.note && /Trả\s+(thưởng sản lượng|Thưởng quán mới)\s+tháng\s+\d+\/\d+/i.test(sale.note)) return true;
+  return false;
+}
 
-      saleState.customerId = sale.customer_id ? Number(sale.customer_id) : null;
-      saleState.newShopEligible = false;
-      saleState.newShopCreatedDay = null;
-      hideNewShopBadge();
-      hidePromoPreview();
+/**
+ * Mở modal sửa đơn.
+ * @returns {Promise<Object|null>} state của modal, hoặc null nếu không mở được.
+ */
+async function openEditSaleModal(saleId) {
+  var modal = document.getElementById('saleEditModal');
+  if (!modal) return null; // Driver Portal không có modal → no-op an toàn
 
-      var saleItems = sale.items || [];
-      saleState.items = saleItems.map(function(item) {
-        return {
-          productId: Number(item.product_id),
-          qty: item.quantity || 0,
-          price: item.price || 0
-        };
-      });
+  var res = await fetch('/sale/' + saleId, { cache: 'no-store' });
+  var data = await safeJson(res);
+  if (!data) { showToast('Lỗi tải đơn', 'error'); return null; }
 
-      var customerSelect = document.getElementById('customerSelect');
-      var customerSearch = document.getElementById('customerSearch');
-      var badge = document.getElementById('selectedCustomerBadge');
-      if (customerSelect) customerSelect.value = saleState.customerId || '';
-      if (saleState.customerId) {
-        var customer = getCustomer(saleState.customerId);
-        if (customerSearch) customerSearch.value = customer?.name || '';
-        if (badge) {
-          badge.classList.remove('hidden');
-          badge.innerHTML = '<span><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></span> ' + escHtml(customer?.name || '');
-        }
-        checkNewShopPromo(saleState.customerId);
-      }
+  var sale = data.sale || data;
+  if (!sale) { showToast('Không tìm thấy đơn', 'error'); return null; }
+  if (sale.status === 'returned') {
+    showToast('Đơn đã trả hàng, không thể sửa', 'error');
+    return null;
+  }
 
-      renderProducts();
-      updateTotal();
+  var items = (sale.items || []).map(function (it) {
+    return {
+      productId: Number(it.product_id),
+      qty: Number(it.quantity || 0),
+      price: Number(it.price || 0)
+    };
+  }).filter(function (it) { return it.productId && it.qty > 0; });
 
-      var sellBtn = document.getElementById('sellBtn');
-      if (sellBtn) {
-        sellBtn.disabled = false;
-        sellBtn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Cập nhật đơn';
-      }
+  var locked = isSaleRewardLocked(sale);
 
-      var sheet = document.getElementById('saleEditAuxSheet');
-      if (sheet) sheet.classList.remove('hidden');
-      var editText = document.getElementById('saleEditAuxText');
-      if (editText) editText.textContent = ' Đang chỉnh sửa đơn #' + editingSaleId;
+  _editModalState = {
+    saleId: Number(saleId),
+    customerId: sale.customer_id ? Number(sale.customer_id) : null,
+    customerName: sale.customer_name || '',
+    items: items,
+    locked: locked,
+    lockReason: locked
+      ? 'Đơn này đã gắn thưởng sản lượng nên không thể sửa. Muốn đổi, hãy xoá đơn rồi tạo lại.'
+      : ''
+  };
 
-      document.getElementById('saleMainContent')?.scrollTo(0, 0);
-    })
-    .catch(function(err) {
-      showToast('Lỗi tải đơn', 'error');
+  var title = document.getElementById('saleEditModalTitle');
+  if (title) {
+    title.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa đơn #' + _editModalState.saleId;
+  }
+
+  renderEditModal();
+  modal.classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  return _editModalState;
+}
+
+/** Render nội dung modal từ _editModalState. */
+function renderEditModal() {
+  var st = _editModalState;
+  if (!st) return;
+
+  var alertEl = document.getElementById('saleEditAlert');
+  if (alertEl) {
+    if (st.locked) {
+      alertEl.className = 'sale-edit-alert sale-edit-alert--warn';
+      alertEl.textContent = st.lockReason;
+      alertEl.classList.remove('hidden');
+    } else {
+      alertEl.className = 'sale-edit-alert hidden';
+      alertEl.textContent = '';
+    }
+  }
+
+  var nameEl = document.getElementById('saleEditCustomerName');
+  if (nameEl) {
+    nameEl.textContent = st.customerName
+      ? st.customerName + (st.customerId ? ' #' + st.customerId : '')
+      : 'Khách lẻ';
+  }
+
+  var hidden = document.getElementById('saleEditCustomerId');
+  if (hidden) hidden.value = st.customerId || '';
+  var search = document.getElementById('saleEditCustomerSearch');
+  if (search && document.activeElement !== search) search.value = st.customerName || '';
+
+  var list = document.getElementById('saleEditItems');
+  if (list) {
+    if (st.items.length === 0) {
+      list.innerHTML = '<div class="sale-edit-empty">Chưa có sản phẩm nào</div>';
+    } else {
+      list.innerHTML = st.items.map(function (it) {
+        var p = getProduct(it.productId);
+        var name = p ? p.name : 'SP #' + it.productId;
+        var dis = st.locked ? ' disabled' : '';
+        return '<div class="sale-edit-item-row">' +
+          '<div class="sale-edit-item-row__name" title="' + escAttr(name) + '">' + escHtml(name) + '</div>' +
+          '<input type="number" class="sale-edit-item-row__price" min="0" step="1" value="' + it.price + '"' +
+            ' oninput="onEditItemPriceChange(' + it.productId + ', this.value)"' + dis + '>' +
+          '<input type="number" class="sale-edit-item-row__qty" min="0" step="1" value="' + it.qty + '"' +
+            ' oninput="onEditItemQtyChange(' + it.productId + ', this.value)"' + dis + '>' +
+          '<button type="button" class="sale-edit-item-row__remove" aria-label="Xoá ' + escAttr(name) + '"' +
+            ' onclick="removeEditItem(' + it.productId + ')"' + dis + '>' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg>' +
+          '</button>' +
+        '</div>';
+      }).join('');
+    }
+  }
+
+  updateEditModalTotal();
+
+  var saveBtn = document.getElementById('saleEditSaveBtn');
+  if (saveBtn) {
+    saveBtn.disabled = st.locked || st.items.length === 0;
+  }
+}
+
+/** Cập nhật ô tổng tiền trong modal. */
+function updateEditModalTotal() {
+  var st = _editModalState;
+  if (!st) return;
+  var total = 0;
+  st.items.forEach(function (it) { total += it.qty * it.price; });
+  var totalEl = document.getElementById('saleEditTotal');
+  if (totalEl) totalEl.textContent = formatVND(total);
+}
+
+function closeEditSaleModal() {
+  var modal = document.getElementById('saleEditModal');
+  if (modal) modal.classList.add('hidden');
+  document.body.classList.remove('modal-open');
+  var picker = document.getElementById('saleEditProductPicker');
+  if (picker) picker.classList.add('hidden');
+  _editModalState = null;
+}
+
+function removeEditItem(productId) {
+  if (!_editModalState || _editModalState.locked) return;
+  _editModalState.items = _editModalState.items.filter(function (it) {
+    return it.productId !== Number(productId);
+  });
+  renderEditModal();
+}
+
+function onEditItemQtyChange(productId, value) {
+  if (!_editModalState || _editModalState.locked) return;
+  var qty = parseInt(value, 10) || 0;
+  var found = null;
+  _editModalState.items.forEach(function (it) {
+    if (it.productId === Number(productId)) found = it;
+  });
+  if (!found) return;
+  if (qty <= 0) {
+    removeEditItem(productId);
+    return;
+  }
+  found.qty = qty;
+  updateEditModalTotal();
+}
+
+function onEditItemPriceChange(productId, value) {
+  if (!_editModalState || _editModalState.locked) return;
+  var price = parseInt(value, 10) || 0;
+  _editModalState.items.forEach(function (it) {
+    if (it.productId === Number(productId)) it.price = price;
+  });
+  updateEditModalTotal();
+}
+
+function onEditCustomerPicked(customerId) {
+  if (!_editModalState || _editModalState.locked) return;
+  var c = getCustomer(customerId);
+  _editModalState.customerId = c ? Number(c.id) : null;
+  _editModalState.customerName = c ? (c.name || '') : '';
+  var hidden = document.getElementById('saleEditCustomerId');
+  if (hidden) hidden.value = _editModalState.customerId || '';
+  renderEditModal();
+  showEditCustomerDropdown(false);
+}
+
+/** Lọc khách hàng trong ô tìm của modal. */
+function filterEditCustomerOptions(query) {
+  var st = _editModalState;
+  if (!st) return;
+  var dropdown = document.getElementById('saleEditCustomerDropdown');
+  if (!dropdown) return;
+
+  var list = customers || [];
+  var q = String(query || '').toLowerCase().trim();
+  if (q) {
+    list = list.filter(function (c) {
+      return (c.name && c.name.toLowerCase().indexOf(q) !== -1) ||
+             (c.phone && String(c.phone).indexOf(q) !== -1);
     });
+  }
+  list = list.slice(0, 20);
+
+  if (list.length === 0) {
+    dropdown.innerHTML = '<div class="customer-dd-item" style="color:var(--text-muted);cursor:default;">Không tìm thấy khách</div>';
+  } else {
+    dropdown.innerHTML = list.map(function (c) {
+      return '<div class="customer-dd-item" onclick="onEditCustomerPicked(' + c.id + ')">' +
+        '<span>' + escHtml(c.name || 'Khách') + '</span>' +
+        (c.phone ? '<span style="font-size:12px;color:var(--text-muted);margin-left:8px;">' + escHtml(c.phone) + '</span>' : '') +
+      '</div>';
+    }).join('');
+  }
+  dropdown.classList.remove('hidden');
+}
+
+function showEditCustomerDropdown(show) {
+  var dropdown = document.getElementById('saleEditCustomerDropdown');
+  if (!dropdown) return;
+  if (show) {
+    var search = document.getElementById('saleEditCustomerSearch');
+    filterEditCustomerOptions(search ? search.value : '');
+  } else {
+    dropdown.classList.add('hidden');
+  }
+}
+
+/** Mở/đóng danh sách chọn sản phẩm (thuộc modal, không đụng trang bán hàng). */
+function openEditProductPicker() {
+  if (!_editModalState || _editModalState.locked) return;
+  var picker = document.getElementById('saleEditProductPicker');
+  if (!picker) return;
+  var open = picker.classList.contains('hidden');
+  picker.classList.toggle('hidden', !open);
+  if (open) {
+    var search = document.getElementById('saleEditProductSearch');
+    if (search) search.value = '';
+    filterEditProductOptions('');
+  }
+}
+
+/** Lọc sản phẩm trong bộ chọn của modal. */
+function filterEditProductOptions(query) {
+  var st = _editModalState;
+  if (!st) return;
+  var listEl = document.getElementById('saleEditProductList');
+  if (!listEl) return;
+
+  var q = String(query || '').toLowerCase().trim();
+  var list = (products || []).filter(function (p) {
+    if (!q) return true;
+    return (p.name && p.name.toLowerCase().indexOf(q) !== -1) ||
+           (p.slug && String(p.slug).toLowerCase().indexOf(q) !== -1);
+  }).slice(0, 30);
+
+  if (list.length === 0) {
+    listEl.innerHTML = '<div class="sale-edit-empty">Không tìm thấy sản phẩm</div>';
+    return;
+  }
+
+  listEl.innerHTML = list.map(function (p) {
+    var inSale = st.items.some(function (it) { return it.productId === Number(p.id); });
+    return '<div class="customer-dd-item" onclick="addEditProduct(' + p.id + ')">' +
+      '<span>' + escHtml(p.name || 'SP') + '</span>' +
+      '<span style="font-size:12px;color:var(--text-muted);margin-left:8px;">' + formatVND(p.sell_price || 0) + '</span>' +
+      (inSale ? '<span style="font-size:11px;color:var(--success);margin-left:6px;">Đã có</span>' : '') +
+    '</div>';
+  }).join('');
+}
+
+/** Thêm sản phẩm vào đơn đang sửa (trong modal). */
+function addEditProduct(productId) {
+  var st = _editModalState;
+  if (!st || st.locked) return;
+  var pid = Number(productId);
+  if (!pid) return;
+
+  var existing = null;
+  st.items.forEach(function (it) { if (it.productId === pid) existing = it; });
+
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    var p = getProduct(pid);
+    st.items.push({
+      productId: pid,
+      qty: 1,
+      price: Number(p && p.sell_price ? p.sell_price : 0)
+    });
+  }
+  renderEditModal();
+}
+
+/** Submit: PUT /api/sales/:id */
+async function saveEditSaleModal() {
+  var st = _editModalState;
+  if (!st || st.locked) return;
+
+  var validItems = st.items.filter(function (it) { return it.qty > 0; });
+  if (validItems.length === 0) {
+    showToast('Đơn phải có ít nhất 1 sản phẩm', 'error');
+    return;
+  }
+
+  var saveBtn = document.getElementById('saleEditSaveBtn');
+  if (saveBtn) { saveBtn.disabled = true; }
+
+  var payload = {
+    customerId: st.customerId || null,
+    items: validItems.map(function (it) {
+      return { productId: it.productId, quantity: it.qty, price: it.price };
+    })
+  };
+
+  try {
+    var res = await fetch('/api/sales/' + st.saleId, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    var data = await safeJsonKeepError(res);
+
+    if (!data || data._offline) {
+      showToast('Mất mạng — chưa lưu được đơn', 'error');
+      return;
+    }
+    if (!data.success) {
+      // 403 date-lock / 400 MONTHLY_BONUS_PROTECTED → hiện đúng message server.
+      var msg = data.error || 'Lỗi khi cập nhật đơn';
+      var alertEl = document.getElementById('saleEditAlert');
+      if (alertEl) {
+        alertEl.className = 'sale-edit-alert sale-edit-alert--danger';
+        alertEl.textContent = msg;
+        alertEl.classList.remove('hidden');
+      }
+      showToast(msg, 'error');
+      return;
+    }
+
+    var editedCustomerId = st.customerId;
+    closeEditSaleModal();
+    showToast('Cập nhật đơn thành công', 'success');
+    if (typeof refreshCustomerKegBalance === 'function') {
+      refreshCustomerKegBalance(editedCustomerId);
+    }
+    window.dispatchEvent(new CustomEvent('data:mutated', { detail: { entity: 'sale' } }));
+    window.dispatchEvent(new CustomEvent('data:mutated', { detail: { entity: 'inventory' } }));
+  } catch (err) {
+    showToast('Lỗi kết nối: ' + (err && err.message ? err.message : 'không xác định'), 'error');
+  } finally {
+    if (saveBtn && _editModalState) saveBtn.disabled = false;
+  }
+}
+
+/**
+ * Nút "Sửa" ở đơn gần đây → mở modal sửa đơn.
+ * KHÔNG ghi đè trang bán hàng (state riêng `_editModalState`).
+ */
+function openEditSale(saleId) {
+  return openEditSaleModal(saleId);
 }
 
 // ============================================================
@@ -2857,6 +3165,21 @@ window.closeInvoice = closeInvoice;
 window.openInvoiceModal = openInvoiceModal;
 window.viewSale = viewSale;
 window.viewInvoice = viewInvoice;
+
+// ── Modal sửa đơn (public để HTML gọi qua onclick) ──
+window.openEditSale = openEditSale;
+window.openEditSaleModal = openEditSaleModal;
+window.closeEditSaleModal = closeEditSaleModal;
+window.saveEditSaleModal = saveEditSaleModal;
+window.filterEditCustomerOptions = filterEditCustomerOptions;
+window.showEditCustomerDropdown = showEditCustomerDropdown;
+window.openEditProductPicker = openEditProductPicker;
+window.filterEditProductOptions = filterEditProductOptions;
+window.addEditProduct = addEditProduct;
+window.removeEditItem = removeEditItem;
+window.onEditItemQtyChange = onEditItemQtyChange;
+window.onEditItemPriceChange = onEditItemPriceChange;
+window.onEditCustomerPicked = onEditCustomerPicked;
 
 // Auto-scale invoice modal on window resize
 window.addEventListener('resize', function() {

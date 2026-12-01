@@ -61,3 +61,88 @@ describe('Modal sửa đơn — CSS', () => {
     expect(css).not.toContain('#7c3aed');
   });
 });
+
+// ── Lấy riêng phần thân hàm để assert theo hành vi, không theo vị trí ──
+function fnBody(src, name, maxLen) {
+  var idx = src.indexOf('function ' + name);
+  expect(idx).toBeGreaterThan(-1);
+  return src.slice(idx, idx + (maxLen || 2000));
+}
+
+describe('Modal sửa đơn — JS wiring', () => {
+  test('sales.js có state riêng _editModalState và các hàm modal', () => {
+    expect(salesJs).toContain('let _editModalState');
+    expect(salesJs).toContain('function openEditSaleModal');
+    expect(salesJs).toContain('function closeEditSaleModal');
+    expect(salesJs).toContain('function saveEditSaleModal');
+  });
+
+  test('openEditSale chỉ mở modal, KHÔNG gán saleState.items', () => {
+    var body = fnBody(salesJs, 'openEditSale(', 900);
+    expect(body).toContain('openEditSaleModal');
+    expect(body).not.toContain('saleState.items =');
+    expect(body).not.toContain('saleState.customerId =');
+  });
+
+  test('openEditSaleModal no-op an toàn khi thiếu DOM (Driver Portal)', () => {
+    var body = fnBody(salesJs, 'openEditSaleModal', 900);
+    expect(body).toMatch(/getElementById\('saleEditModal'\)/);
+    expect(body).toMatch(/if\s*\(\s*!modal\s*\)/);
+  });
+
+  test('openEditSaleModal dùng state riêng, không đụng saleState', () => {
+    var body = fnBody(salesJs, 'openEditSaleModal', 2600);
+    expect(body).not.toContain('saleState');
+  });
+
+  test('saveEditSaleModal gọi PUT /api/sales/:id với customerId + items', () => {
+    var body = fnBody(salesJs, 'saveEditSaleModal', 3000);
+    expect(body).toContain("'/api/sales/'");
+    expect(body).toContain("method: 'PUT'");
+    expect(body).toContain('customerId');
+    expect(body).toContain('quantity');
+  });
+
+  test('xử lý lỗi MONTHLY_BONUS_PROTECTED và 403 date-lock (hiện message server)', () => {
+    expect(salesJs).toContain('MONTHLY_BONUS_PROTECTED');
+    expect(salesJs).toContain('data.error');
+  });
+
+  test('đơn đã gắn thưởng → khoá modal ngay khi mở (disable nút Lưu)', () => {
+    var body = fnBody(salesJs, 'isSaleRewardLocked', 700);
+    expect(body).toContain('MONTHLY_BONUS');
+    expect(body).toContain('NEW_SHOP_BONUS');
+    expect(body).toContain('reward_liters_used');
+
+    var render = fnBody(salesJs, 'renderEditModal', 3000);
+    expect(render).toContain('saleEditSaveBtn');
+    expect(render).toContain('locked');
+  });
+
+  test('giữ hàm cancelEdit() cho views/driver/sale.html', () => {
+    expect(salesJs).toContain('function cancelEdit()');
+  });
+
+  test('modal có bộ chọn sản phẩm riêng (không phụ thuộc trang bán hàng)', () => {
+    expect(salesHtml).toContain('id="saleEditProductPicker"');
+    expect(salesHtml).toContain('id="saleEditProductSearch"');
+    expect(salesJs).toContain('function openEditProductPicker');
+    expect(salesJs).toContain('function addEditProduct');
+  });
+
+  test('các hàm modal được export ra window', () => {
+    [
+      'window.openEditSaleModal',
+      'window.closeEditSaleModal',
+      'window.saveEditSaleModal',
+      'window.removeEditItem',
+      'window.onEditItemQtyChange',
+      'window.onEditItemPriceChange',
+      'window.onEditCustomerPicked',
+      'window.filterEditCustomerOptions',
+      'window.showEditCustomerDropdown',
+    ].forEach(function (name) {
+      expect(salesJs).toContain(name + ' =');
+    });
+  });
+});

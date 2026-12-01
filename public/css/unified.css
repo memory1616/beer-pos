@@ -6143,7 +6143,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 
 .sale-edit-item-row {
   display: grid;
-  grid-template-columns: 1fr 72px 96px 92px 32px;
+  grid-template-columns: minmax(0, 1fr) 96px 72px 32px;
   gap: 8px;
   align-items: center;
   padding: 8px;
@@ -6170,7 +6170,10 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   background: var(--bg-card);
   color: var(--text);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
 }
+
+.sale-edit-item-row__qty { text-align: center; }
 
 .sale-edit-item-row input:disabled {
   opacity: 0.6;
@@ -6230,6 +6233,27 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   color: var(--text-muted);
   border: 1px dashed var(--border);
   border-radius: 8px;
+}
+
+.sale-edit-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card-soft);
+}
+
+.sale-edit-picker.hidden {
+  display: none;
+}
+
+.sale-edit-picker__list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Sale checkout actions */

@@ -205,7 +205,7 @@
   <!-- ═══ SỬA ĐƠN MODAL ═══ -->
   <div id="saleEditModal" class="modal-overlay-v2 hidden center">
     <div class="modal-sheet-v2 sale-edit-modal">
-      <div class="modal-sheet-v2-header">
+      <div class="modal-sheet-v2-header sale-edit-modal__head">
         <div class="modal-sheet-v2-title" id="saleEditModalTitle">
           <svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa đơn
         </div>
@@ -231,8 +231,14 @@
           <div class="sale-edit-modal__label">Sản phẩm</div>
           <div id="saleEditItems" class="sale-edit-items"></div>
           <button type="button" onclick="openEditProductPicker()" id="saleEditAddProduct" class="btn btn--secondary btn--sm">
-            <svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Thêm sản phẩm
+            <svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg> Thêm sản phẩm
           </button>
+          <div id="saleEditProductPicker" class="sale-edit-picker hidden">
+            <input type="text" id="saleEditProductSearch" placeholder="Tìm sản phẩm..." autocomplete="off"
+              class="sale-search-input"
+              oninput="filterEditProductOptions(this.value)">
+            <div id="saleEditProductList" class="sale-edit-picker__list"></div>
+          </div>
         </div>
       </div>
       <div class="modal-sheet-v2-footer sale-edit-modal__foot">
