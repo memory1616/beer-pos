@@ -62,24 +62,9 @@ const BUILD_ID = process.env.BUILD_ID || `${APP_VERSION}-${Date.now().toString()
 // Đọc public/icons/sprite.svg 1 lần, cache theo mtime+size.
 // Inject vào mọi trang HTML → `<use href="#i-money">` hoạt động mọi trình duyệt
 // (Safari không hỗ trợ external `use` reference).
-let _spriteCache = { key: '', html: '' };
-function getInlineSprite() {
-  try {
-    const p = path.join(__dirname, 'public', 'icons', 'sprite.svg');
-    const st = fs.statSync(p);
-    const key = `${st.mtimeMs}:${st.size}`;
-    if (_spriteCache.key === key) return _spriteCache.html;
-    const raw = fs.readFileSync(p, 'utf8');
-    // Chỉ lấy phần <symbol>...</symbol> — bỏ comment + thẻ svg gốc.
-    const symbols = raw.match(/<symbol\b[\s\S]*?<\/symbol>/g);
-    if (!symbols || !symbols.length) return '';
-    const html = '<svg xmlns="http://www.w3.org/2000/svg" style="display:none" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + symbols.join('') + '</svg>';
-    _spriteCache = { key, html };
-    return html;
-  } catch (e) {
-    return '';
-  }
-}
+// Logic nằm ở src/utils/iconSprite.js để route đọc template thủ công
+// (vd routes/delivery.js) cũng dùng lại được.
+const { injectIconSprite } = require('./src/utils/iconSprite');
 
 const app = express();
 app.set('trust proxy', 1);
@@ -882,14 +867,7 @@ app.use((req, res, next) => {
         //   Inject inline `<symbol id="i-money">` vào <body> → mọi trình duyệt
         //   đều hỗ trợ, không cần request thêm, không phụ thuộc mạng.
         //   Cache: đọc file 1 lần, hash theo mtime → reload khi file đổi.
-        if (!html.includes('id="beerpos-icon-sprite"')) {
-          const sprite = getInlineSprite();
-          if (sprite) {
-            html = html.replace(/<body([^>]*)>/i, (m) =>
-              m + '<div id="beerpos-icon-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">' + sprite + '</div>'
-            );
-          }
-        }
+        html = injectIconSprite(html);
 
         // Inject app context globals
         const effectiveMode = isDriverPage ? 'driver' : mode;

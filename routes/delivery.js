@@ -5,6 +5,7 @@ const logger = require('../src/utils/logger');
 const fs = require('fs');
 const path = require('path');
 const PreOrderSQL = require('../src/services/PreOrderSQL');
+const { injectIconSprite } = require('../src/utils/iconSprite');
 
 const DISTRIBUTOR_NAME = process.env.DISTRIBUTOR_NAME || 'Bia Tuoi Gia Huy';
 
@@ -60,6 +61,10 @@ router.get('/', (req, res) => {
         distributorName: DISTRIBUTOR_NAME
       });
       html = html.replace('{{DELIVERY_DATA}}', dataJson);
+      // Route này đọc template thủ công rồi `res.send(html)` → KHÔNG đi qua
+      // `res.sendFile` của server.js → phải tự nhúng sprite inline,
+      // nếu không các icon `<use href="#i-...">` sẽ không hiện.
+      html = injectIconSprite(html);
       res.type('text/html').send(html);
     } catch (e) {
       logger.error('Delivery page error:', e);
