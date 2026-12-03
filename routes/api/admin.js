@@ -195,8 +195,22 @@ router.get('/logs/error', requireAdmin, (req, res) => {
 //     audit log đầy đủ).
 
 // GET /api/admin/deliveries/reconciliation — danh sách phiếu giao đã đối soát
+//
+// ⚠️ ĐỔI QUY TẮC 2026-12-03: đối soát khoá khi SANG NGÀY MỚI.
+// → Trước khi trả danh sách: đóng dấu đối soát cho mọi phiếu đã qua ngày
+//   (lazy lock) — đảm bảo không phụ thuộc cron đêm (server có thể tắt qua
+//   đêm) và phiếu luôn hiển thị đúng trạng thái khoá.
 router.get('/deliveries/reconciliation', requireAdmin, (req, res) => {
   try {
+    // Lazy lock: đóng dấu đối soát cho phiếu đã sang ngày mới (idempotent).
+    try {
+      DeliveryService.lockPreviousDayDeliveries({ actor: 'system' });
+    } catch (lockErr) {
+      logger.warn('[admin/deliveries/reconciliation] lazy lock failed', {
+        error: lockErr.message,
+      });
+    }
+
     const limit = Math.min(parseInt(req.query.limit || '100', 10), 500);
     const offset = parseInt(req.query.offset || '0', 10) || 0;
     const onlyReconciled = req.query.reconciled !== '0';

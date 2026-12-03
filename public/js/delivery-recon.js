@@ -73,11 +73,14 @@
   }
 
   function lockBadge(r) {
+    // ĐỔI QUY TẮC 2026-12-03: phiếu bị khoá khi SANG NGÀY MỚI.
+    // Dấu đối soát (`reconciled_at`) được đặt khi sang ngày mới (cron chốt
+    // ngày) hoặc khi quản lý đóng dấu tay.
     if (r.reconciled_at) {
       return '<span class="dl-badge dl-badge--lock" title="' + esc(fmtTime(r.reconciled_at)) +
-        ' by ' + esc(r.reconciled_by || '') + '"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Đã đối soát</span>';
+        ' by ' + esc(r.reconciled_by || '') + '"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Đã khoá</span>';
     }
-    return '<span class="dl-badge dl-badge--none"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Chưa đối soát</span>';
+    return '<span class="dl-badge dl-badge--none"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Chưa khoá</span>';
   }
 
   function showError(msg) {

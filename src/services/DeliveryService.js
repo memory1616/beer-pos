@@ -12,20 +12,22 @@
 // Trạng thái đơn giao hàng
 
 // ─────────────────────────────────────────────────────────────────────────────
-// KHOÁ THEO NGÀY GIAO (next_day) — 2026-11-27
+// KHOÁ ĐỐI SOÁT KHI SANG NGÀY MỚI (day_rollover) — 2026-12-03
 // ─────────────────────────────────────────────────────────────────────────────
 //
-// VẤN ĐỀ: "những đơn đã giao, đã thu vỏ qua nhiều ngày nhưng vẫn sửa được"
-// → đơn giao ngày 20/11, đến 27/11 vẫn sửa số liệu vỏ/đơn thoải mái.
+// YÊU CẦU (2026-12-03): "Quản lý phiếu giao hàng: đối soát khoá khi sang
+// ngày mới, không phải khoá mỗi khi chốt đơn."
 //
-// QUY TẮC (người dùng chốt: next_day + backfill_lock + admin_force):
-//   1. `next_day` — Phiếu giao chỉ SỬA ĐƯỢC trong NGÀY GIAO THỰC TẾ.
-//      Hôm sau (theo ngày lịch thực VN) → KHOÁ.
-//   2. `backfill_lock` — Phiếu giao thuộc NGÀY HỒM TRƯỚC (hoặc xa hơn)
-//      mà BÂY GIỜ mới được nhập số liệu → coi như "nhập liệu trễ"
-//      (backfill) → KHOÁ, trừ khi có override.
-//   3. `admin_force` — Quản lý (ADMIN/MANAGER) có thể vượt khoá bằng cờ
-//      `force: true` (ghi log audit để truy vết).
+// TRƯỚC ĐÂY (2026-11-23 → 2026-12-02):
+//   Bấm "Xác nhận giao" → ghi `reconciled_at` + `confirmed_by` → phiếu bị KHOÁ
+//   NGAY (ALREADY_RECONCILED) → tài xế không sửa được gì trong ngày giao.
+//
+// NAY:
+//   1. Trong NGÀY GIAO → tài xế vẫn chỉnh được số liệu (kể cả sau khi bấm
+//      "Xác nhận giao") → KHÔNG khoá mỗi khi chốt đơn.
+//   2. Khi SANG NGÀY MỚI → các phiếu của ngày hôm trước được đóng dấu đối
+//      soát tự động (`reconciled_at`) và KHOÁ → chỉ quản lý mới sửa được.
+//   3. Quản lý vẫn vượt khoá được bằng `force: true` (ghi log audit).
 //
 // NGUỒN NGÀY GIAO THỰC TẾ (theo thứ tự ưu tiên):
 //   1. `completed_at` — thời điểm tài xế xác nhận giao xong.
@@ -36,7 +38,8 @@
 //    (cutoff 19:00 đã bỏ từ 2026-11-18 → xem database.js).
 //
 // MÃ LỖI:
-//   - `EDIT_LOCKED_PAST_DAY`  — đã qua ngày giao, cần override.
+//   - `EDIT_LOCKED_PAST_DAY`  — đã qua ngày giao (sang ngày mới), cần override.
+//   - `ALREADY_RECONCILED`    — phiếu đã đóng dấu đối soát, không ghi lại.
 //   - `MANAGEMENT_REQUIRED`   — cần quyền quản lý (đã có sẵn).
 
 /** Số ngày tối đa được phép sửa sau ngày giao (0 = chỉ trong ngày giao). */
@@ -402,7 +405,21 @@ class DeliveryService {
       }
     }
 
-    return { ...record, items, events, debt_balance: debtBalance };
+    // Trạng thái khoá (SSOT) để UI tài xế hiển thị đúng:
+    //   - KHÔNG khoá khi mới bấm "Xác nhận giao" (vẫn sửa được trong ngày giao)
+    //   - KHOÁ khi đã sang ngày mới hoặc đã đóng dấu đối soát
+    const lockState = DeliveryService.getLockState(record);
+
+    return {
+      ...record,
+      items,
+      events,
+      debt_balance: debtBalance,
+      is_locked: lockState.locked,
+      lock_reason: lockState.reason,
+      lock_delivery_date: lockState.deliveryDate,
+      lock_days_passed: lockState.daysPassed,
+    };
   }
 
   /**
@@ -565,10 +582,13 @@ class DeliveryService {
   }
 
   /**
-   * PHIẾU ĐÃ ĐỐI SOÁT CHƯA?
+   * PHIẾU ĐÃ ĐÓNG DẤU ĐỐI SOÁT CHƯA?
    *
    * Nguyên tắc: "Mỗi hóa đơn giao hàng chỉ được đối soát một lần."
-   * → `reconciled_at` non-NULL ⇒ phiếu đã đối soát ⇒ không ghi lại lần 2.
+   * → `reconciled_at` non-NULL ⇒ phiếu đã đóng dấu ⇒ không ghi lại lần 2.
+   *
+   * ⚠️ ĐỔI QUY TẮC 2026-12-03: dấu này KHÔNG được đặt khi bấm "Xác nhận giao"
+   * nữa — chỉ đặt khi SANG NGÀY MỚI (xem `lockPreviousDayDeliveries`).
    *
    * @param {number} deliveryId
    * @returns {{reconciled:boolean, reconciledAt:string|null, reconciledBy:string|null}}
@@ -619,38 +639,167 @@ class DeliveryService {
   }
 
   /**
-   * PHIẾU ĐÃ CÓ SỐ LIỆU XÁC NHẬN CHƯA?
+   * ĐÓNG DẤU ĐỐI SOÁT CHO CÁC PHIẾU ĐÃ SANG NGÀY MỚI.
    *
-   * Dấu hiệu số liệu đã được XÁC NHẬN (có số lít giao / số vỏ thu thực tế):
-   *   - `confirmed_by` non-NULL  → đã bấm "Xác nhận giao" (ghi số liệu).
-   *   - `reconciled_at` non-NULL → đã đối soát phiếu.
+   * ⚠️ ĐỔI QUY TẮC 2026-12-03: "đối soát khoá khi sang ngày mới, không phải
+   * khoá mỗi khi chốt đơn".
    *
-   * ⚠️ KHÔNG dựa vào `status`:
-   *   - `DELIVERED` có thể chỉ là tài xế bấm nhanh "Xong" (updateStatus)
-   *     mà CHƯA nhập số liệu giao → vẫn phải cho phép ghi sai lệch / số vỏ.
-   *   - Ngược lại, phiếu đã nhập số liệu thì khoá lại, không cho tài xế
-   *     sửa vô lý (đúng yêu cầu "không cho sửa số liệu đã xác nhận").
+   * Hàm này được cron gọi mỗi đêm (00:0X giờ VN) và cũng được gọi "lazy"
+   * khi mở trang quản lý phiếu giao — đảm bảo mọi phiếu của ngày hôm trước
+   * đều mang dấu đối soát (kể cả khi server tắt qua đêm).
+   *
+   * Idempotent: chỉ đóng dấu cho phiếu CHƯA có `reconciled_at`.
+   *
+   * @param {object} [opts] - { actor, dateStr }
+   * @returns {{success:boolean, locked:number, date:string, errors?:number}}
+   */
+  static lockPreviousDayDeliveries(opts = {}) {
+    const today = opts.dateStr || db.getVietnamDateStr();
+    const actor = opts.actor || 'system';
+
+    try {
+      const rows = db
+        .prepare(
+          `SELECT dr.id, dr.status,
+                  COALESCE(COALESCE(dr.completed_at, dr.scheduled_date), dr.created_at) AS actual_date
+             FROM delivery_records dr
+            WHERE (dr.reconciled_at IS NULL OR dr.reconciled_at = '')
+              AND COALESCE(COALESCE(dr.completed_at, dr.scheduled_date), dr.created_at) < ?`
+        )
+        .all(today);
+
+      if (!rows.length) {
+        return { success: true, locked: 0, date: today };
+      }
+
+      const now = db.getVietnamDateStr() + ' ' + db.getVietnamTimeStr();
+      const update = db.prepare(
+        `UPDATE delivery_records
+            SET reconciled_at = ?, reconciled_by = ?, updated_at = datetime('now')
+          WHERE id = ? AND (reconciled_at IS NULL OR reconciled_at = '')`
+      );
+
+      let locked = 0;
+      let errors = 0;
+
+      const tx = db.transaction(() => {
+        for (const r of rows) {
+          try {
+            const info = update.run(now, actor, r.id);
+            if (info.changes > 0) {
+              locked++;
+              DeliveryService.logEvent(r.id, 'RECONCILED', r.status, r.status, actor, {
+                reconciledAt: now,
+                reason: 'DAY_ROLLOVER',
+                deliveryDate: String(r.actual_date || '').slice(0, 10),
+              });
+            }
+          } catch (e) {
+            errors++;
+            logger.error('[DeliveryService] lockPreviousDayDeliveries row error', {
+              error: e.message,
+              deliveryId: r.id,
+            });
+          }
+        }
+      });
+      tx();
+
+      if (locked > 0) {
+        logger.info('[DeliveryService] day rollover — đã đóng dấu đối soát', {
+          date: today,
+          locked,
+        });
+      }
+
+      return { success: true, locked, date: today, errors };
+    } catch (e) {
+      logger.error('[DeliveryService] lockPreviousDayDeliveries error', { error: e.message });
+      return { success: false, error: e.message, locked: 0, date: today };
+    }
+  }
+
+  /**
+   * TRẠNG THÁI KHOÁ CỦA PHIẾU (SSOT cho cả service + UI + API).
+   *
+   * ⚠️ ĐỔI QUY TẮC 2026-12-03: "đối soát khoá khi sang ngày mới, không phải
+   * khoá mỗi khi chốt đơn".
+   *
+   * → Phiếu CHƯA khoá khi:
+   *   - đã bấm "Xác nhận giao" (chỉ ghi `confirmed_by` để audit), VÀ
+   *   - ngày giao thực tế vẫn là HÔM NAY.
+   *
+   * → Phiếu ĐÃ khoá khi:
+   *   1. `reconciled_at` non-NULL (đã đóng dấu đối soát: cron chốt ngày,
+   *      hoặc quản lý đóng dấu tay), HOẶC
+   *   2. ngày giao thực tế ĐÃ QUA (đã sang ngày mới).
+   *
+   * @param {object} record - row `delivery_records`
+   * @param {string} [todayStr] - ngày hiện tại (YYYY-MM-DD, giờ VN)
+   * @returns {{locked:boolean, reason:string|null, lockedAt:string|null, deliveryDate:string|null, daysPassed:number}}
+   */
+  static getLockState(record, todayStr = null) {
+    const empty = {
+      locked: false,
+      reason: null,
+      lockedAt: null,
+      deliveryDate: null,
+      daysPassed: 0,
+    };
+    if (!record) return empty;
+
+    const deliveryDate = getDeliveryActualDate(record);
+    const daysPassed = deliveryDate ? daysSince(deliveryDate, todayStr || undefined) : 0;
+
+    // Ưu tiên dấu đóng dấu đối soát tường minh (RECONCILED).
+    const stampedAt = record.reconciled_at && String(record.reconciled_at).trim()
+      ? String(record.reconciled_at)
+      : null;
+    if (stampedAt) {
+      return {
+        locked: true,
+        reason: 'RECONCILED',
+        lockedAt: stampedAt,
+        deliveryDate,
+        daysPassed,
+      };
+    }
+
+    // Sang ngày mới → khoá.
+    if (deliveryDate && daysPassed > EDIT_LOCK_DAYS) {
+      return {
+        locked: true,
+        reason: 'DAY_ROLLOVER',
+        lockedAt: null,
+        deliveryDate,
+        daysPassed,
+      };
+    }
+
+    return { locked: false, reason: null, lockedAt: null, deliveryDate, daysPassed };
+  }
+
+  /**
+   * PHIẾU ĐÃ BỊ KHOÁ CHƯA?
+   *
+   * ⚠️ ĐỔI QUY TẮC 2026-12-03: trước đây "đã xác nhận" (`confirmed_by`) là
+   * dấu hiệu khoá → tài xế bị chặn NGAY khi bấm "Xác nhận giao".
+   * Nay: chỉ khoá khi SANG NGÀY MỚI (hoặc đã đóng dấu đối soát).
    *
    * @param {object} record - row `delivery_records`
    * @returns {boolean}
    */
   static hasConfirmedFigures(record) {
-    if (!record) return false;
-    const confirmedBy = record.confirmed_by && String(record.confirmed_by).trim() !== '';
-    const reconciled = record.reconciled_at && String(record.reconciled_at).trim() !== '';
-    return !!(confirmedBy || reconciled);
+    return DeliveryService.getLockState(record).locked;
   }
 
   /**
    * KIỂM TRA QUYỀN SỬA SỐ LIỆU ĐÃ XÁC NHẬN.
    *
-   * Nguyên tắc: "Không cho sửa số liệu đã xác nhận nếu không có quyền quản lý."
-   * - Phiếu CHƯA nhập số liệu xác nhận → ai cũng sửa được.
-   * - Phiếu ĐÃ nhập số liệu xác nhận / đã đối soát → CHỈ quản lý.
-   *
-   * ⚠️ Ngoài ra có KHOÁ THEO NGÀY (2026-11-27): phiếu giao thuộc ngày HỒM
-   *    TRƯỚC trở đi → khoá số liệu, kể cả quản lý, trừ khi có `force`.
-   *    Xem `checkDeliveryDateLock()`.
+   * ⚠️ ĐỔI QUY TẮC 2026-12-03: KHÔNG khoá mỗi khi chốt đơn.
+   * - Phiếu trong NGÀY GIAO (kể cả đã bấm "Xác nhận giao") → mọi vai trò
+   *   được sửa.
+   * - Phiếu ĐÃ SANG NGÀY MỚI (hoặc đã đóng dấu đối soát) → CHỈ quản lý.
    *
    * @param {object} record - row `delivery_records`
    * @param {object} user - req.user
@@ -666,21 +815,32 @@ class DeliveryService {
     const dateLock = DeliveryService.checkDeliveryDateLock(record, user, opts);
     if (!dateLock.allowed) return dateLock;
 
-    if (!DeliveryService.hasConfirmedFigures(record)) {
-      // Chưa xác nhận số liệu → mọi vai trò được phép sửa.
+    const lockState = DeliveryService.getLockState(record);
+    if (!lockState.locked) {
+      // Trong ngày giao, chưa đóng dấu đối soát → mọi vai trò được phép sửa.
       return { allowed: true };
     }
 
     if (hasManagementRole(user)) {
-      return { allowed: true, reason: 'Quản lý được phép sửa số liệu đã xác nhận' };
+      return {
+        allowed: true,
+        reason: 'Quản lý được phép sửa số liệu đã khoá',
+        // Giữ cờ "vượt khoá" từ `checkDeliveryDateLock` để caller biết
+        // đây là thao tác ghi đè khoá (có audit log).
+        overridden: !!dateLock.overridden,
+      };
     }
 
     return {
       allowed: false,
-      code: 'MANAGEMENT_REQUIRED',
+      code: lockState.reason === 'RECONCILED' ? 'ALREADY_RECONCILED' : 'MANAGEMENT_REQUIRED',
       error:
-        `Phiếu giao #${record.id} đã xác nhận số liệu — ` +
-        'chỉ quản lý mới được sửa số liệu đã xác nhận',
+        lockState.reason === 'RECONCILED'
+          ? `Phiếu giao #${record.id} đã được đối soát` +
+            (lockState.lockedAt ? ` (${lockState.lockedAt})` : '') +
+            ' — mỗi hóa đơn giao hàng chỉ được đối soát một lần'
+          : `Phiếu giao #${record.id} đã sang ngày mới — số liệu đã khoá, ` +
+            'chỉ quản lý mới được sửa. Liên hệ quản lý nếu cần điều chỉnh.',
     };
   }
 
@@ -984,12 +1144,29 @@ class DeliveryService {
       .get(deliveryId, driverUsername);
     if (!record) return { success: false, error: 'Không tìm thấy đơn giao' };
 
-    // ── ĐỐI SOÁT 1 LẦN (kiểm tra TRƯỚC) ────────────────────────────────
-    // Phiếu đã đối soát → không ghi lại số liệu lần 2 (trừ khi admin force).
-    // ⚠️ Thứ tự quan trọng: kiểm tra "đã đối soát" TRƯỚC "đã xác nhận" để
-    //    thông báo cho người dùng chính xác nguyên nhân bị chặn. Nếu đảo
-    //    thứ tự, phiếu đã DELIVERED luôn trả về MANAGEMENT_REQUIRED và che
-    //    mất thông báo "đã đối soát".
+    // ── KHOÁ THEO NGÀY (sang ngày mới) ──────────────────────────────────
+    // ⚠️ ĐỔI QUY TẮC 2026-12-03: KHÔNG khoá mỗi khi chốt đơn.
+    // Chỉ khoá khi phiếu ĐÃ SANG NGÀY MỚI (hoặc đã đóng dấu đối soát) →
+    // chỉ quản lý mới sửa được (trừ khi admin dùng `force`).
+    //
+    // ⚠️ Thứ tự quan trọng: kiểm tra "đã sang ngày mới" TRƯỚC "đã đóng dấu
+    //    đối soát" để thông báo cho người dùng chính xác nguyên nhân bị
+    //    chặn (ngày mới hay đối soát).
+    const editCheck = DeliveryService.canEditConfirmed(record, opts.user, opts);
+    if (!editCheck.allowed) {
+      logger.warn('[DeliveryService] confirmDelivery blocked — locked', {
+        deliveryId,
+        driver: driverUsername,
+        status: record.status,
+        code: editCheck.code,
+      });
+      return { success: false, error: editCheck.error, code: editCheck.code };
+    }
+
+    // ── ĐỐI SOÁT 1 LẦN ───────────────────────────────────────────────────
+    // Phiếu đã đóng dấu đối soát → không ghi lại số liệu lần 2 (trừ admin
+    // force). Dấu đóng đối soát được đặt khi SANG NGÀY MỚI (cron chốt ngày)
+    // hoặc khi quản lý đóng dấu tay.
     const reconState = DeliveryService.getReconciliationState(deliveryId);
     if (reconState.reconciled && !opts.force) {
       logger.warn('[DeliveryService] confirmDelivery blocked — already reconciled', {
@@ -1006,19 +1183,6 @@ class DeliveryService {
           (reconState.reconciledAt ? ` (${reconState.reconciledAt})` : '') +
           ' — mỗi hóa đơn giao hàng chỉ được đối soát một lần',
       };
-    }
-
-    // ── KHOÁ SỐ LIỆU ĐÃ XÁC NHẬN ─────────────────────────────────────────
-    // Phiếu đã DELIVERED / DISCREPANCY → chỉ quản lý mới sửa được.
-    const editCheck = DeliveryService.canEditConfirmed(record, opts.user, opts);
-    if (!editCheck.allowed) {
-      logger.warn('[DeliveryService] confirmDelivery blocked — confirmed data', {
-        deliveryId,
-        driver: driverUsername,
-        status: record.status,
-        code: editCheck.code,
-      });
-      return { success: false, error: editCheck.error, code: editCheck.code };
     }
 
     const items = payload.items || [];
@@ -1138,22 +1302,12 @@ class DeliveryService {
       const summary = tx();
       const updated = db.prepare('SELECT * FROM delivery_records WHERE id = ?').get(deliveryId);
 
-      // ── ĐÁNH DẤU ĐÃ ĐỐI SOÁT (chỉ 1 lần) ──────────────────────────────
-      // Xác nhận số liệu giao = hoàn tất đối soát phiếu. Ghi `reconciled_at`
-      // để các lần ghi sau bị chặn ("Mỗi hóa đơn giao hàng chỉ được đối soát
-      // một lần"). `markReconciled` idempotent → không ghi đè dấu vết lần đầu.
-      try {
-        const recon = DeliveryService.markReconciled(deliveryId, driverUsername);
-        if (recon && !recon.alreadyReconciled) {
-          updated.reconciled_at = recon.reconciledAt;
-          updated.reconciled_by = recon.reconciledBy || driverUsername;
-        }
-      } catch (reconErr) {
-        logger.error('[DeliveryService] markReconciled error', {
-          error: reconErr.message,
-          deliveryId,
-        });
-      }
+      // ⚠️ KHÔNG đóng dấu đối soát ở đây (đổi quy tắc 2026-12-03).
+      // Xác nhận số liệu giao KHÔNG còn khoá phiếu ngay — tài xế vẫn chỉnh
+      // được trong NGÀY GIAO. Dấu đối soát được đặt khi SANG NGÀY MỚI
+      // (cron chốt ngày → `lockPreviousDayDeliveries`) hoặc quản lý đóng
+      // dấu tay (POST /api/admin/deliveries/:id/reconcile).
+      // `confirmed_by` (ghi ở trên) vẫn được giữ để audit.
 
       // ── SỔ CÔNG NỢ: ghi công nợ khi đơn được giao thành công sạch ─────
       // Chỉ ghi khi trạng thái MỚI là DELIVERED (sạch). DISCREPANCY → KHÔNG ghi.
@@ -1284,7 +1438,21 @@ class DeliveryService {
         .get(deliveryId, driverUsername);
     if (!record) return { success: false, error: 'Không tìm thấy đơn giao' };
 
-    // ── ĐỐI SOÁT 1 LẦN (kiểm tra TRƯỚC) ────────────────────────────────
+    // ── KHOÁ THEO NGÀY (sang ngày mới) ──────────────────────────────────
+    // ⚠️ ĐỔI QUY TẮC 2026-12-03: KHÔNG khoá mỗi khi chốt đơn.
+    // Chỉ khoá khi phiếu ĐÃ SANG NGÀY MỚI (hoặc đã đóng dấu đối soát).
+    const editCheck = DeliveryService.canEditConfirmed(record, opts.user, opts);
+    if (!editCheck.allowed) {
+      logger.warn('[DeliveryService] recordDiscrepancy blocked — locked', {
+        deliveryId,
+        driver: driverUsername,
+        status: record.status,
+        code: editCheck.code,
+      });
+      return { success: false, error: editCheck.error, code: editCheck.code };
+    }
+
+    // ── ĐỐI SOÁT 1 LẦN ───────────────────────────────────────────────────
     const reconState = DeliveryService.getReconciliationState(deliveryId);
     if (reconState.reconciled && !opts.force) {
       logger.warn('[DeliveryService] recordDiscrepancy blocked — already reconciled', {
@@ -1300,18 +1468,6 @@ class DeliveryService {
           (reconState.reconciledAt ? ` (${reconState.reconciledAt})` : '') +
           ' — mỗi hóa đơn giao hàng chỉ được đối soát một lần',
       };
-    }
-
-    // ── KHOÁ SỐ LIỆU ĐÃ XÁC NHẬN ─────────────────────────────────────────
-    const editCheck = DeliveryService.canEditConfirmed(record, opts.user, opts);
-    if (!editCheck.allowed) {
-      logger.warn('[DeliveryService] recordDiscrepancy blocked — confirmed data', {
-        deliveryId,
-        driver: driverUsername,
-        status: record.status,
-        code: editCheck.code,
-      });
-      return { success: false, error: editCheck.error, code: editCheck.code };
     }
 
     const missing = Number(payload.missingLiters || 0) || 0;
@@ -1667,3 +1823,6 @@ module.exports.EDIT_LOCK_DAYS = EDIT_LOCK_DAYS;
 module.exports.getDeliveryActualDate = getDeliveryActualDate;
 module.exports.getScheduledDateForSale = getScheduledDateForSale;
 module.exports.daysSince = daysSince;
+// Khoá đối soát khi sang ngày mới (2026-12-03).
+module.exports.getLockState = DeliveryService.getLockState;
+module.exports.lockPreviousDayDeliveries = DeliveryService.lockPreviousDayDeliveries;

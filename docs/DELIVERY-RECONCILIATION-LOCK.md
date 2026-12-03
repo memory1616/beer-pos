@@ -1,110 +1,142 @@
-# ĐỐI SOÁT PHIẾU GIAO HÀNG 1 LẦN & KHOÁ SỐ LIỆU ĐÃ XÁC NHẬN
+# ĐỐI SOÁT PHIẾU GIAO HÀNG — KHOÁ KHI SANG NGÀY MỚI
 
-> Nghiệp vụ chốt ngày **2026-11-23**:
-> 1. *"Mỗi hóa đơn giao hàng chỉ được đối soát một lần."*
-> 2. *"Không cho sửa số liệu đã xác nhận nếu không có quyền quản lý."*
-
----
-
-## 1. Tóm tắt
-
-| Yêu cầu | Cơ chế | Mã lỗi | HTTP |
-|---|---|---|---|
-| Đối soát 1 lần / phiếu giao | Cột `delivery_records.reconciled_at` | `ALREADY_RECONCILED` | 409 |
-| Không sửa số liệu đã xác nhận (nếu không có quyền quản lý) | Cột `delivery_records.confirmed_by` | `MANAGEMENT_REQUIRED` | 403 |
+> **Nghiệp vụ chốt ngày 2026-12-03 (THAY THẾ quy tắc 2026-11-23):**
+> *"Quản lý phiếu giao hàng: đối soát khoá khi sang ngày mới, không phải khoá mỗi khi chốt đơn."*
 
 ---
 
-## 2. Schema (migration 068)
+## 1. Điều gì thay đổi?
+
+| | Quy tắc cũ (2026-11-23) | Quy tắc mới (2026-12-03) |
+|---|---|---|
+| Bấm **"Xác nhận giao"** | Đóng dấu đối soát ngay → phiếu bị khoá vĩnh viễn | Chỉ ghi `confirmed_by` (audit) → **KHÔNG khoá** |
+| Tài xế chỉnh số liệu trong ngày giao | ❌ Bị chặn (`ALREADY_RECONCILED` / `MANAGEMENT_REQUIRED`) | ✅ Được (ghi đè nhiều lần) |
+| Sang ngày mới | Không có khái niệm | ✅ Phiếu **bị khoá** (`reconciled_at` + `reconciled_by='system'`) |
+| Sau khi sang ngày mới | — | ❌ Tài xế bị chặn — chỉ quản lý sửa được (`force: true`) |
+
+**Kết luận:** Đối soát giờ là **công việc chốt ngày**, không phải thao tác đi kèm lúc chốt đơn.
+
+---
+
+## 2. Nguồn sự thật (SSOT): `DeliveryService.getLockState(record)`
+
+```
+locked = (reconciled_at IS NOT NULL)  OR  (deliveryDate < today)
+reason = 'RECONCILED'      → đã đóng dấu đối soát (sang ngày mới hoặc quản lý đóng tay)
+reason = 'DAY_ROLLOVER'    → sang ngày mới (chưa đóng dấu)
+reason = null              → trong ngày giao → CHƯA khoá
+```
+
+Ngày giao thực tế (`getDeliveryActualDate`): `completed_at` (nếu đã giao) → `scheduled_date` (đặt trước) → `created_at`.
+
+`hasConfirmedFigures(record)` nay **dùng lại** `getLockState(...).locked` → tương thích ngược.
+
+### 2.1. `canEditConfirmed(record, user, opts)`
+
+1. `checkDeliveryDateLock` → nếu đã quá ngày giao:
+   - quản lý + `force: true` → `{ allowed: true, overridden: true }`
+   - ngược lại → `{ allowed: false, code: 'EDIT_LOCKED_PAST_DAY' }`
+2. `getLockState(...).locked === false` → `{ allowed: true }` (mọi vai trò, kể cả tài xế)
+3. đã khoá → quản lý được (`overridden` giữ cờ), tài xế bị chặn với code:
+   - `ALREADY_RECONCILED` nếu `reason === 'RECONCILED'`
+   - `MANAGEMENT_REQUIRED` nếu lý do khác
+
+---
+
+## 3. Cơ chế đóng dấu khi sang ngày mới
+
+### 3.1. `DeliveryService.lockPreviousDayDeliveries({ actor })`
+
+- Quét mọi phiếu có `deliveryDate < today` → ghi `reconciled_at = now`, `reconciled_by = 'system'`.
+- Ghi event `RECONCILED` với `payload.reason = 'DAY_ROLLOVER'` (truy vết).
+- **Idempotent**: chạy lại không ghi đè dấu lần đầu, trả `{ locked: 0 }`.
+
+### 3.2. Hai nơi kích hoạt
+
+| Nơi | Mục đích |
+|---|---|
+| `server.js` — cron `5 0 * * *` (Asia/Ho_Chi_Minh) | Chốt ngày lúc 00:05 hằng ngày |
+| `routes/api/admin.js` — `GET /deliveries/reconciliation` | **Lazy lock**: đảm bảo trạng thái đúng ngay cả khi server tắt qua đêm |
+
+---
+
+## 4. Schema (migration 068 — không đổi)
 
 `database/migrations/068_delivery_reconciliation_lock.js` — thêm 3 cột (idempotent, additive):
 
 | Cột | Ý nghĩa |
 |---|---|
-| `reconciled_at` | Thời điểm phiếu được đối soát. **Non-NULL ⇒ đã đối soát ⇒ không ghi lần 2.** |
-| `reconciled_by` | Username người đối soát (audit). |
-| `confirmed_by` | Username đã nhập/xác nhận số liệu giao (audit). |
-
-Migration chạy tự động khi khởi động server (`database.js` → `runDeliveryReconciliationLockMigration`).
+| `reconciled_at` | Thời điểm phiếu bị **khoá đối soát**. |
+| `reconciled_by` | Username người/actor đóng dấu (`system` khi sang ngày mới). |
+| `confirmed_by` | Username đã nhập/xác nhận số liệu giao (audit) — **KHÔNG còn khoá**. |
 
 ---
 
-## 3. Nguyên tắc phân quyền
+## 5. API
 
-### 3.1. Đối soát 1 lần (áp dụng MỌI vai trò)
+### 5.1. Driver Portal (`/api/driver/*` — role DRIVER)
 
-Sau khi phiếu giao được xác nhận số liệu lần đầu → `reconciled_at` được ghi → các lần ghi sau bị chặn.
-
-- Chặn ở: `confirmDelivery`, `recordDiscrepancy`.
-- Quản lý (`ADMIN`/`MANAGER`) có thể ghi đè qua `force: true` (chỉ từ API admin, có audit log).
-
-### 3.2. Khoá số liệu đã xác nhận
-
-**Điều kiện khoá** (`DeliveryService.hasConfirmedFigures`):
-
-```
-confirmed_by IS NOT NULL  OR  reconciled_at IS NOT NULL
-```
-
-⚠️ **KHÔNG dựa vào `status`** — vì tài xế có thể bấm nhanh "Xong" (`updateStatus` → `DELIVERED`) mà chưa nhập số liệu giao. Phiếu đó vẫn phải cho phép ghi sai lệch / số vỏ thu.
-
-**Khi đã khoá**: chỉ vai trò có quyền quản lý mới sửa được.
-
-- Vai trò quản lý: `ADMIN`, `MANAGER` (tra cứu `app_users.role` nếu session không có role).
-- Chặn ở: `confirmDelivery`, `recordDiscrepancy`, `updateCollectedKegs`, `updateStatus`.
-
----
-
-## 4. API
-
-### 4.1. Driver Portal (`/api/driver/*` — role DRIVER)
-
-| Endpoint | Hành vi mới |
+| Endpoint | Hành vi |
 |---|---|
-| `POST /deliveries/:id/confirm` | 409 nếu đã đối soát · 403 nếu số liệu đã xác nhận |
-| `POST /deliveries/:id/discrepancy` | 409 nếu đã đối soát · 403 nếu số liệu đã xác nhận |
-| `POST /deliveries/:id/kegs` | 403 nếu số liệu đã xác nhận |
-| `PATCH /deliveries/:id/status` | 403 nếu số liệu đã xác nhận (trừ khi giữ nguyên trạng thái) |
+| `POST /deliveries/:id/confirm` | 200 trong ngày giao (kể cả lần 2+) · 403 `EDIT_LOCKED_PAST_DAY` sau khi sang ngày mới · 403 `MANAGEMENT_REQUIRED` / 409 `ALREADY_RECONCILED` nếu đã đóng dấu |
+| `POST /deliveries/:id/discrepancy` | như trên |
+| `POST /deliveries/:id/kegs` | như trên |
+| `PATCH /deliveries/:id/status` | như trên (trừ khi giữ nguyên trạng thái) |
 
-### 4.2. Admin (`/api/admin/*` — role ADMIN)
+### 5.2. Admin (`/api/admin/*` — role ADMIN)
 
 | Endpoint | Mô tả |
 |---|---|
-| `GET /api/admin/deliveries/reconciliation` | Danh sách phiếu giao đã đối soát (`?limit=&offset=&reconciled=0` để xem tất cả) |
-| `PUT /api/admin/deliveries/:id/confirm` | Quản lý sửa lại số liệu đã xác nhận (`force`) |
-| `POST /api/admin/deliveries/:id/reconcile` | Đánh dấu phiếu đã đối soát (khoá 1 lần) |
+| `GET /api/admin/deliveries/reconciliation` | Danh sách phiếu giao đã đóng dấu (`?limit=&offset=&reconciled=0` để xem tất cả). **Chạy lazy lock trước khi truy vấn.** |
+| `PUT /api/admin/deliveries/:id/confirm` | Quản lý sửa lại số liệu đã khoá (`force`) |
+| `POST /api/admin/deliveries/:id/reconcile` | Đánh dấu phiếu đã đối soát (đóng dấu tay) |
+
+### 5.3. Trường mới trong `GET /api/driver/deliveries/:id`
+
+| Trường | Ý nghĩa |
+|---|---|
+| `is_locked` | Phiếu đã bị khoá hay chưa |
+| `lock_reason` | `DAY_ROLLOVER` \| `RECONCILED` \| `null` |
+| `lock_delivery_date` | Ngày giao thực tế |
+| `lock_days_passed` | Số ngày đã trôi qua kể từ ngày giao |
 
 ---
 
-## 5. UI
+## 6. UI
 
 `views/driver/delivery.html`:
-- Panel giao hàng hiện banner 🔒 *"Số liệu đã xác nhận — không thể sửa. Liên hệ quản lý nếu cần điều chỉnh."*
-- Nút **"Xác nhận giao"** và **"Có sai lệch"** bị vô hiệu hoá khi phiếu đã đối soát.
-- Toast thân thiện theo mã lỗi (`ALREADY_RECONCILED` / `MANAGEMENT_REQUIRED`).
+- Dùng `detail.is_locked` (fallback `reconciled_at || confirmed_by` nếu API cũ).
+- Banner 🔒 *"Phiếu đã khoá"* khi `is_locked` — kèm ngày giao nếu `lock_reason === 'DAY_ROLLOVER'`.
+- Banner 📋 *"Đã xác nhận giao … vẫn chỉnh được trong ngày giao"* khi đã xác nhận nhưng chưa khoá.
+- Nút **"Xác nhận giao"** và **"Có sai lệch"** chỉ disable khi `is_locked`.
+- Toast thân thiện theo mã lỗi (`EDIT_LOCKED_PAST_DAY` / `ALREADY_RECONCILED` / `MANAGEMENT_REQUIRED`).
+
+`views/delivery-recon.html` + `public/js/delivery-recon.js`:
+- Badge **"Đã khoá"** / **"Chưa khoá"** (thay "Đã đối soát" / "Chưa đối soát").
+- Hero mô tả: *"Số liệu phiếu giao được khoá khi sang ngày mới — trong ngày giao tài xế vẫn chỉnh được."*
 
 ---
 
-## 6. Audit trail
+## 7. Audit trail
 
 Mọi thao tác đều ghi vào `delivery_events`:
 
 | `event_type` | Khi nào |
 |---|---|
 | `CONFIRMED` | Xác nhận số liệu giao (kèm `confirmed_by`) |
-| `RECONCILED` | Đánh dấu đã đối soát (kèm `reconciled_at`) |
+| `RECONCILED` | Đóng dấu đối soát (kèm `payload.reason`: `DAY_ROLLOVER` hoặc thủ công) |
 | `DISCREPANCY` | Ghi nhận sai lệch |
 | `KEGS_UPDATED` | Cập nhật số vỏ thu |
 | `STATUS_CHANGED` | Đổi trạng thái phiếu |
 
 ---
 
-## 7. Test
+## 8. Test
 
-`tests/delivery-reconciliation-lock.test.js` — 18 test:
-- Migration 068 idempotent + có đủ cột.
-- Đối soát 1 lần (confirm lần 2 → `ALREADY_RECONCILED`, số liệu không đổi).
-- Khoá số liệu đã xác nhận (driver bị 403, admin được phép).
-- API mapping status 409 / 403.
+| File | Nội dung |
+|---|---|
+| `tests/delivery-day-rollover-lock.test.js` | **Mới** — 13 test: `getLockState`, confirm nhiều lần trong ngày, chặn sau khi sang ngày mới, `lockPreviousDayDeliveries` (idempotent + audit), `canEditConfirmed` (tài xế / quản lý force). |
+| `tests/delivery-reconciliation-lock.test.js` | Cập nhật theo quy tắc mới (xác nhận lần 2 trong ngày → 200, không còn đóng dấu khi chốt đơn). |
+| `tests/delivery-edit-date-lock.test.js` | Cập nhật: phiếu hôm qua chưa nhập số liệu vẫn bị khoá (`DAY_ROLLOVER`). |
 
-Chạy: `npx jest tests/delivery-reconciliation-lock.test.js`
+Chạy: `npx jest tests/delivery-day-rollover-lock.test.js tests/delivery-reconciliation-lock.test.js tests/delivery-edit-date-lock.test.js`

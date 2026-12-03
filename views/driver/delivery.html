@@ -422,14 +422,22 @@
       var items = detail.items || [];
       var events = detail.events || [];
 
-      // ── Phiếu đã ĐỐI SOÁT (chỉ 1 lần) ──────────────────────────────────
-      // Mỗi hóa đơn giao hàng chỉ được đối soát 1 lần → sau khi đã đối soát,
-      // tài xế KHÔNG ghi lại số liệu (chỉ quản lý mới sửa được).
+      // ── PHIẾU ĐÃ KHOÁ (sang ngày mới) ────────────────────────────────
+      // ĐỔI QUY TẮC 2026-12-03: KHÔNG khoá mỗi khi bấm "Xác nhận giao".
+      // Phiếu chỉ bị khoá khi SANG NGÀY MỚI (đã đóng dấu đối soát) →
+      // tài xế vẫn chỉnh được số liệu trong ngày giao.
+      // `detail.is_locked` do API tính (SSOT: DeliveryService.getLockState).
       var isReconciled = !!(detail.reconciled_at && String(detail.reconciled_at).trim());
       var isConfirmedBy = !!(detail.confirmed_by && String(detail.confirmed_by).trim());
-      var lockNotice = (isReconciled || isConfirmedBy)
+      var isLocked = detail.is_locked === undefined
+        ? (isReconciled || isConfirmedBy)
+        : !!detail.is_locked;
+      var lockNotice = isLocked
         ? '<div class="ds-keg-note" style="margin-bottom:10px">' +
-            '<svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> <strong>Số liệu đã xác nhận</strong>' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> <strong>Phiếu đã khoá</strong>' +
+            (detail.lock_reason === 'DAY_ROLLOVER' && detail.lock_delivery_date
+              ? ' · Ngày giao ' + esc(detail.lock_delivery_date) + ' đã sang ngày mới'
+              : '') +
             (detail.reconciled_at
               ? ' · Đã đối soát lúc ' + esc(detail.reconciled_at)
               : '') +
@@ -438,7 +446,13 @@
               : '') +
             ' — không thể sửa. Liên hệ quản lý nếu cần điều chỉnh.' +
           '</div>'
-        : '';
+        : (isConfirmedBy
+          ? '<div class="ds-keg-note" style="margin-bottom:10px">' +
+              '<svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> ' +
+              '<strong>Đã xác nhận giao</strong> · Người xác nhận: ' + esc(detail.confirmed_by) +
+              ' — vẫn chỉnh được trong ngày giao. Sang ngày mới số liệu sẽ khoá.' +
+            '</div>'
+          : '');
 
       var itemsHtml = '<div class="ds-section__title">Số lượng giao</div>' +
         (items.length
@@ -524,13 +538,13 @@
         '<div class="ds-btn-row ds-mt-3">' +
           '<button class="ds-btn ds-btn--ghost" data-act="start" type="button">Bắt đầu giao</button>' +
           '<button class="ds-btn ds-btn--success" data-act="confirm" type="button"' +
-            (isReconciled ? ' disabled title="Phiếu đã đối soát — chỉ quản lý mới sửa được"' : '') +
+            (isLocked ? ' disabled title="Phiếu đã khoá (sang ngày mới) — chỉ quản lý mới sửa được"' : '') +
           '>Xác nhận giao</button>' +
         '</div>' +
         '<div class="ds-btn-row ds-mt-2">' +
           '<button class="ds-btn ds-btn--warn" data-act="fail" type="button">Giao thất bại</button>' +
           '<button class="ds-btn ds-btn--danger" data-act="disc" type="button"' +
-            (isReconciled ? ' disabled title="Phiếu đã đối soát — chỉ quản lý mới sửa được"' : '') +
+            (isLocked ? ' disabled title="Phiếu đã khoá (sang ngày mới) — chỉ quản lý mới sửa được"' : '') +
           '>Có sai lệch</button>' +
         '</div>' +
         historyHtml;
@@ -702,16 +716,20 @@
 
     /**
      * Thông báo lỗi thân thiện cho tài xế.
-     *  - `ALREADY_RECONCILED` (409): phiếu đã đối soát 1 lần → không ghi lại.
-     *  - `MANAGEMENT_REQUIRED` (403): số liệu đã xác nhận → liên hệ quản lý.
+     *  - `EDIT_LOCKED_PAST_DAY` (403): phiếu đã sang ngày mới → đã khoá.
+     *  - `ALREADY_RECONCILED` (409): phiếu đã đóng dấu đối soát → không ghi lại.
+     *  - `MANAGEMENT_REQUIRED` (403): đã khoá → liên hệ quản lý.
      */
     function deliveryErrorMessage(err) {
       var code = err && err.data && err.data.code;
+      if (code === 'EDIT_LOCKED_PAST_DAY') {
+        return 'Phiếu này đã sang ngày mới nên số liệu đã khoá — chỉ quản lý mới được sửa. Vui lòng liên hệ quản lý.';
+      }
       if (code === 'ALREADY_RECONCILED') {
         return 'Phiếu này đã được đối soát — mỗi hóa đơn giao hàng chỉ đối soát 1 lần. Nếu cần sửa, liên hệ quản lý.';
       }
       if (code === 'MANAGEMENT_REQUIRED') {
-        return 'Số liệu đã xác nhận — chỉ quản lý mới được sửa. Vui lòng liên hệ quản lý.';
+        return 'Phiếu đã khoá (sang ngày mới) — chỉ quản lý mới được sửa. Vui lòng liên hệ quản lý.';
       }
       return (err && err.message) || 'Lỗi thao tác giao hàng';
     }

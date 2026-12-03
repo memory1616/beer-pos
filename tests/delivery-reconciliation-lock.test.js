@@ -197,7 +197,7 @@ describe('A. Migration 068 — cột khoá đối soát', () => {
 
 // ═══════════════════════════════════════════════════════════════════════════
 describe('B. Đối soát mỗi phiếu CHỈ 1 LẦN', () => {
-  test('confirmDelivery lần 1 thành công + đánh dấu reconciled_at', () => {
+  test('confirmDelivery lần 1 thành công + KHÔNG đóng dấu đối soát', () => {
     const saleId = makeSale(testCustomerId, TEST_DRIVER);
     const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER);
 
@@ -210,15 +210,19 @@ describe('B. Đối soát mỗi phiếu CHỈ 1 LẦN', () => {
     expect(result.success).toBe(true);
     expect(result.skipped).toBeUndefined();
 
+    // ⚠️ Đổi quy tắc 2026-12-03: KHÔNG đóng dấu đối soát khi chốt đơn.
     const state = DeliveryService.getReconciliationState(deliveryId);
-    expect(state.reconciled).toBe(true);
-    expect(state.reconciledAt).toBeTruthy();
-    expect(state.reconciledBy).toBe(TEST_DRIVER);
+    expect(state.reconciled).toBe(false);
+    expect(state.reconciledAt).toBeNull();
+
+    // Vẫn chưa khoá trong ngày giao → tài xế chỉnh được tiếp.
+    const rec = DeliveryService.getRecordById(deliveryId);
+    expect(DeliveryService.getLockState(rec).locked).toBe(false);
 
     cleanupDelivery(deliveryId);
   });
 
-  test('confirmDelivery lần 2 bị chặn (ALREADY_RECONCILED)', () => {
+  test('confirmDelivery lần 2 trong ngày → VẪN ĐƯỢC (không khoá khi chốt đơn)', () => {
     const saleId = makeSale(testCustomerId, TEST_DRIVER);
     const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER);
 
@@ -230,15 +234,13 @@ describe('B. Đối soát mỗi phiếu CHỈ 1 LẦN', () => {
 
     const second = DeliveryService.confirmDelivery(deliveryId, TEST_DRIVER, {
       items: [],
-      collectedKegs: 99, // cố ghi đè số liệu
+      collectedKegs: 99, // ghi đè số liệu trong ngày giao
     });
-    expect(second.success).toBe(false);
-    expect(second.code).toBe('ALREADY_RECONCILED');
-    expect(second.error).toMatch(/đối soát/i);
+    expect(second.success).toBe(true);
 
-    // Số liệu KHÔNG bị đổi
+    // Số liệu ĐƯỢC cập nhật (tài xế chỉnh trong ngày giao).
     const rec = db.prepare('SELECT collected_kegs FROM delivery_records WHERE id = ?').get(deliveryId);
-    expect(rec.collected_kegs).toBe(8);
+    expect(rec.collected_kegs).toBe(99);
 
     cleanupDelivery(deliveryId);
   });
@@ -284,7 +286,7 @@ describe('C. Khoá số liệu đã xác nhận — cần quyền quản lý', (
     db.prepare(`UPDATE delivery_records SET confirmed_by = ? WHERE id = ?`).run(by, deliveryId);
   }
 
-  test('tài xế KHÔNG sửa được phiếu đã xác nhận số liệu', () => {
+  test('tài xế VẪN sửa được phiếu đã xác nhận số liệu trong ngày giao', () => {
     const saleId = makeSale(testCustomerId, TEST_DRIVER);
     const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER, 'DELIVERED');
     markConfirmed(deliveryId);
@@ -293,8 +295,7 @@ describe('C. Khoá số liệu đã xác nhận — cần quyền quản lý', (
       items: [],
       collectedKegs: 12,
     });
-    expect(result.success).toBe(false);
-    expect(result.code).toBe('MANAGEMENT_REQUIRED');
+    expect(result.success).toBe(true);
 
     cleanupDelivery(deliveryId);
   });
@@ -332,7 +333,7 @@ describe('C. Khoá số liệu đã xác nhận — cần quyền quản lý', (
     cleanupDelivery(deliveryId);
   });
 
-  test('tài xế KHÔNG đổi được trạng thái phiếu đã có số liệu xác nhận', () => {
+  test('tài xế VẪN đổi được trạng thái phiếu đã có số liệu xác nhận (trong ngày giao)', () => {
     const saleId = makeSale(testCustomerId, TEST_DRIVER);
     const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER, 'DELIVERED');
     markConfirmed(deliveryId);
@@ -340,13 +341,12 @@ describe('C. Khoá số liệu đã xác nhận — cần quyền quản lý', (
     const result = DeliveryService.updateStatus(deliveryId, 'DISCREPANCY', TEST_DRIVER, {
       user: { username: TEST_DRIVER, role: 'DRIVER' },
     });
-    expect(result.success).toBe(false);
-    expect(result.code).toBe('MANAGEMENT_REQUIRED');
+    expect(result.success).toBe(true);
 
     cleanupDelivery(deliveryId);
   });
 
-  test('tài xế KHÔNG sửa được số vỏ thu của phiếu đã xác nhận', () => {
+  test('tài xế VẪN sửa được số vỏ thu của phiếu đã xác nhận (trong ngày giao)', () => {
     const saleId = makeSale(testCustomerId, TEST_DRIVER);
     const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER, 'DELIVERED');
     markConfirmed(deliveryId);
@@ -354,8 +354,7 @@ describe('C. Khoá số liệu đã xác nhận — cần quyền quản lý', (
     const result = DeliveryService.updateCollectedKegs(deliveryId, TEST_DRIVER, 20, {
       user: { username: TEST_DRIVER, role: 'DRIVER' },
     });
-    expect(result.success).toBe(false);
-    expect(result.code).toBe('MANAGEMENT_REQUIRED');
+    expect(result.success).toBe(true);
 
     cleanupDelivery(deliveryId);
   });
@@ -405,7 +404,7 @@ describe('C. Khoá số liệu đã xác nhận — cần quyền quản lý', (
 
 // ═══════════════════════════════════════════════════════════════════════════
 describe('D. API — mã lỗi & phân quyền', () => {
-  test('POST /api/driver/deliveries/:id/confirm lần 2 → 409', async () => {
+  test('POST /api/driver/deliveries/:id/confirm lần 2 trong ngày → 200', async () => {
     const saleId = makeSale(testCustomerId, TEST_DRIVER);
     const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER);
 
@@ -419,13 +418,13 @@ describe('D. API — mã lỗi & phân quyền', () => {
       .post(`/api/driver/deliveries/${deliveryId}/confirm`)
       .set('Authorization', `Bearer ${driverToken}`)
       .send({ items: [], collectedKegs: 20 });
-    expect(second.status).toBe(409);
-    expect(second.body.code).toBe('ALREADY_RECONCILED');
+    // ⚠️ Đổi quy tắc 2026-12-03: trong ngày giao vẫn xác nhận lại được.
+    expect(second.status).toBe(200);
 
     cleanupDelivery(deliveryId);
   });
 
-  test('POST /api/driver/deliveries/:id/confirm trên phiếu đã xác nhận số liệu → 403', async () => {
+  test('POST /api/driver/deliveries/:id/confirm trên phiếu đã xác nhận (trong ngày) → 200', async () => {
     const saleId = makeSale(testCustomerId, TEST_DRIVER);
     const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER, 'DELIVERED');
     // Đánh dấu đã có số liệu xác nhận (giống hệ thống khi tài xế bấm
@@ -440,8 +439,8 @@ describe('D. API — mã lỗi & phân quyền', () => {
       .set('Authorization', `Bearer ${driverToken}`)
       .send({ items: [], collectedKegs: 7 });
 
-    expect(res.status).toBe(403);
-    expect(res.body.code).toBe('MANAGEMENT_REQUIRED');
+    // ⚠️ Đổi quy tắc 2026-12-03: trong ngày giao vẫn sửa được.
+    expect(res.status).toBe(200);
 
     cleanupDelivery(deliveryId);
   });

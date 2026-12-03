@@ -161,8 +161,8 @@
       <div class="dl-hero">
         <div class="dl-hero-title"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Quản lý phiếu giao hàng</div>
         <div class="dl-hero-desc">
-          Mỗi hóa đơn giao hàng chỉ được <strong>đối soát một lần</strong>.
-          Số liệu đã xác nhận bị khoá — chỉ quản lý mới được sửa lại (mọi thay đổi đều được ghi nhật ký).
+          Số liệu phiếu giao được <strong>khoá khi sang ngày mới</strong> — trong ngày giao tài xế vẫn chỉnh được.
+          Sau khi khoá, chỉ quản lý mới sửa lại được (mọi thay đổi đều được ghi nhật ký).
         </div>
       </div>
 
@@ -181,11 +181,11 @@
       <div class="dl-section">
         <div class="dl-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Danh sách phiếu giao</div>
         <div class="dl-section-desc">
-          Phiếu đã đối soát hiện badge <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg>. Bấm "Sửa số liệu" để quản lý điều chỉnh (ghi đè khoá 1 lần, có audit log).
+          Phiếu đã khoá (sang ngày mới) hiện badge <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg>. Bấm "Sửa" để quản lý điều chỉnh (ghi đè khoá, có audit log).
         </div>
         <div class="dl-toolbar">
           <select class="dl-select" id="dlFilter">
-            <option value="1"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Đã đối soát</option>
+            <option value="1"><svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Đã khoá</option>
             <option value="0"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Tất cả phiếu</option>
           </select>
           <select class="dl-select" id="dlStatus">
@@ -209,7 +209,7 @@
                 <th>Trạng thái</th>
                 <th class="dl-num">Lít giao</th>
                 <th class="dl-num">Vỏ thu</th>
-                <th>Đối soát</th>
+                <th>Trạng thái khoá</th>
                 <th></th>
               </tr>
             </thead>

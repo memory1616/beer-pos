@@ -266,9 +266,13 @@ describe('B. checkDeliveryDateLock — next_day + backfill_lock', () => {
   test('BACKFILL: phiếu CHƯA nhập số liệu nhưng thuộc hôm qua → vẫn bị khoá', () => {
     const saleId = makeSale(testCustomerId, TEST_DRIVER, db.getVietnamDateStr());
     const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER, -1, 'PENDING');
-    // KHÔNG set confirmed_by / reconciled_at → chưa có số liệu xác nhận.
+    // KHÔNG set confirmed_by / reconciled_at → chưa đóng dấu đối soát.
     const rec = DeliveryService.getRecordById(deliveryId);
-    expect(DeliveryService.hasConfirmedFigures(rec)).toBe(false);
+
+    // ⚠️ ĐỔI QUY TẮC 2026-12-03: đối soát khoá khi SANG NGÀY MỚI → phiếu
+    // thuộc hôm qua đã bị khoá (dù chưa nhập số liệu).
+    expect(DeliveryService.getLockState(rec).reason).toBe('DAY_ROLLOVER');
+    expect(DeliveryService.hasConfirmedFigures(rec)).toBe(true);
 
     // canEditConfirmed phải chặn VÌ LÝ DO NGÀY (không phải vì đã xác nhận).
     const res = DeliveryService.canEditConfirmed(rec, { username: TEST_DRIVER, role: 'DRIVER' });

@@ -1161,6 +1161,32 @@ cron.schedule('5 0 1 * *', async () => {
   timezone: 'Asia/Ho_Chi_Minh',
 });
 
+// ==================== DELIVERY DAY-ROLLOVER LOCK (đóng dấu đối soát) ========
+// Nghiệp vụ (2026-12-03): "đối soát khoá khi sang ngày mới, không phải khoá
+// mỗi khi chốt đơn".
+//
+// → Khi sang ngày mới, mọi phiếu giao của NGÀY HÔM TRƯỚC được đóng dấu
+//   đối soát (`reconciled_at`) → số liệu khoá lại, chỉ quản lý mới sửa.
+//
+// Cron chạy lúc 00:05 giờ VN (sau nửa đêm → ngày mới đã bắt đầu).
+// Idempotent: chỉ đóng dấu phiếu CHƯA có `reconciled_at`.
+cron.schedule('5 0 * * *', async () => {
+  try {
+    const DeliveryService = require('./src/services/DeliveryService');
+    const result = DeliveryService.lockPreviousDayDeliveries({ actor: 'system' });
+    if (result && result.locked > 0) {
+      logger.info('[DELIVERY] Day rollover — đã đóng dấu đối soát phiếu ngày hôm trước', {
+        date: result.date,
+        locked: result.locked,
+      });
+    }
+  } catch (e) {
+    logger.error('[DELIVERY] Day rollover lock error', { error: e.message });
+  }
+}, {
+  timezone: 'Asia/Ho_Chi_Minh',
+});
+
 // ==================== PRE-ORDER RELEASE (đặt hàng trước) ====================
 // Đơn đặt trước (Admin tạo cho ngày giao mong muốn) được đẩy vào giao hàng
 // lúc 07:00 sáng của NGÀY GIAO. Lúc đó: ghi nhận doanh thu, gán tài xế theo
