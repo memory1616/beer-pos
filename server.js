@@ -1524,6 +1524,9 @@ app.use('/api/debts', require('./routes/api/debts'));
 // Sepay — gạch nợ công nợ tự động (webhook public đã mount ở /webhook/sepay)
 // Mount TRƯỚC /api/debt-ledger để không bị router chung "nuốt" path.
 app.use('/api/debt-ledger/sepay', require('./routes/api/sepay'));
+// Phase 2K — Catalog + Mapping của BeerZaloHub (ADDITIVE, không đụng
+// endpoint cũ /notify/customer-groups*).
+app.use('/api/debt-ledger/phase2k', require('./routes/api/debtLedgerPhase2K'));
 app.use('/api/debt-ledger', require('./routes/api/debtLedger'));
 app.use('/api/promotions', require('./routes/api/promotions'));
 // Đặt hàng trước (pre-order) — chỉ Admin. Đơn chờ 07:00 ngày giao mới được

@@ -1104,6 +1104,24 @@ function runPhase2kNotificationJobColumnsMigration(db) {
   }
 }
 
+// ── `mapping_id` trên `debt_customer_groups` (075) ───────────────────────────
+// BeerPOS giữ `debt_customer_groups` là MIRROR của mapping ở BeerZaloHub.
+// Để GỠ liên kết đúng mapping (không tắt nhầm mapping của khách khác —
+// BeerZaloHub cho phép 1 nhóm phục vụ N khách), BeerPOS cần lưu `mapping_id`
+// mà BeerZaloHub cấp.
+// ADDITIVE — chỉ thêm CỘT nullable, KHÔNG sửa/xóa dữ liệu lịch sử.
+function runAddMappingIdToCustomerGroupsMigration(db) {
+  try {
+    const migration = require('./migrations/075_add_mapping_id_to_customer_groups');
+    migration.up(db);
+    log('[MAPPING-ID] Migration 075 applied');
+    return { success: true };
+  } catch (e) {
+    log('[MAPPING-ID] Migration error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1153,6 +1171,7 @@ module.exports = {
   runPurgeOrphanNotificationJobsMigration,
   runBackfillRewardDeductionMigration,
   runPhase2kNotificationJobColumnsMigration,
+  runAddMappingIdToCustomerGroupsMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,

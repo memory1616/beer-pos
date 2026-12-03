@@ -103,6 +103,10 @@ const AUDIT_ACTIONS = {
   PERMISSION_CHANGE: 'PERMISSION_CHANGE',
   GROUP_LINK: 'GROUP_LINK',
   GROUP_UNLINK: 'GROUP_UNLINK',
+  // Chi ghi khi thao tac GO lien ket that bai o phia BeerZaloHub.
+  // Bien tach khoi GROUP_UNLINK de nhin lai lich su phan biet duoc ngay
+  // "da go" voi "co dinh thu khong go duoc".
+  GROUP_UNLINK_FAILED: 'GROUP_UNLINK_FAILED',
   OPENING_BALANCE_MIGRATE: 'OPENING_BALANCE_MIGRATE',
 };
 

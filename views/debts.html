@@ -1119,6 +1119,18 @@
     // Dấu của lệnh nhập nhanh: '+' (thu tiền) hoặc '−' (ghi nợ).
     // Chọn bằng NÚT vì bàn phím điện thoại không có phím "+".
     quickSign: '+',
+    // ── Phase 2K: Catalog + Mapping của BeerZaloHub ─────────────────────
+    // Cấu hình secret catalog / mapping (KHÔNG lộ secret dạng rõ).
+    p2kConfig: null,
+    // Danh mục nhóm Zalo từ BeerZaloHub.
+    p2kGroups: null,
+    p2kGroupsLoading: false,
+    p2kGroupsError: null,
+    p2kGroupQuery: '',
+    p2kPage: 1,
+    p2kTotal: 0,
+    // Trạng thái liên kết của từng khách (customerId → {synced, maySend, ...}).
+    p2kLinkStates: {},
   };
 
   // ── Helpers ────────────────────────────────────────────────────────────
@@ -1875,6 +1887,330 @@
     render();
   }
 
+  // ═══════════════════════════════════════════════════════════════════════════
+  // PHASE 2K — Catalog + Mapping của BeerZaloHub
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Mô hình: BeerPOS là MIRROR, BeerZaloHub là NGUỒN SỰ THẬT.
+  //   - Danh mục nhóm: đọc từ BeerZaloHub (Catalog API).
+  //   - Liên kết khách ↔ nhóm: tạo/huỷ ở BeerZaloHub (Mapping API) theo
+  //     đúng thứ tự C2.8 (mirror trước → mapping sau → mới bật active).
+  //   - Chỉ liên kết ACTIVE **và** đã đồng bộ mới được gửi tin (maySend).
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  var P2K_API = API + '/phase2k';
+
+  /**
+   * Render tab Phase 2K.
+   */
+  function renderPhase2K() {
+    var cfg = state.p2kConfig;
+    if (!cfg) {
+      return '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải cấu hình BeerZaloHub...</div>';
+    }
+
+    var catalogOk = !!(cfg.catalog && cfg.catalog.configured);
+    var mappingOk = !!(cfg.mapping && cfg.mapping.configured);
+
+    // ── Banner cấu hình ──────────────────────────────────────────────────
+    var configBanner =
+      '<div class="dbt-sepay-status">' +
+        '<span class="dbt-sepay-dot ' + (catalogOk ? 'on' : 'off') + '"></span>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="font-weight:700;font-size:13px">BeerZaloHub Catalog ' +
+            (catalogOk ? 'đã cấu hình' : 'chưa cấu hình') + '</div>' +
+          '<div class="dbt-muted">Đọc danh mục nhóm Zalo từ ' + esc(cfg.catalog.baseUrl) + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="dbt-sepay-status">' +
+        '<span class="dbt-sepay-dot ' + (mappingOk ? 'on' : 'off') + '"></span>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="font-weight:700;font-size:13px">BeerZaloHub Mapping ' +
+            (mappingOk ? 'đã cấu hình' : 'chưa cấu hình') + '</div>' +
+          '<div class="dbt-muted">Tạo / gỡ liên kết khách hàng ↔ nhóm Zalo</div>' +
+        '</div>' +
+      '</div>';
+
+    var notConfigured = '';
+    if (!catalogOk || !mappingOk) {
+      notConfigured =
+        '<div class="dbt-hint" style="margin:12px 0;padding:8px 10px;border-left:3px solid var(--warning);background:var(--card-soft);border-radius:0 6px 6px 0">' +
+          '<b>Chưa cấu hình đủ secret.</b> ' +
+          (!catalogOk ? 'Catalog (đọc danh mục nhóm) ' : '') +
+          (!catalogOk && !mappingOk ? 'và ' : '') +
+          (!mappingOk ? 'Mapping (tạo/gỡ liên kết) ' : '') +
+          'chưa có secret ≥ 32 ký tự → các thao tác tương ứng sẽ bị từ chối (fail-closed). ' +
+          'Đặt <code>BEERPOS_CATALOG_SECRET</code> / <code>BEERPOS_MAPPING_SECRET</code> rồi khởi động lại server.' +
+        '</div>';
+    }
+
+    // ── Bảng liên kết ───────────────────────────────────────────────────
+    var linkRows = (state.groups || []).filter(function (g) { return g.status === 'active'; });
+    var linkBody = linkRows.length
+      ? '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--wide"><thead><tr>' +
+          '<th>Khách</th><th>Nhóm Zalo</th><th>Group ID</th><th>Đồng bộ</th><th>Có thể gửi</th>' +
+          (state.isAdmin ? '<th></th>' : '') +
+        '</tr></thead><tbody>' +
+        linkRows.map(function (g) {
+          var st = state.p2kLinkStates[String(g.customer_id)] || null;
+          var synced = st ? !!st.synced : !!g.mapping_id;
+          var maySend = st ? !!st.maySend : (synced && g.status === 'active');
+          return '<tr>' +
+            '<td class="dbt-name">' + esc(g.customer_name || ('#' + g.customer_id)) + '</td>' +
+            '<td>' + esc(g.group_name || '—') + '</td>' +
+            '<td class="dbt-muted" style="font-size:11px">' + esc(g.group_id || '—') + '</td>' +
+            '<td><span class="dbt-badge ' + (synced ? 'dbt-badge-ok' : 'dbt-badge-warn') + '">' +
+              (synced ? 'Đã đồng bộ' : 'Chưa đồng bộ') + '</span></td>' +
+            '<td><span class="dbt-badge ' + (maySend ? 'dbt-badge-ok' : 'dbt-badge-info') + '">' +
+              (maySend ? 'Có' : 'Không') + '</span></td>' +
+            (state.isAdmin
+              ? '<td style="text-align:right;white-space:nowrap">' +
+                  '<button class="dbt-btn dbt-btn-sm dbt-btn-danger" onclick="p2kUnlink(' + g.customer_id + ')">Gỡ</button>' +
+                '</td>'
+              : '') +
+          '</tr>';
+        }).join('') +
+        '</tbody></table></div>'
+      : '<div class="dbt-empty">Chưa có liên kết nào. Dùng danh mục bên dưới để liên kết khách với nhóm Zalo.</div>';
+
+    // ── Danh mục nhóm ────────────────────────────────────────────────────
+    var catalogBody;
+    if (!catalogOk) {
+      catalogBody = '<div class="dbt-empty">Chưa cấu hình secret catalog → không tải được danh mục nhóm.</div>';
+    } else if (state.p2kGroupsError) {
+      catalogBody = '<div class="dbt-empty" style="color:var(--color-danger-text)">' +
+        esc(state.p2kGroupsError) + '</div>';
+    } else if (state.p2kGroupsLoading) {
+      catalogBody = '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải danh mục nhóm...</div>';
+    } else {
+      var items = (state.p2kGroups && state.p2kGroups.items) || [];
+      if (!items.length) {
+        catalogBody = '<div class="dbt-empty">Danh mục trống. Bấm "Đồng bộ danh mục" để kéo nhóm từ BeerZaloHub.</div>';
+      } else {
+        catalogBody = '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--wide"><thead><tr>' +
+          '<th>Nhóm</th><th>Native Group ID</th><th>Trạng thái</th><th>Đã gán</th><th></th>' +
+          '</tr></thead><tbody>' +
+          items.map(function (it) {
+            var gname = it.name || it.groupName || it.title || '—';
+            var gid = it.nativeGroupId || it.groupId || '—';
+            var st = it.status || '—';
+            var catalogId = it.id || it.catalogId || '';
+            var mapped = !!it.mappedCustomerId;
+            return '<tr>' +
+              '<td class="dbt-name">' + esc(gname) + '</td>' +
+              '<td class="dbt-muted" style="font-size:11px">' + esc(gid) + '</td>' +
+              '<td><span class="dbt-badge ' + (st === 'active' ? 'dbt-badge-ok' : 'dbt-badge-info') + '">' + esc(st) + '</span></td>' +
+              '<td>' + (mapped ? '<span class="dbt-muted">' + esc(it.mappedCustomerName || it.mappedCustomerId) + '</span>' : '<span class="dbt-muted">—</span>') + '</td>' +
+              (state.isAdmin
+                ? '<td style="text-align:right;white-space:nowrap">' +
+                    '<button class="dbt-btn dbt-btn-sm" onclick="p2kOpenLink(' + jsArg(catalogId) + ',' + jsArg(gid) + ',' + jsArg(gname) + ')">Liên kết</button>' +
+                  '</td>'
+                : '') +
+            '</tr>';
+          }).join('') +
+          '</tbody></table></div>';
+      }
+    }
+
+    var catalogToolbar =
+      '<div class="dbt-btn-row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">' +
+        '<div class="dbt-search-wrap" style="flex:1;min-width:180px">' +
+          '<span class="dbt-search-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>' +
+          '<input id="p2kSearch" class="dbt-input" placeholder="Tìm nhóm theo tên / ID…" value="' + esc(state.p2kGroupQuery) + '" ' +
+            'onkeydown="if(event.key===\'Enter\'){event.preventDefault();p2kSearchGroups(this.value);}" ' +
+            'oninput="p2kSearchGroups(this.value)" autocomplete="off"></div>' +
+        (state.isAdmin
+          ? '<button class="dbt-btn dbt-btn-secondary" onclick="p2kSyncCatalog()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Đồng bộ danh mục</button>'
+          : '') +
+      '</div>';
+
+    return '<div class="dbt-section">' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg> BeerZaloHub — Danh mục & liên kết</div>' +
+      '<div class="dbt-section-desc">BeerZaloHub là <b>nguồn sự thật</b> về liên kết khách ↔ nhóm Zalo. BeerPOS chỉ giữ bản sao (mirror). ' +
+        'Chỉ liên kết <b>đã đồng bộ</b> mới được gửi tin thông báo công nợ.</div>' +
+      configBanner +
+      notConfigured +
+      '<div class="dbt-section-title" style="margin-top:16px">Liên kết hiện tại</div>' +
+      linkBody +
+      '<div class="dbt-section-title" style="margin-top:16px">Danh mục nhóm Zalo</div>' +
+      catalogToolbar +
+      catalogBody +
+    '</div>';
+  }
+
+  /**
+   * Tải cấu hình + danh mục nhóm + trạng thái đồng bộ của các liên kết.
+   */
+  function loadPhase2K() {
+    return api(P2K_API + '/catalog/config')
+      .then(function (res) {
+        state.p2kConfig = res.data;
+        render();
+        // Cần danh sách liên kết hiện tại để biết trạng thái đồng bộ.
+        return loadGroups();
+      })
+      .then(function () {
+        if (state.p2kConfig.catalog && state.p2kConfig.catalog.configured) {
+          return p2kLoadGroups();
+        }
+        return p2kLoadLinkStates();
+      })
+      .catch(function (e) {
+        state.p2kConfig = state.p2kConfig || { catalog: { configured: false, baseUrl: '' }, mapping: { configured: false, baseUrl: '' } };
+        state.p2kGroupsError = e.message;
+        render();
+      });
+  }
+
+  /**
+   * Tải trạng thái đồng bộ (synced / maySend) của các liên kết hiện tại.
+   *
+   * Gọi song song theo từng khách — số lượng nhóm nhỏ nên không cần batch.
+   */
+  function p2kLoadLinkStates() {
+    var rows = (state.groups || []).filter(function (g) { return g.status === 'active'; });
+    state.p2kLinkStates = {};
+    if (!rows.length) return Promise.resolve();
+
+    return Promise.all(
+      rows.map(function (g) {
+        return api(P2K_API + '/mapping/' + g.customer_id)
+          .then(function (res) {
+            state.p2kLinkStates[String(g.customer_id)] = res.data || {};
+          })
+          .catch(function () {
+            // Không lấy được thì dùng fallback từ `mapping_id` trong list.
+            state.p2kLinkStates[String(g.customer_id)] = {
+              synced: !!g.mapping_id,
+              maySend: !!g.mapping_id
+            };
+          });
+      })
+    );
+  }
+
+  /**
+   * Tải danh mục nhóm từ BeerZaloHub.
+   */
+  function p2kLoadGroups(page) {
+    state.p2kGroupsLoading = true;
+    state.p2kGroupsError = null;
+    if (page) state.p2kPage = page;
+    render();
+
+    var q = state.p2kGroupQuery ? '?keyword=' + encodeURIComponent(state.p2kGroupQuery) + '&limit=50' : '?limit=50';
+    return Promise.all([
+      api(P2K_API + '/catalog/groups' + q),
+      p2kLoadLinkStates()
+    ]).then(function (res) {
+      state.p2kGroups = res[0].data || { items: [] };
+      state.p2kTotal = Number(res[0].data && res[0].data.total) || 0;
+      state.p2kGroupsLoading = false;
+      render();
+    }).catch(function (e) {
+      state.p2kGroupsLoading = false;
+      state.p2kGroupsError = e.message;
+      render();
+    });
+  }
+
+  /**
+   * Tìm kiếm danh mục (debounce nhẹ để không spam API).
+   */
+  var _p2kSearchTimer = null;
+  function p2kSearchGroups(keyword) {
+    state.p2kGroupQuery = String(keyword || '').trim();
+    if (_p2kSearchTimer) clearTimeout(_p2kSearchTimer);
+    _p2kSearchTimer = setTimeout(function () {
+      p2kLoadGroups(1);
+    }, 350);
+  }
+
+  /**
+   * Kích hoạt một lần đồng bộ danh mục nhóm từ phía nhận.
+   */
+  function p2kSyncCatalog() {
+    toast(' Đang yêu cầu đồng bộ danh mục...');
+    // Không rõ accountId → để phía nhận tự chọn tài khoản đang hoạt động.
+    api(P2K_API + '/catalog/sync', { method: 'POST', body: JSON.stringify({ accountId: 'default' }) })
+      .then(function () {
+        toast(' Đã gửi yêu cầu đồng bộ danh mục', 'ok');
+        setTimeout(function () { p2kLoadGroups(1); }, 1500);
+      })
+      .catch(function (e) { toast(' ' + e.message, 'err'); });
+  }
+
+  /**
+   * Mở modal liên kết 1 nhóm trong catalog với 1 khách hàng.
+   */
+  function p2kOpenLink(catalogId, nativeGroupId, groupName) {
+    if (!state.isAdmin) return;
+
+    var options = (state.customers || []).map(function (c) {
+      return '<option value="' + c.id + '">' + esc(c.name) + ' (#' + c.id + ')' +
+        (c.phone ? ' — ' + esc(c.phone) : '') + '</option>';
+    }).join('');
+
+    showModal('Liên kết nhóm Zalo ↔ khách hàng', '' +
+      '<div class="dbt-hint" style="margin-bottom:10px;padding:8px 10px;border-left:3px solid var(--primary);background:var(--card-soft);border-radius:0 6px 6px 0">' +
+        'Thứ tự an toàn: <b>BeerPOS tạo mirror</b> → <b>BeerZaloHub tạo mapping</b> → <b>BeerPOS bật active</b>. ' +
+        'Chỉ khi xong bước 3, mapping mới được gửi tin. Nếu bước 2 lỗi, liên kết giữ nguyên ở trạng thái <b>chưa đồng bộ</b>.' +
+      '</div>' +
+      '<div class="dbt-field"><label class="dbt-label">Nhóm Zalo</label>' +
+        '<input class="dbt-input" value="' + esc(groupName || '') + '" disabled></div>' +
+      '<div class="dbt-field"><label class="dbt-label">Group ID</label>' +
+        '<input class="dbt-input" value="' + esc(nativeGroupId || '') + '" disabled></div>' +
+      '<div class="dbt-field"><label class="dbt-label">Khách hàng</label>' +
+        '<select id="p2kCustomer" class="dbt-select"><option value="">— Chọn khách hàng —</option>' + options + '</select></div>' +
+      '<div class="dbt-btn-row"><button class="dbt-btn dbt-btn-secondary" onclick="closeModal()">Hủy</button>' +
+        '<button class="dbt-btn" style="flex:1" onclick="p2kSubmitLink(' + jsArg(catalogId) + ',' + jsArg(nativeGroupId) + ',' + jsArg(groupName) + ')">Liên kết</button></div>');
+  }
+
+  /**
+   * Gửi yêu cầu liên kết khách ↔ nhóm.
+   */
+  function p2kSubmitLink(catalogId, nativeGroupId, groupName) {
+    var sel = document.getElementById('p2kCustomer');
+    var customerId = sel ? parseInt(sel.value, 10) : 0;
+    if (!customerId) { toast(' Chọn khách hàng', 'err'); return; }
+
+    api(P2K_API + '/mapping', {
+      method: 'POST',
+      body: JSON.stringify({
+        customerId: customerId,
+        groupId: nativeGroupId,
+        groupName: groupName,
+        conversationId: catalogId
+      })
+    }).then(function (res) {
+      closeModal();
+      toast(res.alreadyLinked ? ' Khách đã được liên kết với nhóm này' : ' Đã liên kết khách với nhóm Zalo', 'ok');
+      state.p2kLinkStates[String(customerId)] = res.data || {};
+      loadGroups();
+      render();
+    }).catch(function (e) {
+      toast(' ' + e.message, 'err');
+    });
+  }
+
+  /**
+   * Gỡ liên kết (disable ở phía nhận theo mapping_id, rồi soft-unlink cục bộ).
+   */
+  function p2kUnlink(customerId) {
+    if (!window.confirm('Gỡ liên kết nhóm Zalo của khách này?')) return;
+
+    api(P2K_API + '/mapping/' + customerId + '?reason=thu-ngon-dung', { method: 'DELETE' })
+      .then(function (res) {
+        toast(res.localOnly ? ' Đã gỡ liên kết cục bộ (chưa từng đồng bộ với BeerZaloHub)' : ' Đã gỡ liên kết', 'ok');
+        delete state.p2kLinkStates[String(customerId)];
+        loadGroups();
+        render();
+      })
+      .catch(function (e) {
+        // Không gỡ cục bộ khi phía nhận lỗi → an toàn để retry.
+        toast(' ' + e.message, 'err');
+      });
+  }
+
   // ── Render: Thông báo Zalo (OmiCall) ────────────────────────────────────
   function renderNotify() {
     var n = state.notify;
@@ -2343,6 +2679,7 @@
     { id: 'customers', label: ' Khách hàng' },
     { id: 'sepay', label: ' Sepay' },
     { id: 'groups', label: ' Nhóm Zalo' },
+    { id: 'phase2k', label: ' BeerZaloHub' },
     { id: 'notify', label: ' Thông báo' },
     { id: 'permissions', label: ' Phân quyền' },
     { id: 'reconciliation', label: ' Đối soát' },
@@ -2356,6 +2693,7 @@
     customers: 'Danh sách khách đang nợ. Bấm vào 1 khách để xem chi tiết & thu tiền.',
     sepay: 'Cấu hình kết nối ngân hàng SePay để tự động gạch nợ khi khách chuyển khoản.',
     groups: 'Liên kết từng khách với nhóm Zalo để gửi thông báo công nợ tự động.',
+    phase2k: 'Danh mục nhóm Zalo & liên kết khách hàng theo chuẩn BeerZaloHub (nguồn sự thật bên nhận).',
     notify: 'Cấu hình OmiCall để tự động báo khách trong nhóm Zalo khi ghi nhận thanh toán.',
     permissions: 'Phân quyền nhân viên được ghi thanh toán / ghi nợ cho từng khách hàng.',
     reconciliation: 'Đối chiếu đơn hàng với bút toán sổ công nợ, phát hiện sai lệch.',
@@ -2373,6 +2711,7 @@
     else if (state.tab === 'detail') body = renderDetail();
     else if (state.tab === 'sepay') body = renderSepay();
     else if (state.tab === 'groups') body = renderGroups();
+    else if (state.tab === 'phase2k') body = renderPhase2K();
     else if (state.tab === 'notify') body = renderNotify();
     else if (state.tab === 'permissions') body = renderPermissions();
     else if (state.tab === 'reconciliation') body = renderReconciliation();
@@ -3920,6 +4259,7 @@
     if (tab === 'overview' || tab === 'customers') return refreshOverview();
     if (tab === 'sepay') return loadSepay();
     if (tab === 'groups') return loadGroups();
+    if (tab === 'phase2k') return loadPhase2K();
     if (tab === 'notify') return loadNotify();
     if (tab === 'permissions') return loadPermissions();
     if (tab === 'reconciliation') return loadReconciliation();
@@ -3957,6 +4297,12 @@
     window.regenerateClaimMessage = regenerateClaimMessage;
   window.openGroupModal = openGroupModal;
   window.openGroupModalFor = openGroupModalFor;
+  // Phase 2K (BeerZaloHub catalog + mapping)
+  window.p2kSearchGroups = p2kSearchGroups;
+  window.p2kSyncCatalog = p2kSyncCatalog;
+  window.p2kOpenLink = p2kOpenLink;
+  window.p2kSubmitLink = p2kSubmitLink;
+  window.p2kUnlink = p2kUnlink;
   window.setGroupFilter = setGroupFilter;
   window.loadOmiGroups = loadOmiGroups;
   window.onPickOmiGroup = onPickOmiGroup;
