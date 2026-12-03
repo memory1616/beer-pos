@@ -10,6 +10,7 @@ const logger = require('../../utils/logger');
 const DebtLedgerService = require('./DebtLedgerService');
 const DebtAuditService = require('./DebtAuditService');
 const DebtPermissionService = require('./DebtPermissionService');
+const DebtNotifyService = require('./DebtNotifyService');
 const { TRANSACTION_TYPES, SOURCES, REFERENCE_TYPES } = require('./constants');
 
 /**
@@ -58,6 +59,30 @@ function recordManualDebt(opts = {}) {
     createdBy: (user && user.username) || null,
     source: source || SOURCES.MANUAL_UI,
     idempotencyKey: idempotencyKey || null,
+    /**
+     * PHASE 2K — transactional outbox cho sự kiện DEBT_CREATED.
+     *
+     * Ghi nợ tay LÀ một sự kiện khách hàng cần được thông báo (ngược với
+     * việc ghi nợ tự động từ đơn hàng, vốn không có ánh xạ).
+     */
+    buildNotification: (ctx) =>
+      DebtNotifyService.buildPaymentNotificationPayload({
+        customerId: ctx.customerId,
+        customerName: ctx.customerName,
+        transactionId: ctx.transactionId,
+        amount: ctx.amount,
+        balanceBefore: ctx.balanceBefore,
+        balanceAfter: ctx.balanceAfter,
+        applied: 0,
+        credit: 0,
+        source: source || SOURCES.MANUAL_UI,
+        transactionType: ctx.transactionType,
+        paymentMethod: 'manual',
+        phase2kEventType: 'DEBT_CREATED',
+        occurredAt: ctx.occurredAt,
+        businessDate: ctx.businessDate,
+        description: ctx.description,
+      }),
   });
 
   if (!result.success) {

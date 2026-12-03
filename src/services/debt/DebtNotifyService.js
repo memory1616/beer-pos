@@ -33,6 +33,7 @@ const logger = require('../../utils/logger');
 const OmiCallService = require('../OmiCallService');
 const NotificationJobService = require('../notify/NotificationJobService');
 const ProviderFactory = require('../notify/provider');
+const Phase2KWiring = require('./Phase2KEventWiring');
 const { PLATFORMS } = require('./constants');
 
 // ── Hằng số ──────────────────────────────────────────────────────────────────
@@ -571,6 +572,14 @@ function enqueuePaymentNotification(opts = {}) {
       balanceAfter,
       source: opts.source || null,
       provider: ProviderFactory.getProviderName(),
+      /**
+       * PHASE 2K — dữ liệu sự kiện (chỉ khi provider = beer_zalo_hub và
+       * cờ `beerzalohub_events_enabled` đang BẬT).
+       */
+      ...(Phase2KWiring.buildPhase2kJobFields(opts, {
+        paymentMethod: opts.paymentMethod || null,
+        phase2kEventType: opts.phase2kEventType || null
+      }) || {}),
     });
   } catch (e) {
     logger.error('[DEBT_NOTIFY] enqueuePaymentNotification error', { error: e.message });
@@ -643,6 +652,15 @@ function buildPaymentNotificationPayload(ctx = {}) {
     balanceAfter,
     source: ctx.source || null,
     provider: ProviderFactory.getProviderName(),
+    /**
+     * PHASE 2K — dữ liệu sự kiện (chỉ có khi provider = beer_zalo_hub và
+     * cờ `beerzalohub_events_enabled` đang BẬT). Các provider khác nhận
+     * `undefined` → không có gì thay đổi với hành vi cũ.
+     */
+    ...(Phase2KWiring.buildPhase2kJobFields(ctx, {
+      paymentMethod: ctx.paymentMethod || null,
+      phase2kEventType: ctx.phase2kEventType || null
+    }) || {}),
   };
 }
 
@@ -678,6 +696,14 @@ function enqueueManualDebtNotification(opts = {}) {
       balanceAfter,
       source: opts.source || null,
       provider: ProviderFactory.getProviderName(),
+      /**
+       * PHASE 2K — dữ liệu sự kiện (chỉ khi provider = beer_zalo_hub và
+       * cờ `beerzalohub_events_enabled` đang BẬT).
+       */
+      ...(Phase2KWiring.buildPhase2kJobFields(opts, {
+        paymentMethod: opts.paymentMethod || null,
+        phase2kEventType: opts.phase2kEventType || null
+      }) || {}),
     });
   } catch (e) {
     logger.error('[DEBT_NOTIFY] enqueueManualDebtNotification error', { error: e.message });

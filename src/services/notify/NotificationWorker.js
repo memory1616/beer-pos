@@ -204,11 +204,16 @@ class NotificationWorker {
     const groupId = String(job.group_id || '').trim();
     const providerName = String(job.provider || '').trim().toLowerCase();
     const isGateway = providerName === ProviderFactory.PROVIDERS.GATEWAY;
+    const isBeerZaloHub = providerName === ProviderFactory.PROVIDERS.BEER_ZALO_HUB;
 
     // Provider GATEWAY tự tra cứu Group ID từ Customer ID (mapping nằm ở
     // `gateway_groups`) → KHÔNG chặn job vì thiếu group cục bộ.
     // BeerPOS giữ `debt_customer_groups` chỉ để tương thích & dự phòng.
-    if (!groupId && !isGateway) {
+    //
+    // Provider BEER_ZALO_HUB cũng vậy: nhóm Zalo nằm ở `customer_mappings`
+    // phía BeerZaloHub. Adapter đẩy SỰ KIỆN, không phải tin nhắn — nên
+    // không cần group cục bộ.
+    if (!groupId && !isGateway && !isBeerZaloHub) {
       NotificationJobService.markFailed(
         jobId,
         {
@@ -240,6 +245,24 @@ class NotificationWorker {
         // Idempotency key dùng chung cho cả 2 hệ thống → không gửi trùng khi
         // webhook retry (SePay giữ nguyên transaction_id qua các lần retry).
         idempotencyKey: buildGatewayIdempotencyKey(job),
+
+        // ── Dữ liệu nghiệp vụ cho adapter BEER_ZALO_HUB ──────────────────
+        // Adapter này đẩy SỰ KIỆN Phase 2K, nên nó cần sự thật nghiệp vụ
+        // (bút toán, số tiền, số dư), KHÔNG phải nội dung tin nhắn.
+        customerName: job.customer_name || null,
+        transactionId: job.transaction_id ?? null,
+        amount: job.amount ?? 0,
+        applied: job.applied_amount ?? 0,
+        credit: job.credit_amount ?? 0,
+        balanceBefore: job.balance_before ?? null,
+        balanceAfter: job.balance_after ?? null,
+        source: job.source || null,
+        transactionType: job.transaction_type || null,
+        phase2kEventType: job.phase2k_event_type || null,
+        paymentMethod: job.payment_method || null,
+        businessDate: job.business_date || null,
+        occurredAt: job.occurred_at || null,
+        note: job.note || null,
       });
     } catch (e) {
       logger.error('[NOTIFY_WORKER] Provider ném exception', {

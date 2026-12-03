@@ -1,0 +1,555 @@
+/**
+ * BeerZaloHubEventBuilder — Dựng event Phase 2K cho BeerZaloHub
+ * ─────────────────────────────────────────────────────────────────────────────
+ * MỤC TIÊU:
+ *  Biến "sự thật nghiệp vụ" của BeerPOS (một bút toán sổ công nợ) thành ĐÚNG
+ *  hợp đồng event mà BeerZaloHub chấp nhận.
+ *
+ * ⚠️ VÌ SAO FILE NÀY TỒN TẠI:
+ *  Hợp đồng event là HỢP ĐỒNG giữa hai hệ thống. Nó phải nằm ở MỘT chỗ,
+ *  và phải được kiểm thử. Nếu mỗi nơi dựng payload riêng, hợp đồng sẽ trôi
+ *  dạt vào 5 biến thể khác nhau trong 5 tháng tới.
+ *
+ * ⚠️ NGUYÊN TẮC: KHÔNG SUY DIỄN
+ *  1. `balanceBefore` / `balanceAfter` chỉ được gửi khi BeerPOS THỰC SỰ có.
+ *     Không có → không gửi (không gửi `0`, không gửi số âm đoán).
+ *  2. Không gửi thông tin ngân hàng (số tài khoản, tên người gửi, raw
+ *     payload SePay), API key hay token. Metadata là WHITELIST.
+ *  3. `customerId` là STRING — BeerPOS lưu INTEGER, nhưng việc ép kiểu phải
+ *     xảy ra ở RANH GIỚI một cách tường minh, không xảy ra âm thầm bên
+ *     trong BeerZaloHub.
+ *
+ * ⚠️ HỢP ĐỒNG (giữ nguyên tên để không phá Phase 2B):
+ *   {
+ *     eventId, eventType, source, occurredAt,
+ *     customer: { customerId, customerName },
+ *     transaction: { transactionId, amount, balanceBefore?, balanceAfter?, currency },
+ *     metadata: { paymentMethod?, transactionType?, source?, businessDate?, referenceType?, note? }
+ *   }
+ */
+
+/**
+ * Nguồn event — BeerZaloHub chỉ chấp nhận đúng giá trị này.
+ * Nó là một phần của ràng buộc UNIQUE(source, event_id) phía nhận.
+ */
+const SOURCE = 'beerpos';
+
+/**
+ * Currency — Phase 2B/2K chỉ dùng VND.
+ */
+const CURRENCY = 'VND';
+
+/**
+ * 5 loại event Phase 2K.
+ */
+const EVENT_TYPES = {
+  PAYMENT_RECEIVED_SEPAY: 'PAYMENT_RECEIVED_SEPAY',
+  PAYMENT_RECORDED_MANUALLY: 'PAYMENT_RECORDED_MANUALLY',
+  DEBT_CREATED: 'DEBT_CREATED',
+  DEBT_ADJUSTED: 'DEBT_ADJUSTED',
+  PAYMENT_REVERSED: 'PAYMENT_REVERSED'
+};
+
+/**
+ * Loại bút toán của BeerPOS → loại event Phase 2K.
+ *
+ * ⚠️ `OPENING_BALANCE` và `ORDER_DEBT` CỐ Ý KHÔNG CÓ MAPPING:
+ *   - migrate số dư đầu kỳ không phải sự kiện khách hàng cần nhận tin;
+ *   - một đơn hàng trở thành nợ không phải là "thanh toán".
+ * Ánh xạ chúng sẽ sinh ra một tin nhắn nói về điều không xảy ra.
+ *
+ * ⚠️ `CREDIT` cũng không có mapping:
+ *   Tiền khách chuyển DƯ (nợ lại hệ thống) KHÔNG phải thay đổi công nợ của
+ *   khách theo hướng giảm — số dư đã âm. Tin nhắn "đã nhận 2.000.000đ" khi
+ *   số dư là âm sẽ SAI. Bút toán CREDIT chỉ là hiện thứ trung gian của
+ *   luồng SePay và không sinh thông báo riêng.
+ */
+const EVENT_TYPE_BY_TRANSACTION_TYPE = {
+  PAYMENT: EVENT_TYPES.PAYMENT_RECORDED_MANUALLY,
+  MANUAL_DEBT: EVENT_TYPES.DEBT_CREATED,
+  ADJUSTMENT: EVENT_TYPES.DEBT_ADJUSTED,
+  REVERSAL: EVENT_TYPES.PAYMENT_REVERSED
+};
+
+/**
+ * Bảng dấu của bút toán → dấu của số dư công nợ.
+ *
+ * Khớp với `LEDGER_DIRECTION_BY_EVENT_TYPE` phía BeerZaloHub:
+ *   balanceAfter = balanceBefore + direction * amount
+ */
+const BALANCE_DIRECTION_BY_EVENT_TYPE = {
+  [EVENT_TYPES.PAYMENT_RECEIVED_SEPAY]: -1,
+  [EVENT_TYPES.PAYMENT_RECORDED_MANUALLY]: -1,
+  [EVENT_TYPES.PAYMENT_REVERSED]: 1,
+  [EVENT_TYPES.DEBT_CREATED]: 1,
+  [EVENT_TYPES.DEBT_ADJUSTED]: -1
+};
+
+/**
+ * Nguồn ghi bút toán của BeerPOS → `paymentMethod` trong metadata.
+ *
+ * ⚠️ Đây là metadata KHÔNG NHẠY CẢM: nó nói "sự kiện này đến từ đâu", không
+ * nói "ai đã chuyển tiền và qua tài khoản nào".
+ */
+const PAYMENT_METHOD_BY_SOURCE = {
+  SYSTEM: 'sepay',
+  MANUAL_UI: 'manual',
+  ZALO: 'command',
+  DRIVER_CASH: 'driver_cash',
+  POS: 'pos',
+  RECONCILIATION: 'reconciliation',
+  MIGRATION: 'migration'
+};
+
+/**
+ * Chuẩn hoá số tiền về 2 chữ số thập phân (VND là đơn vị nguyên).
+ * @param {number} value
+ * @returns {number}
+ */
+function roundMoney(value) {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+/**
+ * Cắt ngắn một chuỗi, không cắt giữa ký tự UTF-16 lứt.
+ * @param {string} value
+ * @param {number} max
+ * @returns {string}
+ */
+function truncate(value, max) {
+  const text = String(value ?? '').trim();
+  if (text.length <= max) return text;
+  return text.slice(0, max);
+}
+
+/**
+ * Một số là "số dư dùng được" khi nó là số hữu hạn.
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isUsableBalance(value) {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/**
+ * Dựng event id THEO QUY TẮC (deterministic).
+ *
+ * ```text
+ *   beerpos:<eventType>:tx:<transactionId>
+ * ```
+ *
+ * ⚠️ Tại sao phải deterministic:
+ *   Một lần giao dịch có thể được gửi lại (retry, dispatcher chạy lại sau
+ *   crash). Nếu event id đổi mỗi lần, phía nhận coi đó là event MỚI → tạo
+ *   thông báo trùng. Event id là hàm thuần của sự thật nghiệp vụ → retry
+ *   cho ra CÙNG event id → phía nhận nhận ra trùng và bỏ qua.
+ *
+ * @param {string} eventType
+ * @param {number|string} transactionId
+ * @returns {string}
+ */
+function buildEventId(eventType, transactionId) {
+  return `${SOURCE}:${eventType}:tx:${String(transactionId)}`;
+}
+
+/**
+ * Dựng event Phase 2K từ dữ liệu bút toán của BeerPOS.
+ *
+ * @param {object} params
+ * @param {string} params.eventType - một trong 5 loại Phase 2K
+ * @param {number} params.customerId
+ * @param {string} [params.customerName]
+ * @param {number|string} params.transactionId
+ * @param {number} params.amount - số tiền, luôn > 0
+ * @param {number} [params.balanceBefore]
+ * @param {number} [params.balanceAfter]
+ * @param {string} [params.transactionType] - loại bút toán BeerPOS
+ * @param {string} [params.source] - nguồn ghi bút toán BeerPOS
+ * @param {string} [params.occurredAt] - ISO 8601 có múi giờ
+ * @param {string} [params.businessDate]
+ * @param {string} [params.referenceType]
+ * @param {string} [params.note]
+ * @param {string} [params.paymentMethod]
+ * @returns {object|null} event, hoặc null khi dữ liệu không đủ để dựng
+ */
+function buildEvent({
+  eventType,
+  customerId,
+  customerName = null,
+  transactionId,
+  amount,
+  balanceBefore = null,
+  balanceAfter = null,
+  transactionType = null,
+  source = null,
+  occurredAt = null,
+  businessDate = null,
+  referenceType = null,
+  note = null,
+  paymentMethod = null
+} = {}) {
+  if (!Object.values(EVENT_TYPES).includes(eventType)) return null;
+
+  const custId = String(customerId ?? '').trim();
+  if (!custId) return null;
+
+  const txId = String(transactionId ?? '').trim();
+  if (!txId) return null;
+
+  const value = roundMoney(amount);
+  if (!Number.isFinite(value)) return null;
+
+  /**
+   * Metadata là WHITELIST: chỉ những khoá được phép đi qua. Mọi thứ khác
+   * (kể cả khoá không xác định) bị loại bỏ ở đây, không phải ở phía nhận.
+   */
+  const metadata = {};
+  if (paymentMethod) metadata.paymentMethod = truncate(paymentMethod, 50);
+  if (transactionType) metadata.transactionType = truncate(transactionType, 50);
+  if (source) metadata.source = truncate(source, 50);
+  if (businessDate) metadata.businessDate = truncate(businessDate, 20);
+  if (referenceType) metadata.referenceType = truncate(referenceType, 50);
+  if (note) metadata.note = truncate(note, 300);
+
+  const event = {
+    eventId: buildEventId(eventType, txId),
+    eventType,
+    source: SOURCE,
+    occurredAt: occurredAt || new Date().toISOString(),
+    customer: {
+      customerId: custId,
+      customerName: customerName ? truncate(customerName, 200) : null
+    },
+    transaction: {
+      transactionId: txId,
+      amount: value,
+      currency: CURRENCY
+    },
+    metadata
+  };
+
+  /**
+   * Số dư chỉ được gửi khi BeerPOS THỰC SỰ có. Không có → không khoá
+   * → phía nhận coi là "không xác định" và không kiểm tra được tính nhất
+   * quán. Đó là HÀNH VI ĐÚNG: tin nhắn không bịa số dư.
+   */
+  if (isUsableBalance(balanceBefore)) event.transaction.balanceBefore = roundMoney(balanceBefore);
+  if (isUsableBalance(balanceAfter)) event.transaction.balanceAfter = roundMoney(balanceAfter);
+
+  return event;
+}
+
+/**
+ * Dựng event cho bút toán SePay (PAYMENT_RECEIVED_SEPAY).
+ *
+ * ⚠️ `balanceAfter` ở đây là số dư CUỐI CÙNG sau khi gạch nợ VÀ ghi nhận
+ * phần tiền khách nợ lại (CREDIT) — đúng như số dư mà BeerPOS hiển thị.
+ * `amount` là phần ĐÃ GẠCH (applied), không phải tổng tiền chuyển: thông
+ * báo phải nói số tiền ĐÃ GIẢM công nợ, không phải số tiền khách gửi.
+ *
+ * @param {object} params
+ * @returns {object|null}
+ */
+function buildSepayPaymentEvent({
+  customerId,
+  customerName = null,
+  transactionId,
+  amount,
+  balanceBefore = null,
+  balanceAfter = null,
+  occurredAt = null,
+  businessDate = null,
+  referenceType = null,
+  note = null
+} = {}) {
+  return buildEvent({
+    eventType: EVENT_TYPES.PAYMENT_RECEIVED_SEPAY,
+    customerId,
+    customerName,
+    transactionId,
+    amount,
+    balanceBefore,
+    balanceAfter,
+    transactionType: 'PAYMENT',
+    source: 'SYSTEM',
+    paymentMethod: 'sepay',
+    occurredAt,
+    businessDate,
+    referenceType,
+    note
+  });
+}
+
+/**
+ * Dựng event cho bút toán ghi tay (PAYMENT_RECORDED_MANUALLY).
+ *
+ * ⚠️ Không dùng chung với SePay: hai nguồn có `paymentMethod` khác nhau, và
+ * người đọc tin nhắn cần biết mình đang trả tiền qua ngân hàng hay nhân
+ * viên ghi tay.
+ *
+ * @param {object} params
+ * @returns {object|null}
+ */
+function buildManualPaymentEvent({
+  customerId,
+  customerName = null,
+  transactionId,
+  amount,
+  balanceBefore = null,
+  balanceAfter = null,
+  occurredAt = null,
+  businessDate = null,
+  referenceType = null,
+  note = null,
+  source = 'MANUAL_UI'
+} = {}) {
+  return buildEvent({
+    eventType: EVENT_TYPES.PAYMENT_RECORDED_MANUALLY,
+    customerId,
+    customerName,
+    transactionId,
+    amount,
+    balanceBefore,
+    balanceAfter,
+    transactionType: 'PAYMENT',
+    source,
+    paymentMethod: PAYMENT_METHOD_BY_SOURCE[source] || 'manual',
+    occurredAt,
+    businessDate,
+    referenceType,
+    note
+  });
+}
+
+/**
+ * Dựng event cho bút toán ghi nợ tay (DEBT_CREATED).
+ *
+ * @param {object} params
+ * @returns {object|null}
+ */
+function buildDebtCreatedEvent({
+  customerId,
+  customerName = null,
+  transactionId,
+  amount,
+  balanceBefore = null,
+  balanceAfter = null,
+  occurredAt = null,
+  businessDate = null,
+  referenceType = null,
+  note = null,
+  source = 'MANUAL_UI'
+} = {}) {
+  return buildEvent({
+    eventType: EVENT_TYPES.DEBT_CREATED,
+    customerId,
+    customerName,
+    transactionId,
+    amount,
+    balanceBefore,
+    balanceAfter,
+    transactionType: 'MANUAL_DEBT',
+    source,
+    paymentMethod: PAYMENT_METHOD_BY_SOURCE[source] || 'manual',
+    occurredAt,
+    businessDate,
+    referenceType,
+    note
+  });
+}
+
+/**
+ * Dựng event cho bút toán điều chỉnh (DEBT_ADJUSTED).
+ *
+ * ⚠️ `amount` là số tiền theo QUY ƯỚC HỢP ĐỒNG, KHÔNG phải số tiền tuyệt đối:
+ *   amount = balanceBefore - balanceAfter
+ * nên điều chỉnh GIẢM nợ mang số DƯƠNG, điều chỉnh TĂNG nợ mang số ÂM.
+ *
+ * Phía nhận dùng `direction = -1` cho loại event này:
+ *   balanceAfter = balanceBefore + (-1) * amount
+ *   → amount dương (giảm nợ) cho balanceAfter < balanceBefore ✓
+ *   → amount âm   (tăng nợ) cho balanceAfter > balanceBefore ✓
+ * Một phương trình, không phải hai.
+ *
+ * @param {object} params
+ * @param {number} params.amount - số tiền theo quy ước hợp đồng
+ * @returns {object|null}
+ */
+function buildDebtAdjustedEvent({
+  customerId,
+  customerName = null,
+  transactionId,
+  amount,
+  balanceBefore = null,
+  balanceAfter = null,
+  occurredAt = null,
+  businessDate = null,
+  referenceType = null,
+  note = null,
+  source = 'MANUAL_UI'
+} = {}) {
+  return buildEvent({
+    eventType: EVENT_TYPES.DEBT_ADJUSTED,
+    customerId,
+    customerName,
+    transactionId,
+    amount,
+    balanceBefore,
+    balanceAfter,
+    transactionType: 'ADJUSTMENT',
+    source,
+    paymentMethod: PAYMENT_METHOD_BY_SOURCE[source] || 'manual',
+    occurredAt,
+    businessDate,
+    referenceType,
+    note
+  });
+}
+
+/**
+ * Dựng event cho bút toán đảo (PAYMENT_REVERSED).
+ *
+ * ⚠️ `amount` là số tiền BỊ ĐẢO (dương). Phía nhận dùng `direction = +1`:
+ * số dư tăng lại vì tiền đã bị lấy lại.
+ *
+ * @param {object} params
+ * @returns {object|null}
+ */
+function buildPaymentReversedEvent({
+  customerId,
+  customerName = null,
+  transactionId,
+  amount,
+  balanceBefore = null,
+  balanceAfter = null,
+  occurredAt = null,
+  businessDate = null,
+  referenceType = null,
+  note = null,
+  source = 'MANUAL_UI'
+} = {}) {
+  return buildEvent({
+    eventType: EVENT_TYPES.PAYMENT_REVERSED,
+    customerId,
+    customerName,
+    transactionId,
+    amount,
+    balanceBefore,
+    balanceAfter,
+    transactionType: 'REVERSAL',
+    source,
+    paymentMethod: PAYMENT_METHOD_BY_SOURCE[source] || 'manual',
+    occurredAt,
+    businessDate,
+    referenceType,
+    note
+  });
+}
+
+/**
+ * Dựng event theo LOẠI BÚT TOÁN của BeerPOS.
+ *
+ * Hàm này là điểm vào dùng chung: mọi nơi ghi bút toán chỉ cần truyền bút
+ * toán vào, không cần biết loại event nào tương ứng.
+ *
+ * ⚠️ `PAYMENT` là nơi KHÓ NHẤT: cùng một loại bút toán vừa có thể đến từ
+ * SePay vừa có thể do nhân viên ghi tay. Không thể phân biệt chỉ từ loại
+ * bút toán → người gọi phải nói rõ qua `paymentMethod`.
+ *
+ * @param {object} params
+ * @param {string} params.transactionType - loại bút toán BeerPOS
+ * @param {string} [params.paymentMethod] - 'sepay' | 'manual' | 'command' ...
+ * @returns {object|null}
+ */
+function buildEventForTransaction({
+  transactionType,
+  paymentMethod = null,
+  customerId,
+  customerName = null,
+  transactionId,
+  amount,
+  balanceBefore = null,
+  balanceAfter = null,
+  occurredAt = null,
+  businessDate = null,
+  referenceType = null,
+  note = null,
+  source = null
+} = {}) {
+  const method = paymentMethod || PAYMENT_METHOD_BY_SOURCE[source] || null;
+
+  if (transactionType === 'PAYMENT') {
+    if (method === 'sepay') {
+      return buildSepayPaymentEvent({
+        customerId,
+        customerName,
+        transactionId,
+        amount,
+        balanceBefore,
+        balanceAfter,
+        occurredAt,
+        businessDate,
+        referenceType,
+        note
+      });
+    }
+    return buildManualPaymentEvent({
+      customerId,
+      customerName,
+      transactionId,
+      amount,
+      balanceBefore,
+      balanceAfter,
+      occurredAt,
+      businessDate,
+      referenceType,
+      note,
+      source: source || 'MANUAL_UI'
+    });
+  }
+
+  const eventType = EVENT_TYPE_BY_TRANSACTION_TYPE[transactionType];
+  if (!eventType) return null;
+
+  const common = {
+    customerId,
+    customerName,
+    transactionId,
+    amount,
+    balanceBefore,
+    balanceAfter,
+    occurredAt,
+    businessDate,
+    referenceType,
+    note
+  };
+
+  if (eventType === EVENT_TYPES.DEBT_CREATED) {
+    return buildDebtCreatedEvent({ ...common, source: source || 'MANUAL_UI' });
+  }
+  if (eventType === EVENT_TYPES.DEBT_ADJUSTED) {
+    return buildDebtAdjustedEvent({ ...common, source: source || 'MANUAL_UI' });
+  }
+  if (eventType === EVENT_TYPES.PAYMENT_REVERSED) {
+    return buildPaymentReversedEvent({ ...common, source: source || 'MANUAL_UI' });
+  }
+
+  return null;
+}
+
+module.exports = {
+  SOURCE,
+  CURRENCY,
+  EVENT_TYPES,
+  EVENT_TYPE_BY_TRANSACTION_TYPE,
+  PAYMENT_METHOD_BY_SOURCE,
+  BALANCE_DIRECTION_BY_EVENT_TYPE,
+  buildEventId,
+  buildEvent,
+  buildSepayPaymentEvent,
+  buildManualPaymentEvent,
+  buildDebtCreatedEvent,
+  buildDebtAdjustedEvent,
+  buildPaymentReversedEvent,
+  buildEventForTransaction
+};

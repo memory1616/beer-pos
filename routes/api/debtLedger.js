@@ -44,11 +44,13 @@ const DebtZaloBridge = require('../../src/services/debt/DebtZaloBridge');
 const DebtAuditService = require('../../src/services/debt/DebtAuditService');
 const DebtReconciliationService = require('../../src/services/debt/DebtReconciliationService');
 const DebtNotifyService = require('../../src/services/debt/DebtNotifyService');
+const Phase2KWiring = require('../../src/services/debt/Phase2KEventWiring');
 const OmiCallService = require('../../src/services/OmiCallService');
 const NotificationJobService = require('../../src/services/notify/NotificationJobService');
 const CustomerGroupService = require('../../src/services/notify/CustomerGroupService');
 const ProviderFactory = require('../../src/services/notify/provider');
 const GatewayClient = require('../../src/services/notify/GatewayClient');
+const BeerZaloHubClient = require('../../src/services/notify/provider/BeerZaloHubClient');
 const { PLATFORMS, GROUP_STATUS, SOURCES } = require('../../src/services/debt/constants');
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -866,6 +868,12 @@ router.get('/notify/settings', requireAuth, (req, res) => {
         summary: DebtNotifyService.getSummary(),
         provider: ProviderFactory.getProviderName(),
         gateway: GatewayClient.getPublicConfig(),
+        /**
+         * PHASE 2K — cấu hình BeerZaloHub.
+         * `secretMasked` KHÔNG lộ secret dạng rõ.
+         */
+        beerzalohub: BeerZaloHubClient.getPublicConfig(),
+        beerzalohubEventsEnabled: Phase2KWiring.isPhase2kEventsEnabled(),
       },
     });
   } catch (e) {
@@ -975,6 +983,96 @@ router.post('/notify/gateway/provider', requireAuth, requireAdmin, (req, res) =>
     });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] switch provider error', { error: e.message });
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BEERZALOHUB — PHASE 2K (dịch vụ độc lập)
+//   POST /api/debt-ledger/notify/beerzalohub/settings — Lưu cấu hình (ADMIN)
+//   GET  /api/debt-ledger/notify/beerzalohub/health   — Kiểm tra (STAFF)
+//   POST /api/debt-ledger/notify/beerzalohub/events   — Bật/tắt đẩy sự kiện (ADMIN)
+// ⚠️ Rollback: `debt_notify_provider` về 'omicall' + `beerzalohub_events_enabled` về '0'.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * POST /notify/beerzalohub/settings — lưu URL / secret tích hợp.
+ *
+ * ⚠️ `secret` chỉ được ghi khi được truyền. Không truyền → giữ nguyên giá
+ *    trị cũ (admin không cần nhập lại secret mỗi lần đổi URL).
+ */
+router.post('/notify/beerzalohub/settings', requireAuth, requireAdmin, (req, res) => {
+  try {
+    const body = req.body || {};
+    const result = BeerZaloHubClient.saveConfig({
+      secret: body.secret,
+      baseUrl: body.baseUrl,
+      timeoutMs: body.timeoutMs,
+    });
+    if (!result.success) {
+      return res.status(400).json({ success: false, error: result.error });
+    }
+    res.json({ success: true, data: BeerZaloHubClient.getPublicConfig() });
+  } catch (e) {
+    logger.error('[DEBT_NOTIFY_API] save beerzalohub settings error', { error: e.message });
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+/** GET /notify/beerzalohub/health — kiểm tra BeerZaloHub còn sống không. */
+router.get('/notify/beerzalohub/health', requireAuth, requireStaff, async (req, res) => {
+  try {
+    const result = await BeerZaloHubClient.health();
+    res.json({
+      success: true,
+      data: {
+        ...BeerZaloHubClient.getPublicConfig(),
+        reachable: !!result.success,
+        status: result.status,
+        response: result.data || null,
+        error: result.error || null,
+      },
+    });
+  } catch (e) {
+    logger.error('[DEBT_NOTIFY_API] beerzalohub health error', { error: e.message });
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+/**
+ * POST /notify/beerzalohub/events — bật/tắt việc đẩy sự kiện sang BeerZaloHub.
+ * Body: { enabled: boolean }
+ *
+ * ⚠️ Mặc định TẮT. Phase 2K là giai đoạn thử nghiệm — không có quyền tự
+ *    bật gửi thật vào nhóm Zalo của khách.
+ */
+router.post('/notify/beerzalohub/events', requireAuth, requireAdmin, (req, res) => {
+  try {
+    const body = req.body || {};
+    if (typeof body.enabled !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        error: 'Thiếu `enabled` (boolean)',
+      });
+    }
+
+    db.prepare(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    ).run('beerzalohub_events_enabled', body.enabled ? '1' : '0');
+
+    logger.info('[DEBT_NOTIFY_API] Đổi cờ đẩy sự kiện BeerZaloHub', {
+      enabled: body.enabled,
+    });
+
+    res.json({
+      success: true,
+      data: {
+        beerzalohubEventsEnabled: body.enabled,
+        provider: ProviderFactory.getProviderName(),
+      },
+    });
+  } catch (e) {
+    logger.error('[DEBT_NOTIFY_API] toggle beerzalohub events error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });
   }
 });

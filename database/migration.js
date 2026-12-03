@@ -1086,6 +1086,24 @@ function runBackfillRewardDeductionMigration(db) {
   }
 }
 
+// ── Phase 2K notification job event columns migration (074) ────────────────
+// Provider `beer_zalo_hub` (Phase 2K) đẩy SỰ KIỆN công nợ sang BeerZaloHub
+// thay vì gửi tin nhắn. Để dựng được event, hàng đợi phải mang thêm:
+// loại bút toán, loại event Phase 2K, phương thức thanh toán, thời điểm
+// nghiệp vụ, ngày nghiệp vụ và ghi chú.
+// ADDITIVE — chỉ thêm CỘT nullable, KHÔNG sửa/xoá dữ liệu lịch sử.
+function runPhase2kNotificationJobColumnsMigration(db) {
+  try {
+    const migration = require('./migrations/074_phase2k_notification_job_event_columns');
+    migration.up(db);
+    log('[PHASE2K] Migration 074 applied');
+    return { success: true };
+  } catch (e) {
+    log('[PHASE2K] Migration error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1134,6 +1152,7 @@ module.exports = {
   runDropDuplicateIndexesMigration,
   runPurgeOrphanNotificationJobsMigration,
   runBackfillRewardDeductionMigration,
+  runPhase2kNotificationJobColumnsMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,

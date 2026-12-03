@@ -1165,6 +1165,25 @@ function processTransaction(txId, opts = {}) {
           applied,
           credit,
           source: 'SEPAY',
+          /**
+           * PHASE 2K — ngữ cảnh sự kiện.
+           *
+           * ⚠️ `paymentMethod` phải là 'sepay' và KHÔNG được suy ra từ
+           * `source`: nguồn ghi của SePay là 'SYSTEM', mà 'SYSTEM' cũng được
+           * cron đối soát dùng → nếu suy ra, một thanh toán đối soát sẽ bị
+           * gắn nhãn "SePay" và khách nhận tin nhắn sai.
+           *
+           * ⚠️ `amount` gửi đi là `applied` (phần ĐÃ gạch nợ), không phải
+           * tổng tiền khách chuyển: thông báo phải nói số tiền ĐÃ GIẢM
+           * công nợ. Phần dư là tiền khách nợ lại hệ thống, không phải công nợ
+           * đã trả.
+           */
+          transactionType: ctx.transactionType,
+          paymentMethod: 'sepay',
+          phase2kEventType: 'PAYMENT_RECEIVED_SEPAY',
+          occurredAt: ctx.occurredAt,
+          businessDate: ctx.businessDate,
+          description: ctx.description,
         }),
     });
 

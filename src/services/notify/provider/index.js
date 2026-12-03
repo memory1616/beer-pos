@@ -5,6 +5,8 @@
  *  - 'mock'    : MockZaloAdapter — mô phỏng cho LOCAL DEVELOPMENT / test.
  *  - 'omicall' : OmniCallAdapter — provider đang chạy production.
  *  - 'gateway' : GatewayAdapter — BeerPOS Zalo Gateway (dịch vụ độc lập).
+ *  - 'beer_zalo_hub': BeerZaloHubAdapter — Phase 2K, đẩy SỰ KIỆN công nợ
+ *                    sang BeerZaloHub (inbox + hàng đợi + mapping nhóm Zalo).
  *  - 'disabled': không gửi thông báo nào (tắt hoàn toàn).
  *
  * Provider tương lai:
@@ -31,12 +33,14 @@ const db = require('../../../../database');
 const { MockZaloAdapter } = require('./MockZaloAdapter');
 const { OmniCallAdapter } = require('./OmniCallAdapter');
 const { GatewayAdapter } = require('./GatewayAdapter');
+const { BeerZaloHubAdapter } = require('./BeerZaloHubAdapter');
 
 /** Tên provider hợp lệ. */
 const PROVIDERS = {
   MOCK: 'mock',
   OMICALL: 'omicall',
   GATEWAY: 'gateway',
+  BEER_ZALO_HUB: 'beer_zalo_hub',
   DISABLED: 'disabled',
 };
 
@@ -66,6 +70,8 @@ function createProvider(name) {
       return new OmniCallAdapter();
     case PROVIDERS.GATEWAY:
       return new GatewayAdapter();
+    case PROVIDERS.BEER_ZALO_HUB:
+      return new BeerZaloHubAdapter();
     case PROVIDERS.MOCK:
     default:
       return new MockZaloAdapter();
@@ -122,6 +128,21 @@ function isGateway(name) {
   return String(name || getProviderName()).trim().toLowerCase() === PROVIDERS.GATEWAY;
 }
 
+/**
+ * Provider có phải BeerZaloHub không.
+ *
+ * ⚠️ Với BeerZaloHub, việc tra cứu nhóm Zalo KHÔNG nằm ở BeerPOS:
+ *    `customer_mappings` phía BeerZaloHub là nguồn sự thật. BeerPOS giữ
+ *    `debt_customer_groups` chỉ để tương thích & dự phòng → KHÔNG được
+ *    chặn job chỉ vì thiếu group cục bộ.
+ *
+ *    Đây là LÝ DO adapter phải đẩy SỰ KIỆN chứ không phải tin nhắn: nhóm
+ *    Zalo chỉ biết ở phía nhận.
+ */
+function isBeerZaloHub(name) {
+  return String(name || getProviderName()).trim().toLowerCase() === PROVIDERS.BEER_ZALO_HUB;
+}
+
 module.exports = {
   PROVIDERS,
   getProvider,
@@ -129,6 +150,7 @@ module.exports = {
   getConfiguredProviderName,
   isSimulated,
   isGateway,
+  isBeerZaloHub,
   resetProviders,
-  createProvider,
+  createProvider
 };

@@ -197,6 +197,32 @@ class DebtService {
           createdBy: opts.createdBy || null,
           source: opts.source || SOURCES.MANUAL_UI,
           idempotencyKey: opts.idempotencyKey || null,
+          /**
+           * PHASE 2K — thanh toán ghi tay trên UI.
+           *
+           * ⚠️ `paymentMethod` mặc định 'manual'. Nếu luồng này được gọi từ
+           * một nguồn khác (ví dụ SePay), nguồn đó PHẢI truyền
+           * `opts.paymentMethod` — không được để mặc định 'manual' vì sẽ gắn
+           * nhãn sai cho khách.
+           */
+          buildNotification: (ctx) =>
+            require('./debt/DebtNotifyService').buildPaymentNotificationPayload({
+              customerId: ctx.customerId,
+              customerName: ctx.customerName,
+              transactionId: ctx.transactionId,
+              amount: ctx.amount,
+              balanceBefore: ctx.balanceBefore,
+              balanceAfter: ctx.balanceAfter,
+              applied: ctx.amount,
+              credit: 0,
+              source: opts.source || SOURCES.MANUAL_UI,
+              transactionType: ctx.transactionType,
+              paymentMethod: opts.paymentMethod || 'manual',
+              phase2kEventType: opts.phase2kEventType || 'PAYMENT_RECORDED_MANUALLY',
+              occurredAt: ctx.occurredAt,
+              businessDate: ctx.businessDate,
+              description: ctx.description,
+            }),
         });
 
         if (!result.success) {

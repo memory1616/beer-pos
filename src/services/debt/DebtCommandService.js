@@ -325,20 +325,31 @@ function handleMessage(message = {}) {
     source: message.source || SOURCES.ZALO,
     idempotencyKey: `zalo:${platform}:${messageId}`,
     allowNegativeBalance: !isPayment,
-    buildNotification: isPayment
-      ? (ctx) =>
-          DebtNotifyService.buildPaymentNotificationPayload({
-            customerId: ctx.customerId,
-            customerName: ctx.customerName,
-            transactionId: ctx.transactionId,
-            amount: ctx.amount,
-            balanceBefore: ctx.balanceBefore,
-            balanceAfter: ctx.balanceAfter,
-            applied: parsed.amount,
-            credit: 0,
-            source: 'COMMAND',
-          })
-      : null,
+      buildNotification: isPayment
+        ? (ctx) =>
+            DebtNotifyService.buildPaymentNotificationPayload({
+              customerId: ctx.customerId,
+              customerName: ctx.customerName,
+              transactionId: ctx.transactionId,
+              amount: ctx.amount,
+              balanceBefore: ctx.balanceBefore,
+              balanceAfter: ctx.balanceAfter,
+              applied: parsed.amount,
+              credit: 0,
+              source: 'COMMAND',
+              /**
+               * PHASE 2K — lệnh `+` là thanh toán GHI TAY qua Zalo, KHÔNG phải
+               * SePay. Ghi rõ `paymentMethod` để khách không bị thông báo
+               * nhận tiền qua ngân hàng khi thực tế tiền đến từ nhân viên.
+               */
+              transactionType: ctx.transactionType,
+              paymentMethod: 'command',
+              phase2kEventType: 'PAYMENT_RECORDED_MANUALLY',
+              occurredAt: ctx.occurredAt,
+              businessDate: ctx.businessDate,
+              description: ctx.description,
+            })
+        : null,
   });
 
   if (!result.success) {

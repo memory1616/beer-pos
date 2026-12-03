@@ -225,6 +225,16 @@ function recordCollection(opts = {}) {
               applied,
               credit,
               source: SOURCES.DRIVER_CASH,
+              /**
+               * PHASE 2K — thu tiền MẶT tại điểm giao, KHÔNG phải chuyển khoản.
+               * Ghi rõ `paymentMethod` để tin nhắn không nói "SePay".
+               */
+              transactionType: ctx.transactionType,
+              paymentMethod: 'driver_cash',
+              phase2kEventType: 'PAYMENT_RECORDED_MANUALLY',
+              occurredAt: ctx.occurredAt,
+              businessDate: ctx.businessDate,
+              description: ctx.description,
             }),
         });
         if (!res.success) throw new Error(res.error || 'Không ghi được bút toán thanh toán');

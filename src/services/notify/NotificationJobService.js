@@ -62,6 +62,15 @@ const JOB_EVENT_TYPES = {
  */
 const PROVIDER_GATEWAY = 'gateway';
 
+/**
+ * Tên provider BeerZaloHub (Phase 2K).
+ *
+ * ⚠️ Khi provider = beer_zalo_hub, mapping khách ↔ nhóm Zalo nằm ở
+ *    BeerZaloHub (`customer_mappings`) — BeerPOS KHÔNG chặn job chỉ vì thiếu
+ *    group cục bộ. Adapter đẩy SỰ KIỆN, không phải tin nhắn.
+ */
+const PROVIDER_BEER_ZALO_HUB = 'beer_zalo_hub';
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function roundMoney(n) {
@@ -175,6 +184,12 @@ function findCustomerGroup(customerId) {
  * @param {number} [opts.balanceAfter]
  * @param {string} [opts.source]
  * @param {string} [opts.provider]   - provider sẽ dùng (snapshot)
+ * @param {string} [opts.transactionType] - loại bút toán BeerPOS (Phase 2K)
+ * @param {string} [opts.phase2kEventType] - loại event Phase 2K (nếu đã biết)
+ * @param {string} [opts.paymentMethod] - 'sepay' | 'manual' | 'command' ...
+ * @param {string} [opts.occurredAt] - thời điểm nghiệp vụ (ISO 8601)
+ * @param {string} [opts.businessDate] - ngày nghiệp vụ (YYYY-MM-DD)
+ * @param {string} [opts.note] - ghi chú của bút toán
  * @returns {{success:boolean, jobId?:number, status?:string, error?:string, duplicate?:boolean, groupId?:string|null}}
  */
 function enqueueJob(opts = {}) {
@@ -191,10 +206,16 @@ function enqueueJob(opts = {}) {
   // Gateway tự tra Group ID từ Customer ID. BeerPOS giữ `debt_customer_groups`
   // chỉ để tương thích & dự phòng → KHÔNG chặn job khi thiếu group cục bộ.
   // Job vẫn được tạo (queued) để Gateway tra cứu & báo lại nếu chưa liên kết.
-  const isGateway = provider.toLowerCase() === PROVIDER_GATEWAY;
+  const providerKey = provider.toLowerCase();
+  const isGateway = providerKey === PROVIDER_GATEWAY;
+
+  // ── Provider BEER_ZALO_HUB: mapping nằm ở BeerZaloHub ──────────────────
+  // Adapter đẩy SỰ KIỆN công nợ; nhóm Zalo được tra ở phía nhận. Nên cũng
+  // KHÔNG chặn job khi BeerPOS chưa có group cục bộ.
+  const isBeerZaloHub = providerKey === PROVIDER_BEER_ZALO_HUB;
 
   // ── Không có nhóm hợp lệ → job 'no_group' (KHÔNG gửi, KHÔNG phải lỗi) ────
-  if (!group.groupId && !isGateway) {
+  if (!group.groupId && !isGateway && !isBeerZaloHub) {
     const reason = group.ambiguous
       ? 'Khách đang liên kết nhiều nhóm Zalo — cần sửa dữ liệu (1 khách = 1 nhóm)'
       : 'Chưa liên kết nhóm Zalo cho khách này';
@@ -251,10 +272,17 @@ function enqueueJob(opts = {}) {
     }
   }
 
-  // ── Có nhóm (hoặc provider=GATEWAY) → tạo job 'queued' ──────────────────
-  // Gateway tự tra Group ID → dùng placeholder trong idempotency key khi
-  // BeerPOS chưa có mapping cục bộ.
-  const groupKey = group.groupId || (isGateway ? 'GATEWAY_LOOKUP' : 'NO_GROUP');
+  // ── Có nhóm (hoặc provider=GATEWAY / BEER_ZALO_HUB) → tạo job 'queued' ───
+  // Gateway & BeerZaloHub tự tra Group ID → dùng placeholder trong
+  // idempotency key khi BeerPOS chưa có mapping cục bộ.
+  //
+  // ⚠️ Placeholder PHẢI KHÁC NHAU giữa các provider. Nếu cả hai dùng
+  // 'NO_GROUP' thì một job `no_group` đã tồn tại (tạo khi provider cũ đang
+  // chạy) sẽ chặn job của provider mới — và sự kiện SẼ KHÔNG BAO GIỜ được
+  // đẩy đi. Đây là lý do dùng 'GATEWAY_LOOKUP' / 'BZH_LOOKUP' riêng.
+  const groupKey =
+    group.groupId ||
+    (isGateway ? 'GATEWAY_LOOKUP' : isBeerZaloHub ? 'BZH_LOOKUP' : 'NO_GROUP');
   const key = buildIdempotencyKey({
     customerId,
     eventType,
@@ -269,8 +297,10 @@ function enqueueJob(opts = {}) {
            (customer_id, customer_name, transaction_id, event_type,
             group_id, group_name_snapshot, content_snapshot,
             amount, applied_amount, credit_amount, balance_before, balance_after,
-            provider, status, attempts, max_attempts, source, idempotency_key)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            provider, status, attempts, max_attempts, source, idempotency_key,
+            transaction_type, phase2k_event_type, payment_method,
+            occurred_at, business_date, note)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         customerId,
@@ -290,7 +320,15 @@ function enqueueJob(opts = {}) {
         0,
         maxAttempts(),
         opts.source || null,
-        key
+        key,
+        // ── Dữ liệu Phase 2K (nullable, chỉ dùng khi provider =
+        //    beer_zalo_hub) ─────────────────────────────────────────────────
+        opts.transactionType || null,
+        opts.phase2kEventType || null,
+        opts.paymentMethod || null,
+        opts.occurredAt || null,
+        opts.businessDate || null,
+        opts.note || null
       );
 
     // INSERT OR IGNORE → nếu key đã tồn tại thì KHÔNG có dòng mới được tạo.

@@ -325,6 +325,26 @@ function recordTransaction(opts = {}) {
           balanceBefore,
           balanceAfter,
           transactionType,
+          /**
+           * PHASE 2K — ngữ cảnh cần thiết để dựng event.
+           *
+           * `direction` cho biết bút toán làm TĂNG hay GIẢM công nợ, và
+           * `signedAmount` là số tiền CÓ DẤU theo đúng quy ước hợp đồng
+           * Phase 2K:
+           *   - giảm công nợ → số tiền dương;
+           *   - tăng công nợ   → số tiền âm.
+           *
+           * Nhờ vậy adapter không phải đoán lại dấu của số tiền từ mô tả
+           * bút toán — đoán là nơi sinh ra tin nhắn sai.
+           */
+          direction: dir,
+          signedAmount: dir === DIRECTION.DECREASE ? value : -value,
+          source,
+          businessDate: bizDate,
+          occurredAt: new Date().toISOString(),
+          referenceType,
+          referenceId: referenceId !== null && referenceId !== undefined ? String(referenceId) : null,
+          description,
         });
         if (payload && payload.skip !== true) {
           notificationJob =
@@ -397,6 +417,35 @@ function reverseTransaction(originalTransactionId, opts = {}) {
     source,
     idempotencyKey,
     allowNegativeBalance: false,
+    /**
+     * PHASE 2K — transactional outbox cho sự kiện PAYMENT_REVERSED.
+     *
+     * ⚠️ Chỉ đảo bút toán THANH TOÁN (bút toán gốc làm GIẢM công nợ) mới
+     * sinh thông báo "đảo giao dịch thanh toán". Đảo một bút toán TĂNG công nợ
+     * (ví dụ đảo lệnh ghi nợ tay) không phải là "đảo thanh toán" → không
+     * sinh event PAYMENT_REVERSED.
+     */
+    buildNotification:
+      original.direction === DIRECTION.DECREASE
+        ? (ctx) =>
+            require('./DebtNotifyService').buildPaymentNotificationPayload({
+              customerId: ctx.customerId,
+              customerName: ctx.customerName,
+              transactionId: ctx.transactionId,
+              amount: ctx.amount,
+              balanceBefore: ctx.balanceBefore,
+              balanceAfter: ctx.balanceAfter,
+              applied: 0,
+              credit: 0,
+              source,
+              transactionType: ctx.transactionType,
+              paymentMethod: 'manual',
+              phase2kEventType: 'PAYMENT_REVERSED',
+              occurredAt: ctx.occurredAt,
+              businessDate: ctx.businessDate,
+              description: ctx.description,
+            })
+        : null,
   });
 
   if (result.success && !result.duplicate) {
@@ -454,6 +503,32 @@ function adjust(customerId, amount, opts = {}) {
     idempotencyKey,
     allowNegativeBalance: false,
     businessDate,
+    /**
+     * PHASE 2K — transactional outbox cho sự kiện DEBT_ADJUSTED.
+     *
+     * ⚠️ `amount` của event DEBT_ADJUSTED theo quy ước hợp đồng là
+     *   amount = balanceBefore - balanceAfter
+     * (dương khi giảm nợ, âm khi tăng nợ) → điều chỉnh GIẢM nợ mang số
+     * DƯƠNG. Vì vậy ở đây truyền `-value` (giảm nợ = value âm → -value dương).
+     */
+    buildNotification: (ctx) =>
+      require('./DebtNotifyService').buildPaymentNotificationPayload({
+        customerId: ctx.customerId,
+        customerName: ctx.customerName,
+        transactionId: ctx.transactionId,
+        amount: -value,
+        balanceBefore: ctx.balanceBefore,
+        balanceAfter: ctx.balanceAfter,
+        applied: 0,
+        credit: 0,
+        source,
+        transactionType: ctx.transactionType,
+        paymentMethod: 'manual',
+        phase2kEventType: 'DEBT_ADJUSTED',
+        occurredAt: ctx.occurredAt,
+        businessDate: ctx.businessDate,
+        description: ctx.description,
+      }),
   });
 }
 
