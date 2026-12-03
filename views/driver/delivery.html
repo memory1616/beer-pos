@@ -481,8 +481,10 @@
             window.Drv.num(detail.debt_balance || 0) + 'đ</strong></div>' +
           '<div class="ds-field ds-mt-2">' +
             '<label class="ds-label" for="dl-cash-amount">Số tiền mặt nhận (đ)</label>' +
-            '<input class="ds-input" id="dl-cash-amount" type="number" inputmode="numeric" ' +
-              'min="0" step="1000" placeholder="0">' +
+            // type="text" + format dấu chấm khi gõ (1.000.000) → tài xế đọc
+            // khỏi nhầm số tiền. Giá trị gửi API đã parse lại bằng Drv.parseAmount.
+            '<input class="ds-input" id="dl-cash-amount" type="text" inputmode="numeric" ' +
+              'data-cash-amount placeholder="0">' +
           '</div>' +
           '<button class="ds-btn ds-btn--primary ds-btn--sm ds-mt-2" data-act="cash" type="button"' +
             (detail.customer_id ? '' : ' disabled title="Đơn không có khách hàng"') +
@@ -570,6 +572,32 @@
         card.classList.remove('is-open');
       }
 
+      // ── Ô "Số tiền mặt nhận": format dấu chấm khi gõ ──────────────────
+      // type="text" vì type="number" không cho hiện dấu phân cách hàng
+      // nghìn. Chỉ giữ ký tự số, format lại thành "1.000.000", giữ con
+      // trỏ ở đúng chỗ để gõ tiếp không bị nhảy.
+      // Listener gắn ở đây (panel cố định) → không nhân đôi khi mở lại.
+      if (!panel.__cashAmountBound) {
+        panel.__cashAmountBound = true;
+        panel.addEventListener('input', function (ev) {
+          var el = ev.target;
+          if (!el || el.id !== 'dl-cash-amount') return;
+          var caretDigits = el.value.slice(0, el.selectionStart || 0).replace(/\D/g, '').length;
+          var digits = el.value.replace(/\D/g, '');
+          if (!digits) { el.value = ''; return; }
+          el.value = window.Drv.formatAmount(digits);
+          // Đưa con trỏ về sau đúng số chữ số đã gõ.
+          var seen = 0, pos = el.value.length;
+          for (var i = 0; i < el.value.length; i++) {
+            if (/\d/.test(el.value[i])) {
+              seen++;
+              if (seen === caretDigits) { pos = i + 1; break; }
+            }
+          }
+          try { el.setSelectionRange(pos, pos); } catch (_) {}
+        });
+      }
+
       panel.addEventListener('click', async function (e) {
         // Mọi click bên trong panel đều KHÔNG được bubble lên #list,
         // nếu không click vào ô nhập sẽ làm panel đóng lại.
@@ -594,7 +622,9 @@
 
           // ── Nhận tiền mặt tại điểm giao ───────────────────────────────────
           if (act === 'cash') {
-            var cashValue = cashEl ? (parseFloat(cashEl.value) || 0) : 0;
+            // Ô nhập đã format dấu chấm ("1.000.000") → phải parse lại,
+            // parseFloat("1.000.000") sẽ ra 1 (dấu chấm bị hiểu là thập phân).
+            var cashValue = cashEl ? window.Drv.parseAmount(cashEl.value) : 0;
             if (cashValue <= 0) {
               btn.disabled = false;
               window.Drv.toast('Vui lòng nhập số tiền mặt', 'warning');

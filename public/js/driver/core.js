@@ -327,6 +327,33 @@
     return new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
   }
 
+  /**
+   * Format số tiền có dấu phân cách hàng nghìn để hiển thị trong ô nhập.
+   * Dùng dấu CHẤM (1.000.000) — đúng chuẩn Việt Nam, khớp `Drv.num()`.
+   *
+   * Vì sao cần (2026-12-03): ô "Số tiền mặt nhận" nhập tay, tài xế dễ
+   * đọc nhầm số tiền khi không có dấu phân cách (1500000 dễ tưởng là
+   * 150.000 × 10). Có dấu chấm thì nhìn là ra ngay.
+   *
+   * Dùng cho ô nhập (type="text"): giá trị trả về là CHUỖI đã format,
+   * khi gửi API phải parse lại bằng `Drv.parseAmount()`.
+   */
+  function formatAmount(n) {
+    var num = Number(n);
+    if (!isFinite(num)) return '';
+    return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(num);
+  }
+
+  /** Parse chuỗi đã format (1.000.000) về số. */
+  function parseAmount(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : 0;
+    var s = String(v == null ? '' : v).replace(/[^\d.,-]/g, '');
+    // Bỏ dấu phân cách: cả dấu chấm lẫn dấu phẩy đều là ký tự nhóm.
+    s = s.replace(/[.,]/g, '');
+    var n = parseFloat(s);
+    return isFinite(n) ? n : 0;
+  }
+
   function dateLabel(d) {
     if (!d) return '';
     var parts = String(d).split(' ');
@@ -775,6 +802,8 @@
     money: money,
     moneyShort: moneyShort,
     num: num,
+    formatAmount: formatAmount,
+    parseAmount: parseAmount,
     dateLabel: dateLabel,
     timeNow: timeNow,
     mapDirectionsLink: mapDirectionsLink,
