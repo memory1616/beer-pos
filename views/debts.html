@@ -1114,6 +1114,8 @@
     notifyJobs: null,
     notifyJobSummary: null,
     notifyProviderStatus: null,
+    // Trạng thái chuỗi dự phòng (BeerZaloHub → OmniCall)
+    notifyFallbackStatus: null,
     // Bộ lọc trạng thái job: '' = tất cả
     notifyJobFilter: '',
     // Dấu của lệnh nhập nhanh: '+' (thu tiền) hoặc '−' (ghi nợ).
@@ -1702,6 +1704,76 @@
       '</details>';
     }
 
+    // ── Chọn kênh gửi (provider) + chuỗi dự phòng ──────────────────────
+    // ⚠️ Đây là bước CHUYỂN ĐỔI có dự phòng: chọn "BeerZaloHub + dự phòng
+    //    OmniCall" để hệ thống tự động rơi về OmniCall khi session Zalo
+    //    hết hạn — thay vì mất trắng thông báo công nợ của khách.
+    var providerSwitchHtml = '';
+    if (state.isAdmin) {
+      var currentProvider = n.provider || 'omicall';
+      var isFallback = !!n.isFallback;
+      var chain = n.fallbackChain || ['beer_zalo_hub', 'omicall'];
+
+      var providerLabels = {
+        omicall: 'OmniCall (kênh hiện tại)',
+        beer_zalo_hub: 'BeerZaloHub (kênh mới)',
+        beer_zalo_hub_with_fallback: 'BeerZaloHub + dự phòng OmniCall',
+        gateway: 'BeerPOS Zalo Gateway',
+        mock: 'Mô phỏng (KHÔNG gửi tin thật)',
+        disabled: 'Tắt hoàn toàn'
+      };
+
+      var providerOptions = ['omicall', 'beer_zalo_hub', 'beer_zalo_hub_with_fallback', 'gateway', 'mock', 'disabled']
+        .map(function (key) {
+          var sel = currentProvider === key ? ' selected' : '';
+          return '<option value="' + key + '"' + sel + '>' +
+            esc(providerLabels[key] || key) + '</option>';
+        }).join('');
+
+      var chainRows = chain.map(function (name, idx) {
+        var role = idx === 0 ? 'Chính' : (idx === chain.length - 1 ? 'Dự phòng cuối' : 'Dự phòng');
+        return '<div class="dbt-sepay-row" style="border-bottom:1px solid var(--border-color)">' +
+          '<span class="dbt-sepay-row-label">' + (idx + 1) + '. <b>' + esc(name) + '</b>' +
+            '<span class="dbt-muted" style="margin-left:6px">(' + esc(role) + ')</span></span>' +
+          '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary" data-move-fallback="' +
+            esc(name) + '" data-dir="' + (idx === 0 ? 'up' : 'down') + '" ' +
+            'onclick="moveFallbackProvider(this)">↑↓</button>' +
+        '</div>';
+      }).join('');
+
+      providerSwitchHtml =
+        '<details class="dbt-collapse" style="margin-bottom:14px">' +
+          '<summary><svg class="ico" aria-hidden="true"><use href="#i-plug"></use></svg> Kênh gửi tin nhắn' +
+            '<span class="dbt-collapse__count">' + esc(currentProvider) + '</span>' +
+          '</summary>' +
+          '<div class="dbt-collapse__body">' +
+            '<div class="dbt-field" style="margin-top:12px">' +
+              '<label class="dbt-label">Đang dùng kênh</label>' +
+              '<select id="notifyProviderSelect" class="dbt-input">' + providerOptions + '</select>' +
+              '<div class="dbt-hint">' +
+                '<svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg> ' +
+                'Đổi kênh KHÔNG xoá dữ liệu — quay lại kênh cũ chỉ cần đổi ô này.' +
+              '</div>' +
+            '</div>' +
+            '<div class="dbt-action-bar" style="margin-top:10px">' +
+              '<button class="dbt-btn" onclick="switchNotifyProvider()"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg> Áp dụng kênh</button>' +
+            '</div>' +
+            '<div style="margin-top:16px;border-top:1px solid var(--border-color);padding-top:12px">' +
+              '<div class="dbt-label" style="margin-bottom:6px">Chuỗi dự phòng (khi dùng "BeerZaloHub + dự phòng OmniCall")</div>' +
+              chainRows +
+              '<div class="dbt-hint" style="margin-top:8px">' +
+                '<svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> ' +
+                'Nếu BeerZaloHub lỗi tạm thời, hệ thống tự gửi qua kênh kế tiếp. ' +
+                'Nếu trạng thái là <b>không xác định</b> thì KHÔNG dự phòng (tránh gửi trùng cho khách).' +
+              '</div>' +
+              '<div class="dbt-action-bar" style="margin-top:10px">' +
+                '<button class="dbt-btn dbt-btn-secondary" onclick="saveFallbackChain()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu chuỗi dự phòng</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</details>';
+    }
+
     var settingsHtml = '';
     if (state.isAdmin) {
       settingsHtml = '<details class="dbt-collapse"' + (configured ? '' : ' open') + ' style="margin-bottom:14px">' +
@@ -1910,6 +1982,7 @@
 
     var catalogOk = !!(cfg.catalog && cfg.catalog.configured);
     var mappingOk = !!(cfg.mapping && cfg.mapping.configured);
+    var testSendOk = !!(cfg.testSend && cfg.testSend.configured);
 
     // ── Banner cấu hình ──────────────────────────────────────────────────
     var configBanner =
@@ -1928,18 +2001,28 @@
             (mappingOk ? 'đã cấu hình' : 'chưa cấu hình') + '</div>' +
           '<div class="dbt-muted">Tạo / gỡ liên kết khách hàng ↔ nhóm Zalo</div>' +
         '</div>' +
+      '</div>' +
+      '<div class="dbt-sepay-status">' +
+        '<span class="dbt-sepay-dot ' + (testSendOk ? 'on' : 'off') + '"></span>' +
+        '<div style="flex:1;min-width:0">' +
+          '<div style="font-weight:700;font-size:13px">BeerZaloHub Test-send ' +
+            (testSendOk ? 'đã cấu hình' : 'chưa cấu hình') + '</div>' +
+          '<div class="dbt-muted">Gửi tin thử qua BeerZaloHub (secret riêng, quyền ghi duy nhất)</div>' +
+        '</div>' +
       '</div>';
 
     var notConfigured = '';
-    if (!catalogOk || !mappingOk) {
+    if (!catalogOk || !mappingOk || !testSendOk) {
       notConfigured =
         '<div class="dbt-hint" style="margin:12px 0;padding:8px 10px;border-left:3px solid var(--warning);background:var(--card-soft);border-radius:0 6px 6px 0">' +
           '<b>Chưa cấu hình đủ secret.</b> ' +
           (!catalogOk ? 'Catalog (đọc danh mục nhóm) ' : '') +
           (!catalogOk && !mappingOk ? 'và ' : '') +
           (!mappingOk ? 'Mapping (tạo/gỡ liên kết) ' : '') +
+          (!mappingOk && !testSendOk ? 'và ' : '') +
+          (!testSendOk ? 'Test-send (gửi tin thử) ' : '') +
           'chưa có secret ≥ 32 ký tự → các thao tác tương ứng sẽ bị từ chối (fail-closed). ' +
-          'Đặt <code>BEERPOS_CATALOG_SECRET</code> / <code>BEERPOS_MAPPING_SECRET</code> rồi khởi động lại server.' +
+          'Đặt <code>BEERPOS_CATALOG_SECRET</code> / <code>BEERPOS_MAPPING_SECRET</code> / <code>BEERPOS_TEST_SEND_SECRET</code> rồi khởi động lại server.' +
         '</div>';
     }
 
@@ -2127,16 +2210,32 @@
 
   /**
    * Kích hoạt một lần đồng bộ danh mục nhóm từ phía nhận.
+   *
+   * ⚠️ KHÔNG gửi `accountId` giả.
+   *
+   *    BeerPOS không biết UUID nội bộ của tài khoản ở phía nhận. Gửi
+   *    `accountId: 'default'` là một id KHÔNG tồn tại → phía nhận trả 404
+   *    ACCOUNT_NOT_FOUND → nút "Đồng bộ danh mục" LUÔN thất bại, và lỗi
+   *    trông giống "không có nhóm nào" chứ không giống "yêu cầu sai".
+   *
+   *    Gửi body rỗng: phía nhận tự chọn tài khoản Zalo Personal đang hoạt
+   *    động.
    */
   function p2kSyncCatalog() {
     toast(' Đang yêu cầu đồng bộ danh mục...');
-    // Không rõ accountId → để phía nhận tự chọn tài khoản đang hoạt động.
-    api(P2K_API + '/catalog/sync', { method: 'POST', body: JSON.stringify({ accountId: 'default' }) })
-      .then(function () {
-        toast(' Đã gửi yêu cầu đồng bộ danh mục', 'ok');
+    api(P2K_API + '/catalog/sync', { method: 'POST', body: JSON.stringify({}) })
+      .then(function (res) {
+        var d = (res && res.data) || {};
+        var status = d.status || 'accepted';
+        toast(
+          status === 'success'
+            ? ' Đã đồng bộ danh mục nhóm Zalo'
+            : ' Đồng bộ xong với trạng thái: ' + status,
+          status === 'success' ? 'ok' : 'err'
+        );
         setTimeout(function () { p2kLoadGroups(1); }, 1500);
       })
-      .catch(function (e) { toast(' ' + e.message, 'err'); });
+      .catch(function (e) { toast(' Đồng bộ danh mục thất bại: ' + e.message, 'err'); });
   }
 
   /**
@@ -2360,6 +2459,37 @@
         '</div>';
     }
 
+    // ── Trạng thái chuỗi dự phòng (chỉ hiện khi đang dùng chuỗi) ──────
+    var fs2 = state.notifyFallbackStatus;
+    var fallbackStatusHtml = '';
+    if (fs2 && fs2.isFallback && (fs2.reachability || []).length) {
+      var reachRows = fs2.reachability.map(function (r, idx) {
+        var dot = r.reachable ? 'on' : 'off';
+        var label = idx === 0 ? 'Chính' : 'Dự phòng';
+        return '<div class="dbt-sepay-row" style="border-bottom:1px solid var(--border-color)">' +
+          '<span class="dbt-sepay-dot ' + dot + '" style="flex:0 0 auto"></span>' +
+          '<span class="dbt-sepay-row-label" style="flex:1;min-width:0">' +
+            '<b>' + esc(r.provider) + '</b>' +
+            '<span class="dbt-muted" style="margin-left:6px">(' + esc(label) + ')</span>' +
+            (r.message ? '<div class="dbt-muted" style="font-size:11px">' + esc(r.message) + '</div>' : '') +
+          '</span>' +
+        '</div>';
+      }).join('');
+
+      fallbackStatusHtml =
+        '<details class="dbt-collapse" style="margin-bottom:14px">' +
+          '<summary><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Trạng thái chuỗi dự phòng' +
+            '<span class="dbt-collapse__count">' + (fs2.reachability.filter(function (r) { return r.reachable; }).length) + '/' + fs2.reachability.length + '</span>' +
+          '</summary>' +
+          '<div class="dbt-collapse__body">' + reachRows +
+            '<div class="dbt-hint" style="margin-top:8px">' +
+              '<svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg> ' +
+              'Kênh chính đang dùng BeerZaloHub; nếu hết phiên Zalo, hệ thống tự gửi qua OmniCall.' +
+            '</div>' +
+          '</div>' +
+        '</details>';
+    }
+
     // ── Hàng đợi thông báo (durable queue) ─────────────────────────────
     var jobQueueHtml = renderJobQueue();
     var historyHtml =
@@ -2399,6 +2529,8 @@
       '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Thông báo công nợ qua Zalo</div>' +
       '<div class="dbt-section-desc">Tự động báo khách trong nhóm Zalo khi sổ công nợ ghi nhận tiền — khách biết ngay đã nhận bao nhiêu và còn nợ bao nhiêu.</div>' +
       providerStatusHtml +
+      fallbackStatusHtml +
+      providerSwitchHtml +
       settingsHtml +
       statusHtml +
       guideHtml +
@@ -3912,6 +4044,8 @@
       api(API + '/notify/jobs?limit=100' + (state.notifyJobFilter ? '&status=' + encodeURIComponent(state.notifyJobFilter) : '')),
       api(API + '/notify/summary'),
       api(API + '/notify/provider-status'),
+      // Trạng thái từng thành viên của chuỗi dự phòng (BeerZaloHub → OmniCall)
+      api(API + '/notify/fallback/status'),
     ]).then(function (res) {
       state.notify = res[0].data;
       state.notifyHistory = res[1].data;
@@ -3920,6 +4054,7 @@
       state.notifyJobs = res[4].data || null;
       state.notifyJobSummary = (res[5].data && res[5].data.jobs) || null;
       state.notifyProviderStatus = res[6].data || null;
+      state.notifyFallbackStatus = res[7].data || null;
       render();
     }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
@@ -3991,6 +4126,84 @@
       body: JSON.stringify(patch),
     }).then(function () {
       toast(' Đã lưu cấu hình thông báo', 'ok');
+      loadNotify();
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
+  }
+
+  /**
+   * Chuyển kênh gửi tin nhắn.
+   *
+   * ⚠️ Rollback chỉ là đổi ngược giá trị — không xoá dữ liệu.
+   */
+  function switchNotifyProvider() {
+    var sel = document.getElementById('notifyProviderSelect');
+    if (!sel) return;
+    var requested = String(sel.value || '').trim();
+    if (!requested) return;
+
+    if (!window.confirm('Đổi kênh gửi tin nhắn sang "' + requested + '"?')) return;
+
+    api(API + '/notify/gateway/provider', {
+      method: 'POST',
+      body: JSON.stringify({ provider: requested }),
+    }).then(function () {
+      toast(' Đã đổi kênh gửi tin nhắn', 'ok');
+      loadNotify();
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
+  }
+
+  /**
+   * Lưu chuỗi dự phòng.
+   *
+   * Thứ tự trong chuỗi = thứ tự thử. Phần tử đầu là kênh chính.
+   */
+  function saveFallbackChain() {
+    var btns = document.querySelectorAll('[data-move-fallback]');
+    if (!btns.length) return;
+
+    var chain = [];
+    btns.forEach(function (b) {
+      var name = b.getAttribute('data-move-fallback');
+      if (name && chain.indexOf(name) === -1) chain.push(name);
+    });
+
+    api(API + '/notify/fallback/chain', {
+      method: 'POST',
+      body: JSON.stringify({ chain: chain }),
+    }).then(function () {
+      toast(' Đã lưu chuỗi dự phòng', 'ok');
+      loadNotify();
+    }).catch(function (e) { toast(' ' + e.message, 'err'); });
+  }
+
+  function moveFallbackProvider(button) {
+    if (!button) return;
+    var btns = Array.prototype.slice.call(document.querySelectorAll('[data-move-fallback]'));
+    var name = button.getAttribute('data-move-fallback');
+    var dir = button.getAttribute('data-dir');
+
+    var idx = -1;
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].getAttribute('data-move-fallback') === name) { idx = i; break; }
+    }
+    if (idx === -1) return;
+
+    var target = dir === 'up' ? idx - 1 : idx + 1;
+    if (target < 0 || target >= btns.length) return;
+
+    var order = btns.map(function (b) { return b.getAttribute('data-move-fallback'); });
+    var tmp = order[idx];
+    order[idx] = order[target];
+    order[target] = tmp;
+
+    var chain = [];
+    order.forEach(function (n) { chain.push(n); });
+
+    api(API + '/notify/fallback/chain', {
+      method: 'POST',
+      body: JSON.stringify({ chain: chain }),
+    }).then(function () {
+      toast(' Đã lưu chuỗi dự phòng', 'ok');
       loadNotify();
     }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
@@ -4331,6 +4544,10 @@
   window.openNotifyTestSendModal = openNotifyTestSendModal;
   window.sendNotifyTest = sendNotifyTest;
   window.resendNotify = resendNotify;
+  // Kênh gửi + chuỗi dự phòng (BeerZaloHub → OmniCall)
+  window.switchNotifyProvider = switchNotifyProvider;
+  window.saveFallbackChain = saveFallbackChain;
+  window.moveFallbackProvider = moveFallbackProvider;
   // Hàng đợi thông báo (notification jobs) + trạng thái provider
   window.setNotifyJobFilter = setNotifyJobFilter;
   window.retryNotifyJob = retryNotifyJob;

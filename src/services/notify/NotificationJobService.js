@@ -71,6 +71,21 @@ const PROVIDER_GATEWAY = 'gateway';
  */
 const PROVIDER_BEER_ZALO_HUB = 'beer_zalo_hub';
 
+/**
+ * Tên provider CHUỖI FALLBACK (BeerZaloHub → OmniCall).
+ *
+ * ⚠️ Chuỗi fallback có HAI nhu cầu về group id, ngược nhau:
+ *  - BeerZaloHub (đầu chuỗi) tự tra mapping ở phía nhận → không cần
+ *    group cục bộ;
+ *  - OmniCall (cuối chuỗi, dự phòng) CẦN group id cục bộ để gửi tin.
+ *
+ * Vì vậy chuỗi fallback KHÔNG được chặn job khi thiếu group cục bộ (nếu
+ * không, BeerZaloHub — hướng đi chính — sẽ không bao giờ nhận được job).
+ * Nhưng nội dung tin (`content_snapshot`) PHẢI luôn được dựng, vì đó là
+ * thứ mà nhánh dự phòng OmniCall sử dụng.
+ */
+const PROVIDER_FALLBACK = 'beer_zalo_hub_with_fallback';
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function roundMoney(n) {
@@ -214,8 +229,15 @@ function enqueueJob(opts = {}) {
   // KHÔNG chặn job khi BeerPOS chưa có group cục bộ.
   const isBeerZaloHub = providerKey === PROVIDER_BEER_ZALO_HUB;
 
+  // ── Provider CHUỖI FALLBACK: đầu chuỗi tự tra mapping ───────────────────
+  // Chuỗi fallback BẮT ĐẦU bằng BeerZaloHub → hướng đi chính không cần
+  // group cục bộ. Nhánh dự phòng OmniCall cần group cục bộ, nhưng việc thiếu
+  // group KHÔNG được chặn job — nếu không, hướng đi chính sẽ chết vì một lỗi
+  // dữ liệu ở nhánh dự phòng.
+  const isFallbackChain = providerKey === PROVIDER_FALLBACK;
+
   // ── Không có nhóm hợp lệ → job 'no_group' (KHÔNG gửi, KHÔNG phải lỗi) ────
-  if (!group.groupId && !isGateway && !isBeerZaloHub) {
+  if (!group.groupId && !isGateway && !isBeerZaloHub && !isFallbackChain) {
     const reason = group.ambiguous
       ? 'Khách đang liên kết nhiều nhóm Zalo — cần sửa dữ liệu (1 khách = 1 nhóm)'
       : 'Chưa liên kết nhóm Zalo cho khách này';
@@ -282,7 +304,13 @@ function enqueueJob(opts = {}) {
   // đẩy đi. Đây là lý do dùng 'GATEWAY_LOOKUP' / 'BZH_LOOKUP' riêng.
   const groupKey =
     group.groupId ||
-    (isGateway ? 'GATEWAY_LOOKUP' : isBeerZaloHub ? 'BZH_LOOKUP' : 'NO_GROUP');
+    (isGateway
+      ? 'GATEWAY_LOOKUP'
+      : isBeerZaloHub
+        ? 'BZH_LOOKUP'
+        : isFallbackChain
+          ? 'FALLBACK_LOOKUP'
+          : 'NO_GROUP');
   const key = buildIdempotencyKey({
     customerId,
     eventType,

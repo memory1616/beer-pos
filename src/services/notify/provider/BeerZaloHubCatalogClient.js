@@ -313,14 +313,22 @@ async function listGroups(filters = {}, opts = {}) {
 /**
  * Kích hoạt một lần sync thủ công.
  *
- * @param {string} accountId
+ * ⚠️ `accountId` là TUỲ CHỌN.
+ *
+ *    Khi rỗng, phía nhận tự chọn tài khoản Zalo Personal đang hoạt động.
+ *    Gửi một id KHÔNG tồn tại (ví dụ "default") sẽ bị từ chối với
+ *    ACCOUNT_NOT_FOUND — nên client này KHÔNG bao giờ bịa id.
+ *
+ * @param {string} [accountId]
  * @param {object} [opts]
  */
 async function triggerSync(accountId, opts = {}) {
+  const id = String(accountId ?? '').trim();
+
   return request({
     method: 'POST',
     path: '/groups/sync',
-    body: { accountId: String(accountId ?? '').trim() },
+    body: id === '' ? {} : { accountId: id },
     ...opts
   });
 }

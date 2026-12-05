@@ -49,6 +49,7 @@ const OmiCallService = require('../../src/services/OmiCallService');
 const NotificationJobService = require('../../src/services/notify/NotificationJobService');
 const CustomerGroupService = require('../../src/services/notify/CustomerGroupService');
 const ProviderFactory = require('../../src/services/notify/provider');
+const ProviderNotifyService = require('../../src/services/notify/ProviderNotifyService');
 const GatewayClient = require('../../src/services/notify/GatewayClient');
 const BeerZaloHubClient = require('../../src/services/notify/provider/BeerZaloHubClient');
 const { PLATFORMS, GROUP_STATUS, SOURCES } = require('../../src/services/debt/constants');
@@ -594,22 +595,44 @@ router.post('/groups', requireAuth, requireAdmin, async (req, res) => {
       });
     }
 
-    // Tự động gán agent hiện tại vào nhóm Zalo.
-    // Nếu không gán được, các tin thông báo công nợ sau này sẽ bị OmiCall từ chối
-    // với lỗi `error_occurred` → admin phải tự vào web app OmiCall gán tay.
-    // Fail-open: lỗi ở đây KHÔNG được làm hỏng việc liên kết nhóm.
+    /**
+     * Tự động gán agent hiện tại vào nhóm Zalo.
+     *
+     * ⚠️ CHỈ làm khi kênh đang chạy CÒN dùng OmniCall.
+     *
+     *    Khi kênh là `beer_zalo_hub` (thuần), nhóm Zalo được quản lý bởi
+     *    connector Zalo Personal — không có khái niệm "agent" của OmniCall, và
+     *    gọi OmniCall ở đây là một phụ thuộc không còn cần. Điều này giữ đúng
+     *    nguyên tắc "không gọi nhà cung cấp cũ khi đã chuyển sang nhà cung cấp
+     *    mới".
+     *
+     *    Chuỗi fallback (`beer_zalo_hub_with_fallback`) VẪN phải gán agent: nhánh
+     *    dự phòng OmniCall gửi tin trực tiếp vào nhóm, nếu agent chưa có quyền
+     *    thì nhánh dự phòng sẽ fail với `error_occurred`.
+     *
+     *    Fail-open: lỗi ở đây KHÔNG được làm hỏng việc liên kết nhóm.
+     */
+    const providerName = ProviderFactory.getProviderName();
+    const needsOmniCallAgent =
+      providerName === ProviderFactory.PROVIDERS.OMICALL ||
+      providerName === ProviderFactory.PROVIDERS.FALLBACK;
+
     let agentAssigned = false;
     let agentAssignNote = '';
-    try {
-      const assign = await OmiCallService.assignAgentToGroup(String(groupId));
-      agentAssigned = !!assign.assigned;
-      agentAssignNote = assign.reason || '';
-    } catch (e) {
-      agentAssignNote = e.message;
-      logger.warn('[DEBT_LEDGER] Không gán được agent vào nhóm Zalo', {
-        groupId: String(groupId),
-        error: e.message,
-      });
+    if (needsOmniCallAgent) {
+      try {
+        const assign = await OmiCallService.assignAgentToGroup(String(groupId));
+        agentAssigned = !!assign.assigned;
+        agentAssignNote = assign.reason || '';
+      } catch (e) {
+        agentAssignNote = e.message;
+        logger.warn('[DEBT_LEDGER] Không gán được agent vào nhóm Zalo', {
+          groupId: String(groupId),
+          error: e.message,
+        });
+      }
+    } else {
+      agentAssignNote = 'Kênh hiện tại là BeerZaloHub — bỏ qua bước gán agent của OmniCall.';
     }
 
     res.json({
@@ -874,6 +897,13 @@ router.get('/notify/settings', requireAuth, (req, res) => {
          */
         beerzalohub: BeerZaloHubClient.getPublicConfig(),
         beerzalohubEventsEnabled: Phase2KWiring.isPhase2kEventsEnabled(),
+        /**
+         * CHUỖI FALLBACK — cấu hình + trạng thái từng thành viên.
+         * Dùng để UI hiển thị "đang chạy kênh nào, dự phòng kênh nào".
+         */
+        fallbackChain: ProviderFactory.getConfiguredFallbackChain(),
+        isFallback: ProviderFactory.isFallback(),
+        providerOptions: Object.values(ProviderFactory.PROVIDERS),
       },
     });
   } catch (e) {
@@ -983,6 +1013,130 @@ router.post('/notify/gateway/provider', requireAuth, requireAdmin, (req, res) =>
     });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] switch provider error', { error: e.message });
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CHUOI FALLBACK (BeerZaloHub -> OmniCall)
+//   POST /api/debt-ledger/notify/fallback/chain  — Luu chuoi fallback (ADMIN)
+//   GET  /api/debt-ledger/notify/fallback/status — Trang thai tung thanh vien (STAFF)
+// Rollback: doi `debt_notify_provider` ve 'omicall'.
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * POST /notify/fallback/chain — luu chuoi fallback.
+ * Body: { chain: ['beer_zalo_hub', 'omicall'] }
+ *
+ * CHI cho phep cac provider don le (khong phai 'fallback' — se de quy).
+ */
+router.post('/notify/fallback/chain', requireAuth, requireAdmin, (req, res) => {
+  try {
+    const body = req.body || {};
+    const raw = Array.isArray(body.chain) ? body.chain : [];
+    const chain = raw
+      .map((s) => String(s || '').trim().toLowerCase())
+      .filter(Boolean);
+
+    if (chain.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Chuoi fallback khong duoc rong',
+      });
+    }
+
+    const singleProviders = [
+      ProviderFactory.PROVIDERS.OMICALL,
+      ProviderFactory.PROVIDERS.GATEWAY,
+      ProviderFactory.PROVIDERS.BEER_ZALO_HUB,
+      ProviderFactory.PROVIDERS.MOCK,
+      ProviderFactory.PROVIDERS.DISABLED,
+    ];
+
+    const invalid = chain.filter(
+      (name) => !singleProviders.includes(name) && name !== ProviderFactory.PROVIDERS.FALLBACK
+    );
+    if (invalid.length > 0) {
+      return res.status(400).json({
+        success: false,
+        error: `Provider khong hop le trong chuoi: ${invalid.join(', ')}`,
+      });
+    }
+
+    // Provider 'fallback' khong duoc nam trong chinh chuoi cua no.
+    const withoutSelf = chain.filter((name) => name !== ProviderFactory.PROVIDERS.FALLBACK);
+    if (withoutSelf.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Chuoi fallback khong duoc chi chua chinh no',
+      });
+    }
+
+    db.prepare(
+      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    ).run('debt_notify_fallback_chain', withoutSelf.join(','));
+
+    ProviderFactory.resetProviders();
+
+    logger.info('[DEBT_NOTIFY_API] Doi chuoi fallback', { chain: withoutSelf });
+    res.json({
+      success: true,
+      data: { chain: withoutSelf },
+    });
+  } catch (e) {
+    logger.error('[DEBT_NOTIFY_API] switch fallback chain error', { error: e.message });
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+/**
+ * GET /notify/fallback/status — trang thai ket noi cua tung thanh vien chuoi.
+ *
+ * Dung de UI hien thi "dang chay kenh nao, du phong kenh nao, kenh nao chet".
+ */
+router.get('/notify/fallback/status', requireAuth, requireStaff, async (req, res) => {
+  try {
+    const chain = ProviderFactory.getConfiguredFallbackChain();
+    const provider = ProviderFactory.getProvider(ProviderFactory.PROVIDERS.FALLBACK);
+
+    let chainStatus = [];
+    try {
+      const status = provider.getProviderStatus();
+      chainStatus = Array.isArray(status.chain) ? status.chain : [];
+    } catch (_) {
+      chainStatus = [];
+    }
+
+    let reachability = [];
+    for (const name of chain) {
+      let entry = { provider: name, reachable: false, message: null };
+      try {
+        const instance = ProviderFactory.getProvider(name);
+        const res2 = await instance.testConnection();
+        entry = {
+          provider: name,
+          reachable: !!res2.success,
+          message: res2.message || null,
+          simulated: res2.simulated === true,
+        };
+      } catch (e) {
+        entry = { provider: name, reachable: false, message: e.message };
+      }
+      reachability.push(entry);
+    }
+
+    res.json({
+      success: true,
+      data: {
+        provider: ProviderFactory.getProviderName(),
+        isFallback: ProviderFactory.isFallback(),
+        chain,
+        chainStatus,
+        reachability,
+      },
+    });
+  } catch (e) {
+    logger.error('[DEBT_NOTIFY_API] fallback status error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -1132,24 +1286,41 @@ router.post('/notify/resend', requireAuth, requireStaff, async (req, res) => {
   }
 });
 
+/**
+ * POST /notify/test — kiểm tra kết nối của provider ĐANG CHẠY.
+ *
+ * ⚠️ Provider-aware: khi đang chạy BeerZaloHub thì kiểm tra BeerZaloHub,
+ *    không phải OmniCall. Xem `ProviderNotifyService`.
+ */
 router.post('/notify/test', requireAuth, requireAdmin, async (req, res) => {
   try {
     const body = req.body || {};
-    const config = {
+    const result = await ProviderNotifyService.testConnection({
       apiKey: body.apiKey !== undefined ? body.apiKey : undefined,
       baseUrl: body.baseUrl !== undefined ? body.baseUrl : undefined,
-    };
-    const result = await OmiCallService.testConnection(config);
+    });
     if (!result.success) {
       return res.status(400).json({ success: false, error: result.error });
     }
-    res.json({ success: true, message: 'Kết nối OmiCall thành công' });
+    res.json({ success: true, message: result.message || 'Kết nối thành công' });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] test error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });
   }
 });
 
+/**
+ * POST /notify/test-send — gửi tin KIỂM TRA vào 1 nhóm Zalo thật.
+ *
+ * ⚠️ Provider-aware: OmniCall thì gọi OmniCall; BeerZaloHub thì gọi API
+ *    test-send của BeerZaloHub (nơi quyết định nội dung tin và chặn gửi
+ *    trùng). Xem `ProviderNotifyService`.
+ *
+ * ⚠️ Ràng buộc "chỉ gửi vào nhóm ĐÃ liên kết" được giữ nguyên cho cả hai
+ *    phía. Với BeerZaloHub, `debt_customer_groups.group_id` vẫn là native
+ *    group id - cùng định danh với OmniCall - nên kiểm tra này vẫn có
+ *    nghĩa và vẫn ngăn gửi nhầm.
+ */
 router.post('/notify/test-send', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { convId, channelId, text } = req.body || {};
@@ -1174,40 +1345,69 @@ router.post('/notify/test-send', requireAuth, requireAdmin, async (req, res) => 
       });
     }
 
-    const content =
-      String(text || '').trim() ||
-      '🔔 BIA TƯƠI — Tin nhắn thử nghiệm từ Sổ công nợ. Hệ thống thông báo tự động khi ghi nhận thanh toán.';
-
-    const result = await OmiCallService.sendZaloPersonalMessage({
+    const result = await ProviderNotifyService.sendTestMessage({
       convId: targetConvId,
       channelId: channelId ? String(channelId).trim() : '',
-      text: content,
+      text: String(text || '').trim(),
     });
+
     if (!result.success) {
+      /**
+       * `unknown` = KHÔNG xác định được tin đã gửi hay chưa (timeout).
+       * KHÔNG cho gửi lại tự động — nguy cơ gửi trùng. Trả 504 để UI biết
+       * đây KHÁC với lỗi thường.
+       */
+      if (result.unknown) {
+        return res.status(504).json({
+          success: false,
+          error: result.error,
+          data: { outcome: 'unknown', willNotRetry: true },
+        });
+      }
       return res.status(400).json({ success: false, error: result.error });
     }
-    res.json({ success: true, data: { messageId: result.messageId } });
+
+    res.json({
+      success: true,
+      data: result.data || { messageId: result.messageId || null },
+    });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] test-send error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });
   }
 });
 
+/**
+ * GET /notify/probe — dò trạng thái đường gửi tin.
+ *
+ * ⚠️ Provider-aware: với BeerZaloHub chỉ có MỘT provider, nên probe đọc
+ *    trạng thái connector (KHÔNG gửi tin thử). Xem `ProviderNotifyService`.
+ */
 router.get('/notify/probe', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { convId, channelId, text } = req.query || {};
-    const result = await OmiCallService.probeSendEndpoints({
+    const result = await ProviderNotifyService.probeSendEndpoints({
       convId: String(convId || '').trim(),
       channelId: String(channelId || '').trim(),
       text: String(text || 'BIA TƯƠI — kiểm tra kết nối OmiCall').trim(),
     });
-    res.json({ success: true, data: result });
+    res.json({ success: true, data: result.data || result });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] probe error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });
   }
 });
 
+/**
+ * GET /notify/conversations — danh sách nhóm Zalo.
+ *
+ * ⚠️ Provider-aware: nguồn dữ liệu là provider ĐANG CHẠY.
+ *    - OmniCall → `OmiCallService.listConversations[Both]`
+ *    - BeerZaloHub → catalog của BeerZaloHub (đã đổi sang đúng hình dạng
+ *      UI: `convId` / `name` / `convSubType` / `isStale` / `lastActivityAt`)
+ *
+ *    Xem `ProviderNotifyService`.
+ */
 router.get('/notify/conversations', requireAuth, requireAdmin, async (req, res) => {
   try {
     const { keyword, page, size, all, groupsOnly } = req.query || {};
@@ -1217,11 +1417,8 @@ router.get('/notify/conversations', requireAuth, requireAdmin, async (req, res) 
       size: Number(size) || 100,
       allPages: all !== '0',
     };
-    // Không có keyword → gom CẢ 2 chiều sort (cũ→mới + mới→cũ) để không bỏ sót
-    // nhóm Zalo vừa tạo (chưa có tin nhắn → xếp cuối khi sort tăng dần).
-    const result = keyword
-      ? await OmiCallService.listConversations(opts)
-      : await OmiCallService.listConversationsBoth(opts);
+
+    const result = await ProviderNotifyService.listConversations(opts);
     if (!result.success) {
       return res.status(400).json({ success: false, error: result.error, attempts: result.attempts || [] });
     }
@@ -1239,74 +1436,82 @@ router.get('/notify/conversations', requireAuth, requireAdmin, async (req, res) 
     //
     // → Dùng danh sách conv vừa tải để tự tìm conv sống cùng tên và sửa link.
     //    Nhờ vậy admin không bao giờ phải tự liên kết lại nhóm.
+    //
+    // ⚠️ CHỈ áp dụng cho OmniCall. Với BeerZaloHub, nhóm Zalo có id TỒN
+    //    TẠI ở phía nhận — không có khái niệm "conv đã chết", nên không có
+    //    gì để vá. Chạy đoạn này với dữ liệu BeerZaloHub sẽ là SỬA NHẦM
+    //    link dựa trên trùng TÊN — mà trùng tên không phải bằng chứng cùng
+    //    nhóm. Xem `ProviderNotifyService.listConversations`.
     const healedLinks = [];
-    try {
-      const liveByName = new Map();
-      for (const c of conversations) {
-        if (c.isStale) continue;
-        const nameKey = String(c.name || '').trim().toLowerCase();
-        if (!nameKey) continue;
-        const prev = liveByName.get(nameKey);
-        if (!prev || Number(c.lastActivityAt || 0) > Number(prev.lastActivityAt || 0)) {
-          liveByName.set(nameKey, c);
+    if (!ProviderNotifyService.usesBeerZaloHub()) {
+      try {
+        const liveByName = new Map();
+        for (const c of conversations) {
+          if (c.isStale) continue;
+          const nameKey = String(c.name || '').trim().toLowerCase();
+          if (!nameKey) continue;
+          const prev = liveByName.get(nameKey);
+          if (!prev || Number(c.lastActivityAt || 0) > Number(prev.lastActivityAt || 0)) {
+            liveByName.set(nameKey, c);
+          }
         }
-      }
 
-      const links = db
-        .prepare(
-          `SELECT g.id, g.customer_id, g.group_id, g.group_name
+        const links = db
+          .prepare(
+            `SELECT g.id, g.customer_id, g.group_id, g.group_name
              FROM debt_customer_groups g
             WHERE g.platform = ? AND g.status = 'active'`
-        )
-        .all(PLATFORMS.ZALO_PERSONAL);
+          )
+          .all(PLATFORMS.ZALO_PERSONAL);
 
-      const updateStmt = db.prepare(
-        `UPDATE debt_customer_groups
+        const updateStmt = db.prepare(
+          `UPDATE debt_customer_groups
             SET group_id = ?, updated_at = CURRENT_TIMESTAMP
           WHERE id = ?`
-      );
+        );
 
-      for (const link of links) {
-        const nameKey = String(link.group_name || '').trim().toLowerCase();
-        if (!nameKey) continue;
-        const live = liveByName.get(nameKey);
-        if (!live) continue;
-        if (String(live.convId) === String(link.group_id)) continue;
+        for (const link of links) {
+          const nameKey = String(link.group_name || '').trim().toLowerCase();
+          if (!nameKey) continue;
+          const live = liveByName.get(nameKey);
+          if (!live) continue;
+          if (String(live.convId) === String(link.group_id)) continue;
 
-        // Link hiện tại có phải conv đã chết không? Chỉ sửa khi chắc chắn.
-        const staleConv = conversations.find((c) => String(c.convId) === String(link.group_id));
-        const isKnownStale = staleConv && staleConv.isStale;
-        const notInList = !staleConv && !keyword;
-        if (!isKnownStale && !notInList) continue;
+          // Link hiện tại có phải conv đã chết không? Chỉ sửa khi chắc chắn.
+          const staleConv = conversations.find((c) => String(c.convId) === String(link.group_id));
+          const isKnownStale = staleConv && staleConv.isStale;
+          const notInList = !staleConv && !keyword;
+          if (!isKnownStale && !notInList) continue;
 
-        // UNIQUE(platform, group_id): conv moi da duoc lien ket cho nhom khac
-        // thi khong ghi de - chi dung conv da chet de gan lai.
-        const dup = db
-          .prepare(
-            `SELECT id FROM debt_customer_groups
+          // UNIQUE(platform, group_id): conv moi da duoc lien ket cho nhom khac
+          // thi khong ghi de - chi dung conv da chet de gan lai.
+          const dup = db
+            .prepare(
+              `SELECT id FROM debt_customer_groups
               WHERE platform = ? AND group_id = ? AND id != ?
               LIMIT 1`
-          )
-          .get(PLATFORMS.ZALO_PERSONAL, String(live.convId), link.id);
-        if (dup) continue;
+            )
+            .get(PLATFORMS.ZALO_PERSONAL, String(live.convId), link.id);
+          if (dup) continue;
 
-        updateStmt.run(String(live.convId), link.id);
-        healedLinks.push({
-          rowId: link.id,
-          customerId: link.customer_id,
-          groupName: link.group_name,
-          oldConvId: link.group_id,
-          newConvId: live.convId,
-        });
-        logger.warn('[DEBT_LEDGER] Đã tự động vá link nhóm Zalo sang conv đang sống', {
-          rowId: link.id,
-          oldConvId: link.group_id,
-          newConvId: live.convId,
-          groupName: link.group_name,
-        });
+          updateStmt.run(String(live.convId), link.id);
+          healedLinks.push({
+            rowId: link.id,
+            customerId: link.customer_id,
+            groupName: link.group_name,
+            oldConvId: link.group_id,
+            newConvId: live.convId,
+          });
+          logger.warn('[DEBT_LEDGER] Đã tự động vá link nhóm Zalo sang conv đang sống', {
+            rowId: link.id,
+            oldConvId: link.group_id,
+            newConvId: live.convId,
+            groupName: link.group_name,
+          });
+        }
+      } catch (e) {
+        logger.warn('[DEBT_LEDGER] Không vá được link nhóm Zalo đã chết', { error: e.message });
       }
-    } catch (e) {
-      logger.warn('[DEBT_LEDGER] Không vá được link nhóm Zalo đã chết', { error: e.message });
     }
 
     res.json({
@@ -1320,9 +1525,16 @@ router.get('/notify/conversations', requireAuth, requireAdmin, async (req, res) 
   }
 });
 
+/**
+ * GET /notify/diagnose — chẩn đoán hiện trạng của provider ĐANG CHẠY.
+ *
+ * ⚠️ Provider-aware: OmniCall → probe các endpoint OmniCall;
+ *    BeerZaloHub → trạng thái catalog + connector + cấu hình test-send.
+ *    Xem `ProviderNotifyService`.
+ */
 router.get('/notify/diagnose', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const result = await OmiCallService.diagnoseAccount({});
+    const result = await ProviderNotifyService.diagnose();
     res.json({ success: true, data: result.data || result });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] diagnose error', { error: e.message });

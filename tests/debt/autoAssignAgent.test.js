@@ -53,6 +53,18 @@ app.use('/api/debt-ledger', require('../../routes/api/debtLedger'));
 
 const ADMIN = { 'x-test-user': 'admin', 'x-test-role': 'ADMIN' };
 
+/**
+ * Ép provider = 'omicall' cho toàn bộ test trong file này.
+ *
+ * ⚠️ Bắt buộc: `ProviderFactory.getProviderName()` đọc
+ *    `NOTIFICATION_PROVIDER` (env) trước, rồi mới đọc `settings.debt_notify_provider`
+ *    trong DB. DB test có thể đang để giá trị 'gateway'/'beer_zalo_hub' từ
+ *    các test khác → gán agent sẽ bị bỏ qua và test fail.
+ */
+function forceProvider(name) {
+  process.env.NOTIFICATION_PROVIDER = name;
+}
+
 // ── Mock OmiCallService ─────────────────────────────────────────────────────
 // Dùng spyOn (không jest.mock factory) vì route gọi `OmiCallService.assignAgentToGroup(...)`
 // theo thuộc tính → spy ở runtime có hiệu lực.
@@ -78,11 +90,13 @@ function makeCustomer() {
 }
 
 beforeEach(() => {
+  forceProvider('omicall');
   assignMock.mockReset();
   assignMock.mockResolvedValue({ assigned: true });
 });
 
 afterEach(() => {
+  delete process.env.NOTIFICATION_PROVIDER;
   db.prepare("DELETE FROM debt_customer_groups WHERE group_id LIKE 'g_auto_%'").run();
   db.prepare("DELETE FROM customers WHERE name LIKE 'Test KH AutoAgent %'").run();
 });

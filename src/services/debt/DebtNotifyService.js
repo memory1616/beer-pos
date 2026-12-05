@@ -127,6 +127,19 @@ function isGatewayProvider() {
 }
 
 /**
+ * Provider đang chạy có phải chuỗi fallback không?
+ *
+ * ⚠️ Chuỗi fallback có nhánh dự phòng OmniCall — nhánh đó gửi TIN (cần
+ *    `content_snapshot`), trong khi nhánh chính BeerZaloHub đẩy SỰ KIỆN.
+ *    Vì vậy với chuỗi fallback, nội dung tin LUÔN phải được dựng — kể cả khi
+ *    BeerPOS chưa có group cục bộ. Thiếu nội dung → nhánh dự phòng không
+ *    gửi được gì cả, tức là mất đúng lớp dự phòng mà chuỗi đó sinh ra.
+ */
+function isFallbackProvider() {
+  return ProviderFactory.isFallback();
+}
+
+/**
  * Cập nhật convId của nhóm Zalo sau khi hệ thống tự chuyển sang conv mới
  * (auto-heal) → lần gửi sau dùng đúng conv đang sống.
  */
@@ -545,7 +558,8 @@ function enqueuePaymentNotification(opts = {}) {
     // Tìm nhóm (chỉ để dựng nội dung & kiểm tra 1:1).
     const group = findConvId(customerId);
     // Gateway tự tra mapping → vẫn dựng nội dung dù BeerPOS chưa có group.
-    const needsGroup = !isGatewayProvider();
+    // Chuỗi fallback: nhánh dự phòng OmniCall gửi TIN → cần nội dung.
+    const needsGroup = !isGatewayProvider() && !isFallbackProvider();
 
     const content = group.convId || !needsGroup
       ? buildPaymentMessage({
@@ -625,7 +639,8 @@ function buildPaymentNotificationPayload(ctx = {}) {
   // Tìm nhóm (chỉ để dựng nội dung & kiểm tra 1:1).
   const group = findConvId(customerId);
   // Gateway tự tra mapping → vẫn dựng nội dung dù BeerPOS chưa có group.
-  const needsGroup = !isGatewayProvider();
+  // Chuỗi fallback: nhánh dự phòng OmniCall gửi TIN → cần nội dung.
+  const needsGroup = !isGatewayProvider() && !isFallbackProvider();
 
   const content = group.convId || !needsGroup
     ? buildPaymentMessage({
@@ -680,7 +695,7 @@ function enqueueManualDebtNotification(opts = {}) {
     const balanceAfter = roundMoney(opts.balanceAfter);
 
     const group = findConvId(customerId);
-    const needsGroup = !isGatewayProvider();
+    const needsGroup = !isGatewayProvider() && !isFallbackProvider();
     const content = group.convId || !needsGroup
       ? buildDebtMessage({ customerName, amount, balanceAfter, title: cfg.title })
       : null;

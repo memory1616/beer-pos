@@ -205,6 +205,7 @@ class NotificationWorker {
     const providerName = String(job.provider || '').trim().toLowerCase();
     const isGateway = providerName === ProviderFactory.PROVIDERS.GATEWAY;
     const isBeerZaloHub = providerName === ProviderFactory.PROVIDERS.BEER_ZALO_HUB;
+    const isFallbackChain = providerName === ProviderFactory.PROVIDERS.FALLBACK;
 
     // Provider GATEWAY tự tra cứu Group ID từ Customer ID (mapping nằm ở
     // `gateway_groups`) → KHÔNG chặn job vì thiếu group cục bộ.
@@ -213,7 +214,11 @@ class NotificationWorker {
     // Provider BEER_ZALO_HUB cũng vậy: nhóm Zalo nằm ở `customer_mappings`
     // phía BeerZaloHub. Adapter đẩy SỰ KIỆN, không phải tin nhắn — nên
     // không cần group cục bộ.
-    if (!groupId && !isGateway && !isBeerZaloHub) {
+    //
+    // Chuỗi FALLBACK cũng vậy: đầu chuỗi là BeerZaloHub (tự tra mapping),
+    // nhánh dự phòng OmniCall cần group cục bộ nhưng việc thiếu group KHÔNG
+    // được chặn job — hướng đi chính vẫn phải chạy được.
+    if (!groupId && !isGateway && !isBeerZaloHub && !isFallbackChain) {
       NotificationJobService.markFailed(
         jobId,
         {

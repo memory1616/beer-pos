@@ -40,6 +40,7 @@ const DebtPermissionService = require('../../src/services/debt/DebtPermissionSer
 const CustomerGroupCatalogService = require('../../src/services/notify/CustomerGroupCatalogService');
 const CatalogClient = require('../../src/services/notify/provider/BeerZaloHubCatalogClient');
 const MappingClient = require('../../src/services/notify/provider/BeerZaloHubMappingClient');
+const TestSendClient = require('../../src/services/notify/provider/BeerZaloHubTestSendClient');
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -125,6 +126,7 @@ router.get('/catalog/config', requireAuth, (req, res) => {
       data: {
         catalog: CatalogClient.getPublicConfig(),
         mapping: MappingClient.getPublicConfig(),
+        testSend: TestSendClient.getPublicConfig(),
       },
     });
   } catch (e) {
@@ -188,15 +190,30 @@ router.get('/catalog/connector-status', requireAuth, requireAdmin, async (req, r
 
 /**
  * POST /phase2k/catalog/sync — kích hoạt một lần sync danh mục nhóm.
- * Body: { accountId }
+ *
+ * Body: { accountId? }
+ *
+ * ⚠️ `accountId` là TUỲ CHỌN.
+ *
+ *    BeerPOS không biết UUID nội bộ của tài khoản ở phía nhận, nên nó
+ *    không được bắt buộc phải gửi. Khi thiếu (hoặc là một giá trị
+ *    placeholder), phía nhận tự chọn tài khoản Zalo Personal đang hoạt
+ *    động.
+ *
+ *    Trước đây endpoint này BẮT BUỘC `accountId`, và UI gửi
+ *    `accountId: 'default'` — một id không tồn tại → 404 ACCOUNT_NOT_FOUND.
+ *    Nút "Đồng bộ danh mục" vì thế luôn thất bại, với lỗi trông giống
+ *    "không có nhóm nào".
  */
 router.post('/catalog/sync', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const accountId = String(req.body?.accountId || '').trim();
-    if (!accountId) {
+    const raw = req.body?.accountId;
+    const accountId = raw === undefined || raw === null ? '' : String(raw).trim();
+
+    if (accountId.length > 160) {
       return res.status(400).json({
         success: false,
-        error: 'Thiếu accountId',
+        error: 'accountId không hợp lệ',
         code: 'INVALID_ACCOUNT_ID',
       });
     }
@@ -207,6 +224,8 @@ router.post('/catalog/sync', requireAuth, requireAdmin, async (req, res) => {
         success: false,
         error: result.error,
         code: result.code,
+        networkError: result.networkError,
+        timeout: result.timeout,
       });
     }
     res.json({ success: true, data: result.data });
@@ -331,6 +350,120 @@ router.delete('/mapping/:customerId', requireAuth, requireAdmin, async (req, res
     });
   } catch (e) {
     logger.error('[PHASE2K_API] unlink mapping error', { error: e.message });
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TEST-SEND (ghi vào nhóm thật) — credential RIÊNG
+// ═══════════════════════════════════════════════════════════════════════════
+
+/**
+ * POST /phase2k/test-send — gửi tin KIỂM TRA vào một nhóm Zalo thật.
+ *
+ * Body: { nativeGroupId, testId? }
+ *
+ * ⚠️ Đây là endpoint DUY NHẤT của BeerPOS ghi tin vào một nhóm Zalo THẬT,
+ *    nên nó dùng credential RIÊNG (`BEERPOS_TEST_SEND_SECRET`) — KHÔNG dùng
+ *    secret catalog (chỉ đọc) và KHÔNG dùng secret mapping (2 verb ghi).
+ *
+ * ⚠️ Phía nhận quyết định:
+ *    - nội dung tin nhắn (BeerPOS KHÔNG gửi text tự do);
+ *    - nhóm đích (qua `catalogId`, không phải native id);
+ *    - chặn gửi trùng (qua `testId`).
+ *
+ * ⚠️ `outcome = 'accepted'` là "provider đã nhận tin" — KHÔNG phải "đã tới
+ *    nhóm". Response nói rõ điều đó.
+ */
+router.post('/test-send', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const nativeGroupId = String(req.body?.nativeGroupId || req.body?.groupId || '').trim();
+    if (!nativeGroupId) {
+      return res.status(400).json({
+        success: false,
+        error: 'Thiếu nativeGroupId (Group ID của nhóm Zalo)',
+        code: 'INVALID_GROUP_ID',
+      });
+    }
+
+    /**
+     * Phía nhận nhận `catalogId` (UUID), không phải native group id. Tra
+     * cứu ở đây bằng credential catalog (chỉ đọc).
+     */
+    const found = await CatalogClient.findGroupByNativeId(nativeGroupId);
+    if (!found.ok) {
+      return res.status(errorStatus(found.code)).json({
+        success: false,
+        error: found.error,
+        code: found.code,
+        networkError: found.networkError,
+        timeout: found.timeout,
+      });
+    }
+
+    if (!found.group) {
+      return res.status(404).json({
+        success: false,
+        error: `Nhóm Zalo "${nativeGroupId}" không có trong catalog BeerZaloHub`,
+        code: 'CONVERSATION_NOT_FOUND',
+      });
+    }
+
+    /**
+     * `testId` tu cho nguoi - de phia nhan tu choi giu lai. Moi lan bam la
+     * mot lan moi, nen ma luon khac.
+     */
+    const testId =
+      String(req.body?.testId || '').trim() ||
+      `beerpos-test-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+    const result = await TestSendClient.sendTestMessage({
+      conversationId: found.group.catalogId,
+      testId,
+      confirmed: true,
+    });
+
+    if (!result.ok) {
+      /**
+       * Timeout = KHÔNG xác định được tin đã gửi hay chưa. KHÔNG cho gửi
+       * lại tự động - nguy cơ gửi trùng.
+       */
+      if (result.timeout) {
+        return res.status(504).json({
+          success: false,
+          error: result.error,
+          code: result.code,
+          data: { outcome: 'unknown', willNotRetry: true },
+        });
+      }
+
+      return res.status(errorStatus(result.code)).json({
+        success: false,
+        error: result.error,
+        code: result.code,
+      });
+    }
+
+    const data = result.data || {};
+
+    res.json({
+      success: true,
+      data: {
+        outcome: data.outcome || 'accepted',
+        testId: data.testId || testId,
+        conversationId: data.conversationId || found.group.catalogId,
+        providerMessageId: data.providerMessageId || null,
+        /**
+         * KHÔNG bao gi bao "delivered" - phia nhan cung khong bao gi vay.
+         */
+        delivered: false,
+        message:
+          data.message ||
+          'Provider đã nhận tin nhắn. Điều này KHÔNG chứng minh tin đã tới nhóm Zalo.',
+      },
+    });
+  } catch (e) {
+    logger.error('[PHASE2K_API] test-send error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });
   }
 });

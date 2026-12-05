@@ -34,6 +34,7 @@ const { MockZaloAdapter } = require('./MockZaloAdapter');
 const { OmniCallAdapter } = require('./OmniCallAdapter');
 const { GatewayAdapter } = require('./GatewayAdapter');
 const { BeerZaloHubAdapter } = require('./BeerZaloHubAdapter');
+const { FallbackProvider, DEFAULT_CHAIN } = require('./FallbackProvider');
 
 /** Tên provider hợp lệ. */
 const PROVIDERS = {
@@ -42,6 +43,14 @@ const PROVIDERS = {
   GATEWAY: 'gateway',
   BEER_ZALO_HUB: 'beer_zalo_hub',
   DISABLED: 'disabled',
+  /**
+   * Chuỗi provider có fallback tự động.
+   *
+   * ⚠️ Đây là provider dùng cho BƯỚC CHUYỂN ĐỔI: BeerZaloHub là chính,
+   * OmniCall là dự phòng. Xem `FallbackProvider.js` để hiểu rõ các quy
+   * tắc (đặc biệt: TUYỆT ĐỐI KHÔNG fallback khi trạng thái là `unknown`).
+   */
+  FALLBACK: 'beer_zalo_hub_with_fallback',
 };
 
 const registry = new Map();
@@ -63,6 +72,44 @@ function getConfiguredProviderName() {
   return PROVIDERS.OMICALL;
 }
 
+/**
+ * Đọc chuỗi fallback từ settings.
+ *
+ * ⚠️ Chuỗi rỗng hoặc thiếu provider không hợp lệ → dùng chuỗi MẶC ĐỊNH.
+ *  Một cấu hình hỏng không được phép làm hệ thống mất thông báo.
+ *
+ * @returns {string[]}
+ */
+function getConfiguredFallbackChain() {
+  let raw = '';
+  try {
+    const row = db
+      .prepare('SELECT value FROM settings WHERE key = ?')
+      .get('debt_notify_fallback_chain');
+    raw = row && row.value ? String(row.value) : '';
+  } catch (_) {
+    /* ignore */
+  }
+
+  if (!raw.trim()) return [...DEFAULT_CHAIN];
+
+  const parsed = raw
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+    .filter((name) => name !== PROVIDERS.DISABLED);
+
+  /**
+   * Provider 'fallback' không thể nằm trong chính chuỗi của nó — nó sẽ
+   * đệ quy vô hạn.
+   */
+  const withoutSelf = parsed.filter((name) => name !== PROVIDERS.FALLBACK);
+
+  if (withoutSelf.length === 0) return [...DEFAULT_CHAIN];
+
+  return withoutSelf;
+}
+
 /** Tạo instance provider theo tên (không cache). */
 function createProvider(name) {
   switch (name) {
@@ -72,10 +119,41 @@ function createProvider(name) {
       return new GatewayAdapter();
     case PROVIDERS.BEER_ZALO_HUB:
       return new BeerZaloHubAdapter();
+    case PROVIDERS.FALLBACK:
+      return createFallbackProvider();
     case PROVIDERS.MOCK:
     default:
       return new MockZaloAdapter();
   }
+}
+
+/**
+ * Tạo chuỗi provider có fallback.
+ *
+ * ⚠️ Chuỗi được dựng từ CẤU HÌNH, và mỗi provider trong chuỗi là một
+ *  instance RIÊNG — không dùng chung instance với provider đơn lẻ, để
+ *  đổi cấu hình giữa chừng không làm provider cũ "bị dính" cấu hình mới.
+ *
+ * @returns {FallbackProvider}
+ */
+function createFallbackProvider() {
+  const chain = getConfiguredFallbackChain();
+
+  const chainInstances = chain
+    .map((providerName) => {
+      const instance = createProvider(providerName);
+      return { name: providerName, instance };
+    })
+    .filter((entry) => entry.instance);
+
+  logger.info('[NOTIFY] Khởi tạo chuỗi provider có fallback', {
+    chain: chainInstances.map((c) => c.name),
+  });
+
+  return new FallbackProvider({
+    name: PROVIDERS.FALLBACK,
+    chain: chainInstances,
+  });
 }
 
 /**
@@ -140,7 +218,26 @@ function isGateway(name) {
  *    Zalo chỉ biết ở phía nhận.
  */
 function isBeerZaloHub(name) {
-  return String(name || getProviderName()).trim().toLowerCase() === PROVIDERS.BEER_ZALO_HUB;
+  const target = String(name || getProviderName()).trim().toLowerCase();
+
+  /**
+   * Chuỗi fallback CŨNG dùng BeerZaloHub làm chính, nên nó cũng "là
+   * BeerZaloHub" theo nghĩa: nhóm Zalo nằm ở phía BeerZaloHub, không
+   * nằm ở BeerPOS.
+   */
+  if (target === PROVIDERS.FALLBACK) return true;
+
+  return target === PROVIDERS.BEER_ZALO_HUB;
+}
+
+/**
+ * Provider có phải chuỗi fallback không.
+ *
+ * @param {string} [name]
+ * @returns {boolean}
+ */
+function isFallback(name) {
+  return String(name || getProviderName()).trim().toLowerCase() === PROVIDERS.FALLBACK;
 }
 
 module.exports = {
@@ -148,9 +245,11 @@ module.exports = {
   getProvider,
   getProviderName,
   getConfiguredProviderName,
+  getConfiguredFallbackChain,
   isSimulated,
   isGateway,
   isBeerZaloHub,
+  isFallback,
   resetProviders,
   createProvider
 };

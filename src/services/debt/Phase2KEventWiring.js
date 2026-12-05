@@ -116,7 +116,15 @@ function resolvePhase2kEventType({ transactionType, paymentMethod = null, source
 }
 
 /**
- * Provider hiện tại có phải BeerZaloHub không?
+ * Provider hiện tại có phải BeerZaloHub (hoặc chuỗi fallback dựa trên
+ * BeerZaloHub) không?
+ *
+ * ⚠️ Chuỗi fallback `beer_zalo_hub_with_fallback` cũng được coi là
+ * "dùng BeerZaloHub", vì chuỗi đó BẮT ĐẦU bằng BeerZaloHub — và job vẫn
+ * cần mang đủ dữ liệu Phase 2K để phía nhận render được thông báo.
+ * Nếu không nhận diện chuỗi fallback, các job đó sẽ mất dữ liệu số dư
+ * và chỉ gửi được tin rỗng.
+ *
  * @returns {boolean}
  */
 function isBeerZaloHubProvider() {
