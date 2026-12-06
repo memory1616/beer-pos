@@ -1005,7 +1005,9 @@
         });
 
         if (rest.length > 0) {
-          html += '<button class="see-more-toggle" onclick="RPT.toggleMore(this, \'products\')">Xem thêm ' + rest.length + ' sản phẩm ▼</button>';
+          // `data-rest-count` để toggleMore() biết số lượng còn lại mà
+          // KHÔNG phải đọc biến `rest` (biến này thuộc scope hàm này).
+          html += '<button class="see-more-toggle" data-rest-count="' + rest.length + '" onclick="RPT.toggleMore(this, \'products\')">Xem thêm ' + rest.length + ' sản phẩm ▼</button>';
           html += '<div class="more-items" style="display:none;">';
           rest.forEach(function (p, i) {
             var profitColor = p.profit >= 0 ? 'green' : 'red';
@@ -1066,7 +1068,9 @@
         });
 
         if (rest.length > 0) {
-          html += '<button class="see-more-toggle" onclick="RPT.toggleMore(this, \'customers\')">Xem thêm ' + rest.length + ' khách ▼</button>';
+          // `data-rest-count` để toggleMore() biết số lượng còn lại mà
+          // KHÔNG phải đọc biến `rest` (biến này thuộc scope hàm này).
+          html += '<button class="see-more-toggle" data-rest-count="' + rest.length + '" onclick="RPT.toggleMore(this, \'customers\')">Xem thêm ' + rest.length + ' khách ▼</button>';
           html += '<div class="more-items" style="display:none;">';
           rest.forEach(function (c, i) {
             var profitColor = c.profit >= 0 ? 'green' : 'red';
@@ -1527,7 +1531,13 @@
 
         var isHidden = moreDiv.style.display === 'none';
         moreDiv.style.display = isHidden ? '' : 'none';
-        btn.textContent = isHidden ? 'Thu gọn ▲' : 'Xem thêm ' + rest.length + ' ' + (type === 'products' ? 'sản phẩm' : 'khách') + ' ▼';
+
+        // ⚠️ KHÔNG được đọc `rest` ở đây: `rest` là biến cục bộ của
+        //    renderTopProducts()/renderTopCustomers() → ở đây nó KHÔNG tồn
+        //    tại → "ReferenceError: rest is not defined" khi bấm nút.
+        //    Số lượng còn lại lấy từ data-rest-count do nút mang theo.
+        var count = Number(btn.getAttribute('data-rest-count')) || 0;
+        btn.textContent = isHidden ? 'Thu gọn ▲' : 'Xem thêm ' + count + ' ' + (type === 'products' ? 'sản phẩm' : 'khách') + ' ▼';
       }
 
       function animateNumber(elId, targetValue, formatter) {

@@ -1704,75 +1704,6 @@
       '</details>';
     }
 
-    // ── Chọn kênh gửi (provider) + chuỗi dự phòng ──────────────────────
-    // ⚠️ Đây là bước CHUYỂN ĐỔI có dự phòng: chọn "BeerZaloHub + dự phòng
-    //    OmniCall" để hệ thống tự động rơi về OmniCall khi session Zalo
-    //    hết hạn — thay vì mất trắng thông báo công nợ của khách.
-    var providerSwitchHtml = '';
-    if (state.isAdmin) {
-      var currentProvider = n.provider || 'omicall';
-      var isFallback = !!n.isFallback;
-      var chain = n.fallbackChain || ['beer_zalo_hub', 'omicall'];
-
-      var providerLabels = {
-        omicall: 'OmniCall (kênh hiện tại)',
-        beer_zalo_hub: 'BeerZaloHub (kênh mới)',
-        beer_zalo_hub_with_fallback: 'BeerZaloHub + dự phòng OmniCall',
-        gateway: 'BeerPOS Zalo Gateway',
-        mock: 'Mô phỏng (KHÔNG gửi tin thật)',
-        disabled: 'Tắt hoàn toàn'
-      };
-
-      var providerOptions = ['omicall', 'beer_zalo_hub', 'beer_zalo_hub_with_fallback', 'gateway', 'mock', 'disabled']
-        .map(function (key) {
-          var sel = currentProvider === key ? ' selected' : '';
-          return '<option value="' + key + '"' + sel + '>' +
-            esc(providerLabels[key] || key) + '</option>';
-        }).join('');
-
-      var chainRows = chain.map(function (name, idx) {
-        var role = idx === 0 ? 'Chính' : (idx === chain.length - 1 ? 'Dự phòng cuối' : 'Dự phòng');
-        return '<div class="dbt-sepay-row" style="border-bottom:1px solid var(--border-color)">' +
-          '<span class="dbt-sepay-row-label">' + (idx + 1) + '. <b>' + esc(name) + '</b>' +
-            '<span class="dbt-muted" style="margin-left:6px">(' + esc(role) + ')</span></span>' +
-          '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary" data-move-fallback="' +
-            esc(name) + '" data-dir="' + (idx === 0 ? 'up' : 'down') + '" ' +
-            'onclick="moveFallbackProvider(this)">↑↓</button>' +
-        '</div>';
-      }).join('');
-
-      providerSwitchHtml =
-        '<details class="dbt-collapse" style="margin-bottom:14px">' +
-          '<summary><svg class="ico" aria-hidden="true"><use href="#i-plug"></use></svg> Kênh gửi tin nhắn' +
-            '<span class="dbt-collapse__count">' + esc(currentProvider) + '</span>' +
-          '</summary>' +
-          '<div class="dbt-collapse__body">' +
-            '<div class="dbt-field" style="margin-top:12px">' +
-              '<label class="dbt-label">Đang dùng kênh</label>' +
-              '<select id="notifyProviderSelect" class="dbt-input">' + providerOptions + '</select>' +
-              '<div class="dbt-hint">' +
-                '<svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg> ' +
-                'Đổi kênh KHÔNG xoá dữ liệu — quay lại kênh cũ chỉ cần đổi ô này.' +
-              '</div>' +
-            '</div>' +
-            '<div class="dbt-action-bar" style="margin-top:10px">' +
-              '<button class="dbt-btn" onclick="switchNotifyProvider()"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg> Áp dụng kênh</button>' +
-            '</div>' +
-            '<div style="margin-top:16px;border-top:1px solid var(--border-color);padding-top:12px">' +
-              '<div class="dbt-label" style="margin-bottom:6px">Chuỗi dự phòng (khi dùng "BeerZaloHub + dự phòng OmniCall")</div>' +
-              chainRows +
-              '<div class="dbt-hint" style="margin-top:8px">' +
-                '<svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> ' +
-                'Nếu BeerZaloHub lỗi tạm thời, hệ thống tự gửi qua kênh kế tiếp. ' +
-                'Nếu trạng thái là <b>không xác định</b> thì KHÔNG dự phòng (tránh gửi trùng cho khách).' +
-              '</div>' +
-              '<div class="dbt-action-bar" style="margin-top:10px">' +
-                '<button class="dbt-btn dbt-btn-secondary" onclick="saveFallbackChain()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu chuỗi dự phòng</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</details>';
-    }
 
     var settingsHtml = '';
     if (state.isAdmin) {
@@ -2459,6 +2390,75 @@
         '</div>';
     }
 
+    // ── Chọn kênh gửi (provider) + chuỗi dự phòng ──────────────────────
+    // ⚠️ Đây là bước CHUYỂN ĐỔI có dự phòng: chọn "BeerZaloHub + dự phòng
+    //    OmniCall" để hệ thống tự động rơi về OmniCall khi session Zalo
+    //    hết hạn — thay vì mất trắng thông báo công nợ của khách.
+    var providerSwitchHtml = '';
+    if (state.isAdmin) {
+      var currentProvider = n.provider || 'omicall';
+      var isFallback = !!n.isFallback;
+      var chain = n.fallbackChain || ['beer_zalo_hub', 'omicall'];
+
+      var providerLabels = {
+        omicall: 'OmniCall (kênh hiện tại)',
+        beer_zalo_hub: 'BeerZaloHub (kênh mới)',
+        beer_zalo_hub_with_fallback: 'BeerZaloHub + dự phòng OmniCall',
+        gateway: 'BeerPOS Zalo Gateway',
+        mock: 'Mô phỏng (KHÔNG gửi tin thật)',
+        disabled: 'Tắt hoàn toàn'
+      };
+
+      var providerOptions = ['omicall', 'beer_zalo_hub', 'beer_zalo_hub_with_fallback', 'gateway', 'mock', 'disabled']
+        .map(function (key) {
+          var sel = currentProvider === key ? ' selected' : '';
+          return '<option value="' + key + '"' + sel + '>' +
+            esc(providerLabels[key] || key) + '</option>';
+        }).join('');
+
+      var chainRows = chain.map(function (name, idx) {
+        var role = idx === 0 ? 'Chính' : (idx === chain.length - 1 ? 'Dự phòng cuối' : 'Dự phòng');
+        return '<div class="dbt-sepay-row" style="border-bottom:1px solid var(--border-color)">' +
+          '<span class="dbt-sepay-row-label">' + (idx + 1) + '. <b>' + esc(name) + '</b>' +
+            '<span class="dbt-muted" style="margin-left:6px">(' + esc(role) + ')</span></span>' +
+          '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary" data-move-fallback="' +
+            esc(name) + '" data-dir="' + (idx === 0 ? 'up' : 'down') + '" ' +
+            'onclick="moveFallbackProvider(this)">↑↓</button>' +
+        '</div>';
+      }).join('');
+
+      providerSwitchHtml =
+        '<details class="dbt-collapse" style="margin-bottom:14px">' +
+          '<summary><svg class="ico" aria-hidden="true"><use href="#i-plug"></use></svg> Kênh gửi tin nhắn' +
+            '<span class="dbt-collapse__count">' + esc(currentProvider) + '</span>' +
+          '</summary>' +
+          '<div class="dbt-collapse__body">' +
+            '<div class="dbt-field" style="margin-top:12px">' +
+              '<label class="dbt-label">Đang dùng kênh</label>' +
+              '<select id="notifyProviderSelect" class="dbt-input">' + providerOptions + '</select>' +
+              '<div class="dbt-hint">' +
+                '<svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg> ' +
+                'Đổi kênh KHÔNG xoá dữ liệu — quay lại kênh cũ chỉ cần đổi ô này.' +
+              '</div>' +
+            '</div>' +
+            '<div class="dbt-action-bar" style="margin-top:10px">' +
+              '<button class="dbt-btn" onclick="switchNotifyProvider()"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg> Áp dụng kênh</button>' +
+            '</div>' +
+            '<div style="margin-top:16px;border-top:1px solid var(--border-color);padding-top:12px">' +
+              '<div class="dbt-label" style="margin-bottom:6px">Chuỗi dự phòng (khi dùng "BeerZaloHub + dự phòng OmniCall")</div>' +
+              chainRows +
+              '<div class="dbt-hint" style="margin-top:8px">' +
+                '<svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> ' +
+                'Nếu BeerZaloHub lỗi tạm thời, hệ thống tự gửi qua kênh kế tiếp. ' +
+                'Nếu trạng thái là <b>không xác định</b> thì KHÔNG dự phòng (tránh gửi trùng cho khách).' +
+              '</div>' +
+              '<div class="dbt-action-bar" style="margin-top:10px">' +
+                '<button class="dbt-btn dbt-btn-secondary" onclick="saveFallbackChain()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu chuỗi dự phòng</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</details>';
+    }
     // ── Trạng thái chuỗi dự phòng (chỉ hiện khi đang dùng chuỗi) ──────
     var fs2 = state.notifyFallbackStatus;
     var fallbackStatusHtml = '';
