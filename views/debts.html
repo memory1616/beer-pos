@@ -1091,7 +1091,6 @@
     groups: [],
     permissions: { permissions: [], staff: [] },
     reconciliation: null,
-    bridge: null,
     isAdmin: false,
     loading: false,
     // Bộ lọc tab "Nhóm Zalo": 'linked' | 'unlinked' | 'all'
@@ -2766,45 +2765,6 @@
     '</div>';
   }
 
-  // ── Render: Bridge ─────────────────────────────────────────────────────
-  function renderBridge() {
-    var b = state.bridge || {};
-    var features = b.features || {};
-
-    var featRows = [
-      ['Nhận tin nhắn', features.receiveMessages],
-      ['Gửi phản hồi', features.sendMessages],
-      ['Xác định senderId', features.resolveSenderId],
-      ['Xác định groupId', features.resolveGroupId],
-    ].map(function (f) {
-      return '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">' +
-        '<span>' + esc(f[0]) + '</span>' +
-        '<span class="dbt-badge ' + (f[1] ? 'dbt-badge-ok' : 'dbt-badge-warn') + '">' + (f[1] ? 'Có' : 'Không') + '</span></div>';
-    }).join('');
-
-    var unavailable = b.available === false;
-
-    return '<div class="dbt-section">' +
-      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-plug"></use></svg> Trạng thái Zalo Personal Bridge</div>' +
-      '<div class="dbt-section-desc">' +
-        (unavailable
-          ? 'Bridge chưa khả dụng → hệ thống dùng <b>Nhập nhanh trên Beer POS</b> thay thế. Sổ công nợ hoạt động bình thường.'
-          : 'Bridge đang hoạt động.') +
-      '</div>' +
-      '<div style="padding:10px 12px;border-radius:11px;background:var(--bg-secondary);border:1px solid var(--border);margin-bottom:12px">' +
-        '<div class="dbt-muted">Trạng thái</div>' +
-        '<div style="font-weight:800;font-size:15px;margin-top:2px">' + esc(b.state || 'NOT_AVAILABLE') + '</div>' +
-        (b.reason ? '<div class="dbt-hint" style="margin-top:6px">' + esc(b.reason) + '</div>' : '') +
-      '</div>' +
-      featRows +
-      '<div class="dbt-detail-grid" style="margin-top:12px">' +
-        '<div class="dbt-detail-cell"><div class="dbt-detail-label">Đơn vị lệnh</div><div class="dbt-detail-value">' + num((b.settings || {}).commandUnit) + 'đ</div></div>' +
-        '<div class="dbt-detail-cell"><div class="dbt-detail-label">Hạn mức/lệnh</div><div class="dbt-detail-value">' + num((b.settings || {}).maxCommandAmount) + '</div></div>' +
-      '</div>' +
-      '<div class="dbt-hint">Hạn mức tính theo đơn vị lệnh (nghìn đồng). Ví dụ hạn mức 100000 = tối đa 100.000.000đ mỗi lệnh.</div>' +
-    '</div>';
-  }
-
   // ── Render shell ───────────────────────────────────────────────────────
   var TABS = [
     { id: 'overview', label: ' Tổng quan' },
@@ -2815,7 +2775,6 @@
     { id: 'notify', label: ' Thông báo' },
     { id: 'permissions', label: ' Phân quyền' },
     { id: 'reconciliation', label: ' Đối soát' },
-    { id: 'bridge', label: ' Bridge' },
   ];
 
   // Mô tả ngắn cho từng tab → hiển thị ngay dưới dãy tab,
@@ -2829,7 +2788,6 @@
     notify: 'Cấu hình OmiCall để tự động báo khách trong nhóm Zalo khi ghi nhận thanh toán.',
     permissions: 'Phân quyền nhân viên được ghi thanh toán / ghi nợ cho từng khách hàng.',
     reconciliation: 'Đối chiếu đơn hàng với bút toán sổ công nợ, phát hiện sai lệch.',
-    bridge: 'Trạng thái kết nối Zalo Personal Bridge (nhận lệnh +/− trong nhóm Zalo).',
   };
 
   function render() {
@@ -2847,7 +2805,6 @@
     else if (state.tab === 'notify') body = renderNotify();
     else if (state.tab === 'permissions') body = renderPermissions();
     else if (state.tab === 'reconciliation') body = renderReconciliation();
-    else if (state.tab === 'bridge') body = renderBridge();
 
     // Dải mô tả tab (ẩn ở tab "detail" vì có tiêu đề riêng của khách)
     var descHtml = (state.tab !== 'detail' && TAB_DESC[state.tab])
@@ -4021,13 +3978,6 @@
     }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
-  function loadBridge() {
-    return api(API + '/bridge').then(function (res) {
-      state.bridge = res.data;
-      render();
-    }).catch(function (e) { toast(' ' + e.message, 'err'); });
-  }
-
   // ── Thông báo Zalo (OmiCall) ───────────────────────────────────────────
   function loadNotify() {
     state.notify = null;
@@ -4476,7 +4426,6 @@
     if (tab === 'notify') return loadNotify();
     if (tab === 'permissions') return loadPermissions();
     if (tab === 'reconciliation') return loadReconciliation();
-    if (tab === 'bridge') return loadBridge();
     return Promise.resolve();
   }
 

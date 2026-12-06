@@ -149,7 +149,7 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
   // ── Mô tả tab giúp người dùng biết đang ở đâu ────────────────────────
   test('debts.html có mô tả ngắn cho từng tab', () => {
     expect(debts).toMatch(/var TAB_DESC = \{/);
-    ['overview', 'customers', 'sepay', 'groups', 'notify', 'permissions', 'reconciliation', 'bridge']
+    ['overview', 'customers', 'sepay', 'groups', 'notify', 'permissions', 'reconciliation']
       .forEach((id) => {
         expect(debts).toMatch(new RegExp(id + ':'));
       });
