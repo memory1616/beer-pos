@@ -474,19 +474,30 @@ router.post('/', async (req, res) => {
         rewardEntitlements
       );
 
-      // Ghep lai: moi dong cua plan giong 1 dong cua saleItems (theo thu tu).
-      // Dong thuong rieng (khach khong dat loai bia do) se duoc them sau.
-      let planIdx = 0;
+      /**
+       * SSOT (DECISION-01 BP-BIZ-03): ghep theo `plan.items`, KHONG theo
+       * `saleItems.forEach`.
+       *
+       * `computeOrderRewardPlan` them MOT DONG RIENG (`isRewardRow: true`)
+       * khi khach co quyen loi thuong loai bia ma khach KHONG dat. Vong loop
+       * cu chi duyet N dong goc nen dong thuong rieng khong bao gio duoc ghep
+       * → thuong khong bao gio duoc giao, ton kho khong bi tru, deliver_kegs
+       * thieu.
+       *
+       * `plan.items` giu nguyen THU TU cac dong goc, va cac dong thuong rieng
+       * nam CUOI mang → ghep 1-1 theo chi so la duy nhat.
+       */
       const rewardExtraItems = [];
-      saleItems.forEach((it) => {
-        const p = plan.items[planIdx];
-        if (!p) return;
+      let baseIdx = 0;
+      plan.items.forEach((p) => {
         if (p.isRewardRow) {
           // Dong thuong rieng -> giu lai, chen sau khi xu ly het dong goc.
           rewardExtraItems.push(p);
           return;
         }
-        planIdx += 1;
+        const it = saleItems[baseIdx];
+        baseIdx += 1;
+        if (!it) return;
         it.paidQuantity = p.paidQuantity;
         it.rewardQuantity = p.rewardQuantity;
         it.deliveredQuantity = p.deliveredQuantity;
