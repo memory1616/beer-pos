@@ -169,7 +169,11 @@
       return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
-    function icon(color, size) {
+    // TÊN RIÊNG — KHÔNG được gọi là `icon`.
+    // `function icon(...)` ở top-level sẽ ghi đè `window.icon` do
+    // /js/icons.js định nghĩa → layout/driver shell gọi icon() nhận về
+    // L.divIcon object → UI hiện "[object Object]".
+    function mapMarkerIcon(color, size) {
       size = size || 12;
       return L.divIcon({
         className: 'm',
@@ -335,14 +339,14 @@
         }).addTo(map);
       }
 
-      L.marker([lat, lng], { icon: icon('#0ECB81', 16) }).addTo(map).bindPopup(' Kho');
+      L.marker([lat, lng], { icon: mapMarkerIcon('#0ECB81', 16) }).addTo(map).bindPopup(' Kho');
 
       var pts = [[lat, lng]];
       customers.forEach(function (c) {
         if (c.lat && c.lng) {
           var p = [parseFloat(c.lat), parseFloat(c.lng)];
           pts.push(p);
-          L.marker(p, { icon: icon('#3b82f6', 10) })
+          L.marker(p, { icon: mapMarkerIcon('#3b82f6', 10) })
             .addTo(map).bindPopup(esc(c.name));
         }
       });
@@ -386,7 +390,7 @@
         if (map) {
           map.setView([curLat, curLng], 14);
           if (userMarker) map.removeLayer(userMarker);
-          userMarker = L.marker([curLat, curLng], { icon: icon('#F6465D', 14) })
+          userMarker = L.marker([curLat, curLng], { icon: mapMarkerIcon('#F6465D', 14) })
             .addTo(map).bindPopup(' Bạn');
         }
         render();
@@ -846,7 +850,7 @@
           window.__drvMarkers = [];
           customers.forEach(function (c) {
             if (c.lat && c.lng) {
-              var mk = L.marker([parseFloat(c.lat), parseFloat(c.lng)], { icon: icon('#3b82f6', 10) })
+              var mk = L.marker([parseFloat(c.lat), parseFloat(c.lng)], { icon: mapMarkerIcon('#3b82f6', 10) })
                 .addTo(map).bindPopup(esc(c.name));
               window.__drvMarkers.push(mk);
             }

@@ -146,7 +146,11 @@
       return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
     }
 
-    function icon(color, size) {
+    // TÊN RIÊNG — KHÔNG được gọi là `icon`.
+    // `function icon(...)` ở top-level sẽ ghi đè `window.icon` do
+    // /js/icons.js định nghĩa → `layout.js` gọi svgIcon() nhận về
+    // L.divIcon object → bottom nav hiện "[object Object]".
+    function mapMarkerIcon(color, size) {
       size = size || 12;
       return L.divIcon({ className:'m', html:'<div style="background:'+color+';width:'+size+'px;height:'+size+'px;border-radius:50%;border:2px solid #fff;"></div>', iconSize:[size,size], iconAnchor:[size/2,size/2] });
     }
@@ -200,11 +204,11 @@
         }).addTo(map);
       }
 
-      L.marker([lat, lng], {icon: icon('#22c55e', 16)}).addTo(map).bindPopup(' Kho');
+      L.marker([lat, lng], {icon: mapMarkerIcon('#22c55e', 16)}).addTo(map).bindPopup(' Kho');
       
       customers.forEach(function(c) {
         if (c.lat && c.lng) {
-          L.marker([parseFloat(c.lat), parseFloat(c.lng)], {icon: icon('#3b82f6', 10)}).addTo(map).bindPopup(c.name);
+          L.marker([parseFloat(c.lat), parseFloat(c.lng)], {icon: mapMarkerIcon('#3b82f6', 10)}).addTo(map).bindPopup(c.name);
         }
       });
     }
@@ -217,7 +221,7 @@
         if (map) {
           map.setView([curLat, curLng], 14);
           if (userMarker) map.removeLayer(userMarker);
-          userMarker = L.marker([curLat, curLng], {icon: icon('#ef4444', 14)}).addTo(map).bindPopup(' Bạn');
+          userMarker = L.marker([curLat, curLng], {icon: mapMarkerIcon('#ef4444', 14)}).addTo(map).bindPopup(' Bạn');
         }
         render();
         alert('Đã cập nhật vị trí!');
