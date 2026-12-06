@@ -80,6 +80,37 @@ BeerZaloHub (node:test): `tests/hz-sec-*.test.js`, `apps/zalo-connector/test/hz-
 
 ---
 
+## 3.1 BeerPOS — TEST MATRIX (PHASE 2 — P1 BUSINESS CORRECTNESS)
+
+Ma nhanh test: `tests/business/bp-biz-*.test.js`, `tests/business/bp-sync-*.test.js`
+
+| Finding | Test file | Kiem tra | Loai | RED | GREEN | Side-effect? |
+|---|---|---|---|---|---|---|
+| BP-BIZ-01 | bp-biz-01-payment-ledger.test.js | thanh toan ghi `debt_transactions` | ledger SSOT | FAIL->PASS | PASS | Co |
+| BP-BIZ-01 | bp-biz-01-payment-ledger.test.js | `customers.debt` dong bo mirror | side-effect | FAIL->PASS | PASS | Co |
+| BP-BIZ-01 | bp-biz-01-payment-ledger.test.js | thanh toan VUOT cong no → 400, so du khong doi | chan overpay | FAIL->PASS | PASS | Co |
+| BP-BIZ-01 | bp-biz-01-payment-ledger.test.js | response shape giu nguyen (`success`, `newDebt`) | backward compat | PASS | PASS | — |
+| BP-BIZ-01 | bp-biz-01-payment-ledger.test.js | ghi 2 lan cung idempotency key → 1 but toan | idempotency | FAIL->PASS | PASS | Co |
+| BP-BIZ-01 | bp-biz-01-payment-ledger.test.js | audit log + outbox notification | side-effect | FAIL->PASS | PASS | Co |
+| BP-BIZ-02 | bp-biz-02-sale-update-atomic.test.js | productId sai → 400, `sale_items` CU con nguyen | validate truoc | FAIL->PASS | PASS | Co |
+| BP-BIZ-02 | bp-biz-02-sale-update-atomic.test.js | productId sai → ton kho CU khong bi hoan | side-effect | FAIL->PASS | PASS | Co |
+| BP-BIZ-02 | bp-biz-02-sale-update-atomic.test.js | sua don hop le → items thay the, ton kho dung | happy path | PASS | PASS | Co |
+| BP-BIZ-02 | bp-biz-02-sale-update-atomic.test.js | loi giua chung → rollback ton kho + `sale_items` | atomic | FAIL->PASS | PASS | Co |
+| BP-BIZ-03 | bp-biz-03-reward-row.test.js | dong thuong rieng `price=0`, `paid=0`, `reward=10` | reward row | FAIL->PASS | PASS | Co |
+| BP-BIZ-03 | bp-biz-03-reward-row.test.js | `deliver_kegs` gom ca phan thuong (15) | side-effect | FAIL->PASS | PASS | Co |
+| BP-BIZ-03 | bp-biz-03-reward-row.test.js | ton kho bia den tru 10 | side-effect | FAIL->PASS | PASS | Co |
+| BP-BIZ-04 | bp-biz-04-keg-return.test.js | tra vo → HTTP 200 + balance giam dung | happy path | FAIL->PASS | PASS | Co |
+| BP-BIZ-04 | bp-biz-04-keg-return.test.js | tra vo → KHONG 500 (khong `ReferenceError`) | regression | FAIL->PASS | PASS | — |
+| BP-SYNC-01 | bp-sync-01-push-idempotency.test.js | gui trung `sync_id` → lan 2 `duplicates` | idempotency | FAIL->PASS | PASS | Co |
+| BP-SYNC-01 | bp-sync-01-push-idempotency.test.js | duplicate khong doi du lieu | side-effect | FAIL->PASS | PASS | Co |
+| BP-SYNC-01 | bp-sync-01-push-idempotency.test.js | client CU khong gui `sync_id` → van xu ly duoc | backward compat | PASS | PASS | — |
+| BP-SYNC-01 | bp-sync-01-push-idempotency.test.js | cung `sync_id`, entity khac → khong duplicate | phan bi key | PASS | PASS | — |
+| BP-SYNC-02 | bp-sync-02-closed.test.js | whitelist entity con nguyen | regression | PASS | PASS | — |
+| BP-SYNC-02 | bp-sync-02-closed.test.js | entity injection → `invalid_entity` | regression | PASS | PASS | Co |
+| BP-SYNC-02 | bp-sync-02-closed.test.js | `resolveSyncTable` null cho bang ngoai danh sach | unit | PASS | PASS | — |
+
+---
+
 ## 4. BeerZaloHub — TEST MATRIX
 
 | Finding | Test file | Kiem tra | Loai | RED | GREEN | Side-effect? |
@@ -109,7 +140,8 @@ BeerZaloHub (node:test): `tests/hz-sec-*.test.js`, `apps/zalo-connector/test/hz-
 | Repo | Suite | Command | Result |
 |---|---|---|---|
 | BeerPOS | security (4 file) | `npx jest tests/security` | 4 suite / 46 test PASS |
-| BeerPOS | toan bo | `npx jest` | 121 suite / 2166 test PASS |
+| BeerPOS | business (Phase 2, 7 file) | `npx jest tests/business` | 7 suite / 37 test PASS |
+| BeerPOS | toan bo | `npx jest` | 127 suite / 2186 test PASS |
 | BeerZaloHub | connector | `node --test apps/zalo-connector/test` | 229 test PASS |
 | BeerZaloHub | backend | `node --test tests` | 1938 test PASS |
 | BeerZaloHub | web | `npx vitest run` (apps/web) | 11 file / 157 test PASS |
@@ -143,15 +175,15 @@ kiem tra side effect quan trong. Cac side effect da duoc kiem tra:
 
 | Yeu cau | Finding | Trang thai |
 |---|---|---|
-| Duplicate sync push (idempotency) | BP-SYNC-01 | Phase 2 |
-| PUT sale rollback | BP-BIZ-02 | Phase 2 |
-| Reward-only row | BP-BIZ-03 | Phase 2 |
-| Payment ledger consistency | BP-BIZ-01 | Phase 2 |
-| Keg return successful response | (P1) | Phase 2 |
+| Duplicate sync push (idempotency) | BP-SYNC-01 | DONE (Phase 2) |
+| PUT sale rollback | BP-BIZ-02 | DONE (Phase 2) |
+| Reward-only row | BP-BIZ-03 | DONE (Phase 2) |
+| Payment ledger consistency | BP-BIZ-01 | DONE (Phase 2) |
+| Keg return successful response | BP-BIZ-04 | DONE (Phase 2) |
 | Connector unavailable classification | HZ-OPS-01 | Phase 3 |
 | ZcaApiError classification | HZ-OPS-02 | Phase 3 |
 | Session expired classification | HZ-OPS-02 | Phase 3 |
-| Outcome unknown reconciliation | HZ-OPS-03 | Phase 3 |
+| Outcome unknown reconciliation | HZ-OPS-03/04/05/06 | Phase 3 |
 
 ---
 

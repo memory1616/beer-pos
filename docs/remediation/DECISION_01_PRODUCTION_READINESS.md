@@ -12,12 +12,17 @@
 |---|---|---|
 | BeerPOS — code P0 | Code + tests xong | Sau khi phe duyet |
 | BeerPOS — Nginx (BP-SEC-06) | Cau hinh DE XUAT | CAN kiem tra thu cong + phe duyet |
+| BeerPOS — code P1 (Phase 2) | Code + tests xong | Sau khi phe duyet |
 | BeerZaloHub — code P0 | Code + tests xong | Sau khi phe duyet |
-| Migration | KHONG co migration moi | — |
+| Migration | KHONG co migration moi (P0 + P1) | — |
 | Secret rotation | KHONG can | — |
 | Rollback plan | Co, ben duoi | — |
 
 KHONG co thay doi nao duoc ap dung vao production trong phien lam viec nay.
+
+> **Phase 2 (BeerPOS P1) KHONG can migration.** Tat ca thay doi chi la logic
+> trong code + (BP-SYNC-01) bang `sync_dedup` da ton tai san tu Phase 1 va
+> `/api/sync/batch` (khong tao bang moi).
 
 ---
 
@@ -110,6 +115,11 @@ Uncommitted files cua chu du an phai duoc bao ton nguyen ven.
 | HZ-SEC-01 | revert `src/notifications/job-processor.js` + `states.js` | `pm2 reload hub` |
 | HZ-SEC-03 | revert `zca-adapter.js` | restart connector |
 | HZ-SEC-04 | revert `apps/zalo-connector/src/server/index.js` | restart connector |
+| BP-BIZ-01 | revert `routes/api/payments.js` (commit `3f97456`) | `pm2 reload` |
+| BP-BIZ-02 | revert `routes/api/sales.js` (commit `734b836`) | `pm2 reload` |
+| BP-BIZ-03 | revert `routes/api/sales.js` (commit `46f3576`) | `pm2 reload` |
+| BP-BIZ-04 | revert `routes/api/kegs.js` (commit `824239b`) | `pm2 reload` |
+| BP-SYNC-01 | revert `routes/api/sync.js` + `public/sw.v2.js` + `public/sync.js` (commit `3569ff0`) | `pm2 reload` + refresh SW cache tren may POS |
 
 ### 3.3 Rollback khi daemon khong len
 
@@ -204,12 +214,55 @@ Rollback: comment block `location ^~ /api/` → `nginx -t && systemctl reload ng
 
 ---
 
+## 6.1 HÀNH VI ĐỔI sau Phase 2 (BeerPOS P1) — CẦN THÔNG BÁO
+
+Ba thay đổi sau **làm UI hiển thị khác** so với trước. Không phải lỗi, nhưng
+cần admin biết để không report "sai".
+
+| # | Hành vi mới | Trước | Sau | Mức độ |
+|---|---|---|---|---|
+| B1 | Thanh toán VUỢT công nợ | HTTP 200, số dư âm | HTTP **400** `OVERPAYMENT`, số dư KHÔNG đổi | **CAO** — UI có thể hiện lỗi đỏ thay vì "thanh toán thành công". Cần cập nhật UI/đào tạo admin. |
+| B2 | Sửa đơn với `productId` không tồn tại | Đơn cũ **bị mất**, tồn kho bị hoàn sai, vẫn trả 400 | HTTP 400, đơn cũ + tồn kho **giữ nguyên** | Thấp — chỉ sửa lỗi. |
+| B3 | Đơn có thưởng loại bia khách KHÔNG đặt | Dòng thưởng **bị bỏ sót**, `deliver_kegs` thiếu | Có đủ dòng thưởng `price=0`, `deliver_kegs` đúng | Trung bình — số vỏ giao hiển thị tăng đúng công thức. |
+
+Ngoài ra:
+- `/api/sync/push` trả THÊM field `duplicates` (mảng). Client cũ bỏ qua được
+  (backward compatible). Client mới dùng nó để xóa item khỏi queue.
+- `/api/payments` trả THÊM `transactionId`, `balanceBefore`, `balanceAfter`.
+  Shape cũ (`success`, `newDebt`, `message`) **giữ nguyên**.
+
+---
+
+## 6.2 Check-list triển khai Phase 2 (BeerPOS P1)
+
+| # | Bước | Lệnh | Kỳ vọng |
+|---|---|---|---|
+| 1 | Backup | §2.1 | `integrity_check` = ok |
+| 2 | Checkout branch | `git checkout feature/decision-01-remediation` | đúng branch |
+| 3 | KHÔNG migration | — | không chạy `npm run migrate` |
+| 4 | Restart Node | `pm2 reload beerpos --update-env` | status `online` |
+| 5 | Health check | `curl -sS https://<domain>/api/ping` | 200 |
+| 6 | Thanh toan binh thuong | UI: tao don co no → ghi nhanh cong no | so du giam dung, ledger co but toan |
+| 7 | Thanh toan VUOT cong no | UI: ghi so tien > so du no | **400** voi thong bao "vuot cong no" |
+| 8 | Sua don hop le | UI: sua so luong cua don thuong | tong + ton kho + so vo giao dung |
+| 9 | Sua don sai | UI: sua don voi san pham khong ton tai (test moi) | 400, don CU con nguyen |
+| 10 | Don thuong | don khach chi dat bia vang nhung co quyen loi thuong bia den | co dong bia den `price=0`, so vo giao dung |
+| 11 | Tra vo | UI: thu vo | HTTP 200 (khong 500), so vo khach giam dung |
+| 12 | Offline sync | tat mang, ghi 1 ban, bat lai mang | dong bo 1 lan, khong ghi trung |
+| 13 | Sync retry | mo DevTools -> Offline -> gui lai cung queue | server bao `duplicates`, queue khong nhan gia |
+| 14 | SW cache | may POS | can hard-refresh hoac bump SW version |
+| 15 | Logs | `pm2 logs beerpos --lines 100` | khong co loi |
+
+---
+
 ## 7. Buoc tiep theo can chu du an quyet dinh
 
 1. Phe duyet deploy Phase 1 P0 (BeerPOS + BeerZaloHub).
 2. Quyet dinh ve BP-SEC-06: ap dung config Nginx de xuat hay chua.
 3. Quyet dinh ve `/api/sync/*`: giu public hay them IP whitelist.
 4. Quyet dinh ve `ALLOW_HTTP_RESTORE`: xac nhan KHONG bat o production.
-5. Neu duyet — phat hien phase 2 (P1 business correctness) va phase 3 (OPS reliability).
+5. Phe duyet merge Phase 2 (BeerPOS P1) — branch `feature/decision-01-remediation`.
+6. Thong bao cho admin ve hanh vi B1 (thanh toan vuot cong no → 400).
+7. Phase 3 (BeerZaloHub OPS) — chua trien khai.
 
-Khong tu chuyen sang Phase 2/3. Khong deploy. Khong restart production.
+Khong deploy. Khong restart production.

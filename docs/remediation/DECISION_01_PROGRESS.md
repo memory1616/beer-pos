@@ -1,4 +1,4 @@
-# DECISION-01 — PROGRESS (PHASE 1)
+# DECISION-01 — PROGRESS (PHASE 1 + PHASE 2)
 
 > Ngày: 2026-12-06
 > Phạm vi: D:\Beer (BeerPOS) + D:\BeerZaloHub (BeerZaloHub)
@@ -18,8 +18,15 @@
 | HZ-SEC-01 Mapping doi khi job queued | DONE |
 | HZ-SEC-03 zca-js logging bypass redaction | DONE |
 | HZ-SEC-04 Startup restore + keep-alive bo qua kill-switch | DONE |
+| BP-BIZ-01 Payment ghi vong qua ledger | DONE (Phase 2) |
+| BP-BIZ-02 Sua don khong atomic | DONE (Phase 2) |
+| BP-BIZ-03 Dong bia thuong rieng bi bo sot | DONE (Phase 2) |
+| BP-BIZ-04 Keg return `ReferenceError` | DONE (Phase 2) |
+| BP-SYNC-01 `/api/sync/push` khong dedup | DONE (Phase 2) |
+| BP-SYNC-02 SQL injection qua entity | CONFIRMED CLOSED (Phase 2) |
 
-Phase 1 da HOAN TAT. KHONG tu chuyen sang Phase 2, KHONG deploy.
+Phase 1 da HOAN TAT. Phase 2 (BeerPOS P1 business correctness) da HOAN TAT.
+KHONG deploy, KHONG restart production.
 
 ---
 
@@ -333,10 +340,213 @@ muon.
 
 ---
 
+---
+
+# PHASE 2 — P1 BUSINESS CORRECTNESS (BeerPOS)
+
+> Branch: `feature/decision-01-remediation`
+> Plan: `docs/remediation/DECISION_01_PHASE2_PLAN.md`
+
+Nguyen tac: "ledger la SSOT" — moi thay doi so du cong no phai di qua
+`DebtLedgerService`/`DebtPaymentService`, KHONG ai ghi `customers.debt` truc tiep.
+
+---
+
+## BP-BIZ-01 — `POST /api/payments` ghi qua so cong no (ledger SSOT)
+
+**Root cause.** `routes/api/payments.js` ghi thang vao bang `payments` + chay
+`UPDATE customers SET debt = debt - ?` truc tiep. KHONG ghi `debt_transactions`.
+→ So du tinh tu ledger ≠ `customers.debt`; moi thay toan cam tay khong sinh
+job thong bao Zalo.
+
+**Changed files.**
+- `routes/api/payments.js` — delegate sang `DebtPaymentService.recordPayment()`.
+- `tests/business/bp-biz-01-payment-ledger.test.js` (new).
+
+**Fix.** `POST /api/payments` → `DebtPaymentService.recordPayment({ customerId,
+amount, user, note, saleId, source })`. Service lo:
+- ghi `debt_transactions` (append-only) + `syncMirror()` cap nhat `customers.debt`
+  trong cung transaction;
+- chan thanh toan VUOT so du (HTTP 400, code `OVERPAYMENT`);
+- idempotency theo `idempotencyKey` (neu client gui trung);
+- ghi audit log + tao outbox notification.
+
+Response shape cu GIU NGUYEN (`success`, `newDebt`, `message`), bo sung
+`transactionId`, `balanceBefore`, `balanceAfter`.
+
+**Regression test.** `tests/business/bp-biz-01-payment-ledger.test.js` (6 test).
+RED: 4 fail / 2 pass. GREEN: 6/6 pass.
+
+**Test result.** PASS 6/6. Full suite BeerPOS (sau Task 1): 122 suite / 2172 test.
+
+**Behavior change canh bao.** Thanh toan VUOT cong no truoc day tra 200 (so du
+am), nay tra 400 `OVERPAYMENT` va so du KHONG doi.
+
+**Deployment requirement.** Restart Node. KHONG can migration.
+
+**Rollback.** `git revert` commit `3f97456`.
+
+---
+
+## BP-BIZ-02 — `PUT /api/sales/:id` validate TRUOC, atomic
+
+**Root cause.** Handler `PUT /api/sales/:id` chay theo thu tu:
+1. hoan kho cu (`UPDATE products SET stock = stock + ?`),
+2. `DELETE FROM sale_items WHERE sale_id = ?`,
+3. MOI resolve san pham → 400 "Khong tim thay san pham".
+
+→ Request SAI (productId khong ton tai) lam MAT `sale_items` cu + lam SAI ton
+kho, ROI 400. Ngoai ra KHONG co transaction bao quanh → loi giua chung (VD.
+`INSERT sale_items` fail) lam ton kho va `sale_items` LE CH NHAU.
+
+**Changed files.**
+- `routes/api/sales.js` — restructure handler `PUT /:id`.
+- `tests/business/bp-biz-02-sale-update-atomic.test.js` (new).
+
+**Fix.**
+- (a) Khoi "chu bi dong san pham moi" (resolve + validate gia) chuyen LEN TRUOC
+  moi mutation. Resolve that bai → tra 400 ngay, chua dung gi.
+- (b) Moi mutation gom vao `applyUpdate = db.transaction(() => {...})`:
+  hoan kho, `DELETE sale_items`, tru kho + `INSERT sale_items`, cap nhat
+  keg balance + `keg_stats`, cap nhat `sales`, cap nhat san luong thang.
+- (c) Side-effect NGOAI DB (`socketServer.emit*`, `io.emit`,
+  `DeliveryService.syncRecordWithSaleItems`, `DebtOrderIntegration`, 
+  `RewardEngine.recordClaim`) chuyen SAU `applyUpdate()` — khong rollback duoc.
+
+**Regression test.** `tests/business/bp-biz-02-sale-update-atomic.test.js`
+(4 test). RED: 4/4 fail (ton kho bi hoan sai, `sale_items` bi xoa).
+GREEN: 4/4 pass.
+
+**Test result.** PASS 4/4. Full suite BeerPOS (sau Task 2): 123 suite / 2176 test.
+
+**Deployment requirement.** Restart Node. KHONG can migration.
+
+**Rollback.** `git revert` commit `734b836`.
+
+---
+
+## BP-BIZ-03 — Dong bia thuong rieng bi bo sot
+
+**Root cause.** `computeOrderRewardPlan` them MOT DONG RIENG (`isRewardRow: true`)
+khi khach co quyen loi thuong loai bia ma khach KHONG dat loai do. Vong loop ghep
+trong `POST /api/sales` duyet `saleItems.forEach` (chi N dong goc) nen dong
+thuong rieng khong bao gio duoc ghep → thuong khong duoc giao, ton kho khong bi
+tru, `deliver_kegs` thieu.
+
+**Changed files.**
+- `routes/api/sales.js` — ghep theo `plan.items` voi bien dem rieng `baseIdx`.
+- `tests/business/bp-biz-03-reward-row.test.js` (new).
+
+**Fix.** `plan.items.forEach(...)`: dong `isRewardRow` → day vao `rewardExtraItems`;
+dong thuong → ghep 1-1 voi `saleItems[baseIdx]` (chi dem dong goc).
+
+**Regression test.** `tests/business/bp-biz-03-reward-row.test.js` (1 test).
+RED: `rows.length` = 1 (thay vi 2). GREEN: 1/1 pass. Test kiem tra side effect:
+dong thuong co `price=0`, `paid_quantity=0`, `reward_quantity=10`,
+`delivered_quantity=10`, `reward_source='MONTHLY_BONUS'`; `deliver_kegs` = 15;
+ton kho bia den tru 10.
+
+**Test result.** PASS 1/1. Full suite BeerPOS (sau Task 3): 124 suite / 2177 test.
+
+**Behavior change canh bao.** Don co duoc thuong loai bia khach KHONG dat se
+THEM MOT DONG THUONG vao `sale_items` (truoc day bi bo sot) → `deliver_kegs` va
+ton kho thay doi dung theo cong thuc.
+
+**Deployment requirement.** Restart Node. KHONG can migration.
+
+**Rollback.** `git revert` commit `46f3576`.
+
+---
+
+## BP-BIZ-04 — `POST /api/kegs/return` nem `ReferenceError`
+
+**Root cause.** Handler goi `processReturn()` (da COMMIT) roi
+`socketServer.emitKegUpdated(newState)` nhung `newState` CHUA BAO GIO duoc khai
+bao trong handler nay → `ReferenceError` → HTTP 500 DU DB DA CAP NHAT →
+UI tuong ton "that bai" nhung kho da doi.
+
+**Changed files.**
+- `routes/api/kegs.js` — khai bao `const newState = getKegState();` truoc khi emit.
+- `tests/business/bp-biz-04-keg-return.test.js` (new).
+
+**Fix.** `const newState = getKegState();` ngay sau `processReturn()` — giong
+cac handler sibling (`/deliver`, `/collect`, `/import`, `/sell-empty`).
+
+**Regression test.** `tests/business/bp-biz-04-keg-return.test.js` (2 test).
+RED: HTTP 500. GREEN: 2/2 pass.
+
+**Test result.** PASS 2/2. Full suite BeerPOS (sau Task 4): 125 suite / 2179 test.
+
+**Deployment requirement.** Restart Node. KHONG can migration.
+
+**Rollback.** `git revert` commit `824239b`.
+
+---
+
+## BP-SYNC-01 — `/api/sync/push` khong dedup theo `sync_id`
+
+**Root cause.** `/api/sync/batch` co dedup 2 tang (RAM + bang `sync_dedup`), nhung
+`/api/sync/push` — endpoint MA Service Worker (`public/sw.v2.js`) va
+`public/sync.js` thuc te goi — KHONG co dedup. → Retry offline (mang chap,
+server restart) ghi TRUNG sale/payment → sai ton kho, sai cong no.
+
+**Changed files.**
+- `routes/api/sync.js` — dedup 2 tang cho `/push`.
+- `public/sw.v2.js` — gui `sync_id` on dinh (`sw-<item.id>`) + xoa item duplicate.
+- `public/sync.js` — gui `sync_id` on dinh (`sw-<item.id>`) + xoa item duplicate.
+- `tests/business/bp-sync-01-push-idempotency.test.js` (new).
+
+**Fix.**
+- Key dedup = `sync_id|entity|entity_id|action` (noi bang `|`) → cung `sync_id`
+  cho hai entity khac nhau van duoc xu ly.
+- Client CU (khong gui `sync_id`) → key = null → KHONG dedup, van xu ly binh thuong.
+- Server tra them `duplicates: [{ index, entity, entity_id, sync_id }]`.
+- Client xoa item khoi queue khi server bao `duplicates` (tranh retry vo han).
+
+**Regression test.** `tests/business/bp-sync-01-push-idempotency.test.js` (4 test).
+RED: 2/4 fail. GREEN: 4/4 pass.
+
+**Test result.** PASS 4/4. Full suite BeerPOS (sau Task 5): 126 suite / 2183 test.
+
+**Deployment requirement.** Restart Node + Service Worker cache phai duoc refresh
+ tren may POS (client `sw.v2.js`/`sync.js` thay doi → version cache SW).
+
+**Rollback.** `git revert` commit `3569ff0`.
+
+---
+
+## BP-SYNC-02 — CONFIRMED CLOSED (khong phai code moi)
+
+BP-SYNC-02 (SQL injection qua `entity`) da duoc xu ly o Phase 1 (BP-SEC-04).
+Task nay KHOANG lai hanh vi de chong regression.
+
+**Regression test.** `tests/business/bp-sync-02-closed.test.js` (3 test).
+GREEN: 3/3 pass — whitelist entity con nguyen, entity injection van bi tu choi
+voi reason `invalid_entity`, `resolveSyncTable` tra `null` cho bang ngoai danh sach.
+
+**Test result.** PASS 3/3. Full suite BeerPOS (sau Task 6): 127 suite / 2186 test.
+
+---
+
+## Tổng kết Phase 2 (BeerPOS)
+
+| Finding | Commit | Test | Kết quả |
+|---|---|---|---|
+| BP-BIZ-01 | `3f97456` | bp-biz-01-payment-ledger.test.js (6) | PASS |
+| BP-BIZ-02 | `734b836` | bp-biz-02-sale-update-atomic.test.js (4) | PASS |
+| BP-BIZ-03 | `46f3576` | bp-biz-03-reward-row.test.js (1) | PASS |
+| BP-BIZ-04 | `824239b` | bp-biz-04-keg-return.test.js (2) | PASS |
+| BP-SYNC-01 | `3569ff0` | bp-sync-01-push-idempotency.test.js (4) | PASS |
+| BP-SYNC-02 | (không đổi code) | bp-sync-02-closed.test.js (3) | PASS |
+
+Tổng: 20 test Phase 2 mới, full suite 127 suite / 2186 test PASS.
+KHÔNG migration. KHÔNG deploy.
+
+---
+
 ## Kiem soat pham vi (scope)
 
 ### BeerPOS — file thay doi
-
 - `server.js` (modified)
 - `routes/api/backup.js` (modified)
 - `routes/api/settings.js` (modified)
@@ -350,6 +560,21 @@ muon.
 - `tests/security/bp-sec-04-sync-whitelist.test.js` (new)
 - `tests/security/bp-sec-05-settings-redaction.test.js` (new)
 - `deploy/nginx/proposed/*.conf` (new)
+
+### BeerPOS — file thay doi (Phase 2)
+
+- `routes/api/payments.js` (modified — BP-BIZ-01)
+- `routes/api/sales.js` (modified — BP-BIZ-02, BP-BIZ-03)
+- `routes/api/kegs.js` (modified — BP-BIZ-04)
+- `routes/api/sync.js` (modified — BP-SYNC-01)
+- `public/sw.v2.js` (modified — BP-SYNC-01)
+- `public/sync.js` (modified — BP-SYNC-01)
+- `tests/business/bp-biz-01-payment-ledger.test.js` (new)
+- `tests/business/bp-biz-02-sale-update-atomic.test.js` (new)
+- `tests/business/bp-biz-03-reward-row.test.js` (new)
+- `tests/business/bp-biz-04-keg-return.test.js` (new)
+- `tests/business/bp-sync-01-push-idempotency.test.js` (new)
+- `tests/business/bp-sync-02-closed.test.js` (new)
 
 ### BeerZaloHub — file thay doi
 
@@ -382,4 +607,8 @@ Khong reset, khong checkout pha thay doi, khong merge.
 - KHONG bat/tat worker production.
 - KHONG replay job cu.
 - KHONG sua du lieu cong no lich su.
-- KHONG chuyen sang Phase 2 (P1) hay Phase 3 (OPS).
+- KHONG chuyen sang Phase 3 (OPS) — Phase 3 la BeerZaloHub, pham vi khac repo.
+
+> Ghi chu: Phase 2 (BeerPOS P1) da duoc trien khai tren branch
+> `feature/decision-01-remediation` theo quyet dinh cua chu du an.
+> Moi thay doi VAN CHUA duoc merge vao production branch va CHUA deploy.
