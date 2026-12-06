@@ -369,6 +369,24 @@ router.post('/push', (req, res) => {
     // khi có conflict hoặc item lỗi).
     const applied = [];
     const failed = [];
+    const duplicates = [];
+
+    /**
+     * SSOT (DECISION-01 BP-SYNC-01): `/push` phai DEDUP nhu `/batch`.
+     *
+     * Key dedup = `sync_id` + `entity` + `entity_id` + `action`, noi bang
+     * `|` — de cung mot `sync_id` cho hai entity khac nhau khong bi anh huong.
+     *
+     * Client CU (khong gui `sync_id`) → key = null → KHONG dedup, van xu ly
+     * binh thuong (backward compatible).
+     */
+    const dedupKey = (change) => {
+      if (!change || !change.sync_id) return null;
+      return [change.sync_id, change.entity, change.entity_id, change.action].join('|');
+    };
+
+    const persistedDedup = loadPersistedDedup(changes.map(dedupKey).filter(Boolean));
+    const newlyApplied = [];
 
     changes.forEach((change, idx) => {
       const { entity, entity_id, action, data, client_updated_at } = change;
@@ -381,6 +399,15 @@ router.post('/push', (req, res) => {
       const tableName = resolveSyncTable(entity);
       if (!tableName) {
         failed.push({ index: idx, entity, entity_id, reason: 'invalid_entity' });
+        return;
+      }
+
+      // ── BP-SYNC-01: dedup theo `sync_id` ────────────────────────────────
+      // Retry offline (mang chap, server restart) gui lai cung mot change →
+      // phai bao duplicate, KHONG ghi lai (tranh trung sale/payment).
+      const key = dedupKey(change);
+      if (key && persistedDedup.has(key)) {
+        duplicates.push({ index: idx, entity, entity_id, sync_id: change.sync_id });
         return;
       }
 
@@ -403,6 +430,7 @@ router.post('/push', (req, res) => {
           default: break;
         }
         applied.push({ index: idx, entity, entity_id });
+        if (key) newlyApplied.push(key);
         synced++;
       } catch (itemErr) {
         // Lỗi cục bộ 1 item → không chặn các item còn lại
@@ -410,10 +438,14 @@ router.post('/push', (req, res) => {
       }
     });
 
+    // Ghi cac key vua apply vao `sync_dedup` (song song voi `/batch`).
+    persistDedup(newlyApplied);
+
     res.json({
       success: true,
       synced,
       conflicts,
+      duplicates,
       applied,
       failed,
       synced_at: new Date().toISOString(),
