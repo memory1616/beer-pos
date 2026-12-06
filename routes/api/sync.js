@@ -4,6 +4,10 @@ const db = require('../../database');
 const logger = require('../../src/utils/logger');
 const { deleteSaleRestoringInventory } = require('../../src/services/saleDelete');
 const RegionService = require('../../src/services/RegionService');
+const {
+  isAllowedSyncEntity,
+  resolveSyncTable
+} = require('../../middleware/sync-guard');
 
 /**
  * Tự động điều phố đơn theo khu vực của khách hàng.
@@ -160,6 +164,13 @@ function toSlug(name) {
 }
 
 // Entity name → table name mapping
+//
+// ── BP-SEC-04 (DECISION-01 Phase 1) ────────────────────────────────────────
+// Truoc day: `ENTITY_TO_TABLE[entity] || (entity + 's')` → user input duoc
+// noi truc tiep vao SQL. Bay gio chi dung whitelist CUNG DIA trong
+// `middleware/sync-guard.js`; KHONG co fallback, KHONG noi suy ten bang.
+// Map duoi day CHI con dung cho duyet danh sach bang khi pull (khong phai
+// noi suy ten bang tu input).
 const ENTITY_TO_TABLE = {
   'customer': 'customers', 'product': 'products', 'sale': 'sales',
   'expense': 'expenses', 'payment': 'payments', 'keg_transaction': 'keg_transactions_log',
@@ -201,7 +212,7 @@ router.post('/batch', async (req, res) => {
       failed++;
       continue;
     }
-    if (!entity || !['customer', 'product', 'sale', 'expense', 'payment', 'keg_transaction'].includes(entity)) {
+    if (!isAllowedSyncEntity(entity)) {
       results.push({ syncId, success: false, error: 'Invalid entity' });
       failed++;
       continue;
@@ -219,7 +230,14 @@ router.post('/batch', async (req, res) => {
     }
 
     try {
-      const tableName = ENTITY_TO_TABLE[entity] || (entity + 's');
+      // Whitelist cung dia — tra null neu entity khong hop le (khong bao gio
+      // noi suy ten bang tu input).
+      const tableName = resolveSyncTable(entity);
+      if (!tableName) {
+        results.push({ syncId, success: false, error: 'Invalid entity' });
+        failed++;
+        continue;
+      }
 
       // Conflict check
       if (data?.id && client_updated_at) {
@@ -359,7 +377,13 @@ router.post('/push', (req, res) => {
         return;
       }
 
-      const tableName = ENTITY_TO_TABLE[entity] || (entity + 's');
+      // ── BP-SEC-04: whitelist cung dia, KHONG fallback `entity + 's'` ──────
+      const tableName = resolveSyncTable(entity);
+      if (!tableName) {
+        failed.push({ index: idx, entity, entity_id, reason: 'invalid_entity' });
+        return;
+      }
+
       if (entity_id && client_updated_at) {
         const serverRow = db.prepare(`SELECT updated_at FROM ${tableName} WHERE id = ?`).get(entity_id);
         if (serverRow && serverRow.updated_at && new Date(serverRow.updated_at) > new Date(client_updated_at)) {

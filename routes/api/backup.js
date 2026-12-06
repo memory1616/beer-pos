@@ -4,8 +4,14 @@ const fs = require('fs');
 const path = require('path');
 const logger = require('../../src/utils/logger');
 const Database = require('better-sqlite3');
+const { requireApiAdmin } = require('../../middleware/api-gate');
+const {
+  BACKUP_DIR,
+  ALLOW_HTTP_RESTORE,
+  isAllowedBackupName,
+  resolveBackupFile
+} = require('../../middleware/backup-guard');
 
-const BACKUP_DIR = path.join(__dirname, '../../backup');
 const DB_PATH = path.join(__dirname, '../../database.sqlite');
 
 // Ensure backup directory exists
@@ -91,28 +97,72 @@ router.get('/create', async (req, res) => {
 });
 
 // GET /api/backup/download/:file - Download backup file
-router.get('/download/:file', (req, res) => {
-  const file = req.params.file;
-  const filePath = path.join(BACKUP_DIR, file);
+//
+// ── BP-SEC-02 ───────────────────────────────────────────────────────────────
+// Truoc DECISION-01: `path.join(BACKUP_DIR, req.params.file)` → tuyen doi duong
+// dan doc duoc BAT KY file tren may (ke ca database.sqlite chua cong no).
+// Bay gio: ten file phai la "ten don" + dung duoi/tien to san sinh + duong dan
+// canonical phai nam trong thu muc backup. Sai → 400, khong phai 404.
+router.get('/download/:file', requireApiAdmin, (req, res) => {
+  const raw = req.params.file;
 
-  if (!fs.existsSync(filePath)) {
+  if (!isAllowedBackupName(raw)) {
+    logger.warn('[BACKUP] Rejected backup download with invalid name', { raw });
+    return res.status(400).json({ error: 'Tên file backup không hợp lệ' });
+  }
+
+  const filePath = resolveBackupFile(raw);
+  if (!filePath) {
+    logger.warn('[BACKUP] Rejected backup download outside backup dir', { raw });
+    return res.status(400).json({ error: 'Tên file backup không hợp lệ' });
+  }
+
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
     return res.status(404).json({ error: 'File not found' });
   }
 
-  res.download(filePath, file);
+  res.download(filePath, path.basename(filePath));
 });
 
 // POST /api/backup/restore - Restore from backup
-router.post('/restore', async (req, res) => {
+//
+// ── BP-SEC-03 ───────────────────────────────────────────────────────────────
+// Truoc DECISION-01: endpoint nay KHONG co xac thuc → bat ky ai cung giu ten
+// file backup deu ghi de database dang chay (VACUUM INTO → mat du lieu cong no).
+// Bay gio:
+//   1. requireApiAdmin  → chi ADMIN moi toi.
+//   2. Gate HTTP restore: mac dinh OFF → 403 + runbook offline.
+//      Chi bat khi ALLOW_HTTP_RESTORE=true.
+//   3. Ten file phai qua cung kiem tra canonicalization nhu download.
+router.post('/restore', requireApiAdmin, async (req, res) => {
   const { filename } = req.body;
 
-  if (!filename) {
+  if (!filename || typeof filename !== 'string') {
     return res.status(400).json({ error: 'Filename required' });
   }
 
-  const backupPath = path.join(BACKUP_DIR, filename);
+  if (!isAllowedBackupName(filename)) {
+    return res.status(400).json({ error: 'Tên file backup không hợp lệ' });
+  }
 
-  if (!fs.existsSync(backupPath)) {
+  const backupPath = resolveBackupFile(filename);
+  if (!backupPath) {
+    return res.status(400).json({ error: 'Tên file backup không hợp lệ' });
+  }
+
+  // Gate HTTP restore: mac dinh OFF → 403 + runbook offline.
+  // Chi bat khi ALLOW_HTTP_RESTORE=true.
+  if (!ALLOW_HTTP_RESTORE) {
+    logger.warn('[BACKUP] HTTP restore refused — ALLOW_HTTP_RESTORE is not enabled');
+    return res.status(403).json({
+      error:
+        'Restore qua HTTP đang tắt. Hãy chạy quy trình khôi phục offline trên máy chủ (SSH + script vận hành).',
+      code: 'HTTP_RESTORE_DISABLED',
+      runbook: 'docs/remediation/DECISION_01_PRODUCTION_READINESS.md#bp-sec-03'
+    });
+  }
+
+  if (!fs.existsSync(backupPath) || !fs.statSync(backupPath).isFile()) {
     return res.status(404).json({ error: 'Backup file not found' });
   }
 

@@ -1,14 +1,24 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../../database');
+const {
+  isSecretSettingKey,
+  redactSettings,
+  REDACTED_PLACEHOLDER
+} = require('../../middleware/settings-redaction');
 
 // GET /api/settings - Get all settings
+//
+// ── BP-SEC-05 (DECISION-01 Phase 1) ────────────────────────────────────────
+// Truoc day: `SELECT * FROM settings` → tra TOAN BO bang, gom zalo_oa_access_token,
+// zalo_oa_secret_key, telegram_bot_token, secret Sepay/BeerZaloHub ...
+// Bay moi: secret duoc CHE, setting thuong giu nguyen.
 router.get('/', (req, res) => {
   try {
     const settings = db.prepare('SELECT * FROM settings').all();
     const result = {};
-    settings.forEach(s => result[s.key] = s.value);
-    res.json(result);
+    settings.forEach(s => { result[s.key] = s.value; });
+    res.json(redactSettings(result));
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -346,11 +356,22 @@ router.post('/qr-accounts/:id/toggle', (req, res) => {
 // ── GENERIC ROUTE - MUST BE LAST ───────────────────────────────
 
 // GET /api/settings/:key - Get specific setting
+//
+// ── BP-SEC-05: gia tri secret duoc CHE. Ghi van giu nguyen (can nghiep vu).
 router.get('/:key', (req, res) => {
   try {
     const setting = db.prepare('SELECT * FROM settings WHERE key = ?').get(req.params.key);
     if (!setting) {
       return res.status(404).json({ error: 'Setting not found' });
+    }
+    if (isSecretSettingKey(setting.key)) {
+      const hasValue =
+        setting.value !== undefined && setting.value !== null && setting.value !== '';
+      return res.json({
+        key: setting.key,
+        value: hasValue ? REDACTED_PLACEHOLDER : '',
+        redacted: true
+      });
     }
     res.json({ key: setting.key, value: setting.value });
   } catch (err) {
