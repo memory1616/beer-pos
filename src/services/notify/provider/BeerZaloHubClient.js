@@ -308,12 +308,29 @@ async function health() {
   /**
    * Một event hợp lệ về MẶC ĐỊNH (sẽ bị từ chối vì thiếu khoá bắt buộc),
    * nhưng đủ để chứng minh: mạng tới, chữ ký đúng, máy chủ sống.
+   *
+   * ⚠️ `occurredAt` PHẢI CỐ ĐỊNH, không dùng `new Date()`.
+   *
+   * Phía nhận định danh một event bằng `eventId` + HASH của payload thô. Cùng
+   * một `eventId` với payload KHÁC là `409 EVENT_ID_CONFLICT` — không phải
+   * lỗi mạng, mà là "cùng id, nội dung khác".
+   *
+   * Vì vậy một probe có `occurredAt` động sẽ đổi payload mỗi lần gọi → hash
+   * đổi → 409. Lần probe ĐẦU được nhận (202), và MỌI lần probe SAU bị 409.
+   *
+   * Hệ quả: `health()` coi 409 là "không kết nối được" → nút "kiểm tra kết
+   * nối" trong UI luôn báo lỗi, dù hệ thống hoàn toàn ổn. Đây là lỗi thật,
+   * đã xảy ra trên production.
+   *
+   * Mốc thời gian cố định cũng làm probe DETERMINISTIC: cùng payload → cùng
+   * hash → phía nhận coi là DUPLICATE (200) → vẫn chứng minh mạng + chữ ký
+   * còn sống, và không ghi thêm event nào.
    */
   const probe = {
     eventId: 'beerpos:PROBE:tx:0',
     eventType: 'PAYMENT_RECEIVED_SEPAY',
     source: 'beerpos',
-    occurredAt: new Date().toISOString(),
+    occurredAt: '1970-01-01T00:00:00.000Z',
     customer: { customerId: '0', customerName: null },
     transaction: { transactionId: '0', amount: 0, currency: 'VND' },
     metadata: {}
@@ -328,8 +345,15 @@ async function health() {
   /**
    * 400/422 = máy chủ SỐNG và đã xác thực chữ ký (nó từ chối vì LÝ DO NỘI
    * DUNG). 401/503 = không xác thực được → coi như không kết nối.
+   *
+   * 409 = `EVENT_ID_CONFLICT`: server ĐÃ nhận, ĐÃ xác thực chữ ký và trả lời
+   * vì `eventId` đã tồn tại với nội dung khác. Đó cũng là bằng chứng máy chủ
+   * sống và chữ ký đúng — nên nó cũng là "alive".
+   *
+   * ⚠️ Trước đây 409 bị coi là "không kết nối được", và nút "kiểm tra kết nối"
+   * trong UI luôn báo lỗi. Đó là lỗi thật, đã xảy ra trên production.
    */
-  const alive = res.status === 400 || res.status === 422;
+  const alive = res.status === 400 || res.status === 422 || res.status === 409;
   return {
     success: alive,
     status: res.status,
