@@ -458,6 +458,16 @@ router.post('/return', (req, res) => {
 
     processReturn();
 
+    /**
+     * FIX (DECISION-01 BP-BIZ-04): `newState` CHUA BAO GIO duoc khai bao trong
+     * handler nay → `ReferenceError` SAU khi `processReturn()` da commit →
+     * HTTP 500 DU DB DA CAP NHAT.
+     *
+     * Cac handler sibling (`/deliver`, `/collect`, `/import`, `/sell-empty`)
+     * deu lay `const newState = getKegState();` ngay sau `processX()`.
+     */
+    const newState = getKegState();
+
     socketServer.emitKegUpdated(newState);
     socketServer.emitCustomerUpdated({ id: customerId });
 
