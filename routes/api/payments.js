@@ -4,6 +4,8 @@ const db = require('../../database');
 const logger = require('../../src/utils/logger');
 const AuditService = require('../../src/services/AuditService');
 const DebtLedgerService = require('../../src/services/debt/DebtLedgerService');
+const DebtPaymentService = require('../../src/services/debt/DebtPaymentService');
+const { SOURCES } = require('../../src/services/debt/constants');
 
 // Helper: log keg balance adjustment to keg_transactions_log
 function logKegBalanceChange(customerId, change, note, req) {
@@ -167,7 +169,7 @@ router.post('/', (req, res) => {
   }
 
   try {
-    const { customerId, amount, note } = req.body;
+    const { customerId, amount, note, saleId } = req.body;
     const custId = validateId(customerId);
     const amountValue = parseFloat(amount);
 
@@ -177,27 +179,44 @@ router.post('/', (req, res) => {
       return res.status(404).json({ error: 'Không tìm thấy khách hàng' });
     }
 
-    // Insert payment using transaction
-    const createPayment = db.transaction(() => {
-      // Insert payment record
-      db.prepare('INSERT INTO payments (customer_id, amount, note) VALUES (?, ?, ?)').run(
-        custId,
-        amountValue,
-        note || 'Thanh toán công nợ'
-      );
-
-      // Update customer debt (reduce debt)
-      const newDebt = Math.max(0, (customer.debt || 0) - amountValue);
-      db.prepare('UPDATE customers SET debt = ? WHERE id = ?').run(newDebt, custId);
-
-      return newDebt;
+    /**
+     * SSOT (DECISION-01 BP-BIZ-01): mọi thay đổi số dư công nợ PHẢI đi qua
+     * `DebtPaymentService.recordPayment()`.
+     *
+     * Handler cũ ghi `payments` + `UPDATE customers.debt` trực tiếp và KHÔNG
+     * ghi `debt_transactions` → `debt_transactions` là SSOT nhưng bị bỏ qua,
+     * nên `computeBalance()` trả về 0 trong khi `customers.debt` khác 0.
+     * Hệ quả: mọi thay toán tay trên UI không sinh job thông báo Zalo, và
+     * thanh toán vượt số dư nợ vẫn được chấp nhận.
+     *
+     * `recordPayment()` xử lý TẤT CẢ: kiểm tra quyền, chặn thanh toán vượt,
+     * ghi bút toán append-only, đồng bộ mirror `customers.debt`, cập nhật
+     * `order_debts`, ghi audit log và tạo job thông báo TRONG CÙNG transaction.
+     */
+    const result = DebtPaymentService.recordPayment({
+      customerId: custId,
+      amount: amountValue,
+      user: req.user,
+      note: note || undefined,
+      saleId: saleId || undefined,
+      source: SOURCES.MANUAL_UI,
     });
 
-    const newDebt = createPayment();
+    if (!result.success) {
+      const isPermission = result.code === 'NO_PERMISSION';
+      return res.status(isPermission ? 403 : 400).json({
+        error: result.error,
+        code: result.code || undefined,
+        balanceBefore: result.balanceBefore,
+      });
+    }
 
     res.json({
       success: true,
-      newDebt: newDebt,
+      newDebt: result.balanceAfter,
+      transactionId: result.transactionId,
+      balanceBefore: result.balanceBefore,
+      balanceAfter: result.balanceAfter,
       message: `Đã thanh toán ${amountValue.toLocaleString('vi-VN')} đ`
     });
   } catch (err) {
