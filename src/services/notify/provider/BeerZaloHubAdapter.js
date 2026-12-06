@@ -277,7 +277,8 @@ class BeerZaloHubAdapter extends BaseNotificationProvider {
         occurredAt: msg.occurredAt || null,
         businessDate: msg.businessDate || null,
         referenceType: msg.referenceType || null,
-        note: msg.note || null
+        note: msg.note || null,
+        title: Phase2KWiring.readNotifyTitle()
       });
     }
 

@@ -24,7 +24,7 @@
  *     eventId, eventType, source, occurredAt,
  *     customer: { customerId, customerName },
  *     transaction: { transactionId, amount, balanceBefore?, balanceAfter?, currency },
- *     metadata: { paymentMethod?, transactionType?, source?, businessDate?, referenceType?, note? }
+ *     metadata: { paymentMethod?, transactionType?, source?, businessDate?, referenceType?, title?, note? }
  *   }
  */
 
@@ -170,6 +170,10 @@ function buildEventId(eventType, transactionId) {
  * @param {string} [params.referenceType]
  * @param {string} [params.note]
  * @param {string} [params.paymentMethod]
+ * @param {string} [params.title] - tiêu đề thông báo, lấy từ setting
+ *   `debt_notify_title` của BeerPOS. Đây là CÀI ĐẶT của người dùng, nên
+ *   nó đi kèm sự kiện: mỗi quán một tên khác ("Bia Tươi Gia Huy — Cập
+ *   nhật công nợ"). Không có title → phía nhận dùng tiêu đề mặc định.
  * @returns {object|null} event, hoặc null khi dữ liệu không đủ để dựng
  */
 function buildEvent({
@@ -186,7 +190,8 @@ function buildEvent({
   businessDate = null,
   referenceType = null,
   note = null,
-  paymentMethod = null
+  paymentMethod = null,
+  title = null
 } = {}) {
   if (!Object.values(EVENT_TYPES).includes(eventType)) return null;
 
@@ -210,6 +215,7 @@ function buildEvent({
   if (businessDate) metadata.businessDate = truncate(businessDate, 20);
   if (referenceType) metadata.referenceType = truncate(referenceType, 50);
   if (note) metadata.note = truncate(note, 300);
+  if (title) metadata.title = truncate(title, 200);
 
   const event = {
     eventId: buildEventId(eventType, txId),

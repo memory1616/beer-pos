@@ -163,6 +163,7 @@ describe('BeerZaloHubEventBuilder', () => {
       'source',
       'businessDate',
       'referenceType',
+      'title',
       'note'
     ]);
     for (const key of Object.keys(event.metadata)) {
@@ -175,6 +176,46 @@ describe('BeerZaloHubEventBuilder', () => {
     expect(text).not.toContain('bank');
     expect(text).not.toContain('secret');
     expect(text).not.toContain('token');
+  });
+
+  test('tiêu đề thông báo đi kèm sự kiện', () => {
+    const custId = makeCustomer('title');
+
+    const withTitle = EventBuilder.buildEvent({
+      eventType: 'PAYMENT_RECEIVED_SEPAY',
+      customerId: custId,
+      transactionId: 250,
+      amount: 100000,
+      title: 'Bia Tươi Gia Huy — Cập nhật công nợ'
+    });
+    expect(withTitle.metadata.title).toBe('Bia Tươi Gia Huy — Cập nhật công nợ');
+
+    /**
+     * Không có title → KHÔNG gửi khoá rỗng. Phía nhận có sẵn tiêu đề mặc
+     * định; gửi chuỗi rỗng là một nội dung sai, không phải "không có gì".
+     */
+    const withoutTitle = EventBuilder.buildEvent({
+      eventType: 'PAYMENT_RECEIVED_SEPAY',
+      customerId: custId,
+      transactionId: 251,
+      amount: 100000
+    });
+    expect(withoutTitle.metadata.title).toBeUndefined();
+    expect(
+      Object.prototype.hasOwnProperty.call(withoutTitle.metadata, 'title')
+    ).toBe(false);
+  });
+
+  test('tiêu đề quá dài bị cắt, không vượt giới hạn của hợp đồng', () => {
+    const custId = makeCustomer('titletooLong');
+    const event = EventBuilder.buildEvent({
+      eventType: 'PAYMENT_RECEIVED_SEPAY',
+      customerId: custId,
+      transactionId: 260,
+      amount: 100000,
+      title: 'A'.repeat(500)
+    });
+    expect(event.metadata.title.length).toBe(200);
   });
 
   test('thiếu số dư → KHÔNG gửi khoá số dư (không bịa số 0)', () => {

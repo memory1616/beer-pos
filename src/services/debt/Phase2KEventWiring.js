@@ -23,6 +23,28 @@
  */
 
 const EventBuilder = require('../notify/provider/BeerZaloHubEventBuilder');
+const { getSettingString } = require('../../utils/settings');
+
+/**
+ * Đọc tiêu đề thông báo từ cài đặt của người dùng.
+ *
+ * ⚠️ VÌ SAO tiêu đề đi KÈM sự kiện:
+ *   Đây là CÀI ĐẶT của từng quán, không phải của hệ thống. Quán "Bia Tươi
+ *   Gia Huy" muốn tiêu đề "Bia Tươi Gia Huy — Cập nhật công nợ", quán khác
+ *   muốn tên riêng. Nếu BeerZaloHub tự đặt tiêu đề, nó sẽ nói tên quán
+ *   của MỘT quán khác — lỗi mà khách đọc thấy ngay.
+ *
+ * ⚠️ VÌ SAO trả `null` khi chưa có cài đặt:
+ *   Phía nhận có sẵn một tiêu đề mặc định. Gửi `null` nghĩa là "không có
+ *   gì để nói", và phía nhận tự lo. Gửi chuỗi rỗng nghĩa là "tiêu đề rỗng",
+ *   và đó là một nội dung sai.
+ *
+ * @returns {string|null}
+ */
+function readNotifyTitle() {
+  const title = getSettingString('debt_notify_title', null);
+  return title ? String(title).trim() || null : null;
+}
 
 /**
  * ⚠️ Provider factory được require LAZILY (trong hàm), không ở đầu file.
@@ -257,7 +279,8 @@ function buildPhase2kEventFromJob(job = {}) {
     paymentMethod,
     occurredAt: job.occurred_at || null,
     businessDate: job.business_date || null,
-    note: job.note || null
+    note: job.note || null,
+    title: readNotifyTitle()
   });
 }
 
@@ -270,5 +293,6 @@ module.exports = {
   isBeerZaloHubProvider,
   isPhase2kEventsEnabled,
   buildPhase2kJobFields,
-  buildPhase2kEventFromJob
+  buildPhase2kEventFromJob,
+  readNotifyTitle
 };
