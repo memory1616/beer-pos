@@ -90,11 +90,16 @@ const BALANCE_DIRECTION_BY_EVENT_TYPE = {
  *
  * ⚠️ Đây là metadata KHÔNG NHẠY CẢM: nó nói "sự kiện này đến từ đâu", không
  * nói "ai đã chuyển tiền và qua tài khoản nào".
+ *
+ * ⚠️ `SEPAY` và `COMMAND` là nguồn dùng ở TẦNG THÔNG BÁO (không phải ở tầng
+ * ledger) — xem giải thích cùng bảng trong `Phase2KEventWiring`.
  */
 const PAYMENT_METHOD_BY_SOURCE = {
   SYSTEM: 'sepay',
+  SEPAY: 'sepay',
   MANUAL_UI: 'manual',
   ZALO: 'command',
+  COMMAND: 'command',
   DRIVER_CASH: 'driver_cash',
   POS: 'pos',
   RECONCILIATION: 'reconciliation',

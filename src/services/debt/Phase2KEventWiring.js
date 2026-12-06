@@ -95,11 +95,20 @@ const PAYMENT_EVENT_TYPE_BY_METHOD = {
  * ⚠️ `SYSTEM` là nguồn của SePay — nhưng KHÔNG phải nguồn DUY NHẤT: cron
  * đối soát cũng ghi bằng `SYSTEM`. Vì vậy nguồn ghi KHÔNG đủ để kết luận
  * "đây là SePay" — người gọi phải nói rõ bằng `paymentMethod`.
+ *
+ * ⚠️ `SEPAY` và `COMMAND` là nguồn dùng ở TẦNG THÔNG BÁO (không phải ở
+ * tầng ledger): `DebtNotifyService` ghi job với `source` là nguồn mà
+ * NGUỒN ĐÓ dùng để sinh thông báo — `SEPAY` cho thanh toán SePay, `COMMAND`
+ * cho lệnh `+`/`-` từ Zalo. Không có hai khoá này thì job đi qua đường
+ * dispatch sẽ bị gắn nhãn tiền mặt, và một thanh toán SePay sẽ thành
+ * `PAYMENT_RECORDED_MANUALLY` — tin nhắn sai nhãn cho khách.
  */
 const PAYMENT_METHOD_BY_SOURCE = {
   SYSTEM: 'sepay',
+  SEPAY: 'sepay',
   MANUAL_UI: 'manual',
   ZALO: 'command',
+  COMMAND: 'command',
   DRIVER_CASH: 'driver_cash',
   POS: 'pos',
   RECONCILIATION: 'reconciliation',
@@ -190,6 +199,7 @@ function isPhase2kEventsEnabled() {
  *
  * @param {object} ctx - ctx của transactional outbox (từ DebtLedgerService)
  * @param {object} [opts]
+ * @param {string} [opts.transactionType] - ghi đè loại bút toán
  * @param {string} [opts.paymentMethod] - ghi đè phương thức thanh toán
  * @param {string} [opts.phase2kEventType] - ghi đè loại event (đã biết trước)
  * @returns {object|null} các trường để ghi vào `debt_notification_jobs`
@@ -198,7 +208,7 @@ function buildPhase2kJobFields(ctx = {}, opts = {}) {
   if (!isBeerZaloHubProvider()) return null;
   if (!isPhase2kEventsEnabled()) return null;
 
-  const transactionType = ctx.transactionType || null;
+  const transactionType = opts.transactionType || ctx.transactionType || null;
   const source = ctx.source || null;
   const paymentMethod = opts.paymentMethod || paymentMethodForSource(source);
   const phase2kEventType =
@@ -250,7 +260,18 @@ function buildPhase2kEventFromJob(job = {}) {
    * Vì vậy số tiền ở đây luôn là giá trị TUYỆT ĐỐI, và dấu được quyết định
    * bởi LOẠI EVENT — không phải bởi hướng của bút toán.
    */
-  const amount = Number(job.amount) || 0;
+  /**
+   * ⚠️ `let`, KHÔNG phải `const`: nhánh DEBT_ADJUSTED bên dưới gán lại.
+   *
+   * ⚠️ VÌ SAO `const` ở đây là MỘT LỖI NGẦM:
+   *   Gán lại một `const` trong file KHÔNG ở strict mode KHÔNG ném lỗi — nó
+   *   bị BỎ QUA âm thầm. Nghĩa là nhánh điều chỉnh chạy nhưng không có tác
+   *   dụng gì, và `amount` vẫn là số tiền thô (dương) thay vì số tiền
+   *   THEO QUY ƯỚC HỢP ĐỒNG (có dấu). Phía nhận kiểm tra tính nhất quán
+   *   sổ cái → event bị từ chối (400) → thông báo điều chỉnh không tới
+   *   khách. ESLint bắt được (`no-const-assign`).
+   */
+  let amount = Number(job.amount) || 0;
   const balanceBefore = job.balance_before ?? null;
   const balanceAfter = job.balance_after ?? null;
 

@@ -1,0 +1,339 @@
+/**
+ * PHASE 2K — JOB PHẢI MANG ĐỦ DỮ LIỆU SỰ KIỆN
+ * ─────────────────────────────────────────────────────────────────────────────
+ * LỖI ĐANG GẶP (production, job 48):
+ *
+ *   last_error = "Không đủ dữ liệu để dựng sự kiện Phase 2K"
+ *   last_error_code = INVALID_CONTENT
+ *   provider = beer_zalo_hub
+ *   transaction_type = NULL, phase2k_event_type = NULL, payment_method = NULL
+ *
+ * NGUYÊN NHÂN GỐC:
+ *   `Phase2KWiring.buildPhase2kJobFields()` suy ra loại event Phase 2K từ
+ *   `transaction_type` (+ `source`). Nhưng nhiều đường gọi tạo job KHÔNG
+ *   truyền `transaction_type` → wiring không suy ra được loại event → trả
+ *   `null` → job được ghi vào DB KHÔNG có cột Phase 2K nào.
+ *
+ *   Lỗi này chỉ lộ ra MUỘN, ở worker, khi adapter dựng event từ job → và
+ *   lúc đó nó là lỗi VĨNH VIỄN (retryable = false) → thông báo KHÔNG BAO
+ *   GIỜ được gửi.
+ *
+ * PHẠM VI TEST:
+ *   1. Job "ghi nợ tay" qua lệnh Zalo (`-`) mang đủ dữ liệu Phase 2K.
+ *   2. Job "thanh toán" mang đủ dữ liệu Phase 2K.
+ *   3. Job SePay mang đúng nhãn `sepay` (chuyển khoản), không phải tiền mặt.
+ *   4. Adapter dựng được event từ chính dòng job đó (không lỗi nữa).
+ */
+process.env.NODE_ENV = 'test';
+
+const db = require('../../database');
+const DebtNotifyService = require('../../src/services/debt/DebtNotifyService');
+const Phase2KWiring = require('../../src/services/debt/Phase2KEventWiring');
+const { BeerZaloHubAdapter } = require('../../src/services/notify/provider/BeerZaloHubAdapter');
+
+jest.setTimeout(20000);
+
+// ── Fixture ──────────────────────────────────────────────────────────────────
+
+const SETTINGS = [
+  'debt_notify_provider',
+  'beerzalohub_events_enabled',
+  'debt_notify_enabled',
+  'debt_notify_manual_debt',
+  'debt_notify_title'
+];
+
+const saved = {};
+const createdCustomers = [];
+const createdJobs = [];
+
+function setSetting(key, value) {
+  db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(key, String(value));
+}
+
+function makeCustomer() {
+  const info = db
+    .prepare(
+      `INSERT INTO customers (name, phone, debt, archived, created_at, updated_at)
+       VALUES (?, '', 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+    )
+    .run(`__PHASE2K_PAYLOAD_${Date.now()}_${createdCustomers.length + 1}`);
+  createdCustomers.push(info.lastInsertRowid);
+  return info.lastInsertRowid;
+}
+
+function readJob(jobId) {
+  return db.prepare('SELECT * FROM debt_notification_jobs WHERE id = ?').get(jobId);
+}
+
+beforeAll(() => {
+  SETTINGS.forEach((k) => {
+    const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(k);
+    saved[k] = row ? row.value : null;
+  });
+
+  // Provider BeerZaloHub + cờ Phase 2K BẬT → job phải mang dữ liệu sự kiện.
+  setSetting('debt_notify_provider', 'beer_zalo_hub');
+  setSetting('beerzalohub_events_enabled', '1');
+  setSetting('debt_notify_enabled', '1');
+  setSetting('debt_notify_manual_debt', '1');
+  setSetting('debt_notify_title', 'Bia Tươi Gia Huy — Cập nhật công nợ');
+});
+
+afterAll(() => {
+  SETTINGS.forEach((k) => {
+    if (saved[k] === null || saved[k] === undefined) {
+      db.prepare('DELETE FROM settings WHERE key = ?').run(k);
+    } else {
+      setSetting(k, saved[k]);
+    }
+  });
+  for (const id of createdJobs) {
+    try {
+      db.prepare('DELETE FROM debt_notification_jobs WHERE id = ?').run(id);
+    } catch (_) {
+      /* ignore */
+    }
+  }
+  for (const id of createdCustomers) {
+    try {
+      db.prepare('DELETE FROM debt_notification_jobs WHERE customer_id = ?').run(id);
+      db.prepare('DELETE FROM debt_transactions WHERE customer_id = ?').run(id);
+      db.prepare('DELETE FROM customers WHERE id = ?').run(id);
+    } catch (_) {
+      /* ignore */
+    }
+  }
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 1. Lệnh `-` (ghi nợ tay) — job phải mang đủ dữ liệu Phase 2K
+// ═════════════════════════════════════════════════════════════════════════════
+describe('Job lệnh `-` (ghi nợ tay) mang dữ liệu Phase 2K', () => {
+  test('job có transaction_type + phase2k_event_type + payment_method', () => {
+    const custId = makeCustomer();
+
+    const res = DebtNotifyService.enqueueManualDebtNotification({
+      customerId: custId,
+      customerName: 'Khách Lệnh',
+      transactionId: 991001,
+      amount: 130000,
+      balanceBefore: 940000,
+      balanceAfter: 1070000,
+      source: 'COMMAND'
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.jobId).toBeTruthy();
+    createdJobs.push(res.jobId);
+
+    const job = readJob(res.jobId);
+    expect(job.transaction_type).toBe('MANUAL_DEBT');
+    expect(job.phase2k_event_type).toBe('DEBT_CREATED');
+    expect(job.payment_method).toBe('command');
+  });
+
+  test('adapter dựng được event từ chính dòng job đó', () => {
+    const custId = makeCustomer();
+
+    const res = DebtNotifyService.enqueueManualDebtNotification({
+      customerId: custId,
+      customerName: 'Khách Lệnh',
+      transactionId: 991002,
+      amount: 130000,
+      balanceBefore: 940000,
+      balanceAfter: 1070000,
+      source: 'COMMAND'
+    });
+    expect(res.success).toBe(true);
+    createdJobs.push(res.jobId);
+
+    const job = readJob(res.jobId);
+
+    // Đây là chỗ lỗi "Không đủ dữ liệu để dựng sự kiện Phase 2K" xảy ra.
+    const event = Phase2KWiring.buildPhase2kEventFromJob({
+      customer_id: job.customer_id,
+      customer_name: job.customer_name,
+      transaction_id: job.transaction_id,
+      amount: job.amount,
+      balance_before: job.balance_before,
+      balance_after: job.balance_after,
+      transaction_type: job.transaction_type,
+      source: job.source,
+      payment_method: job.payment_method,
+      phase2k_event_type: job.phase2k_event_type,
+      occurred_at: job.occurred_at,
+      business_date: job.business_date,
+      note: job.note
+    });
+
+    expect(event).toBeTruthy();
+    expect(event.eventType).toBe('DEBT_CREATED');
+    expect(event.transaction.transactionId).toBe('991002');
+    expect(event.metadata.paymentMethod).toBe('command');
+
+    // Adapter thật cũng phải dựng được event (không rơi vào nhánh lỗi).
+    const adapter = new BeerZaloHubAdapter({ client: { sendDebtEvent: jest.fn(), getConfig: () => ({}) } });
+    const built = adapter.buildEventFromJob({
+      customerId: job.customer_id,
+      customerName: job.customer_name,
+      transactionId: job.transaction_id,
+      amount: job.amount,
+      balanceBefore: job.balance_before,
+      balanceAfter: job.balance_after,
+      transactionType: job.transaction_type,
+      source: job.source,
+      paymentMethod: job.payment_method,
+      phase2kEventType: job.phase2k_event_type,
+      occurredAt: job.occurred_at,
+      businessDate: job.business_date,
+      note: job.note
+    });
+    expect(built).toBeTruthy();
+    expect(built.eventType).toBe('DEBT_CREATED');
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 2. Job thanh toán — mang đủ dữ liệu Phase 2K
+// ═════════════════════════════════════════════════════════════════════════════
+describe('Job thanh toán mang dữ liệu Phase 2K', () => {
+  test('thanh toán ghi tay → PAYMENT_RECORDED_MANUALLY', () => {
+    const custId = makeCustomer();
+
+    const res = DebtNotifyService.enqueuePaymentNotification({
+      customerId: custId,
+      customerName: 'Khách Trả Tiền',
+      transactionId: 991003,
+      amount: 100000,
+      applied: 100000,
+      credit: 0,
+      balanceBefore: 500000,
+      balanceAfter: 400000,
+      source: 'MANUAL_UI'
+    });
+
+    expect(res.success).toBe(true);
+    createdJobs.push(res.jobId);
+
+    const job = readJob(res.jobId);
+    expect(job.transaction_type).toBe('PAYMENT');
+    expect(job.phase2k_event_type).toBe('PAYMENT_RECORDED_MANUALLY');
+    expect(job.payment_method).toBe('manual');
+  });
+
+  test('thanh toán SePay → PAYMENT_RECEIVED_SEPAY + nhãn "chuyển khoản"', () => {
+    const custId = makeCustomer();
+
+    const res = DebtNotifyService.enqueuePaymentNotification({
+      customerId: custId,
+      customerName: 'Khách SePay',
+      transactionId: 991004,
+      amount: 600000,
+      applied: 600000,
+      credit: 0,
+      balanceBefore: 600000,
+      balanceAfter: 0,
+      source: 'SEPAY'
+    });
+
+    expect(res.success).toBe(true);
+    createdJobs.push(res.jobId);
+
+    const job = readJob(res.jobId);
+    expect(job.transaction_type).toBe('PAYMENT');
+    expect(job.phase2k_event_type).toBe('PAYMENT_RECEIVED_SEPAY');
+    expect(job.payment_method).toBe('sepay');
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 3. Wiring — suy ra loại event từ loại bút toán
+// ═════════════════════════════════════════════════════════════════════════════
+describe('Phase2KWiring — suy ra loại event', () => {
+  test('MANUAL_DEBT → DEBT_CREATED', () => {
+    expect(
+      Phase2KWiring.resolvePhase2kEventType({
+        transactionType: 'MANUAL_DEBT',
+        paymentMethod: 'command',
+        source: 'COMMAND'
+      })
+    ).toBe('DEBT_CREATED');
+  });
+
+  test('PAYMENT + sepay → PAYMENT_RECEIVED_SEPAY', () => {
+    expect(
+      Phase2KWiring.resolvePhase2kEventType({
+        transactionType: 'PAYMENT',
+        paymentMethod: 'sepay',
+        source: 'SEPAY'
+      })
+    ).toBe('PAYMENT_RECEIVED_SEPAY');
+  });
+
+  test('PAYMENT + manual → PAYMENT_RECORDED_MANUALLY', () => {
+    expect(
+      Phase2KWiring.resolvePhase2kEventType({
+        transactionType: 'PAYMENT',
+        paymentMethod: 'manual',
+        source: 'MANUAL_UI'
+      })
+    ).toBe('PAYMENT_RECORDED_MANUALLY');
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 4. DEBT_ADJUSTED — số tiền THEO QUY ƯỚC HỢP ĐỒNG (có dấu)
+// ═════════════════════════════════════════════════════════════════════════════
+describe('Phase2KWiring — DEBT_ADJUSTED dùng số tiền có dấu', () => {
+  test('điều chỉnh GIẢM nợ → amount ÂM (balanceAfter > balanceBefore)', () => {
+    const custId = makeCustomer();
+
+    const event = Phase2KWiring.buildPhase2kEventFromJob({
+      customer_id: custId,
+      transaction_id: 991010,
+      transaction_type: 'ADJUSTMENT',
+      phase2k_event_type: 'DEBT_ADJUSTED',
+      amount: 400000,
+      balance_before: 1000000,
+      balance_after: 1400000
+    });
+
+    expect(event).toBeTruthy();
+    expect(event.eventType).toBe('DEBT_ADJUSTED');
+
+    /**
+     * Quy ước hợp đồng: amount = balanceBefore - balanceAfter
+     * → 1.000.000 - 1.400.000 = -400.000 (ÂM: điều chỉnh TĂNG nợ).
+     *
+     * Phía nhận kiểm tra: balanceAfter = balanceBefore + (-1) * amount
+     * → 1.000.000 + 400.000 = 1.400.000 ✓
+     */
+    expect(event.transaction.amount).toBe(-400000);
+
+    const direction = -1;
+    const expected = event.transaction.balanceBefore + direction * event.transaction.amount;
+    expect(Math.abs(expected - event.transaction.balanceAfter)).toBeLessThanOrEqual(0.01);
+  });
+
+  test('điều chỉnh GIẢM nợ → amount DƯƠNG (balanceAfter < balanceBefore)', () => {
+    const custId = makeCustomer();
+
+    const event = Phase2KWiring.buildPhase2kEventFromJob({
+      customer_id: custId,
+      transaction_id: 991011,
+      transaction_type: 'ADJUSTMENT',
+      phase2k_event_type: 'DEBT_ADJUSTED',
+      amount: 400000,
+      balance_before: 1000000,
+      balance_after: 600000
+    });
+
+    expect(event).toBeTruthy();
+    expect(event.transaction.amount).toBe(400000);
+
+    const direction = -1;
+    const expected = event.transaction.balanceBefore + direction * event.transaction.amount;
+    expect(Math.abs(expected - event.transaction.balanceAfter)).toBeLessThanOrEqual(0.01);
+  });
+});

@@ -34,7 +34,7 @@ const OmiCallService = require('../OmiCallService');
 const NotificationJobService = require('../notify/NotificationJobService');
 const ProviderFactory = require('../notify/provider');
 const Phase2KWiring = require('./Phase2KEventWiring');
-const { PLATFORMS } = require('./constants');
+const { PLATFORMS, TRANSACTION_TYPES } = require('./constants');
 
 // ── Hằng số ──────────────────────────────────────────────────────────────────
 
@@ -589,8 +589,15 @@ function enqueuePaymentNotification(opts = {}) {
       /**
        * PHASE 2K — dữ liệu sự kiện (chỉ khi provider = beer_zalo_hub và
        * cờ `beerzalohub_events_enabled` đang BẬT).
+       *
+       * ⚠️ `transactionType` PHẢI được truyền. Đường dispatch này không
+       * đi qua transactional outbox, nên không có ai suy ra được loại bút
+       * toán cho nó. Thiếu `transactionType` → wiring không suy ra được loại
+       * event → job được ghi KHÔNG có cột Phase 2K → worker dựng event thất
+       * bại với lỗi VĨNH VIỄN và thông báo không bao giờ tới khách.
        */
       ...(Phase2KWiring.buildPhase2kJobFields(opts, {
+        transactionType: opts.transactionType || TRANSACTION_TYPES.PAYMENT,
         paymentMethod: opts.paymentMethod || null,
         phase2kEventType: opts.phase2kEventType || null
       }) || {}),
@@ -714,8 +721,14 @@ function enqueueManualDebtNotification(opts = {}) {
       /**
        * PHASE 2K — dữ liệu sự kiện (chỉ khi provider = beer_zalo_hub và
        * cờ `beerzalohub_events_enabled` đang BẬT).
+       *
+       * ⚠️ `transactionType` PHẢI được truyền — xem giải thích ở
+       * `enqueuePaymentNotification`. Đường ghi nợ tay qua lệnh Zalo là
+       * đường DUY NHẤT không tạo job trong transactional outbox, nên nó là
+       * nơi dễ mất dữ liệu Phase 2K nhất.
        */
       ...(Phase2KWiring.buildPhase2kJobFields(opts, {
+        transactionType: opts.transactionType || TRANSACTION_TYPES.MANUAL_DEBT,
         paymentMethod: opts.paymentMethod || null,
         phase2kEventType: opts.phase2kEventType || null
       }) || {}),

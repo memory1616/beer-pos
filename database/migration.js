@@ -1122,6 +1122,23 @@ function runAddMappingIdToCustomerGroupsMigration(db) {
   }
 }
 
+// ── Backfill dữ liệu sự kiện Phase 2K cho job cũ (076) ───────────────────────
+// Một số job cũ được ghi vào `debt_notification_jobs` mà KHÔNG có dữ liệu
+// Phase 2K → worker dựng event thất bại với lỗi VĨNH VIỄN → thông báo
+// không bao giờ tới khách. Migration này điền lại dữ liệu đó, đọc từ
+// `debt_transactions` (nguồn sự thật), KHÔNG đoán.
+function runBackfillPhase2kNotificationJobEventDataMigration(db) {
+  try {
+    const migration = require('./migrations/076_backfill_phase2k_notification_job_event_data');
+    migration.up(db);
+    log('[PHASE2K-BACKFILL] Migration 076 applied');
+    return { success: true };
+  } catch (e) {
+    log('[PHASE2K-BACKFILL] Migration error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1172,6 +1189,7 @@ module.exports = {
   runBackfillRewardDeductionMigration,
   runPhase2kNotificationJobColumnsMigration,
   runAddMappingIdToCustomerGroupsMigration,
+  runBackfillPhase2kNotificationJobEventDataMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,
