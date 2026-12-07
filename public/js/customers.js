@@ -20,6 +20,22 @@ function patchCustomerRow(customer) {
     phoneEl.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg> ' +
       escapeHtml(customer.phone || 'Chưa có SĐT');
   }
+
+  // Các số liệu còn lại (công nợ, doanh thu, KPI, tủ, địa chỉ…) có thể đã đổi
+  // sau khi sửa → vẽ lại toàn bộ dòng để không bị lệch.
+  // ⚠️ `customer` có thể là object MỘT PHẦN (kết quả PATCH) → phải gộp với
+  // bản ghi đầy đủ trong `customers`, nếu không các field khác sẽ bị xoá trắng.
+  const full = (typeof customers !== 'undefined' && Array.isArray(customers))
+    ? customers.find(function (c) { return String(c.id) === String(customer.id); })
+    : null;
+  const merged = full ? Object.assign({}, full, customer) : customer;
+
+  const fresh = renderCustomerCard(merged);
+  const tmp = document.createElement('div');
+  tmp.innerHTML = fresh;
+  const next = tmp.firstElementChild;
+  if (!next) return;
+  card.replaceWith(next);
 }
 
 const _custCardMap = new Map(); // id → DOM element
@@ -399,6 +415,24 @@ function formatVND(amount) {
   return new Intl.NumberFormat('vi-VN').format(num) + ' đ';
 }
 
+/**
+ * Rút gọn số tiền cho cột số liệu hẹp: 78.400.000 → "78,4tr".
+ * Giữ đơn vị ngắn gọn để cột không đẩy tên khách bị thu hẹp.
+ */
+function formatVNDCompact(amount) {
+  var num = Number(amount) || 0;
+  if (Math.abs(num) >= 1000000000) {
+    return (num / 1000000000).toFixed(1).replace('.', ',') + 't';
+  }
+  if (Math.abs(num) >= 1000000) {
+    return (num / 1000000).toFixed(1).replace('.', ',') + 'tr';
+  }
+  if (Math.abs(num) >= 1000) {
+    return Math.round(num / 1000) + 'k';
+  }
+  return String(num);
+}
+
 /** Chữ cái đầu của tên — giúp quét danh sách bằng mắt. */
 function initialOf(name) {
   var s = String(name || '').trim();
@@ -424,10 +458,77 @@ function statusOf(c) {
   if (days >= 7) {
     return { dot: 'cust-dot--danger', note: days + ' ngày chưa mua' };
   }
-  if (c.daily_avg < 5) {
-    return { dot: 'cust-dot--warning', note: 'dưới kỳ vọng' };
+
+  // ⚠️ KHÔNG dùng `daily_avg` — trường này không tồn tại trong API/DB.
+  // Trạng thái "chậm hơn nhịp" được tính từ thanh KPI (đã mua vs mốc tháng).
+  var kpi = kpiOf(c);
+  if (kpi && kpi.rawPct < 70) {
+    return { dot: 'cust-dot--warning', note: 'chậm hơn nhịp' };
   }
   return { dot: 'cust-dot--success', note: days + ' ngày trước' };
+}
+
+/* ── Kỳ vọng doanh số (KPI) ──────────────────────────────────────────────
+   Mô hình TUYỆT ĐỐI: đã mua trong tháng / mốc tháng.
+   → 100% = đã đạt mốc tháng. Thanh đầy = đạt mốc.
+   (Không dùng "môc theo thời gian" vì khách mua gộp cả tháng trong vài
+   ngày đầu → % theo ngày luôn vượt 500%, mất tác dụng phân biệt.)
+
+   Nguồn số liệu:
+     - customers.monthly_purchased_liters : sản lượng đã mua trong tháng
+     - avg_liters_3m                     : TB 3 tháng có phát sinh (backend tính)
+     - customers.monthly_expected        : mốc riêng do admin đặt (ưu tiên cao nhất)
+     - settings.monthly_expected         : mốc chung hệ thống (cuối cùng) */
+
+/**
+ * Mốc kỳ vọng THÁNG của 1 khách (bình/tháng), null nếu không xác định.
+ * Ưu tiên: mốc riêng → TB 3 tháng → mốc chung hệ thống.
+ */
+function monthlyTargetOf(c) {
+  var own = Number(c.monthly_expected);
+  if (own > 0) return own;
+
+  var avg3 = Number(c.avg_liters_3m);
+  if (avg3 > 0) return Math.max(50, Math.round(avg3 / 10) * 10);
+
+  var shared = (typeof window !== 'undefined' && window.__CUST_EXPECTED__) || 0;
+  if (Number(shared) > 0) return Number(shared);
+
+  return null;
+}
+
+/**
+ * Thanh kỳ vọng: đã mua / mốc tháng.
+ * Trả về null nếu không có đủ dữ liệu để vẽ.
+ */
+function kpiOf(c) {
+  if (currentTab !== 'active') return null;
+  if (c.exclude_expected) return null; // khách được miễn KPI
+
+  var target = monthlyTargetOf(c);
+  if (!target) return null;
+
+  var bought = Number(c.monthly_purchased_liters) || 0;
+  var pct = Math.round((bought / target) * 100);
+  var state = pct >= 100 ? 'done' : pct >= 70 ? 'near' : 'behind';
+
+  return {
+    bought: bought,
+    target: target,
+    pct: Math.min(100, Math.max(0, pct)),
+    rawPct: pct,
+    state: state,
+    // Còn thiếu bao nhiêu để đạt mốc
+    gap: Math.max(0, target - bought)
+  };
+}
+
+/** Nhãn hạng thưởng đã đạt (300L→20L, 500L→40L). */
+function rewardLabelOf(c) {
+  var tier = String(c.reward_tier || '').toUpperCase();
+  if (!tier || tier === 'NONE') return null;
+  var m = tier.match(/BONUS_(\d+)L/);
+  return m ? 'Tặng ' + m[1] + 'L' : null;
 }
 
 /** Render 1 dòng khách hàng. */
@@ -435,12 +536,12 @@ function renderCustomerCard(c) {
   const hFridge = c.horizontal_fridge || 0;
   const vFridge = c.vertical_fridge || 0;
   const st = statusOf(c);
+  const kpi = kpiOf(c);
 
   const nameArg = String(c.name).replace(/'/g, "\\'");
   const phoneArg = String(c.phone || '').replace(/'/g, "\\'");
 
-  // ── Dòng 2: các thông tin phụ, bỏ bớt theo mức quan trọng ──
-  // Chỉ hiện tối đa 3 mục để dòng không xuống 2 dòng.
+  // ── Dòng 2: thông tin phụ + số liệu kinh doanh ──
   const metaParts = [];
 
   metaParts.push(
@@ -452,6 +553,13 @@ function renderCustomerCard(c) {
     metaParts.push(
       '<span title="Khu vực"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg>' +
       escapeHtml(c.region_name) + '</span>'
+    );
+  }
+
+  if (c.address) {
+    metaParts.push(
+      '<span class="cust-meta-wide" title="Địa chỉ"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg>' +
+      escapeHtml(c.address) + '</span>'
     );
   }
 
@@ -470,24 +578,46 @@ function renderCustomerCard(c) {
     );
   }
 
-  if (c.monthly_liters > 0) {
+  const rewardLabel = rewardLabelOf(c);
+  if (rewardLabel) {
+    metaParts.push(
+      '<span class="cust-meta-tier" title="Hạng thưởng doanh số tháng này">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-medal"></use></svg>' +
+      escapeHtml(rewardLabel) + '</span>'
+    );
+  }
+
+  // Sản lượng trung bình
+  if (Number(c.monthly_liters) > 0) {
     metaParts.push(
       '<span title="Sản lượng trung bình"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg>' +
       c.monthly_liters + ' bình/th</span>'
     );
   }
 
-  // Sản lượng và tiền cọc là chi tiết bổ sung — chỉ hiện khi dòng còn chỗ.
-  const metaVisible = metaParts.slice(0, 3);
-  const metaExtra = metaParts.slice(3);
-  if (metaExtra.length) {
-    const titles = metaExtra.map(function (s) {
-      var m = s.match(/title="([^"]+)"/);
-      return m ? m[1] : '';
-    }).filter(Boolean);
-    metaVisible.push(
-      '<span title="' + escapeHtml(titles.join(' · ')) + '">' +
-      '<svg class="ico" aria-hidden="true"><use href="#i-more"></use></svg>' + metaExtra.length + '</span>'
+  // ── Toàn bộ thông tin phụ ──
+  // `.cust-row-meta` có flex-wrap nên hiển thị đủ không làm vỡ bố cục —
+  // người dùng cần nhìn thấy hết thông tin, không phải đoán số "+N".
+  const metaVisible = metaParts;
+
+  // ── Số liệu kinh doanh (vùng số bên phải) ──
+  const debt = Number(c.debt) || 0;
+  const metrics = [];
+
+  if (debt > 0) {
+    metrics.push(
+      '<span class="cust-metric cust-metric--debt" title="Công nợ đang nợ: ' + formatVND(debt) + '">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-wallet"></use></svg>' +
+      formatVNDCompact(debt) + '</span>'
+    );
+  }
+
+  const totalRevenue = Number(c.total_revenue) || 0;
+  if (totalRevenue > 0) {
+    metrics.push(
+      '<span class="cust-metric" title="Tổng doanh thu từ trước đến nay: ' + formatVND(totalRevenue) + '">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg>' +
+      formatVNDCompact(totalRevenue) + '</span>'
     );
   }
 
@@ -519,6 +649,22 @@ function renderCustomerCard(c) {
       </button>
     `;
 
+  // ── Thanh kỳ vọng (KPI) — đã mua / mốc tháng ──
+  const kpiTitle = kpi
+    ? 'Kỳ vọng doanh số tháng này:\n' +
+      'Đã mua ' + kpi.bought + '/' + kpi.target + ' bình (' + kpi.rawPct + '%)\n' +
+      (kpi.gap > 0 ? 'Còn thiếu ' + kpi.gap + ' bình để đạt mốc' : 'Đã đạt mốc')
+    : '';
+  const kpiHtml = kpi ? `
+        <div class="cust-kpi cust-kpi--${kpi.state}" title="${escapeHtml(kpiTitle)}">
+          <div class="cust-kpi-head">
+            <svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg>
+            <span class="cust-kpi-label">${kpi.bought}/${kpi.target}</span>
+            <span class="cust-kpi-pct">${kpi.rawPct}%</span>
+          </div>
+          <div class="cust-kpi-bar"><span style="width:${kpi.pct}%"></span></div>
+        </div>` : '';
+
   return `
     <div class="cust-row ${c.archived ? 'is-archived' : ''}" data-customer-id="${c.id}" data-name="${String(c.name).toLowerCase()}">
       <div class="cust-avatar" aria-hidden="true">${initialOf(c.name)}</div>
@@ -531,6 +677,12 @@ function renderCustomerCard(c) {
 
       <div class="cust-row-meta">
         ${metaVisible.join('')}
+      </div>
+
+      ${kpiHtml}
+
+      <div class="cust-row-metrics">
+        ${metrics.join('')}
       </div>
 
       <div class="cust-row-actions">
@@ -701,6 +853,11 @@ async function loadPageData(tab, searchQuery = '') {
       customers = data.customers || [];
     } else {
       archivedCustomers = data.archived || [];
+    }
+
+    // Mốc kỳ vọng chung (bình/tháng) do backend trả về → dùng cho thanh KPI.
+    if (data.monthlyExpected !== undefined && data.monthlyExpected !== null) {
+      window.__CUST_EXPECTED__ = Number(data.monthlyExpected) || null;
     }
 
     // Update pagination state

@@ -54,6 +54,7 @@ router.get('/data', (req, res) => {
       COALESCE(cm.monthly_kegs, 0) as monthly_liters,
       COALESCE(cm.monthly_revenue, 0) as monthly_revenue,
       COALESCE(cs.total_revenue, 0) as total_revenue,
+      COALESCE(av.avg_liters_3m, 0) as avg_liters_3m,
       CASE
         WHEN c.last_order_date IS NULL THEN NULL
         ELSE CAST(julianday(date('now','localtime')) - julianday(date(c.last_order_date)) AS INTEGER)
@@ -80,11 +81,40 @@ router.get('/data', (req, res) => {
         AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
       GROUP BY customer_id
     ) cs ON cs.customer_id = c.id
+    LEFT JOIN (
+      -- Sản lượng trung bình 3 tháng gần nhất (chỉ tính tháng có phát sinh).
+      -- Dùng làm chuẩn 100% cho thanh kỳ vọng → mốc co giãn theo thực tế
+      -- từng khách, không ai bị "vượt 1000%" như khi dùng mốc chung 200 bình.
+      SELECT customer_id,
+        ROUND(SUM(purchased_liters) / COUNT(*), 1) as avg_liters_3m
+      FROM (
+        SELECT customer_id, year, month, purchased_liters,
+          ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY year DESC, month DESC) as rn
+        FROM customer_monthly_stats
+        WHERE purchased_liters > 0
+      ) ranked
+      WHERE rn <= 3
+      GROUP BY customer_id
+    ) av ON av.customer_id = c.id
     WHERE ${whereClause}${searchClause}${regionClause}
     ORDER BY c.name
   `;
 
   const queryParams = [currentYear.toString(), currentMonthStr, todayStr, ...searchParams];
+
+  // ── Mốc kỳ vọng doanh số (KPI) ──
+  // customers.monthly_expected = mốc riêng của từng khách (NULL = dùng mốc chung).
+  // settings.monthly_expected = mốc chung cho cả hệ thống (mặc định 200 bình/tháng).
+  // Trả cả 2 về client để thẻ khách vẽ được thanh kỳ vọng.
+  let sharedExpected = null;
+  try {
+    const row = db.prepare("SELECT value FROM settings WHERE key = 'monthly_expected'").get();
+    if (row && row.value !== null && row.value !== undefined && Number(row.value) > 0) {
+      sharedExpected = Number(row.value);
+    }
+  } catch (e) {
+    // settings chưa có bảng → bỏ qua, client tự fallback
+  }
 
   if (tab === 'archived') {
     const countQuery = `SELECT COUNT(*) as total FROM customers c WHERE c.archived = 1${searchClause}${regionClause}`;
@@ -92,14 +122,14 @@ router.get('/data', (req, res) => {
     const total = totalResult.total;
     const totalPages = Math.ceil(total / limit);
     const archived = db.prepare(baseQuery + ' LIMIT ? OFFSET ?').all(...queryParams, limit, offset);
-    return res.json({ customers: [], archived, total, page, totalPages, limit, archivedTotal: total });
+    return res.json({ customers: [], archived, total, page, totalPages, limit, archivedTotal: total, monthlyExpected: sharedExpected });
   } else {
     const countQuery = `SELECT COUNT(*) as total FROM customers c WHERE c.archived = 0${searchClause}${regionClause}`;
     const totalResult = db.prepare(countQuery).get(...searchParams);
     const total = totalResult.total;
     const totalPages = Math.ceil(total / limit);
     const customers = db.prepare(baseQuery + ' LIMIT ? OFFSET ?').all(...queryParams, limit, offset);
-    return res.json({ customers, archived: [], total, page, totalPages, limit, activeTotal: total });
+    return res.json({ customers, archived: [], total, page, totalPages, limit, activeTotal: total, monthlyExpected: sharedExpected });
   }
 });
 

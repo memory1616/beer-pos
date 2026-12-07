@@ -191,12 +191,22 @@
   gap: var(--space-2);
 }
 
+/* ── Lưới thẻ khách ──
+   Cột: avatar | định danh (tên + meta) | KPI | số liệu | thao tác
+   KPI và số liệu nằm cột riêng → tên luôn có chỗ, không bị đẩy về 0.
+   Cột KPI co theo nội dung (min-content → max-content) để không chiếm
+   chỗ của tên khi nội dung ngắn. */
 .cust-row {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) max-content;
+  grid-template-columns:
+    32px
+    minmax(0, 1fr)
+    112px
+    max-content
+    max-content;
   grid-template-areas:
-    "avatar main    actions"
-    "avatar meta    actions";
+    "avatar main    kpi     metrics actions"
+    "avatar meta    kpi     metrics actions";
   align-items: center;
   column-gap: var(--space-3);
   row-gap: var(--space-1);
@@ -244,7 +254,12 @@
   font-weight: var(--font-semibold);
   color: var(--text-primary);
   line-height: var(--lh-tight);
-  /* Tên là định danh chính — cho xuống dòng thay vì cắt bằng ellipsis */
+  /* Tên là định danh chính — cho xuống dòng thay vì cắt bằng ellipsis.
+     ⚠️ Phải reset `white-space`/`overflow`/`text-overflow` vì rule `a` global
+     trong unified.css ép `nowrap + ellipsis` cho mọi link → tên bị cắt. */
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
   overflow-wrap: anywhere;
   min-width: 0;
   text-decoration: none;
@@ -299,6 +314,131 @@
   height: 12px;
   color: var(--text-secondary);
   flex-shrink: 0;
+}
+
+/* Địa chỉ dài — được phép xuống dòng thay vì cắt bằng ellipsis.
+   Ưu tiên hiển thị đủ địa chỉ vì đây là thông tin vận chuyển cần thiết. */
+.cust-row-meta > span.cust-meta-wide {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cust-row-meta > span.cust-meta-wide > * {
+  flex-shrink: 0;
+}
+
+/* Hạng thưởng — dấu hiệu thành tích, dùng màu accent */
+.cust-row-meta > span.cust-meta-tier {
+  color: var(--accent);
+}
+
+.cust-row-meta > span.cust-meta-tier .ico {
+  color: var(--accent);
+}
+
+/* ── Thanh kỳ vọng doanh số (KPI) ──
+   Cột riêng, đồng nhất cho mọi khách → dễ so sánh dọc theo danh sách. */
+.cust-kpi {
+  grid-area: kpi;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cust-kpi-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.cust-kpi-head .ico {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.cust-kpi-label {
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cust-kpi-pct {
+  margin-left: auto;
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  padding-left: var(--space-1);
+}
+
+.cust-kpi-bar {
+  height: 4px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--bg-hover);
+  overflow: hidden;
+}
+
+.cust-kpi-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--text-secondary);
+  transition: width var(--transition-fast);
+}
+
+/* Trạng thái KPI: đạt mốc / gần mốc / còn thiếu */
+.cust-kpi--done .cust-kpi-bar > span { background: var(--success); }
+.cust-kpi--done .cust-kpi-pct     { color: var(--success); }
+.cust-kpi--done .cust-kpi-head .ico { color: var(--success); }
+
+.cust-kpi--near .cust-kpi-bar > span { background: var(--warning); }
+.cust-kpi--near .cust-kpi-pct     { color: var(--warning); }
+.cust-kpi--near .cust-kpi-head .ico { color: var(--warning); }
+
+.cust-kpi--behind .cust-kpi-bar > span { background: var(--danger); }
+.cust-kpi--behind .cust-kpi-pct     { color: var(--danger); }
+.cust-kpi--behind .cust-kpi-head .ico { color: var(--danger); }
+
+/* ── Vùng số liệu kinh doanh ── */
+.cust-row-metrics {
+  grid-area: metrics;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cust-metric {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cust-metric .ico {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+/* Công nợ — thứ cần thấy ngay, để màu cảnh báo */
+.cust-metric--debt {
+  color: var(--danger);
+  font-weight: var(--font-semibold);
+}
+
+.cust-metric--debt .ico {
+  color: var(--danger);
 }
 
 /* Số vỏ — con số duy nhất được để màu accent */
@@ -1053,5 +1193,44 @@ select.cust-input {
   }
   .cust-grid-2 {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ── Màn hình hẹp: bỏ cột số liệu, KPI chuyển xuống dòng 2 ──
+   Giữ đủ thông tin chính (tên, SĐT, khu vực, tủ, KPI, số vỏ) mà vẫn vừa 500px. */
+@media (max-width: 720px) {
+  .cust-row {
+    grid-template-columns: 32px minmax(0, 1fr) max-content;
+    grid-template-areas:
+      "avatar main    actions"
+      "avatar meta    actions"
+      "avatar kpi     actions"
+      "avatar metrics actions";
+  }
+
+  .cust-row-metrics {
+    align-items: flex-start;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .cust-kpi {
+    max-width: 280px;
+  }
+}
+
+/* ── Rất hẹp (≤380px): KPI và số liệu xếp chồng, vẫn đọc được ── */
+@media (max-width: 380px) {
+  .cust-row {
+    grid-template-areas:
+      "avatar main    actions"
+      "avatar meta    actions"
+      "avatar kpi     actions"
+      "avatar metrics actions";
+  }
+
+  .cust-row-meta > span.cust-meta-wide {
+    max-width: 160px;
   }
 }
