@@ -155,9 +155,15 @@ function getProductBySlug(slug) {
 // ============================================================
 // PRICING
 // ============================================================
-function getEffectivePrice(product) {
+/* ── Giá theo khách hàng ────────────────────────────────────────
+ * Thứ tự ưu tiên (giống server routes/api/sales.js getEffectivePrice):
+ *   1. priceMap[customerId][productId]
+ *   2. priceMap[customerId]._bySlug[productSlug]
+ *   3. product.sell_price
+ */
+function getCustomerPrice(customerId, product) {
   if (!product) return 0;
-  var cid = saleState.customerId ? String(saleState.customerId) : null;
+  var cid = customerId ? String(customerId) : null;
   var pid = product.id;
   var pslug = product.slug || '';
 
@@ -173,6 +179,10 @@ function getEffectivePrice(product) {
     }
   }
   return product.sell_price || 0;
+}
+
+function getEffectivePrice(product) {
+  return getCustomerPrice(saleState.customerId, product);
 }
 
 // ============================================================
@@ -1380,7 +1390,7 @@ async function openEditSaleModal(saleId) {
       qty: Number(it.quantity || 0),
       price: Number(it.price || 0)
     };
-  }).filter(function (it) { return it.productId && it.qty > 0; });
+  }).filter(function (it) { return it.productId; });
 
   var locked = isSaleRewardLocked(sale);
 
@@ -1444,8 +1454,10 @@ function renderEditModal() {
         var p = getProduct(it.productId);
         var name = p ? p.name : 'SP #' + it.productId;
         var dis = st.locked ? ' disabled' : '';
-        return '<div class="sale-edit-item-row">' +
-          '<div class="sale-edit-item-row__name" title="' + escAttr(name) + '">' + escHtml(name) + '</div>' +
+        return '<div class="sale-edit-item-row' + (it.qty === 0 ? ' sale-edit-item-row--zero' : '') +
+          '" data-pid="' + it.productId + '">' +
+          '<div class="sale-edit-item-row__name" title="' + escAttr(name) + '">' + escHtml(name) +
+            '<span class="sale-edit-item-row__zero-hint" style="display:none">sắp xoá</span></div>' +
           '<input type="number" class="sale-edit-item-row__price" min="0" step="1" value="' + it.price + '"' +
             ' oninput="onEditItemPriceChange(' + it.productId + ', this.value)"' + dis + '>' +
           '<input type="number" class="sale-edit-item-row__qty" min="0" step="1" value="' + it.qty + '"' +
@@ -1461,10 +1473,7 @@ function renderEditModal() {
 
   updateEditModalTotal();
 
-  var saveBtn = document.getElementById('saleEditSaveBtn');
-  if (saveBtn) {
-    saveBtn.disabled = st.locked || st.items.length === 0;
-  }
+  updateEditModalSaveState();
 
   // Nút "Thêm sản phẩm" cũng khoá khi đơn gắn thưởng → user thấy rõ
   // không thể sửa, tránh bấm rồi không có phản hồi.
@@ -1490,6 +1499,24 @@ function updateEditModalTotal() {
   if (totalEl) totalEl.textContent = formatVND(total);
 }
 
+/**
+ * Đánh dấu dòng sản phẩm có SL = 0 là "sắp xoá" (mờ đi, gạch chân).
+ * Dòng vẫn còn trong danh sách → người dùng không mất sản phẩm khi gõ nhầm 0.
+ */
+function markEditItemRow(productId) {  var st = _editModalState;
+  if (!st) return;
+  var row = null;
+  st.items.forEach(function (it) {
+    if (it.productId === Number(productId)) row = it;
+  });
+  var el = document.querySelector('.sale-edit-item-row[data-pid="' + Number(productId) + '"]');
+  if (!el) return;
+  var isZero = !row || row.qty === 0;
+  el.classList.toggle('sale-edit-item-row--zero', isZero);
+  var hint = el.querySelector('.sale-edit-item-row__zero-hint');
+  if (hint) hint.style.display = isZero ? '' : 'none';
+}
+
 function closeEditSaleModal() {
   var modal = document.getElementById('saleEditModal');
   if (modal) modal.classList.add('hidden');
@@ -1497,6 +1524,19 @@ function closeEditSaleModal() {
   var picker = document.getElementById('saleEditProductPicker');
   if (picker) picker.classList.add('hidden');
   _editModalState = null;
+}
+
+/**
+ * Bật/tắt nút "Lưu" theo số dòng hợp lệ (SL > 0).
+ * Dòng SL=0 chỉ là "sắp xoá" → không tính vào điều kiện có thể lưu.
+ */
+function updateEditModalSaveState() {
+  var st = _editModalState;
+  if (!st) return;
+  var saveBtn = document.getElementById('saleEditSaveBtn');
+  if (!saveBtn) return;
+  var validCount = st.items.filter(function (it) { return it.qty > 0; }).length;
+  saveBtn.disabled = !!st.locked || validCount === 0;
 }
 
 function removeEditItem(productId) {
@@ -1509,18 +1549,19 @@ function removeEditItem(productId) {
 
 function onEditItemQtyChange(productId, value) {
   if (!_editModalState || _editModalState.locked) return;
-  var qty = parseInt(value, 10) || 0;
+  var qty = parseInt(value, 10);
+  if (!Number.isFinite(qty) || qty < 0) qty = 0;
   var found = null;
   _editModalState.items.forEach(function (it) {
     if (it.productId === Number(productId)) found = it;
   });
   if (!found) return;
-  if (qty <= 0) {
-    removeEditItem(productId);
-    return;
-  }
+  // ⚠️ SL = 0 KHÔNG xoá dòng sản phẩm — dòng được đánh dấu "sắp xoá" để
+  //    người dùng không mất sản phẩm khi gõ nhầm (khi Lưu mới thực sự bỏ).
   found.qty = qty;
   updateEditModalTotal();
+  updateEditModalSaveState();
+  markEditItemRow(Number(productId));
 }
 
 function onEditItemPriceChange(productId, value) {
@@ -1539,8 +1580,30 @@ function onEditCustomerPicked(customerId) {
   _editModalState.customerName = c ? (c.name || '') : '';
   var hidden = document.getElementById('saleEditCustomerId');
   if (hidden) hidden.value = _editModalState.customerId || '';
+  // ⚠️ Đổi khách → giá các dòng đã có phải theo giá của KHÁCH MỚI.
+  //    Chỉ dòng chưa bị sửa tay (price === giá mặc định cũ) mới được cập nhật.
+  applyEditCustomerPrices();
   renderEditModal();
   showEditCustomerDropdown(false);
+}
+
+/**
+ * Cập nhật giá các dòng trong modal theo giá khách hiện tại.
+ * Dòng nào người dùng đã gõ tay giá riêng thì GIỮ NGUYÊN.
+ */
+function applyEditCustomerPrices() {
+  var st = _editModalState;
+  if (!st) return;
+  st.items.forEach(function (it) {
+    var p = getProduct(it.productId);
+    if (!p) return;
+    var custPrice = Number(getCustomerPrice(st.customerId, p) || 0);
+    var basePrice = Number(p.sell_price || 0);
+    // Chỉ ghi đè khi giá hiện tại còn là giá mặc định (chưa ai sửa tay).
+    if (it.price === basePrice || it.price === 0) {
+      it.price = custPrice;
+    }
+  });
 }
 
 /** Lọc khách hàng trong ô tìm của modal. */
@@ -1619,9 +1682,11 @@ function filterEditProductOptions(query) {
 
   listEl.innerHTML = list.map(function (p) {
     var inSale = st.items.some(function (it) { return it.productId === Number(p.id); });
+    // Hiển thị giá ÁP DỤNG cho khách hiện tại của đơn (không phải giá bán lẻ).
+    var custPrice = getCustomerPrice(st.customerId, p);
     return '<div class="customer-dd-item" onclick="addEditProduct(' + p.id + ')">' +
       '<span>' + escHtml(p.name || 'SP') + '</span>' +
-      '<span style="font-size:12px;color:var(--text-muted);margin-left:8px;">' + formatVND(p.sell_price || 0) + '</span>' +
+      '<span style="font-size:12px;color:var(--text-muted);margin-left:8px;">' + formatVND(custPrice) + '</span>' +
       (inSale ? '<span style="font-size:11px;color:var(--success);margin-left:6px;">Đã có</span>' : '') +
     '</div>';
   }).join('');
@@ -1639,12 +1704,15 @@ function addEditProduct(productId) {
 
   if (existing) {
     existing.qty += 1;
+    // Dòng đã tồn tại nhưng đang "sắp xoá" (SL=0) → thêm lại sẽ hồi sinh.
+    if (existing.qty === 0) existing.qty = 1;
   } else {
     var p = getProduct(pid);
     st.items.push({
       productId: pid,
       qty: 1,
-      price: Number(p && p.sell_price ? p.sell_price : 0)
+      // ⚠️ Giá áp dụng cho KHÁCH của đơn (priceMap), không phải sell_price.
+      price: Number(getCustomerPrice(st.customerId, p) || 0)
     });
   }
   renderEditModal();
@@ -1707,7 +1775,8 @@ async function saveEditSaleModal() {
   } catch (err) {
     showToast('Lỗi kết nối: ' + (err && err.message ? err.message : 'không xác định'), 'error');
   } finally {
-    if (saveBtn && _editModalState) saveBtn.disabled = false;
+    // Bật lại nút Lưu theo trạng thái thực (có dòng SL>0 hay không).
+    updateEditModalSaveState();
   }
 }
 
@@ -3282,6 +3351,10 @@ window.removeEditItem = removeEditItem;
 window.onEditItemQtyChange = onEditItemQtyChange;
 window.onEditItemPriceChange = onEditItemPriceChange;
 window.onEditCustomerPicked = onEditCustomerPicked;
+window.markEditItemRow = markEditItemRow;
+window.updateEditModalSaveState = updateEditModalSaveState;
+window.applyEditCustomerPrices = applyEditCustomerPrices;
+window.getCustomerPrice = getCustomerPrice;
 
 // Auto-scale invoice modal on window resize
 window.addEventListener('resize', function() {

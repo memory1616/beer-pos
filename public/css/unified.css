@@ -6106,6 +6106,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   max-height: min(86vh, 720px);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .sale-edit-modal__body {
@@ -6113,6 +6114,8 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   flex-direction: column;
   gap: 16px;
   overflow-y: auto;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .sale-edit-modal__section {
@@ -6139,6 +6142,22 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Nút trong footer modal sửa đơn KHÔNG được kéo giãn 100%
+ * (`.btn` mặc định width:100% → nút "Lưu" bị đẩy khỏi màn hình). */
+.sale-edit-modal__foot .btn {
+  width: auto;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+.sale-edit-modal__foot .btn--primary,
+.sale-edit-modal__foot .btn-primary {
+  min-width: 120px;
 }
 
 .sale-edit-total {
@@ -6182,6 +6201,25 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Dòng có SL = 0 → "sắp xoá" (mờ đi, gạch chân) nhưng VẪN còn trong list. */
+.sale-edit-item-row--zero {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.sale-edit-item-row--zero .sale-edit-item-row__name {
+  text-decoration: line-through;
+}
+
+.sale-edit-item-row__zero-hint {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--danger, #ef4444);
+  text-decoration: none;
   white-space: nowrap;
 }
 

@@ -114,8 +114,13 @@ describe('Modal sửa đơn — JS wiring', () => {
     expect(body).toContain('NEW_SHOP_BONUS');
     expect(body).toContain('reward_liters_used');
 
-    var render = fnBody(salesJs, 'renderEditModal', 3000);
-    expect(render).toContain('saleEditSaveBtn');
+    // Nút Lưu được điều khiển bởi updateEditModalSaveState() (tách riêng).
+    var saveState = fnBody(salesJs, 'updateEditModalSaveState', 1200);
+    expect(saveState).toContain('saleEditSaveBtn');
+    expect(saveState).toContain('locked');
+
+    var render = fnBody(salesJs, 'renderEditModal', 4000);
+    expect(render).toContain('updateEditModalSaveState');
     expect(render).toContain('locked');
   });
 
@@ -149,8 +154,99 @@ describe('Modal sửa đơn — JS wiring', () => {
       'window.onEditCustomerPicked',
       'window.filterEditCustomerOptions',
       'window.showEditCustomerDropdown',
+      'window.markEditItemRow',
+      'window.updateEditModalSaveState',
+      'window.applyEditCustomerPrices',
+      'window.getCustomerPrice',
     ].forEach(function (name) {
       expect(salesJs).toContain(name + ' =');
     });
+  });
+});
+
+// ═══ FIX 2026-12-07 — 3 bug UX modal sửa đơn ═══════════════════════════
+describe('Modal sửa đơn — Bug 1: nút xác nhận bị đẩy khỏi màn hình', () => {
+  test('footer modal KHÔNG được kéo giãn 100% (nút Lưu luôn thấy được)', () => {
+    // `.btn` mặc định `width: 100%` → trong footer flex, 2 nút 100% đẩy nhau
+    // ra khỏi viewport ⇒ mất nút "Lưu". Phải override trong scope modal.
+    expect(css).toContain('.sale-edit-modal__foot .btn');
+    const idx = css.indexOf('.sale-edit-modal__foot .btn');
+    const rule = css.slice(idx, idx + 200);
+    expect(rule).toMatch(/width:\s*auto/);
+    expect(rule).toMatch(/flex:\s*0 0 auto/);
+  });
+
+  test('footer modal có flex-shrink:0 + body co lại được (nút không bị cuộn mất)', () => {
+    expect(css).toMatch(/\.sale-edit-modal__foot\s*\{[^}]*flex-shrink:\s*0/);
+    expect(css).toMatch(/\.sale-edit-modal__body\s*\{[^}]*min-height:\s*0/);
+  });
+
+  test('markup footer không dùng inline style cứng cho nút', () => {
+    const footStart = salesHtml.indexOf('sale-edit-modal__foot');
+    const footEnd = salesHtml.indexOf('</div>', salesHtml.indexOf('saleEditSaveBtn'));
+    const foot = salesHtml.slice(footStart, footEnd);
+    expect(foot).toContain('id="saleEditSaveBtn"');
+    expect(foot).not.toContain('style="flex:0 0 auto;"');
+  });
+
+  test('nút Lưu có min-width để không bị bóp méo', () => {
+    expect(css).toMatch(/\.sale-edit-modal__foot \.btn--primary[^{]*\{[^}]*min-width:\s*120px/);
+  });
+});
+
+describe('Modal sửa đơn — Bug 2: SL = 0 làm mất sản phẩm', () => {
+  test('onEditItemQtyChange KHÔNG xoá dòng khi SL = 0', () => {
+    const body = fnBody(salesJs, 'onEditItemQtyChange', 1200);
+    expect(body).not.toContain('removeEditItem');
+    expect(body).toContain('markEditItemRow');
+  });
+
+  test('dòng SL = 0 được đánh dấu "sắp xoá" bằng class', () => {
+    expect(salesJs).toContain('sale-edit-item-row--zero');
+    expect(salesJs).toContain('sale-edit-item-row__zero-hint');
+    expect(css).toContain('.sale-edit-item-row--zero');
+  });
+
+  test('mở modal KHÔNG lọc bỏ dòng có SL = 0 (giữ nguyên để sửa lại được)', () => {
+    const body = fnBody(salesJs, 'openEditSaleModal', 3000);
+    expect(body).not.toContain('it.qty > 0');
+  });
+
+  test('nút Lưu chỉ bật khi còn ít nhất 1 dòng SL > 0', () => {
+    const body = fnBody(salesJs, 'updateEditModalSaveState', 1200);
+    expect(body).toContain('it.qty > 0');
+    expect(body).toContain('saveBtn.disabled');
+  });
+
+  test('payload gửi server chỉ gồm dòng SL > 0', () => {
+    const body = fnBody(salesJs, 'saveEditSaleModal', 3000);
+    expect(body).toContain('it.qty > 0');
+  });
+});
+
+describe('Modal sửa đơn — Bug 3: thêm sản phẩm không lấy giá của khách', () => {
+  test('có hàm getCustomerPrice(customerId, product) tra priceMap', () => {
+    const body = fnBody(salesJs, 'getCustomerPrice', 1500);
+    expect(body).toContain('priceMap');
+    expect(body).toContain('sell_price');
+  });
+
+  test('addEditProduct dùng getCustomerPrice(st.customerId, ...) — KHÔNG dùng sell_price', () => {
+    const body = fnBody(salesJs, 'addEditProduct', 1500);
+    expect(body).toContain('getCustomerPrice(st.customerId');
+    expect(body).not.toMatch(/price:\s*Number\(p && p\.sell_price/);
+  });
+
+  test('danh sách chọn sản phẩm hiển thị giá theo khách hiện tại', () => {
+    const body = fnBody(salesJs, 'filterEditProductOptions', 2000);
+    expect(body).toContain('getCustomerPrice(st.customerId');
+  });
+
+  test('đổi khách → cập nhật giá các dòng đã có (applyEditCustomerPrices)', () => {
+    const pick = fnBody(salesJs, 'onEditCustomerPicked', 1200);
+    expect(pick).toContain('applyEditCustomerPrices');
+
+    const apply = fnBody(salesJs, 'applyEditCustomerPrices', 1500);
+    expect(apply).toContain('getCustomerPrice');
   });
 });
