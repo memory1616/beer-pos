@@ -19,6 +19,17 @@ router.get('/data', (req, res) => {
   const currentYear = todayStr.slice(0, 4);
   const currentMonthStr = todayStr.slice(5, 7);
 
+  // ── Tháng trước (để so sánh sản lượng tháng này vs tháng trước) ──
+  // Tháng 1 → tháng 12 năm trước.
+  let prevYear = currentYear;
+  let prevMonth = Number(currentMonthStr) - 1;
+  if (prevMonth === 0) {
+    prevMonth = 12;
+    prevYear = Number(currentYear) - 1;
+  }
+  prevYear = String(prevYear);
+  const prevMonthStr = String(prevMonth).padStart(2, '0');
+
   // Pagination: page=1&limit=100 (default 100 per page for client-side search)
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const limit = Math.min(1000, Math.max(1, parseInt(req.query.limit) || 100));
@@ -55,6 +66,8 @@ router.get('/data', (req, res) => {
       COALESCE(cm.monthly_revenue, 0) as monthly_revenue,
       COALESCE(cs.total_revenue, 0) as total_revenue,
       COALESCE(av.avg_liters_3m, 0) as avg_liters_3m,
+      mom.liters_this_month,
+      mom.liters_last_month,
       CASE
         WHEN c.last_order_date IS NULL THEN NULL
         ELSE CAST(julianday(date('now','localtime')) - julianday(date(c.last_order_date)) AS INTEGER)
@@ -96,11 +109,29 @@ router.get('/data', (req, res) => {
       WHERE rn <= 3
       GROUP BY customer_id
     ) av ON av.customer_id = c.id
+    LEFT JOIN (
+      -- Sản lượng THÁNG NÀY vs THÁNG TRƯỚC (đơn vị: bình).
+      -- Nguồn: customer_monthly_stats.purchased_liters — cùng nguồn mà
+      -- RewardEngine / customers.monthly_purchased_liters dùng, nên đã bao gồm
+      -- cả phần mua thật và phần thưởng, và được cập nhật khi sửa/xoá đơn.
+      -- ⚠️ Chỉ so THÁNG NGHIỆP VỤ (theo year/month của stats), không suy ra
+      --    từ cột sales.date — cutoff 19:00 khiến 2 nguồn lệch nhau.
+      SELECT customer_id,
+        MAX(CASE WHEN year = ? AND month = ? THEN purchased_liters END) AS liters_this_month,
+        MAX(CASE WHEN year = ? AND month = ? THEN purchased_liters END) AS liters_last_month
+      FROM customer_monthly_stats
+      GROUP BY customer_id
+    ) mom ON mom.customer_id = c.id
     WHERE ${whereClause}${searchClause}${regionClause}
     ORDER BY c.name
   `;
 
-  const queryParams = [currentYear.toString(), currentMonthStr, todayStr, ...searchParams];
+  const queryParams = [
+    currentYear.toString(), currentMonthStr, todayStr,        // cm (sản lượng/doanh thu tháng này)
+    currentYear.toString(), currentMonthStr,                   // mom: tháng này
+    prevYear.toString(), prevMonthStr,                         // mom: tháng trước
+    ...searchParams
+  ];
 
   // ── Mốc kỳ vọng doanh số (KPI) ──
   // customers.monthly_expected = mốc riêng của từng khách (NULL = dùng mốc chung).

@@ -523,6 +523,44 @@ function kpiOf(c) {
   };
 }
 
+/**
+ * So sánh sản lượng THÁNG NÀY vs THÁNG TRƯỚC (đơn vị: bình).
+ *
+ * Dùng `liters_this_month` / `liters_last_month` từ `customer_monthly_stats`.
+ * Trả null khi thiếu dữ liệu tháng trước (không có bản ghi = chưa từng mua,
+ * hoặc dữ liệu chưa được tạo) — lúc đó hiển thị "mới" thay vì % sai.
+ */
+function momOf(c) {
+  if (currentTab !== 'active') return null;
+
+  var cur = Number(c.liters_this_month);
+  var prev = Number(c.liters_last_month);
+
+  // Không có bản ghi tháng trước (NULL) → chưa có mốc so sánh.
+  if (c.liters_last_month === null || c.liters_last_month === undefined) return null;
+
+  var diff = cur - prev;
+  var state;
+  if (prev === 0 && cur === 0) state = 'flat';
+  else if (diff > 0) state = 'up';
+  else if (diff < 0) state = 'down';
+  else state = 'flat';
+
+  // % chỉ có nghĩa khi mốc cũ > 0. Mốc cũ = 0 và hiện tại > 0 → "mới".
+  var pct = prev > 0 ? Math.round((diff / prev) * 100) : null;
+
+  return {
+    cur: cur,
+    prev: prev,
+    diff: diff,
+    pct: pct,
+    state: state,
+    isNew: prev === 0 && cur > 0,
+    // Cả 2 tháng đều không mua → không có gì để so sánh, hiện "—".
+    isIdle: prev === 0 && cur === 0
+  };
+}
+
 /** Nhãn hạng thưởng đã đạt (300L→20L, 500L→40L). */
 function rewardLabelOf(c) {
   var tier = String(c.reward_tier || '').toUpperCase();
@@ -665,6 +703,46 @@ function renderCustomerCard(c) {
           <div class="cust-kpi-bar"><span style="width:${kpi.pct}%"></span></div>
         </div>` : '';
 
+  // ── So sánh tháng này vs tháng trước ──
+  // Vẽ bên cạnh thanh KPI: mũi tên + % (hoặc "mới" khi tháng trước = 0).
+  const mom = momOf(c);
+  let momHtml = '';
+  if (mom) {
+    const momTitle =
+      'Sản lượng tháng này so với tháng trước:\n' +
+      'Tháng này: ' + mom.cur + ' bình\n' +
+      'Tháng trước: ' + mom.prev + ' bình\n' +
+      (mom.isIdle
+        ? 'Cả 2 tháng đều không có sản lượng'
+        : mom.isNew
+          ? 'Khách mới — tháng trước chưa có sản lượng'
+          : 'Chênh lệch: ' + (mom.diff > 0 ? '+' : '') + mom.diff + ' bình' +
+            (mom.pct !== null ? ' (' + (mom.pct > 0 ? '+' : '') + mom.pct + '%)' : ''));
+
+    const momText = mom.isIdle
+      ? '—'
+      : mom.isNew
+        ? 'Mới'
+        : (mom.diff > 0 ? '+' : mom.diff < 0 ? '−' : '') +
+          (mom.pct !== null ? Math.abs(mom.pct) + '%' : Math.abs(mom.diff) + ' bình');
+
+    const momIcon = mom.isIdle
+      ? 'i-minus'
+      : mom.isNew ? 'i-sparkle' : mom.diff > 0 ? 'i-trend-up' : mom.diff < 0 ? 'i-trend-down' : 'i-minus';
+
+    momHtml = `
+        <div class="cust-mom cust-mom--${mom.state}" title="${escapeHtml(momTitle)}">
+          <svg class="ico" aria-hidden="true"><use href="#${momIcon}"></use></svg>
+          <span>${momText}</span>
+        </div>`;
+  }
+
+  // ── Vùng KPI: thanh kỳ vọng + badge so sánh tháng ──
+  // Cùng một cột grid (`kpi`) — thanh kỳ vọng bên trên, so sánh tháng bên dưới.
+  const kpiCol = (kpiHtml || momHtml)
+    ? `<div class="cust-kpi-col">${kpiHtml}${momHtml}</div>`
+    : '';
+
   return `
     <div class="cust-row ${c.archived ? 'is-archived' : ''}" data-customer-id="${c.id}" data-name="${String(c.name).toLowerCase()}">
       <div class="cust-avatar" aria-hidden="true">${initialOf(c.name)}</div>
@@ -679,7 +757,7 @@ function renderCustomerCard(c) {
         ${metaVisible.join('')}
       </div>
 
-      ${kpiHtml}
+      ${kpiCol}
 
       <div class="cust-row-metrics">
         ${metrics.join('')}

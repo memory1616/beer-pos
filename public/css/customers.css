@@ -341,10 +341,10 @@
 /* ── Thanh kỳ vọng doanh số (KPI) ──
    Cột riêng, đồng nhất cho mọi khách → dễ so sánh dọc theo danh sách. */
 .cust-kpi {
-  grid-area: kpi;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  width: 100%;
   min-width: 0;
 }
 
@@ -404,6 +404,41 @@
 .cust-kpi--behind .cust-kpi-bar > span { background: var(--danger); }
 .cust-kpi--behind .cust-kpi-pct     { color: var(--danger); }
 .cust-kpi--behind .cust-kpi-head .ico { color: var(--danger); }
+
+/* ── So sánh tháng này vs tháng trước ──
+ * Nằm trong cột `kpi`, ngay dưới thanh kỳ vọng.
+ * Badge nhỏ, chỉ 1 dòng: icon xu hướng + % (hoặc "Mới" khi tháng trước = 0).
+ */
+.cust-kpi-col {
+  grid-area: kpi;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.cust-mom {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.cust-mom .ico {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+.cust-mom--up   { color: var(--success); }
+.cust-mom--down { color: var(--danger); }
+.cust-mom--flat { color: var(--text-muted); }
+.cust-mom--new  { color: var(--primary); }
 
 /* ── Vùng số liệu kinh doanh ── */
 .cust-row-metrics {
@@ -1215,7 +1250,7 @@ select.cust-input {
     gap: var(--space-1) var(--space-3);
   }
 
-  .cust-kpi {
+  .cust-kpi-col {
     max-width: 280px;
   }
 }
