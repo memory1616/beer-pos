@@ -283,8 +283,20 @@ describe('ProviderFactory — chọn provider theo cấu hình', () => {
     expect(ProviderFactory.getProvider()).toBeInstanceOf(GatewayAdapter);
   });
 
-  test('provider lạ → fallback mock (không throw)', () => {
-    expect(ProviderFactory.createProvider('khong_ton_tai')).toBeTruthy();
+  test('provider lạ → ném lỗi cấu hình (fail-closed, KHÔNG rơi về mock)', () => {
+    // ⚠️ CP11 — trước đây provider lạ rơi về `mock`. Điều đó nguy hiểm:
+    //    rơi về mock = hệ thống "thành công" mà KHÔNG gửi gì cả → khách
+    //    không nhận được thông báo mà không ai biết. Giờ phải ném lỗi rõ ràng.
+    expect(() => ProviderFactory.createProvider('khong_ton_tai')).toThrow(
+      /không hợp lệ/i
+    );
+  });
+
+  test('provider đã bị gỡ (CP11) → ném lỗi cấu hình rõ ràng', () => {
+    expect(() => ProviderFactory.getProvider('omicall')).toThrow(/đã bị loại bỏ/i);
+    expect(() => ProviderFactory.getProvider('beer_zalo_hub_with_fallback')).toThrow(
+      /đã bị loại bỏ/i
+    );
   });
 });
 

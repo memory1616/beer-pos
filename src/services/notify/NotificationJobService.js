@@ -72,17 +72,16 @@ const PROVIDER_GATEWAY = 'gateway';
 const PROVIDER_BEER_ZALO_HUB = 'beer_zalo_hub';
 
 /**
- * Tên provider CHUỖI FALLBACK (BeerZaloHub → OmniCall).
+ * ⚠️ CHUỖI FALLBACK KHÔNG CÒN TỒN TẠI (CP11).
  *
- * ⚠️ Chuỗi fallback có HAI nhu cầu về group id, ngược nhau:
- *  - BeerZaloHub (đầu chuỗi) tự tra mapping ở phía nhận → không cần
- *    group cục bộ;
- *  - OmniCall (cuối chuỗi, dự phòng) CẦN group id cục bộ để gửi tin.
+ * `beer_zalo_hub_with_fallback` (BeerZaloHub → OmniCall) đã bị gỡ khỏi
+ * runtime. Không còn nhánh dự phòng nào ở phía BeerPOS: khi connector
+ * Zalo mất session, việc dự phòng là **Manual Group Relay** ở phía
+ * BeerZaloHub (nhân viên chép & xác nhận), KHÔNG phải một provider khác.
  *
- * Vì vậy chuỗi fallback KHÔNG được chặn job khi thiếu group cục bộ (nếu
- * không, BeerZaloHub — hướng đi chính — sẽ không bao giờ nhận được job).
- * Nhưng nội dung tin (`content_snapshot`) PHẢI luôn được dựng, vì đó là
- * thứ mà nhánh dự phòng OmniCall sử dụng.
+ * Hằng số này được giữ lại CHỈ để các job CŨ đã ghi trong DB vẫn được
+ * nhận diện khi đọc lại (một job cũ có `provider =
+ * 'beer_zalo_hub_with_fallback'` không được coi là job hỏng dữ liệu).
  */
 const PROVIDER_FALLBACK = 'beer_zalo_hub_with_fallback';
 
@@ -229,15 +228,14 @@ function enqueueJob(opts = {}) {
   // KHÔNG chặn job khi BeerPOS chưa có group cục bộ.
   const isBeerZaloHub = providerKey === PROVIDER_BEER_ZALO_HUB;
 
-  // ── Provider CHUỖI FALLBACK: đầu chuỗi tự tra mapping ───────────────────
-  // Chuỗi fallback BẮT ĐẦU bằng BeerZaloHub → hướng đi chính không cần
-  // group cục bộ. Nhánh dự phòng OmniCall cần group cục bộ, nhưng việc thiếu
-  // group KHÔNG được chặn job — nếu không, hướng đi chính sẽ chết vì một lỗi
-  // dữ liệu ở nhánh dự phòng.
-  const isFallbackChain = providerKey === PROVIDER_FALLBACK;
+  // ── Chuỗi fallback KHÔNG còn tồn tại (CP11) ─────────────────────────────
+  // Hằng số `PROVIDER_FALLBACK` chỉ còn để đọc lại job CŨ đã ghi trong DB.
+  // Một job cũ KHÔNG được chặn lại (nó có thể đã gửi xong), và cũng KHÔNG
+  // được gửi lại: provider chuỗi fallback không còn tồn tại.
+  const isLegacyFallbackChain = providerKey === PROVIDER_FALLBACK;
 
   // ── Không có nhóm hợp lệ → job 'no_group' (KHÔNG gửi, KHÔNG phải lỗi) ────
-  if (!group.groupId && !isGateway && !isBeerZaloHub && !isFallbackChain) {
+  if (!group.groupId && !isGateway && !isBeerZaloHub && !isLegacyFallbackChain) {
     const reason = group.ambiguous
       ? 'Khách đang liên kết nhiều nhóm Zalo — cần sửa dữ liệu (1 khách = 1 nhóm)'
       : 'Chưa liên kết nhóm Zalo cho khách này';
@@ -308,7 +306,7 @@ function enqueueJob(opts = {}) {
       ? 'GATEWAY_LOOKUP'
       : isBeerZaloHub
         ? 'BZH_LOOKUP'
-        : isFallbackChain
+        : isLegacyFallbackChain
           ? 'FALLBACK_LOOKUP'
           : 'NO_GROUP');
   const key = buildIdempotencyKey({

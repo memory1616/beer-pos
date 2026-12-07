@@ -20,6 +20,7 @@ process.env.NODE_ENV = 'test';
 const db = require('../../database');
 const OmiCallService = require('../../src/services/OmiCallService');
 const DebtNotifyService = require('../../src/services/debt/DebtNotifyService');
+const ProviderFactory = require('../../src/services/notify/provider');
 
 jest.setTimeout(20000);
 
@@ -106,14 +107,18 @@ beforeAll(() => {
   setSetting('debt_notify_channel', 'omicall_zalo_personal');
   setSetting('debt_notify_manual_debt', '0');
   setSetting('debt_notify_title', 'BIA TƯƠI — Cập nhật công nợ');
-  // ⚠️ Test này kiểm tra luồng OmniCall → cố định provider 'omicall'
-  //    để không phụ thuộc cấu hình provider trong DB dev.
-  setSetting('debt_notify_provider', 'omicall');
+  // ⚠️ CP11 — provider 'omicall' đã bị gỡ khỏi runtime. Test dùng provider
+  //    MÔ PHỎNG ('mock'): nó giữ nguyên toàn bộ luồng của DebtNotifyService
+  //    (dựng nội dung → gửi → ghi log) mà không cần nhà cung cấp thật.
+  //    Provider thật (BeerZaloHub) có test riêng.
+  setSetting('debt_notify_provider', 'mock');
+  ProviderFactory.resetProviders();
   OmiCallService.clearTokenCache();
 });
 
 afterAll(() => {
   restoreSettings();
+  ProviderFactory.resetProviders();
   OmiCallService.clearTokenCache();
   if (global.fetch && global.fetch.mockRestore) global.fetch.mockRestore();
   createdGroups.forEach((id) => db.prepare('DELETE FROM debt_customer_groups WHERE id = ?').run(id));
@@ -611,13 +616,6 @@ describe('DebtNotifyService — notifyPayment', () => {
     const customerId = makeCustomer('sent');
     makeGroup(customerId, 'CONV_SENT');
 
-    mockFetch(async (url) => {
-      if (String(url).includes('/api/auth')) {
-        return jsonResponse({ status_code: 9999, payload: { access_token: 'T' } });
-      }
-      return jsonResponse({ status_code: 9999, payload: { message_id: 'MSG_S' } });
-    });
-
     const res = await DebtNotifyService.notifyPayment({
       customerId,
       customerName: 'Test Sent',
@@ -664,12 +662,9 @@ describe('DebtNotifyService — notifyPayment', () => {
     const customerId = makeCustomer('failed');
     makeGroup(customerId, 'CONV_FAIL');
 
-    mockFetch(async (url) => {
-      if (String(url).includes('/api/auth')) {
-        return jsonResponse({ status_code: 9999, payload: { access_token: 'T' } });
-      }
-      return jsonResponse({ message: 'boom' }, 500);
-    });
+    // Provider mô phỏng bị ép kịch bản lỗi vĩnh viễn.
+    const provider = ProviderFactory.getProvider('mock');
+    provider.setGroupScenario('CONV_FAIL', 'permanent');
 
     const res = await DebtNotifyService.notifyPayment({
       customerId,
@@ -710,12 +705,7 @@ describe('DebtNotifyService — notifyPayment', () => {
     const customerId = makeCustomer('idem');
     makeGroup(customerId, 'CONV_IDEM');
 
-    const fetchMock = mockFetch(async (url) => {
-      if (String(url).includes('/api/auth')) {
-        return jsonResponse({ status_code: 9999, payload: { access_token: 'T' } });
-      }
-      return jsonResponse({ status_code: 9999, payload: { message_id: 'MSG_I' } });
-    });
+    const provider = ProviderFactory.getProvider('mock');
 
     const payload = {
       customerId,
@@ -733,8 +723,13 @@ describe('DebtNotifyService — notifyPayment', () => {
     expect(r2.status).toBe('skipped');
     expect(r2.error).toBe('ALREADY_NOTIFIED');
 
-    const sends = fetchMock.mock.calls.filter((c) => String(c[0]).includes('send_text'));
-    expect(sends.length).toBe(1);
+    // Provider mô phỏng đếm số tin đã "gửi" cho group này → phải đúng 1.
+    // ⚠️ KHÔNG dùng `sentCount`: nó tích luỹ trên toàn provider nên bị ảnh
+    //    hưởng bởi các test trước trong cùng file.
+    const sentForGroup = provider
+      .getOutbox()
+      .filter((r) => r.groupId === 'CONV_IDEM');
+    expect(sentForGroup.length).toBe(1);
   });
 });
 

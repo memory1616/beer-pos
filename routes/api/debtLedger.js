@@ -598,24 +598,18 @@ router.post('/groups', requireAuth, requireAdmin, async (req, res) => {
     /**
      * Tự động gán agent hiện tại vào nhóm Zalo.
      *
-     * ⚠️ CHỈ làm khi kênh đang chạy CÒN dùng OmniCall.
+     * ⚠️ CP11 — OmniCall ĐÃ BỊ GỠ.
      *
-     *    Khi kênh là `beer_zalo_hub` (thuần), nhóm Zalo được quản lý bởi
-     *    connector Zalo Personal — không có khái niệm "agent" của OmniCall, và
-     *    gọi OmniCall ở đây là một phụ thuộc không còn cần. Điều này giữ đúng
-     *    nguyên tắc "không gọi nhà cung cấp cũ khi đã chuyển sang nhà cung cấp
-     *    mới".
-     *
-     *    Chuỗi fallback (`beer_zalo_hub_with_fallback`) VẪN phải gán agent: nhánh
-     *    dự phòng OmniCall gửi tin trực tiếp vào nhóm, nếu agent chưa có quyền
-     *    thì nhánh dự phòng sẽ fail với `error_occurred`.
+     *    Bước gán agent là khái niệm RIÊNG của OmniCall. Connector Zalo
+     *    Personal (BeerZaloHub) không có khái niệm "agent" — nên khi kênh là
+     *    `beer_zalo_hub`, bước này bị bỏ qua hoàn toàn. Không gọi OmniCall ở
+     *    đây nữa: không còn phụ thuộc nào với nhà cung cấp đã gỡ.
      *
      *    Fail-open: lỗi ở đây KHÔNG được làm hỏng việc liên kết nhóm.
      */
     const providerName = ProviderFactory.getProviderName();
     const needsOmniCallAgent =
-      providerName === ProviderFactory.PROVIDERS.OMICALL ||
-      providerName === ProviderFactory.PROVIDERS.FALLBACK;
+      ProviderFactory.DECOMMISSIONED_PROVIDERS.has(providerName);
 
     let agentAssigned = false;
     let agentAssignNote = '';
@@ -898,8 +892,11 @@ router.get('/notify/settings', requireAuth, (req, res) => {
         beerzalohub: BeerZaloHubClient.getPublicConfig(),
         beerzalohubEventsEnabled: Phase2KWiring.isPhase2kEventsEnabled(),
         /**
-         * CHUỖI FALLBACK — cấu hình + trạng thái từng thành viên.
-         * Dùng để UI hiển thị "đang chạy kênh nào, dự phòng kênh nào".
+         * CHUỖI FALLBACK — KHÔNG CÒN TỒN TẠI (CP11).
+         *
+         * Hai trường này được giữ lại (luôn rỗng / luôn `false`) để client cũ
+         * không gặp `undefined` khi đọc response — chúng chỉ là dữ liệu lịch
+         * sử của một khái niệm đã bị gỡ.
          */
         fallbackChain: ProviderFactory.getConfiguredFallbackChain(),
         isFallback: ProviderFactory.isFallback(),
@@ -1018,127 +1015,41 @@ router.post('/notify/gateway/provider', requireAuth, requireAdmin, (req, res) =>
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// CHUOI FALLBACK (BeerZaloHub -> OmniCall)
-//   POST /api/debt-ledger/notify/fallback/chain  — Luu chuoi fallback (ADMIN)
-//   GET  /api/debt-ledger/notify/fallback/status — Trang thai tung thanh vien (STAFF)
-// Rollback: doi `debt_notify_provider` ve 'omicall'.
+// CHUOI FALLBACK — ĐÃ BỊ GỠ (CP11)
+//   POST /api/debt-ledger/notify/fallback/chain  — KHÔNG còn tồn tại (410)
+//   GET  /api/debt-ledger/notify/fallback/status — KHÔNG còn tồn tại (410)
+//
+// ⚠️ Vì sao trả 410 thay vì 404: endpoint ĐÃ TỪNG tồn tại và client/UI cũ
+//    vẫn có thể gọi. 410 nói rõ "có, nhưng đã bị gỡ vĩnh viễn" — giúp phân
+//    biệt với "sai URL" (404) và tránh việc client âm thầm coi như OK.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * POST /notify/fallback/chain — luu chuoi fallback.
- * Body: { chain: ['beer_zalo_hub', 'omicall'] }
+ * POST /notify/fallback/chain — chuỗi dự phòng không còn tồn tại (CP11).
  *
- * CHI cho phep cac provider don le (khong phai 'fallback' — se de quy).
+ * Khi connector Zalo mất session, việc dự phòng là **Manual Group Relay**
+ * ở phía BeerZaloHub (nhân viên chép & xác nhận) — KHÔNG phải một provider
+ * khác ở phía BeerPOS. Vì vậy không có chuỗi nào để lưu.
  */
-router.post('/notify/fallback/chain', requireAuth, requireAdmin, (req, res) => {
-  try {
-    const body = req.body || {};
-    const raw = Array.isArray(body.chain) ? body.chain : [];
-    const chain = raw
-      .map((s) => String(s || '').trim().toLowerCase())
-      .filter(Boolean);
-
-    if (chain.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Chuoi fallback khong duoc rong',
-      });
-    }
-
-    const singleProviders = [
-      ProviderFactory.PROVIDERS.OMICALL,
-      ProviderFactory.PROVIDERS.GATEWAY,
-      ProviderFactory.PROVIDERS.BEER_ZALO_HUB,
-      ProviderFactory.PROVIDERS.MOCK,
-      ProviderFactory.PROVIDERS.DISABLED,
-    ];
-
-    const invalid = chain.filter(
-      (name) => !singleProviders.includes(name) && name !== ProviderFactory.PROVIDERS.FALLBACK
-    );
-    if (invalid.length > 0) {
-      return res.status(400).json({
-        success: false,
-        error: `Provider khong hop le trong chuoi: ${invalid.join(', ')}`,
-      });
-    }
-
-    // Provider 'fallback' khong duoc nam trong chinh chuoi cua no.
-    const withoutSelf = chain.filter((name) => name !== ProviderFactory.PROVIDERS.FALLBACK);
-    if (withoutSelf.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Chuoi fallback khong duoc chi chua chinh no',
-      });
-    }
-
-    db.prepare(
-      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-    ).run('debt_notify_fallback_chain', withoutSelf.join(','));
-
-    ProviderFactory.resetProviders();
-
-    logger.info('[DEBT_NOTIFY_API] Doi chuoi fallback', { chain: withoutSelf });
-    res.json({
-      success: true,
-      data: { chain: withoutSelf },
-    });
-  } catch (e) {
-    logger.error('[DEBT_NOTIFY_API] switch fallback chain error', { error: e.message });
-    res.status(500).json({ success: false, error: e.message });
-  }
+router.post('/notify/fallback/chain', requireAuth, requireAdmin, (_req, res) => {
+  logger.warn('[DEBT_NOTIFY_API] Co client go endpoint chuoi fallback da bi go');
+  res.status(410).json({
+    success: false,
+    error:
+      'Chuoi fallback da bi go (CP11). He thong dieu phoi duy nhat la "beer_zalo_hub". ' +
+      'Khi connector Zalo mat session, dung Manual Group Relay o phia BeerZaloHub.',
+  });
 });
 
 /**
- * GET /notify/fallback/status — trang thai ket noi cua tung thanh vien chuoi.
- *
- * Dung de UI hien thi "dang chay kenh nao, du phong kenh nao, kenh nao chet".
+ * GET /notify/fallback/status — chuỗi dự phòng không còn tồn tại (CP11).
  */
-router.get('/notify/fallback/status', requireAuth, requireStaff, async (req, res) => {
-  try {
-    const chain = ProviderFactory.getConfiguredFallbackChain();
-    const provider = ProviderFactory.getProvider(ProviderFactory.PROVIDERS.FALLBACK);
-
-    let chainStatus = [];
-    try {
-      const status = provider.getProviderStatus();
-      chainStatus = Array.isArray(status.chain) ? status.chain : [];
-    } catch (_) {
-      chainStatus = [];
-    }
-
-    let reachability = [];
-    for (const name of chain) {
-      let entry = { provider: name, reachable: false, message: null };
-      try {
-        const instance = ProviderFactory.getProvider(name);
-        const res2 = await instance.testConnection();
-        entry = {
-          provider: name,
-          reachable: !!res2.success,
-          message: res2.message || null,
-          simulated: res2.simulated === true,
-        };
-      } catch (e) {
-        entry = { provider: name, reachable: false, message: e.message };
-      }
-      reachability.push(entry);
-    }
-
-    res.json({
-      success: true,
-      data: {
-        provider: ProviderFactory.getProviderName(),
-        isFallback: ProviderFactory.isFallback(),
-        chain,
-        chainStatus,
-        reachability,
-      },
-    });
-  } catch (e) {
-    logger.error('[DEBT_NOTIFY_API] fallback status error', { error: e.message });
-    res.status(500).json({ success: false, error: e.message });
-  }
+router.get('/notify/fallback/status', requireAuth, requireStaff, (_req, res) => {
+  res.status(410).json({
+    success: false,
+    error:
+      'Chuoi fallback da bi go (CP11). He thong dieu phoi duy nhat la "beer_zalo_hub".',
+  });
 });
 
 // ═══════════════════════════════════════════════════════════════════════════

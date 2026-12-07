@@ -12,7 +12,7 @@
  *     → DebtNotifyService.notifyPaymentAsync()   [tạo sự kiện]
  *     → NotificationJobService.enqueueJob()        [ghi job vào DB — outbox]
  *     → NotificationWorker                         [lease → gửi → cập nhật]
- *     → Notification Provider Adapter              [mock | omicall | ...]
+ *     → Notification Provider Adapter              [beer_zalo_hub | gateway | mock]
  *
  * Nguyên tắc (bất di bất dịch):
  *  1. **KHÔNG BAO GIỜ** chặn/lỗi nghiệp vụ ghi sổ công nợ. Mọi lỗi được
@@ -30,7 +30,7 @@
 
 const db = require('../../../database');
 const logger = require('../../utils/logger');
-const OmiCallService = require('../OmiCallService');
+const NotificationSettings = require('../notify/NotificationSettings');
 const NotificationJobService = require('../notify/NotificationJobService');
 const ProviderFactory = require('../notify/provider');
 const Phase2KWiring = require('./Phase2KEventWiring');
@@ -38,7 +38,18 @@ const { PLATFORMS, TRANSACTION_TYPES } = require('./constants');
 
 // ── Hằng số ──────────────────────────────────────────────────────────────────
 
-const CHANNEL = 'omicall_zalo_personal';
+/**
+ *
+ * ⚠️ CP11 — kênh ghi vào `debt_notifications.channel`.
+ *
+ * Giá trị cũ `omicall_zalo_personal` được giữ lại vì HÀNH ĐỘNG LỊCH SỬ
+ * trong bảng audit đã ghi kênh đó — đổi hằng số ở đây không viết lại quá
+ * khứ, và cột `channel` là dữ liệu đối soát, không phải cấu hình runtime.
+ *
+ * Cấu hình kênh CHẠY thật nằm ở `settings.debt_notify_channel` và được
+ * đọc qua `NotificationSettings`.
+ */
+const CHANNEL = 'beerzalo_hub_zalo_personal';
 
 const EVENT_TYPES = {
   PAYMENT: 'payment', // Nhận tiền (Sepay / ghi tay / lệnh `+`)
@@ -56,9 +67,9 @@ const STATUS = {
 /**
  * Cờ bật/tắt thông báo CHUNG cho toàn hệ thống (không gắn với OmniCall).
  *
- * ⚠️ Vì sao không đọc trực tiếp từ `OmiCallService.getConfig().enabled`?
+ * ⚠️ Vì sao không đọc trực tiếp từ cấu hình của một provider cụ thể?
  *    Khi chuyển sang Gateway, cờ bật/tắt vẫn phải có hiệu lực — nếu đọc từ
- *    OmiCallService thì Gateway sẽ bị "tắt" ngầm khi OmniCall chưa cấu hình.
+ *    `NotificationSettings` thì mọi provider sẽ bị "tắt" ngầm khi chưa cấu hình.
  *
  * @returns {boolean}
  */
@@ -129,11 +140,14 @@ function isGatewayProvider() {
 /**
  * Provider đang chạy có phải chuỗi fallback không?
  *
- * ⚠️ Chuỗi fallback có nhánh dự phòng OmniCall — nhánh đó gửi TIN (cần
- *    `content_snapshot`), trong khi nhánh chính BeerZaloHub đẩy SỰ KIỆN.
- *    Vì vậy với chuỗi fallback, nội dung tin LUÔN phải được dựng — kể cả khi
- *    BeerPOS chưa có group cục bộ. Thiếu nội dung → nhánh dự phòng không
- *    gửi được gì cả, tức là mất đúng lớp dự phòng mà chuỗi đó sinh ra.
+ * ⚠️ CP11 — CHUỖI FALLBACK KHÔNG CÒN TỒN TẠI.
+ *
+ * Không còn nhánh dự phòng nào ở phía BeerPOS. Khi connector Zalo mất
+ * session, việc dự phòng là **Manual Group Relay** ở phía BeerZaloHub, và
+ * nội dung tin được render ở đó từ CÙNG MỘT sự kiện đã chuẩn hoá.
+ *
+ * Vì vậy với BeerZaloHub, `content_snapshot` KHÔNG bắt buộc phải có ở phía
+ * BeerPOS: adapter đẩy SỰ KIỆN, không phải tin nhắn.
  */
 function isFallbackProvider() {
   return ProviderFactory.isFallback();
@@ -338,7 +352,7 @@ function buildDebtMessage(opts = {}) {
  * @returns {Promise<{status:string, error?:string}>}
  */
 async function notifyPayment(opts = {}) {
-  const cfg = OmiCallService.getConfig();
+  const cfg = NotificationSettings.getConfig();
 
   const customerId = parseInt(opts.customerId, 10);
   const customerName = getCustomerName(customerId, opts.customerName);
@@ -354,7 +368,15 @@ async function notifyPayment(opts = {}) {
   if (!isNotifyEnabled()) {
     return { status: STATUS.SKIPPED, error: 'DISABLED' };
   }
-  if (cfg.channel !== CHANNEL) {
+  /**
+   * ⚠️ Kênh KHÔNG HỢP LỆ → bỏ qua, KHÔNG gửi.
+   *
+   * Kiểm tra bằng DANH SÁCH kênh hợp lệ chứ không phải so sánh với một
+   * hằng số: production đang có `debt_notify_channel = 'omicall_zalo_personal'`
+   * (giá trị cũ, hợp lệ về mặt kênh). So sánh bằng hằng số sẽ chặn toàn bộ
+   * thông báo — đúng thứ mà CP11 cấm.
+   */
+  if (!NotificationSettings.NOTIFY_CHANNELS.has(cfg.channel)) {
     return { status: STATUS.SKIPPED, error: 'CHANNEL_MISMATCH' };
   }
 
@@ -463,7 +485,7 @@ async function notifyPayment(opts = {}) {
  * @param {object} opts (giống notifyPayment)
  */
 async function notifyManualDebt(opts = {}) {
-  const cfg = OmiCallService.getConfig();
+  const cfg = NotificationSettings.getConfig();
 
   const customerId = parseInt(opts.customerId, 10);
   const customerName = getCustomerName(customerId, opts.customerName);
@@ -540,7 +562,7 @@ async function notifyManualDebt(opts = {}) {
  */
 function enqueuePaymentNotification(opts = {}) {
   try {
-    const cfg = OmiCallService.getConfig();
+    const cfg = NotificationSettings.getConfig();
 
     // Thông báo đang tắt → không tạo job.
     if (!isNotifyEnabled()) {
@@ -628,7 +650,7 @@ function enqueuePaymentNotification(opts = {}) {
  * @returns {object|null} options cho enqueueJob, hoặc null nếu không cần gửi
  */
 function buildPaymentNotificationPayload(ctx = {}) {
-  const cfg = OmiCallService.getConfig();
+  const cfg = NotificationSettings.getConfig();
 
   // Thông báo đang tắt → không tạo job.
   if (!isNotifyEnabled()) return null;
@@ -691,7 +713,7 @@ function buildPaymentNotificationPayload(ctx = {}) {
  */
 function enqueueManualDebtNotification(opts = {}) {
   try {
-    const cfg = OmiCallService.getConfig();
+    const cfg = NotificationSettings.getConfig();
     if (!isNotifyEnabled() || !cfg.notifyManualDebt) {
       return { success: true, status: 'skipped', error: 'DISABLED' };
     }

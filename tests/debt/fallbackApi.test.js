@@ -1,3 +1,19 @@
+/**
+ * CP11 — Chuỗi fallback (BeerZaloHub → OmniCall) ĐÃ BỊ GỎ.
+ *
+ * ⚠️ Vì sao file test này tồn tại khi khái niệm đã bị gỡ:
+ *    Nó là "cổng chặn" — chứng minh rằng endpoint cũ KHÔNG còn phục vụ
+ *    chuỗi fallback nữa, và cấu hình provider đã bị gỡ KHÔNG còn xuất
+ *    hiện trong danh sách provider hợp lệ.
+ *
+ *    Đây là hành vi CỐ Ý: client cũ (UI build trước, script dài hạn) gọi
+ *    endpoint này phải nhận 410 Gone — RÕ RÀNG — chứ không phải 404 im lặng
+ *    (dễ bị hiểu nhầm là sai URL) và không phải 200 với dữ liệu rỗng (dễ
+ *    bị hiểu là "chưa cấu hình").
+ *
+ *    Khi connector Zalo mất session, việc dự phòng là **Manual Group Relay**
+ *    ở phía BeerZaloHub (nhân viên chép & xác nhận).
+ */
 process.env.NODE_ENV = 'test';
 
 const request = require('supertest');
@@ -51,95 +67,70 @@ afterAll(() => {
 afterEach(() => {
   db.prepare(
     'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-  ).run('debt_notify_provider', 'omicall');
-  db.prepare(
-    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-  ).run('debt_notify_fallback_chain', 'beer_zalo_hub,omicall');
+  ).run('debt_notify_provider', 'beer_zalo_hub');
   ProviderFactory.resetProviders();
 });
 
-describe('Cấu hình chuỗi dự phòng', () => {
-  it('GET /notify/settings trả về chuỗi dự phòng + danh sách provider', async () => {
+describe('CP11 — danh sách provider hợp lệ', () => {
+  it('GET /notify/settings KHÔNG còn trả provider đã bị gỡ', async () => {
     const res = await request(app).get('/api/debt-ledger/notify/settings').set(ADMIN);
 
     expect(res.status).toBe(200);
-    expect(Array.isArray(res.body.data.fallbackChain)).toBe(true);
-    expect(res.body.data.fallbackChain).toEqual(['beer_zalo_hub', 'omicall']);
-    expect(res.body.data.providerOptions).toContain('beer_zalo_hub_with_fallback');
+    expect(res.body.data.providerOptions).toContain('beer_zalo_hub');
+    expect(res.body.data.providerOptions).not.toContain('omicall');
+    expect(res.body.data.providerOptions).not.toContain('beer_zalo_hub_with_fallback');
   });
 
-  it('POST /notify/fallback/chain lưu được chuỗi', async () => {
+  it('GET /notify/settings trả fallbackChain RỖNG và isFallback = false', async () => {
+    const res = await request(app).get('/api/debt-ledger/notify/settings').set(ADMIN);
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.fallbackChain).toEqual([]);
+    expect(res.body.data.isFallback).toBe(false);
+  });
+});
+
+describe('CP11 — endpoint chuỗi dự phòng đã bị gỡ', () => {
+  it('POST /notify/fallback/chain → 410 (Gone), KHÔNG lưu gì', async () => {
     const res = await request(app)
       .post('/api/debt-ledger/notify/fallback/chain')
       .set(ADMIN)
-      .send({ chain: ['beer_zalo_hub', 'omicall'] });
+      .send({ chain: ['beer_zalo_hub'] });
 
-    expect(res.status).toBe(200);
-    expect(res.body.data.chain).toEqual(['beer_zalo_hub', 'omicall']);
+    expect(res.status).toBe(410);
+    expect(res.body.success).toBe(false);
+    expect(String(res.body.error)).toMatch(/fallback/i);
+  });
+
+  it('POST /notify/fallback/chain KHÔNG ghi vào settings', async () => {
+    await request(app)
+      .post('/api/debt-ledger/notify/fallback/chain')
+      .set(ADMIN)
+      .send({ chain: ['beer_zalo_hub'] });
 
     const row = db
       .prepare('SELECT value FROM settings WHERE key = ?')
       .get('debt_notify_fallback_chain');
-    expect(row.value).toBe('beer_zalo_hub,omicall');
+    expect(row ? row.value : null).toBeNull();
   });
 
-  it('chuỗi rỗng → 400', async () => {
-    const res = await request(app)
-      .post('/api/debt-ledger/notify/fallback/chain')
-      .set(ADMIN)
-      .send({ chain: [] });
-
-    expect(res.status).toBe(400);
-  });
-
-  it('provider không hợp lệ trong chuỗi → 400', async () => {
-    const res = await request(app)
-      .post('/api/debt-ledger/notify/fallback/chain')
-      .set(ADMIN)
-      .send({ chain: ['khong_ton_tai'] });
-
-    expect(res.status).toBe(400);
-  });
-
-  it('chuỗi chỉ chứa chính nó → 400 (tránh đệ quy vô hạn)', async () => {
-    const res = await request(app)
-      .post('/api/debt-ledger/notify/fallback/chain')
-      .set(ADMIN)
-      .send({ chain: ['beer_zalo_hub_with_fallback'] });
-
-    expect(res.status).toBe(400);
-  });
-
-  it('STAFF không được đổi chuỗi → 403', async () => {
-    const res = await request(app)
-      .post('/api/debt-ledger/notify/fallback/chain')
-      .set(STAFF)
-      .send({ chain: ['beer_zalo_hub', 'omicall'] });
-
-    expect(res.status).toBe(403);
-  });
-});
-
-describe('Trạng thái chuỗi dự phòng', () => {
-  it('GET /notify/fallback/status trả về từng thành viên', async () => {
+  it('GET /notify/fallback/status → 410 (Gone)', async () => {
     const res = await request(app).get('/api/debt-ledger/notify/fallback/status').set(STAFF);
 
-    expect(res.status).toBe(200);
-    expect(res.body.data.chain).toEqual(['beer_zalo_hub', 'omicall']);
-    expect(res.body.data.reachability).toHaveLength(2);
-    expect(res.body.data.reachability[0].provider).toBe('beer_zalo_hub');
+    expect(res.status).toBe(410);
+    expect(res.body.success).toBe(false);
   });
 
-  it('báo đúng khi đang dùng chuỗi dự phòng', async () => {
-    db.prepare(
-      'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-    ).run('debt_notify_provider', 'beer_zalo_hub_with_fallback');
-    ProviderFactory.resetProviders();
+  it('provider đã bị gỡ → ném lỗi cấu hình rõ ràng, KHÔNG rơi về provider khác', () => {
+    expect(() => ProviderFactory.getProvider('omicall')).toThrow(
+      /đã bị loại bỏ/i
+    );
+    expect(() => ProviderFactory.getProvider('beer_zalo_hub_with_fallback')).toThrow(
+      /đã bị loại bỏ/i
+    );
+  });
 
-    const res = await request(app).get('/api/debt-ledger/notify/fallback/status').set(STAFF);
-
-    expect(res.status).toBe(200);
-    expect(res.body.data.isFallback).toBe(true);
-    expect(res.body.data.provider).toBe('beer_zalo_hub_with_fallback');
+  it('provider lạ → ném lỗi cấu hình (fail-closed, KHÔNG rơi về mock)', () => {
+    expect(() => ProviderFactory.getProvider('khong_ton_tai')).toThrow(/không hợp lệ/i);
   });
 });

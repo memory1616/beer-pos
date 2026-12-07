@@ -2389,42 +2389,27 @@
         '</div>';
     }
 
-    // ── Chọn kênh gửi (provider) + chuỗi dự phòng ──────────────────────
-    // ⚠️ Đây là bước CHUYỂN ĐỔI có dự phòng: chọn "BeerZaloHub + dự phòng
-    //    OmniCall" để hệ thống tự động rơi về OmniCall khi session Zalo
-    //    hết hạn — thay vì mất trắng thông báo công nợ của khách.
+    // ── Chọn kênh gửi (provider) ──────────────────────────────────────
+    // ⚠️ CP11 — chuỗi dự phòng (BeerZaloHub → OmniCall) đã bị gỡ. Hệ thống
+    //    điều phối DUY NHẤT là BeerZaloHub; khi connector Zalo mất session,
+    //    việc dự phòng là Manual Group Relay ở phía BeerZaloHub.
     var providerSwitchHtml = '';
     if (state.isAdmin) {
-      var currentProvider = n.provider || 'omicall';
-      var isFallback = !!n.isFallback;
-      var chain = n.fallbackChain || ['beer_zalo_hub', 'omicall'];
+      var currentProvider = n.provider || 'beer_zalo_hub';
 
       var providerLabels = {
-        omicall: 'OmniCall (kênh hiện tại)',
-        beer_zalo_hub: 'BeerZaloHub (kênh mới)',
-        beer_zalo_hub_with_fallback: 'BeerZaloHub + dự phòng OmniCall',
+        beer_zalo_hub: 'BeerZaloHub (kênh duy nhất)',
         gateway: 'BeerPOS Zalo Gateway',
         mock: 'Mô phỏng (KHÔNG gửi tin thật)',
         disabled: 'Tắt hoàn toàn'
       };
 
-      var providerOptions = ['omicall', 'beer_zalo_hub', 'beer_zalo_hub_with_fallback', 'gateway', 'mock', 'disabled']
+      var providerOptions = ['beer_zalo_hub', 'gateway', 'mock', 'disabled']
         .map(function (key) {
           var sel = currentProvider === key ? ' selected' : '';
           return '<option value="' + key + '"' + sel + '>' +
             esc(providerLabels[key] || key) + '</option>';
         }).join('');
-
-      var chainRows = chain.map(function (name, idx) {
-        var role = idx === 0 ? 'Chính' : (idx === chain.length - 1 ? 'Dự phòng cuối' : 'Dự phòng');
-        return '<div class="dbt-sepay-row" style="border-bottom:1px solid var(--border-color)">' +
-          '<span class="dbt-sepay-row-label">' + (idx + 1) + '. <b>' + esc(name) + '</b>' +
-            '<span class="dbt-muted" style="margin-left:6px">(' + esc(role) + ')</span></span>' +
-          '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary" data-move-fallback="' +
-            esc(name) + '" data-dir="' + (idx === 0 ? 'up' : 'down') + '" ' +
-            'onclick="moveFallbackProvider(this)">↑↓</button>' +
-        '</div>';
-      }).join('');
 
       providerSwitchHtml =
         '<details class="dbt-collapse" style="margin-bottom:14px">' +
@@ -2437,53 +2422,12 @@
               '<select id="notifyProviderSelect" class="dbt-input">' + providerOptions + '</select>' +
               '<div class="dbt-hint">' +
                 '<svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg> ' +
-                'Đổi kênh KHÔNG xoá dữ liệu — quay lại kênh cũ chỉ cần đổi ô này.' +
+                'BeerZaloHub là kênh điều phối duy nhất. Khi connector Zalo mất phiên, ' +
+                'nhân viên chuyển tin bằng <b>Manual Group Relay</b> ở phía BeerZaloHub.' +
               '</div>' +
             '</div>' +
             '<div class="dbt-action-bar" style="margin-top:10px">' +
               '<button class="dbt-btn" onclick="switchNotifyProvider()"><svg class="ico" aria-hidden="true"><use href="#i-check"></use></svg> Áp dụng kênh</button>' +
-            '</div>' +
-            '<div style="margin-top:16px;border-top:1px solid var(--border-color);padding-top:12px">' +
-              '<div class="dbt-label" style="margin-bottom:6px">Chuỗi dự phòng (khi dùng "BeerZaloHub + dự phòng OmniCall")</div>' +
-              chainRows +
-              '<div class="dbt-hint" style="margin-top:8px">' +
-                '<svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> ' +
-                'Nếu BeerZaloHub lỗi tạm thời, hệ thống tự gửi qua kênh kế tiếp. ' +
-                'Nếu trạng thái là <b>không xác định</b> thì KHÔNG dự phòng (tránh gửi trùng cho khách).' +
-              '</div>' +
-              '<div class="dbt-action-bar" style="margin-top:10px">' +
-                '<button class="dbt-btn dbt-btn-secondary" onclick="saveFallbackChain()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu chuỗi dự phòng</button>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</details>';
-    }
-    // ── Trạng thái chuỗi dự phòng (chỉ hiện khi đang dùng chuỗi) ──────
-    var fs2 = state.notifyFallbackStatus;
-    var fallbackStatusHtml = '';
-    if (fs2 && fs2.isFallback && (fs2.reachability || []).length) {
-      var reachRows = fs2.reachability.map(function (r, idx) {
-        var dot = r.reachable ? 'on' : 'off';
-        var label = idx === 0 ? 'Chính' : 'Dự phòng';
-        return '<div class="dbt-sepay-row" style="border-bottom:1px solid var(--border-color)">' +
-          '<span class="dbt-sepay-dot ' + dot + '" style="flex:0 0 auto"></span>' +
-          '<span class="dbt-sepay-row-label" style="flex:1;min-width:0">' +
-            '<b>' + esc(r.provider) + '</b>' +
-            '<span class="dbt-muted" style="margin-left:6px">(' + esc(label) + ')</span>' +
-            (r.message ? '<div class="dbt-muted" style="font-size:11px">' + esc(r.message) + '</div>' : '') +
-          '</span>' +
-        '</div>';
-      }).join('');
-
-      fallbackStatusHtml =
-        '<details class="dbt-collapse" style="margin-bottom:14px">' +
-          '<summary><svg class="ico" aria-hidden="true"><use href="#i-shield"></use></svg> Trạng thái chuỗi dự phòng' +
-            '<span class="dbt-collapse__count">' + (fs2.reachability.filter(function (r) { return r.reachable; }).length) + '/' + fs2.reachability.length + '</span>' +
-          '</summary>' +
-          '<div class="dbt-collapse__body">' + reachRows +
-            '<div class="dbt-hint" style="margin-top:8px">' +
-              '<svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg> ' +
-              'Kênh chính đang dùng BeerZaloHub; nếu hết phiên Zalo, hệ thống tự gửi qua OmniCall.' +
             '</div>' +
           '</div>' +
         '</details>';
@@ -2528,7 +2472,6 @@
       '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Thông báo công nợ qua Zalo</div>' +
       '<div class="dbt-section-desc">Tự động báo khách trong nhóm Zalo khi sổ công nợ ghi nhận tiền — khách biết ngay đã nhận bao nhiêu và còn nợ bao nhiêu.</div>' +
       providerStatusHtml +
-      fallbackStatusHtml +
       providerSwitchHtml +
       settingsHtml +
       statusHtml +
@@ -3994,8 +3937,9 @@
       api(API + '/notify/jobs?limit=100' + (state.notifyJobFilter ? '&status=' + encodeURIComponent(state.notifyJobFilter) : '')),
       api(API + '/notify/summary'),
       api(API + '/notify/provider-status'),
-      // Trạng thái từng thành viên của chuỗi dự phòng (BeerZaloHub → OmniCall)
-      api(API + '/notify/fallback/status'),
+      // ⚠️ CP11 — chuỗi dự phòng đã bị gỡ. Endpoint `/notify/fallback/status`
+      //    trả 410 (Gone) nên KHÔNG gọi ở đây: một lời gọi luôn lỗi sẽ làm
+      //    hỏng cả `Promise.all` → mất luôn dữ liệu notify hợp lệ.
     ]).then(function (res) {
       state.notify = res[0].data;
       state.notifyHistory = res[1].data;
@@ -4004,7 +3948,7 @@
       state.notifyJobs = res[4].data || null;
       state.notifyJobSummary = (res[5].data && res[5].data.jobs) || null;
       state.notifyProviderStatus = res[6].data || null;
-      state.notifyFallbackStatus = res[7].data || null;
+      state.notifyFallbackStatus = null;
       render();
     }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
@@ -4103,60 +4047,12 @@
   }
 
   /**
-   * Lưu chuỗi dự phòng.
+   * ⚠️ CP11 — `saveFallbackChain()` và `moveFallbackProvider()` đã bị gỡ.
    *
-   * Thứ tự trong chuỗi = thứ tự thử. Phần tử đầu là kênh chính.
+   * Chuỗi dự phòng (BeerZaloHub → OmniCall) không còn tồn tại. Khi connector
+   * Zalo mất session, việc dự phòng là **Manual Group Relay** ở phía
+   * BeerZaloHub (nhân viên chép & xác nhận) — không phải một provider khác.
    */
-  function saveFallbackChain() {
-    var btns = document.querySelectorAll('[data-move-fallback]');
-    if (!btns.length) return;
-
-    var chain = [];
-    btns.forEach(function (b) {
-      var name = b.getAttribute('data-move-fallback');
-      if (name && chain.indexOf(name) === -1) chain.push(name);
-    });
-
-    api(API + '/notify/fallback/chain', {
-      method: 'POST',
-      body: JSON.stringify({ chain: chain }),
-    }).then(function () {
-      toast(' Đã lưu chuỗi dự phòng', 'ok');
-      loadNotify();
-    }).catch(function (e) { toast(' ' + e.message, 'err'); });
-  }
-
-  function moveFallbackProvider(button) {
-    if (!button) return;
-    var btns = Array.prototype.slice.call(document.querySelectorAll('[data-move-fallback]'));
-    var name = button.getAttribute('data-move-fallback');
-    var dir = button.getAttribute('data-dir');
-
-    var idx = -1;
-    for (var i = 0; i < btns.length; i++) {
-      if (btns[i].getAttribute('data-move-fallback') === name) { idx = i; break; }
-    }
-    if (idx === -1) return;
-
-    var target = dir === 'up' ? idx - 1 : idx + 1;
-    if (target < 0 || target >= btns.length) return;
-
-    var order = btns.map(function (b) { return b.getAttribute('data-move-fallback'); });
-    var tmp = order[idx];
-    order[idx] = order[target];
-    order[target] = tmp;
-
-    var chain = [];
-    order.forEach(function (n) { chain.push(n); });
-
-    api(API + '/notify/fallback/chain', {
-      method: 'POST',
-      body: JSON.stringify({ chain: chain }),
-    }).then(function () {
-      toast(' Đã lưu chuỗi dự phòng', 'ok');
-      loadNotify();
-    }).catch(function (e) { toast(' ' + e.message, 'err'); });
-  }
 
   function testOmiCallConnection() {
     var keyEl = document.getElementById('omiApiKey');
@@ -4493,10 +4389,8 @@
   window.openNotifyTestSendModal = openNotifyTestSendModal;
   window.sendNotifyTest = sendNotifyTest;
   window.resendNotify = resendNotify;
-  // Kênh gửi + chuỗi dự phòng (BeerZaloHub → OmniCall)
+  // Kênh gửi (CP11: đã bỏ chuỗi dự phòng)
   window.switchNotifyProvider = switchNotifyProvider;
-  window.saveFallbackChain = saveFallbackChain;
-  window.moveFallbackProvider = moveFallbackProvider;
   // Hàng đợi thông báo (notification jobs) + trạng thái provider
   window.setNotifyJobFilter = setNotifyJobFilter;
   window.retryNotifyJob = retryNotifyJob;

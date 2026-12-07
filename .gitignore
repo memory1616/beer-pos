@@ -248,3 +248,10 @@ scripts/tmp-*.js
 
 # Log của server chạy nền (prefix .srv) — KHÔNG commit
 /.srv*.err
+/.srv*.out
+
+# Scratch tạm của phiên CP11 (spec edit / replace / output tra cứu) — KHÔNG commit
+/scripts/cp11/tmp/
+/scripts/cp11/edit.js
+/scripts/cp11/replace.js
+/scripts/cp11/spec-*.json
