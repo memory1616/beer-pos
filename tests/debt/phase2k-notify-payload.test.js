@@ -28,6 +28,7 @@ process.env.NODE_ENV = 'test';
 
 const db = require('../../database');
 const DebtNotifyService = require('../../src/services/debt/DebtNotifyService');
+const DebtPaymentService = require('../../src/services/debt/DebtPaymentService');
 const Phase2KWiring = require('../../src/services/debt/Phase2KEventWiring');
 const { BeerZaloHubAdapter } = require('../../src/services/notify/provider/BeerZaloHubAdapter');
 
@@ -244,6 +245,108 @@ describe('Job thanh toán mang dữ liệu Phase 2K', () => {
     expect(job.transaction_type).toBe('PAYMENT');
     expect(job.phase2k_event_type).toBe('PAYMENT_RECEIVED_SEPAY');
     expect(job.payment_method).toBe('sepay');
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 2b. ĐƯỜNG THẬT CỦA UI SỔ CÔNG NỢ — DebtPaymentService.recordPayment
+//
+// LỖI ĐANG GẶP (production 2026-12-07, job của "Tuấn Khanh - Tân Biên"):
+//
+//   last_error = "Không đủ dữ liệu để dựng sự kiện Phase 2K"
+//   provider = beer_zalo_hub, amount = 1.460.000đ
+//   transaction_type = NULL, phase2k_event_type = NULL, payment_method = NULL
+//
+// NGUYÊN NHÂN GỐC:
+//   `DebtPaymentService.recordPayment` (đường "admin thu tiền tay" trên UI
+//   Sổ công nợ) gọi `buildPaymentNotificationPayload` mà KHÔNG truyền
+//   `transactionType` → `buildPhase2kJobFields` không suy ra được loại event
+//   → trả `null` → job được ghi KHÔNG có cột Phase 2K nào → worker dựng
+//   event thất bại với lỗi VĨNH VIỄN → thông báo KHÔNG BAO GIỜ tới khách.
+//
+// ⚠️ VÌ SAO TEST Ở TRÊN KHÔNG BẮT ĐƯỢC LỖI NÀY:
+//   `enqueuePaymentNotification` có sẵn fallback
+//   `opts.transactionType || TRANSACTION_TYPES.PAYMENT` → nên nó LUÔN ra
+//   dữ liệu Phase 2K đầy đủ. Nhưng `DebtPaymentService` không gọi hàm đó —
+//   nó gọi `buildPaymentNotificationPayload` (đường transactional outbox),
+//   và hàm này KHÔNG có fallback.
+// ═════════════════════════════════════════════════════════════════════════════
+describe('DebtPaymentService.recordPayment (thu tiền tay trên UI) mang dữ liệu Phase 2K', () => {
+  /** Tạo khách có công nợ để thu tiền được. */
+  function makeCustomerWithDebt(amount) {
+    const custId = makeCustomer();
+    db.prepare(
+      `INSERT INTO debt_transactions
+         (customer_id, transaction_type, amount, direction, reference_type,
+          balance_before, balance_after, description, created_at)
+       VALUES (?, 'MANUAL_DEBT', ?, 'INCREASE', 'NONE', 0, ?, 'Ghi nợ tay test', CURRENT_TIMESTAMP)`
+    ).run(custId, amount, amount);
+    return custId;
+  }
+
+  test('job thu tiền tay có transaction_type + phase2k_event_type + payment_method', () => {
+    const custId = makeCustomerWithDebt(1460000);
+
+    const res = DebtPaymentService.recordPayment({
+      customerId: custId,
+      amount: 1460000,
+      user: { username: 'admin', role: 'ADMIN' },
+      note: 'Thu tiền tay'
+    });
+
+    expect(res.success).toBe(true);
+    expect(res.transactionId).toBeTruthy();
+
+    // Job được tạo trong CÙNG transaction với bút toán (outbox).
+    const job = db
+      .prepare('SELECT * FROM debt_notification_jobs WHERE customer_id = ? ORDER BY id DESC LIMIT 1')
+      .get(custId);
+    expect(job).toBeTruthy();
+    createdJobs.push(job.id);
+
+    expect(job.transaction_type).toBe('PAYMENT');
+    expect(job.phase2k_event_type).toBe('PAYMENT_RECORDED_MANUALLY');
+    expect(job.payment_method).toBe('manual');
+  });
+
+  test('adapter dựng được event từ job của UI Sổ công nợ', () => {
+    const custId = makeCustomerWithDebt(1460000);
+
+    const res = DebtPaymentService.recordPayment({
+      customerId: custId,
+      amount: 1460000,
+      user: { username: 'admin', role: 'ADMIN' },
+      note: 'Thu tiền tay'
+    });
+    expect(res.success).toBe(true);
+
+    const job = db
+      .prepare('SELECT * FROM debt_notification_jobs WHERE customer_id = ? ORDER BY id DESC LIMIT 1')
+      .get(custId);
+    expect(job).toBeTruthy();
+    createdJobs.push(job.id);
+
+    // Đây là chỗ lỗi "Không đủ dữ liệu để dựng sự kiện Phase 2K" xảy ra.
+    const adapter = new BeerZaloHubAdapter({ client: { sendDebtEvent: jest.fn(), getConfig: () => ({}) } });
+    const built = adapter.buildEventFromJob({
+      customerId: job.customer_id,
+      customerName: job.customer_name,
+      transactionId: job.transaction_id,
+      amount: job.amount,
+      balanceBefore: job.balance_before,
+      balanceAfter: job.balance_after,
+      transactionType: job.transaction_type,
+      source: job.source,
+      paymentMethod: job.payment_method,
+      phase2kEventType: job.phase2k_event_type,
+      occurredAt: job.occurred_at,
+      businessDate: job.business_date,
+      note: job.note
+    });
+
+    expect(built).toBeTruthy();
+    expect(built.eventType).toBe('PAYMENT_RECORDED_MANUALLY');
+    expect(built.metadata.paymentMethod).toBe('manual');
   });
 });
 

@@ -94,6 +94,27 @@ function recordPayment(opts = {}) {
         applied: value,
         credit: 0,
         source: source || SOURCES.MANUAL_UI,
+        /**
+         * PHASE 2K — thanh toán ghi tay trên UI Sổ công nợ.
+         *
+         * ⚠️ `transactionType` PHẢI được truyền. Đường dispatch này không đi
+         * qua transactional outbox, nên không có ai suy ra được loại bút toán
+         * cho nó. Thiếu `transactionType` → wiring không suy ra được loại
+         * event → job được ghi KHÔNG có cột Phase 2K → worker dựng event
+         * thất bại với lỗi VĨNH VIỄN (`INVALID_CONTENT`, `retryable = false`)
+         * → thông báo KHÔNG BAO GIỜ tới khách.
+         *
+         * `paymentMethod` = 'manual' và `phase2kEventType` =
+         * 'PAYMENT_RECORDED_MANUALLY' vì đây là tiền mặt do nhân viên
+         * thu — KHÔNG phải SePay, không phải tiền chuyển khoản. Khách phải
+         * đọc đúng nhãn "ghi tay", nếu không sẽ tưởng đã trả qua ngân hàng.
+         */
+        transactionType: ctx.transactionType,
+        paymentMethod: 'manual',
+        phase2kEventType: 'PAYMENT_RECORDED_MANUALLY',
+        occurredAt: ctx.occurredAt,
+        businessDate: ctx.businessDate,
+        description: ctx.description,
       }),
   });
 
