@@ -281,7 +281,7 @@ body .pt-14, .pt-14 {
 .text-main      { color: var(--text-main) !important; }
 .text-secondary { color: var(--text-secondary) !important; }
 .text-muted    { color: var(--text-muted) !important; }
-.text-primary  { color: var(--primary); }
+.text-primary  { color: var(--text-primary); }
 .text-success  { color: var(--green); }
 .text-danger   { color: var(--red); }
 .text-warning  { color: var(--warning); }
@@ -2719,7 +2719,7 @@ button:active, .btn:active { transition: transform 0.1s ease; }
 [data-theme="dark"] .bg-secondary-20{ background: rgba(100,116,139,0.20) !important; }
 [data-theme="dark"] .bg-primary-20  { background: rgba(245,158,11,0.20) !important; }
 
-[data-theme="dark"] .text-primary   { color: var(--primary) !important; }
+[data-theme="dark"] .text-primary   { color: var(--text-primary) !important; }
 [data-theme="dark"] .text-success   { color: var(--green) !important; }
 [data-theme="dark"] .text-danger    { color: var(--red) !important; }
 [data-theme="dark"] .text-warning   { color: var(--primary-hover) !important; }

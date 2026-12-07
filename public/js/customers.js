@@ -11,12 +11,15 @@ function openModal(id) {
 function patchCustomerRow(customer) {
   const card = document.querySelector(`[data-customer-id="${customer.id}"]`);
   if (!card) return;
-  const nameEl  = card.querySelector('.order-title');
-  const kegEl   = card.querySelector('.customer-keg-box-num');
-  const phoneEl  = card.querySelector('.customer-card-phone');
+  const nameEl  = card.querySelector('.cust-row-title');
+  const kegEl   = card.querySelector('.cust-keg b');
+  const phoneEl = card.querySelector('.cust-row-meta span:first-child');
   if (nameEl)  nameEl.textContent  = customer.name;
   if (kegEl)   kegEl.textContent   = customer.keg_balance || 0;
-  if (phoneEl)  phoneEl.textContent = ' ' + (customer.phone || 'Chưa có SĐT');
+  if (phoneEl) {
+    phoneEl.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg> ' +
+      escapeHtml(customer.phone || 'Chưa có SĐT');
+  }
 }
 
 const _custCardMap = new Map(); // id → DOM element
@@ -317,7 +320,7 @@ async function submitAddForm() {
     var result;
     try { result = await res.json(); } catch (_) { result = {}; }
     if (!res.ok) throw new Error(result.error || 'Thêm khách hàng thất bại');
-    showToast('Đã thêm khách hàng thành công!', 'success');
+    showToast('Đã thêm khách hàng', 'success');
     hideModal('addModal');
     resetAddForm();
     await loadPageData(currentTab);
@@ -352,8 +355,11 @@ function resetAddForm() {
   clearPhoneWarning();
   var pf = document.getElementById('addPriceFields');
   if (pf && !pf.classList.contains('hidden')) pf.classList.add('hidden');
-  var tb = document.getElementById('togglePriceBtn');
-  if (tb) tb.textContent = '+ Thêm giá';
+  var tb = document.getElementById('togglePriceBtnWrapper');
+  if (tb) {
+    tb.classList.remove('is-open');
+    tb.setAttribute('aria-expanded', 'false');
+  }
   addProductsLoaded = false;
 }
 
@@ -393,61 +399,110 @@ function formatVND(amount) {
   return new Intl.NumberFormat('vi-VN').format(num) + ' đ';
 }
 
-// PERFORMANCE: Extract card rendering to separate function for virtual scroll
+/** Chữ cái đầu của tên — giúp quét danh sách bằng mắt. */
+function initialOf(name) {
+  var s = String(name || '').trim();
+  if (!s) return '?';
+  // Lấy chữ cái đầu của từ đầu tiên, bỏ qua các tiền tố danh xưng.
+  var words = s.split(/\s+/).filter(function (w) {
+    return w && !/^(lê|le|trần|tran|phạm|pham|nguyễn|nguyen|võ|vo|đặng|dang|bùi|bui|đỗ|do|hoàng|hoang|hồ|hô|ngô|ngo|dương|duong|ly|nguyễn|phí|phi)\.?$/i.test(w);
+  });
+  var pick = words.length ? words[0] : s;
+  return pick.charAt(0).toUpperCase() || '?';
+}
+
+/** Dòng trạng thái: chấm + mốc so sánh (chừa chỗ cho 1 câu ngắn). */
+function statusOf(c) {
+  if (currentTab !== 'active') return { dot: '', note: '' };
+
+  var days = c.days_since_last_order;
+  var hasDays = days !== null && days !== undefined && days !== '';
+
+  if (!hasDays) {
+    return { dot: 'cust-dot--warning', note: 'chưa có đơn' };
+  }
+  if (days >= 7) {
+    return { dot: 'cust-dot--danger', note: days + ' ngày chưa mua' };
+  }
+  if (c.daily_avg < 5) {
+    return { dot: 'cust-dot--warning', note: 'dưới kỳ vọng' };
+  }
+  return { dot: 'cust-dot--success', note: days + ' ngày trước' };
+}
+
+/** Render 1 dòng khách hàng. */
 function renderCustomerCard(c) {
-  const hasLocation = c.lat && c.lng;
   const hFridge = c.horizontal_fridge || 0;
   const vFridge = c.vertical_fridge || 0;
-
-  let statusDotClass = 'customer-status-dot--muted';
-  if (currentTab === 'active') {
-    if (c.days_since_last_order !== null && c.days_since_last_order !== undefined) {
-      if (c.days_since_last_order >= 7) {
-        statusDotClass = 'customer-status-dot--danger';
-      } else if (c.daily_avg < 5) {
-        statusDotClass = 'customer-status-dot--warning';
-      } else {
-        statusDotClass = 'customer-status-dot--success';
-      }
-    } else {
-      statusDotClass = 'customer-status-dot--warning';
-    }
-  }
-
-  const volumeLine = c.monthly_liters > 0
-    ? `<span title="Sản lượng trung bình"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> ${c.monthly_liters} bình/th</span>`
-    : '';
-
-  const regionLine = c.region_name
-    ? `<span title="Khu vực"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> ${escapeHtml(c.region_name)}</span>`
-    : '';
-
-  const depositValue = Number(c.deposit) || 0;
-  const depositLine = `
-    <span class="customer-row-money ${depositValue > 0 ? 'is-deposit' : ''}" title="Tiền đặt cọc">
-      <svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> ${formatVND(depositValue)}
-    </span>`;
-
-  const fridgeLine = (hFridge || vFridge)
-    ? `<span title="Tủ lạnh"><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg> ${hFridge}/${vFridge}</span>`
-    : '';
-
-  const lastBuyLine = c.last_sale_date
-    ? `<span title="Mua lần cuối"><svg class="ico" aria-hidden="true"><use href="#i-clock"></use></svg> ${new Date(c.last_sale_date).toLocaleDateString('vi-VN')}</span>`
-    : '';
+  const st = statusOf(c);
 
   const nameArg = String(c.name).replace(/'/g, "\\'");
   const phoneArg = String(c.phone || '').replace(/'/g, "\\'");
 
+  // ── Dòng 2: các thông tin phụ, bỏ bớt theo mức quan trọng ──
+  // Chỉ hiện tối đa 3 mục để dòng không xuống 2 dòng.
+  const metaParts = [];
+
+  metaParts.push(
+    '<span title="Điện thoại"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg>' +
+    escapeHtml(c.phone || 'Chưa có SĐT') + '</span>'
+  );
+
+  if (c.region_name) {
+    metaParts.push(
+      '<span title="Khu vực"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg>' +
+      escapeHtml(c.region_name) + '</span>'
+    );
+  }
+
+  if (hFridge || vFridge) {
+    metaParts.push(
+      '<span title="Tủ lạnh: ' + hFridge + ' tủ nằm, ' + vFridge + ' tủ đứng">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg>' +
+      hFridge + '/' + vFridge + ' tủ</span>'
+    );
+  }
+
+  if (Number(c.deposit) > 0) {
+    metaParts.push(
+      '<span title="Tiền đặt cọc"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg>' +
+      formatVND(Number(c.deposit)) + '</span>'
+    );
+  }
+
+  if (c.monthly_liters > 0) {
+    metaParts.push(
+      '<span title="Sản lượng trung bình"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg>' +
+      c.monthly_liters + ' bình/th</span>'
+    );
+  }
+
+  // Sản lượng và tiền cọc là chi tiết bổ sung — chỉ hiện khi dòng còn chỗ.
+  const metaVisible = metaParts.slice(0, 3);
+  const metaExtra = metaParts.slice(3);
+  if (metaExtra.length) {
+    const titles = metaExtra.map(function (s) {
+      var m = s.match(/title="([^"]+)"/);
+      return m ? m[1] : '';
+    }).filter(Boolean);
+    metaVisible.push(
+      '<span title="' + escapeHtml(titles.join(' · ')) + '">' +
+      '<svg class="ico" aria-hidden="true"><use href="#i-more"></use></svg>' + metaExtra.length + '</span>'
+    );
+  }
+
   const menuItems = currentTab === 'active' ? `
+      <button type="button" onclick="editCustomer(${c.id}, '${nameArg}', '${phoneArg}', ${c.deposit}); closeCustomerMenu();">
+        <svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa thông tin
+      </button>
       <button type="button" onclick="getLocation(${c.id}); closeCustomerMenu();">
         <svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Vị trí GPS
       </button>
       <button type="button" onclick="showPriceModal(${c.id}, '${nameArg}'); closeCustomerMenu();">
-        <svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Bảng giá
+        <svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Bảng giá riêng
       </button>
       <button type="button" onclick='editKegBalance(${c.id}, ${c.keg_balance || 0}, ${JSON.stringify(c.name)}); closeCustomerMenu();'>
-        <svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa số vỏ
+        <svg class="ico" aria-hidden="true"><use href="#i-keg"></use></svg> Sửa số vỏ
       </button>
       <button type="button" onclick="archiveCustomer(${c.id}); closeCustomerMenu();">
         <svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Lưu trữ
@@ -465,35 +520,30 @@ function renderCustomerCard(c) {
     `;
 
   return `
-    <div class="order-item customer-row ${c.archived ? 'opacity-70' : ''}" data-customer-id="${c.id}" data-name="${c.name.toLowerCase()}">
-      <div class="customer-row-main">
-        <a href="/customers/${c.id}" class="customer-row-title">${escapeHtml(c.name)}</a>
-        <span class="customer-status-dot ${statusDotClass}" title="Trạng thái mua hàng"></span>
+    <div class="cust-row ${c.archived ? 'is-archived' : ''}" data-customer-id="${c.id}" data-name="${String(c.name).toLowerCase()}">
+      <div class="cust-avatar" aria-hidden="true">${initialOf(c.name)}</div>
+
+      <div class="cust-row-main">
+        <a href="/customers/${c.id}" class="cust-row-title">${escapeHtml(c.name)}</a>
+        ${st.dot ? `<span class="cust-dot ${st.dot}" title="${escapeHtml(st.note || 'Trạng thái mua hàng')}"></span>` : ''}
+        ${st.note ? `<span class="cust-row-status">${escapeHtml(st.note)}</span>` : ''}
       </div>
 
-      <div class="customer-row-meta">
-        <span><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg> ${escapeHtml(c.phone || 'Chưa có SĐT')}</span>
-        ${regionLine}
-        ${volumeLine}
-        ${fridgeLine}
-        ${lastBuyLine}
-        ${depositLine}
+      <div class="cust-row-meta">
+        ${metaVisible.join('')}
       </div>
 
-      <div class="customer-row-actions">
-        <span class="customer-row-keg" title="Số vỏ đang giữ">
-          <svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg>
+      <div class="cust-row-actions">
+        <span class="cust-keg" title="Số vỏ khách đang giữ">
+          <svg class="ico" aria-hidden="true"><use href="#i-keg"></use></svg>
           <b>${c.keg_balance || 0}</b><small>vỏ</small>
         </span>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="editCustomer(${c.id}, '${nameArg}', '${phoneArg}', ${c.deposit})">
-          <svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa
-        </button>
-        <button type="button" class="customer-row-btn" aria-label="Thao tác khác" onclick="toggleCustomerMenu(this, ${c.id})">
+        <button type="button" class="cust-icon-btn" aria-label="Thao tác với ${escapeHtml(c.name)}" onclick="toggleCustomerMenu(this, ${c.id})">
           <svg class="ico" aria-hidden="true"><use href="#i-more"></use></svg>
         </button>
       </div>
 
-      <div class="customer-row-menu hidden" data-menu-for="${c.id}">
+      <div class="cust-menu hidden" data-menu-for="${c.id}">
         ${menuItems}
       </div>
     </div>`;
@@ -501,13 +551,13 @@ function renderCustomerCard(c) {
 
 /** Mở/đóng menu "…" của một dòng khách. */
 function toggleCustomerMenu(btn, customerId) {
-  var menu = document.querySelector('.customer-row-menu[data-menu-for="' + customerId + '"]');
+  var menu = document.querySelector('.cust-menu[data-menu-for="' + customerId + '"]');
   if (!menu) return;
   var willOpen = menu.classList.contains('hidden');
   closeCustomerMenu();
   if (!willOpen) return;
   menu.classList.remove('hidden');
-  // Menu nằm trong .order-item → đưa ra <body> để không bị cắt bởi overflow.
+  // Menu nằm trong .cust-row → đưa ra <body> để không bị cắt bởi overflow.
   document.body.appendChild(menu);
   var rect = btn.getBoundingClientRect();
   var menuRect = menu.getBoundingClientRect();
@@ -522,12 +572,13 @@ function toggleCustomerMenu(btn, customerId) {
 }
 
 function closeCustomerMenu() {
-  var menus = document.querySelectorAll('.customer-row-menu:not(.hidden)');
+  var menus = document.querySelectorAll('.cust-menu:not(.hidden)');
   for (var i = 0; i < menus.length; i++) {
     var m = menus[i];
     m.classList.add('hidden');
-    // Trả menu về vị trí gốc trong card để không rò rỉ DOM
-    var holder = document.querySelector('[data-customer-id]');
+    // Trả menu về vị trí gốc trong row để không rò rỉ DOM
+    var id = m.getAttribute('data-menu-for');
+    var holder = document.querySelector('[data-customer-id="' + id + '"]');
     if (holder && m.parentElement === document.body) {
       holder.appendChild(m);
       m.style.position = '';
@@ -541,27 +592,33 @@ document.addEventListener('click', function (e) {
   var t = e.target;
   if (!t || !t.closest) return;
   // Bấm nút "…" → để toggleCustomerMenu xử lý
-  if (t.closest('.customer-row-btn')) return;
-  if (!t.closest('.customer-row-menu')) closeCustomerMenu();
+  if (t.closest('.cust-icon-btn')) return;
+  if (!t.closest('.cust-menu')) closeCustomerMenu();
 });
 document.addEventListener('keydown', function (e) {
   if (e.key === 'Escape') closeCustomerMenu();
 });
 
 
-// Toast notification
+// Toast notification — dùng token của design system, không animation trượt.
 function showToast(message, type = 'success') {
-  const toast = document.createElement('div');
-  const bgClass = type === 'success' ? 'bg-success' : (type === 'error' ? 'bg-danger' : 'bg-info');
-  toast.className = `fixed top-4 right-4 ${bgClass} text-main px-6 py-3 rounded-lg shadow-lg z-50 transform transition-all duration-300 translate-x-full`;
-  toast.textContent = message;
-  document.body.appendChild(toast);
+  const existing = document.querySelector('.cust-toast');
+  if (existing) existing.remove();
 
-  setTimeout(() => toast.classList.remove('translate-x-full'), 100);
-  setTimeout(() => {
-    toast.classList.add('translate-x-full');
-    setTimeout(() => toast.remove(), 300);
-  }, 3000);
+  const toast = document.createElement('div');
+  toast.className = 'cust-toast';
+  toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+
+  const icon = type === 'error' ? 'i-alert' : (type === 'info' ? 'i-info' : 'i-check');
+  toast.innerHTML =
+    '<svg class="ico" aria-hidden="true"><use href="#' + icon + '"></use></svg>' +
+    '<span>' + escapeHtml(message) + '</span>';
+
+  document.body.appendChild(toast);
+  setTimeout(function () {
+    toast.classList.add('is-out');
+    setTimeout(function () { toast.remove(); }, 200);
+  }, 3200);
 }
 
 // ========== PAGINATION STATE ==========
@@ -620,15 +677,9 @@ function switchCustomerTab(tab) {
   var tabArchived = document.getElementById('tabArchived');
   var archivedSection = document.getElementById('archivedSection');
 
-  if (tab === 'active') {
-    if (tabActive) tabActive.className = 'btn btn-primary flex-1 h-11 text-sm rounded-xl shadow';
-    if (tabArchived) tabArchived.className = 'btn btn-ghost flex-1 h-11 text-sm rounded-xl shadow';
-    if (archivedSection) archivedSection.classList.add('hidden');
-  } else {
-    if (tabActive) tabActive.className = 'btn btn-ghost flex-1 h-11 text-sm rounded-xl shadow';
-    if (tabArchived) tabArchived.className = 'btn btn-secondary flex-1 h-11 text-sm rounded-xl shadow';
-    if (archivedSection) archivedSection.classList.remove('hidden');
-  }
+  if (tabActive) tabActive.classList.toggle('is-active', tab === 'active');
+  if (tabArchived) tabArchived.classList.toggle('is-active', tab === 'archived');
+  if (archivedSection) archivedSection.classList.toggle('hidden', tab !== 'archived');
 
   loadPageData(tab);
 }
@@ -681,8 +732,12 @@ function renderCustomers() {
 
   if (filtered.length === 0) {
     var noCustomerMsg = search
-      ? '<div class="empty-state"><div class="empty-state-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></div><div class="empty-state-title">Không tìm thấy khách hàng</div><div class="empty-state-desc">Thử từ khóa khác hoặc xóa bộ lọc</div></div>'
-      : '<div class="empty-state"><div class="empty-state-icon"><svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg></div><div class="empty-state-title">Chưa có khách hàng nào</div><div class="empty-state-desc">Nhấn <strong>+</strong> để thêm khách hàng đầu tiên</div></div>';
+      ? '<div class="cust-empty"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>' +
+        '<div class="cust-empty-title">Không có khách nào khớp</div>' +
+        '<div class="cust-empty-desc">Thử từ khóa khác hoặc bỏ bộ lọc khu vực</div></div>'
+      : '<div class="cust-empty"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg>' +
+        '<div class="cust-empty-title">Sổ khách còn trống</div>' +
+        '<div class="cust-empty-desc">Thêm khách hàng đầu tiên bằng nút góc dưới</div></div>';
     container.innerHTML = noCustomerMsg;
     return;
   }
@@ -705,14 +760,12 @@ function renderPagination() {
 
   // Remove old pagination nav if exists
   var oldNav = container.querySelector('nav[role="navigation"]');
-  var oldTotal = container.querySelector('.history-total-row');
   if (oldNav) oldNav.remove();
-  if (oldTotal) oldTotal.remove();
 
   if (totalPages <= 1) {
     if (total > 0) {
       container.insertAdjacentHTML('beforeend',
-        '<div class="history-total-row text-center text-xs text-muted mt-3 pt-2 border-t border-muted/70">Tổng ' + total + ' khách</div>'
+        '<div class="cust-pager-total" style="text-align:center; padding-top: var(--space-3);">Tổng ' + total + ' khách</div>'
       );
     }
     return;
@@ -722,22 +775,18 @@ function renderPagination() {
   const nextD = page === totalPages;
 
   container.insertAdjacentHTML('beforeend',
-    `<nav class="flex items-center justify-center gap-3 mt-4 pt-3 border-t border-muted" role="navigation" aria-label="Phân trang">
+    `<nav class="cust-pager" role="navigation" aria-label="Phân trang">
       <button onclick="changeCustPage(${page - 1})" ${prevD ? 'disabled' : ''}
-        class="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full flex items-center justify-center text-base font-semibold transition-all
-          ${prevD ? 'border border-muted/30 bg-bg text-muted cursor-not-allowed opacity-50 pointer-events-none' : 'border border-muted shadow-sm text-main hover:bg-bg-hover active:scale-90'}"
-        aria-label="Trang trước" aria-disabled="${prevD}">
-        ‹
+        class="cust-pager-btn" aria-label="Trang trước" aria-disabled="${prevD}">
+        <svg class="ico" aria-hidden="true"><use href="#i-chevron-left"></use></svg>
       </button>
-      <div class="flex flex-col justify-center items-center min-w-[4.5rem]">
-        <span class="text-sm font-bold text-main tabular-nums leading-tight">${page} / ${totalPages}</span>
-        <span class="text-[11px] text-muted leading-tight mt-0.5">${total} khách</span>
+      <div class="cust-pager-label">
+        <span class="cust-pager-page">${page} / ${totalPages}</span>
+        <span class="cust-pager-total">${total} khách</span>
       </div>
       <button onclick="changeCustPage(${page + 1})" ${nextD ? 'disabled' : ''}
-        class="min-w-[44px] min-h-[44px] w-11 h-11 rounded-full flex items-center justify-center text-base font-semibold transition-all
-          ${nextD ? 'border border-muted/30 bg-bg text-muted cursor-not-allowed opacity-50 pointer-events-none' : 'border border-muted shadow-sm text-main hover:bg-bg-hover active:scale-90'}"
-        aria-label="Trang sau" aria-disabled="${nextD}">
-        ›
+        class="cust-pager-btn" aria-label="Trang sau" aria-disabled="${nextD}">
+        <svg class="ico" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
       </button>
     </nav>`
   );
@@ -871,7 +920,7 @@ async function saveKegBalance() {
   var note = kegNoteEl ? kegNoteEl.value : '';
 
   if (isNaN(newBalance) || newBalance < 0) {
-    alert('Số bình không hợp lệ!');
+    showToast('Số bình không hợp lệ', 'error');
     return;
   }
 
@@ -888,7 +937,7 @@ async function saveKegBalance() {
     var data;
     try { data = await res.json(); } catch (_) { data = {}; }
     if (!res.ok) throw new Error(data.error || 'Cập nhật thất bại');
-    alert('Cập nhật vỏ thành công!\n\nSố vỏ còn tại quán: ' + newBalance);
+    showToast('Đã cập nhật số vỏ: ' + newBalance, 'success');
     hideModal('kegModal');
     var idx = customers.findIndex(function(c) { return String(c.id) === String(customerId); });
     if (idx !== -1) {
@@ -931,7 +980,7 @@ async function initRegionFilter() {
   const sel = document.getElementById('regionFilter');
   if (!sel) return;
   const regions = await loadBusinessRegions();
-  sel.innerHTML = '<option value=""><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Tất cả khu vực</option>' + regions.map(function (r) {
+  sel.innerHTML = '<option value="">Tất cả khu vực</option>' + regions.map(function (r) {
     return '<option value="' + r.id + '">' + escapeHtml(r.name) + '</option>';
   }).join('');
 }
@@ -1005,7 +1054,7 @@ async function saveCustomerEdit() {
   var editExEl = document.getElementById('editExcludeExpected');
   var editRegionEl = document.getElementById('editRegionId');
 
-  if (!editIdEl) { alert('Lỗi: Không tìm thấy ID khách hàng'); return; }
+  if (!editIdEl) { showToast('Không tìm thấy khách hàng', 'error'); return; }
   var id = editIdEl.value;
   var name = editNameEl ? editNameEl.value : '';
   var phone = editPhoneEl ? editPhoneEl.value : '' || null;
@@ -1016,12 +1065,12 @@ async function saveCustomerEdit() {
   var region_id = editRegionEl && editRegionEl.value ? parseInt(editRegionEl.value, 10) : null;
 
   if (!id) {
-    alert('Lỗi: Không tìm thấy ID khách hàng');
+    showToast('Không tìm thấy khách hàng', 'error');
     return;
   }
 
   if (!name || name.trim() === '') {
-    alert('Vui lòng nhập tên khách hàng');
+    showToast('Vui lòng nhập tên khách hàng', 'error');
     return;
   }
 
@@ -1100,10 +1149,10 @@ function showPriceModal(id, name) {
     var html = '';
     products.forEach(p => {
       var price = productPrices[p.id] || '';
-      html += '<div class="flex justify-between items-center py-2 border-b">' +
-        '<div class="font-medium">' + p.name + '</div>' +
+      html += '<div class="cust-price-item">' +
+        '<span class="cust-price-name">' + escapeHtml(p.name) + '</span>' +
         '<input type="text" data-product="' + p.id + '" value="' + price + '" data-format-number inputmode="decimal" ' +
-        'class="border p-2 w-28 rounded text-right" placeholder="Giá">' +
+        'class="cust-price-input" placeholder="Giá">' +
       '</div>';
     });
     container.innerHTML = html;
@@ -1151,7 +1200,7 @@ async function savePrices() {
     var data;
     try { data = await res.json(); } catch (_) { data = {}; }
     if (!res.ok) throw new Error(data.error || 'Lưu bảng giá thất bại');
-    alert('Đã lưu bảng giá!');
+    showToast('Đã lưu bảng giá', 'success');
     hideModal('priceModal');
   } catch (err) {
     // silenced
@@ -1170,13 +1219,15 @@ function toggleAddPrices() {
   if (priceFields.classList.contains('hidden')) {
     priceFields.classList.remove('hidden');
     if (toggleBtn) {
-      toggleBtn.classList.add('open');
+      toggleBtn.classList.add('is-open');
+      toggleBtn.setAttribute('aria-expanded', 'true');
     }
     if (!addProductsLoaded) loadAddProducts();
   } else {
     priceFields.classList.add('hidden');
     if (toggleBtn) {
-      toggleBtn.classList.remove('open');
+      toggleBtn.classList.remove('is-open');
+      toggleBtn.setAttribute('aria-expanded', 'false');
     }
   }
 }
@@ -1193,10 +1244,10 @@ async function loadAddProducts() {
       container.innerHTML = '<div class="text-muted text-sm text-center py-2">Chưa có sản phẩm nào</div>';
     } else {
       container.innerHTML = products.map(p =>
-        '<div class="add-price-item">' +
-          '<span class="add-price-name">' + p.name + '</span>' +
+        '<div class="cust-price-item">' +
+          '<span class="cust-price-name">' + escapeHtml(p.name) + '</span>' +
           '<input type="text" name="price_' + p.id + '" data-product="' + p.id + '" data-format-number inputmode="decimal" ' +
-            'class="add-price-input" placeholder="Giá">' +
+            'class="cust-price-input" placeholder="Giá">' +
         '</div>'
       ).join('');
       addProductsLoaded = true;
@@ -1240,7 +1291,7 @@ function updateArchiveKegNote() {
   var noteEl = document.getElementById('archiveKegNote');
   if (noteEl) {
     if (lost > 0) {
-      noteEl.innerHTML = '<span class="text-danger">→ <span class="font-bold">' + lost + '</span> vỏ sẽ tính vào vỏ mất</span>';
+      noteEl.innerHTML = '<span style="color: var(--danger);">' + lost + ' vỏ sẽ tính vào vỏ mất</span>';
     } else {
       noteEl.textContent = '';
     }
@@ -1277,7 +1328,7 @@ async function submitArchiveCustomer() {
     var data;
     try { data = await res.json(); } catch (_) { data = {}; }
     if (!res.ok) throw new Error(data.error || 'Lưu trữ thất bại');
-    showToast('Đã lưu trữ khách hàng!', 'success');
+    showToast('Đã lưu trữ khách hàng', 'success');
     hideModal('archiveModal');
     await loadPageData(currentTab);
   } catch (err) {
@@ -1299,7 +1350,7 @@ async function unarchiveCustomer(id) {
     var data;
     try { data = await res.json(); } catch (_) { data = {}; }
     if (!res.ok) throw new Error(data.error || 'Khôi phục thất bại');
-    showToast('Đã khôi phục khách hàng!', 'success');
+    showToast('Đã khôi phục khách hàng', 'success');
     await loadPageData(currentTab);
   } catch (err) {
     // silenced
@@ -1320,7 +1371,7 @@ async function deleteCustomer(id) {
     var data;
     try { data = await res.json(); } catch (_) { data = {}; }
     if (!res.ok) throw new Error(data.error || 'Xóa thất bại');
-    alert('Đã xóa khách hàng!');
+    showToast('Đã xóa khách hàng', 'success');
     await loadPageData(currentTab);
   } catch (err) {
     // silenced
@@ -1357,12 +1408,13 @@ function getLocation(customerId) {
   if (hasExistingGPS) {
     // Customer already has GPS — show existing info, don't auto-update
     if (existingGPSInfoEl) existingGPSInfoEl.innerHTML = `
-      <div class="card p-3 mb-3">
-        <div class="flex items-center gap-2 mb-2">
-          <span class="badge badge-success"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Đã có vị trí</span>
+      <div style="border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg-primary); padding: var(--space-3);">
+        <div style="display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2);">
+          <svg class="ico" aria-hidden="true" style="width: 14px; height: 14px; color: var(--success);"></svg>
+          <span style="font-size: var(--text-xs); font-weight: var(--font-semibold); color: var(--text-primary);">Đã có vị trí</span>
         </div>
-        <div class="text-xs text-muted mb-1"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> ${customer.lat.toFixed(6)}, ${customer.lng.toFixed(6)}</div>
-        ${customer.address ? '<div class="text-xs text-muted">' + escapeHtml(customer.address) + '</div>' : ''}
+        <div class="cust-option-desc" style="font-family: var(--font-mono);">${customer.lat.toFixed(6)}, ${customer.lng.toFixed(6)}</div>
+        ${customer.address ? '<div class="cust-option-desc" style="margin-top: var(--space-1);">' + escapeHtml(customer.address) + '</div>' : ''}
       </div>
     `;
     if (manualLatEl) manualLatEl.value = customer.lat.toFixed(6);
@@ -1372,26 +1424,26 @@ function getLocation(customerId) {
     // ── Tự động tra địa chỉ khi khách CÓ GPS nhưng CHƯA CÓ địa chỉ ───────
     if (!customer.address || !String(customer.address).trim()) {
       if (detectedAddressEl) {
-        detectedAddressEl.innerHTML = '<p class="text-info"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tra địa chỉ từ tọa độ đã lưu...</p>';
+        detectedAddressEl.innerHTML = '<span class="cust-option-desc">Đang tra địa chỉ từ tọa độ đã lưu…</span>';
       }
       fetch('/api/geocode/reverse?lat=' + customer.lat + '&lng=' + customer.lng)
         .then(function (res) { return res.json(); })
         .then(function (data) {
           if (!data.success || !data.address) {
             if (detectedAddressEl) {
-              detectedAddressEl.innerHTML = '<p class="text-muted">Không tra được địa chỉ — bấm "Cập nhật vị trí" để thử lại.</p>';
+              detectedAddressEl.innerHTML = '<span class="cust-option-desc">Không tra được địa chỉ — bấm Lấy vị trí GPS để thử lại</span>';
             }
             return;
           }
           window.detectedAddress = data.address;
           if (detectedAddressEl) {
-            detectedAddressEl.innerHTML = '<p class="text-sm text-main"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> ' + escapeHtml(data.address) + '</p>' +
-              '<p class="text-xs text-success mt-1">✓ Đã tự động điền địa chỉ — bấm "Lưu" để ghi vào hồ sơ.</p>';
+            detectedAddressEl.innerHTML = '<span style="font-size: var(--text-sm); color: var(--text-primary);">' + escapeHtml(data.address) + '</span>' +
+              '<div class="cust-option-desc" style="margin-top: var(--space-1);">Đã điền địa chỉ — bấm Lưu tọa độ để ghi vào hồ sơ</div>';
           }
         })
         .catch(function () {
           if (detectedAddressEl) {
-            detectedAddressEl.innerHTML = '<p class="text-muted">Không tra được địa chỉ — vui lòng nhập tay.</p>';
+            detectedAddressEl.innerHTML = '<span class="cust-option-desc">Không tra được địa chỉ — vui lòng nhập tay</span>';
           }
         });
     }
@@ -1414,17 +1466,16 @@ function getGPSLocation() {
 
   if (!statusEl) return;
   if (!navigator.geolocation) {
-    statusEl.innerHTML = '<p class="text-danger"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg> Trình duyệt không hỗ trợ lấy vị trí</p><p class="text-sm text-muted">Vui lòng nhập thủ công</p>';
+    statusEl.innerHTML = '<div style="color: var(--danger); font-size: var(--text-sm);">Trình duyệt không hỗ trợ lấy vị trí</div>' +
+      '<div class="cust-option-desc" style="margin-top: var(--space-1);">Vui lòng nhập tay</div>';
     return;
   }
 
   // Show loading
   statusEl.innerHTML = `
-    <div class="animate-pulse">
-      <p class="text-info"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang lấy vị trí GPS...</p>
-      <p class="text-xs text-muted"><svg class="ico" aria-hidden="true"><use href="#i-clock"></use></svg> Chờ quyền truy cập...</p>
-    </div>
-    <button onclick="getGPSLocation()" class="mt-2 text-sm text-warning hover:text-warning font-medium underline">
+    <div style="color: var(--text-secondary); font-size: var(--text-sm);">Đang lấy vị trí GPS…</div>
+    <div class="cust-option-desc" style="margin-top: var(--space-1);">Chờ quyền truy cập vị trí</div>
+    <button type="button" onclick="getGPSLocation()" class="cust-btn cust-btn-ghost" style="margin-top: var(--space-2); align-self: center; padding: 0 var(--space-3); font-size: var(--text-sm); min-height: 44px; width: auto;">
       Thử lại
     </button>
   `;
@@ -1444,18 +1495,18 @@ function getGPSLocation() {
       // Display accuracy
       var accuracyText = '';
       if (accuracy <= 10) {
-        accuracyText = '<span class="text-success">Rất tốt (≤10m)</span>';
+        accuracyText = '<span style="color: var(--success);">Rất tốt (≤10m)</span>';
       } else if (accuracy <= 50) {
-        accuracyText = '<span class="text-success">Tốt (≤50m)</span>';
+        accuracyText = '<span style="color: var(--success);">Tốt (≤50m)</span>';
       } else if (accuracy <= 100) {
-        accuracyText = '<span class="text-warning">Trung bình (≤100m)</span>';
+        accuracyText = '<span style="color: var(--warning);">Trung bình (≤100m)</span>';
       } else {
-        accuracyText = '<span class="text-danger">Kém (>100m)</span>';
+        accuracyText = '<span style="color: var(--danger);">Kém (>100m)</span>';
       }
 
-      statusEl.innerHTML = '<p class="text-success"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Đã lấy được vị trí!</p>' +
-        '<p class="text-sm text-muted">Độ chính xác: ' + accuracyText + '</p>' +
-        '<p class="text-xs text-muted">Tọa độ: ' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</p>';
+      statusEl.innerHTML = '<div style="color: var(--success); font-size: var(--text-sm);">Đã lấy được vị trí</div>' +
+        '<div class="cust-option-desc" style="margin-top: var(--space-1);">Độ chính xác: ' + accuracyText + '</div>' +
+        '<div class="cust-option-desc" style="font-family: var(--font-mono);">Tọa độ: ' + lat.toFixed(6) + ', ' + lng.toFixed(6) + '</div>';
 
       // Fill in the coordinates
       if (manualLatEl) manualLatEl.value = lat.toFixed(6);
@@ -1465,7 +1516,7 @@ function getGPSLocation() {
       // Gọi server (cache tập trung + rate-limit) thay vì Nominatim trực tiếp
       // từ trình duyệt (dễ bị 429/CORS).
       if (addressEl) {
-        addressEl.innerHTML = '<p class="text-info"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang lấy địa chỉ từ GPS...</p>';
+        addressEl.innerHTML = '<span class="cust-option-desc">Đang lấy địa chỉ từ GPS…</span>';
         try {
           var res = await fetch('/api/geocode/reverse?lat=' + lat + '&lng=' + lng);
           var data = await res.json();
@@ -1473,42 +1524,41 @@ function getGPSLocation() {
           if (data.success && data.address) {
             // Tự động chọn luôn — không bắt user bấm "Sử dụng địa chỉ này".
             window.detectedAddress = data.address;
-            addressEl.innerHTML = '<p class="text-sm text-main"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> ' + escapeHtml(data.address) + '</p>' +
-              '<p class="text-xs text-success mt-1">✓ Đã tự động điền địa chỉ — bấm "Lưu" để ghi vào hồ sơ.</p>' +
-              '<button type="button" id="btnUseDetectedAddress" class="mt-2 text-xs btn btn-secondary btn-sm">' +
-              'Sử dụng địa chỉ khác' +
-              '</button>';
+            addressEl.innerHTML = '<span style="font-size: var(--text-sm); color: var(--text-primary);">' + escapeHtml(data.address) + '</span>' +
+              '<div class="cust-option-desc" style="margin-top: var(--space-1);">Đã điền địa chỉ — bấm Lưu tọa độ để ghi vào hồ sơ</div>' +
+              '<button type="button" id="btnUseDetectedAddress" class="cust-btn cust-btn-ghost" style="margin-top: var(--space-2); align-self: center; padding: 0 var(--space-3); font-size: var(--text-sm); min-height: 44px; width: auto;">' +
+              'Đổi địa chỉ</button>';
             var useBtn = document.getElementById('btnUseDetectedAddress');
             if (useBtn) {
               useBtn.addEventListener('click', function () {
                 window.detectedAddress = null;
-                addressEl.innerHTML = '<p class="text-muted">Đã bỏ địa chỉ tự động. Bấm "Lấy vị trí GPS" để lấy lại.</p>';
+                addressEl.innerHTML = '<span class="cust-option-desc">Đã bỏ địa chỉ tự động — bấm Lấy vị trí GPS để lấy lại</span>';
               });
             }
           } else {
-            addressEl.innerHTML = '<p class="text-muted">Không tìm thấy địa chỉ cho tọa độ này — vui lòng nhập tay.</p>';
+            addressEl.innerHTML = '<span class="cust-option-desc">Không tìm thấy địa chỉ cho tọa độ này — vui lòng nhập tay</span>';
           }
         } catch (err) {
-          addressEl.innerHTML = '<p class="text-muted">Không thể lấy địa chỉ tự động — vui lòng nhập tay.</p>';
+          addressEl.innerHTML = '<span class="cust-option-desc">Không lấy được địa chỉ tự động — vui lòng nhập tay</span>';
         }
       }
     },
     (error) => {
-      var errorMsg = 'Lỗi không xác định';
+      var errorMsg = 'Không lấy được vị trí';
       switch (error.code) {
         case error.PERMISSION_DENIED:
-          errorMsg = ' Bạn đã từ chối cho phép truy cập vị trí';
+          errorMsg = 'Bạn đã từ chối cho phép truy cập vị trí';
           break;
         case error.POSITION_UNAVAILABLE:
-          errorMsg = ' Không thể xác định vị trí';
+          errorMsg = 'Không xác định được vị trí';
           break;
         case error.TIMEOUT:
-          errorMsg = ' Hết thời gian chờ';
+          errorMsg = 'Hết thời gian chờ';
           break;
       }
-      statusEl.innerHTML = '<p class="text-danger font-medium">' + errorMsg + '</p>' +
-        '<p class="text-sm text-muted mt-1">Vui lòng nhập thủ công hoặc thử lại</p>' +
-        '<button onclick="getGPSLocation()" class="mt-3 px-4 py-2 btn btn-warning text-sm"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Thử lại</button>';
+      statusEl.innerHTML = '<div style="color: var(--danger); font-size: var(--text-sm);">' + errorMsg + '</div>' +
+        '<div class="cust-option-desc" style="margin-top: var(--space-1);">Vui lòng nhập tay hoặc thử lại</div>' +
+        '<button type="button" onclick="getGPSLocation()" class="cust-btn cust-btn-ghost" style="margin-top: var(--space-3); align-self: center; padding: 0 var(--space-3); font-size: var(--text-sm); min-height: 44px; width: auto;">Thử lại</button>';
     },
     options
   );
@@ -1517,7 +1567,7 @@ function getGPSLocation() {
 function useDetectedAddress(address) {
   // Store the address to be saved with coordinates
   window.detectedAddress = address;
-  alert('Địa chỉ đã được chọn! Bấm "Lưu" để lưu tọa độ và địa chỉ.');
+  showToast('Đã chọn địa chỉ — bấm Lưu tọa độ để ghi vào hồ sơ', 'success');
 }
 
 async function saveManualLocation() {
@@ -1532,7 +1582,7 @@ async function saveManualLocation() {
   var address = window.detectedAddress || null;
 
   if (isNaN(lat) || isNaN(lng)) {
-    alert('Vui lòng nhập đầy đủ vĩ độ và kinh độ!');
+    showToast('Vui lòng nhập đầy đủ vĩ độ và kinh độ', 'error');
     return;
   }
 
@@ -1559,7 +1609,7 @@ async function saveManualLocation() {
     if (res.ok) {
       hideModal('locationModal');
       window.detectedAddress = null;
-      showToast('Đã cập nhật vị trí!', 'success');
+      showToast('Đã cập nhật vị trí', 'success');
       await softRefreshCustomers();
       if (window.BeerStore && typeof window.BeerStore.invalidateAndRefresh === 'function') {
         window.BeerStore.invalidateAndRefresh('customers:location').catch(function() {});
@@ -1568,10 +1618,10 @@ async function saveManualLocation() {
         detail: { entity: 'customer', source: 'customers:location', at: Date.now() }
       }));
     } else {
-      alert('Cập nhật thất bại: ' + (data.error || 'Lỗi không xác định'));
+      showToast('Cập nhật thất bại: ' + (data.error || 'Lỗi không xác định'), 'error');
     }
   } catch (err) {
-    alert('Lỗi kết nối: ' + err.message);
+    showToast('Lỗi kết nối: ' + err.message, 'error');
   }
 }
 
