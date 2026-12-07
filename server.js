@@ -21,6 +21,8 @@ const DB_FILE = process.env.DB_PATH
 const socketServer = require('./src/socket/socketServer');
 const { getSession, AUTH_CONFIG, requireAuth } = require('./middleware/auth');
 const { apiGuard, attachSanitizer, optionalAuth, adminPageGuard } = require('./middleware/permissions');
+// BP-SEC-01 (DECISION-01 Phase 1) — cổng xác thực API tập trung, fail-closed.
+const { requireApiSession } = require('./middleware/api-gate');
 const compression = require('compression');
 const helmet = require('helmet');
 
@@ -1496,7 +1498,18 @@ app.use('/api/push', requireAuth, require('./routes/api/push'));
 //
 // optionalAuth KHÔNG chặn 401 → giữ nguyên hành vi hiện tại của các API
 // công khai (landing, LAN device sync /api/sync/*) và không ảnh hưởng admin.
-app.use('/api', optionalAuth, apiGuard, attachSanitizer);
+//
+// ── BP-SEC-01 (DECISION-01 Phase 1) ────────────────────────────────────────
+// Trước DECISION-01: `apiGuard` chỉ chặn DRIVER; request KHÔNG đăng nhập
+// đi qua → toàn bộ API mutation chạy anonymous. Đã thêm `requireApiSession`
+// để đảo chiều mặc định thành FAIL-CLOSED:
+//   - mọi /api/* cần phiên đăng nhập hợp lệ,
+//   - TRỪ allowlist PUBLIC tường minh (/api/ping, /api/discover,
+//     /api/auth/me, /api/sync/*),
+//   - nhóm ADMIN-ONLY (/api/backup/*, /api/settings/*) trả 403 cho tài xế.
+//
+// Xem middleware/api-gate.js và docs/remediation/DECISION_01_PLAN.md §5.
+app.use('/api', optionalAuth, apiGuard, attachSanitizer, requireApiSession);
 
 app.use('/api/customers', require('./routes/api/customers'));
 app.use('/api/geocode', require('./routes/api/geocode'));

@@ -677,7 +677,11 @@ async function syncQueueToCloud() {
     if (!items?.length) return;
 
     // Batch all items in ONE request instead of individual fetches
+    // ⚠️ DECISION-01 BP-SYNC-01: gui `sync_id` ON DINH de server dedup.
+    //    `item.id` (auto-increment cua IndexedDB) giu nguyen gia tri cho toi
+    //    khi item con nam trong queue → moi lan retry gui cung `sync_id`.
     const changes = items.map(item => ({
+      sync_id:           `sw-${item.id}`,
       entity:     item.entity || 'unknown',
       entity_id:  item.data?.id || null,
       action:     item.action || (item.method === 'DELETE' ? 'delete' : item.method === 'PUT' ? 'update' : 'create'),
@@ -704,6 +708,17 @@ async function syncQueueToCloud() {
         const data = await res.clone().json();
         if (Array.isArray(data?.applied)) {
           appliedIdx = new Set(data.applied.map(a => a.index));
+        }
+        // ⚠️ DECISION-01 BP-SYNC-01: item da duoc server apply truoc do
+        // (retry) → server bao `duplicates` → phai XOA khoi queue,
+        // nguoc lai se retry vo han.
+        if (Array.isArray(data?.duplicates)) {
+          for (const d of data.duplicates) {
+            if (typeof d?.index === 'number') {
+              appliedIdx = appliedIdx || new Set();
+              appliedIdx.add(d.index);
+            }
+          }
         }
         hadConflict = Array.isArray(data?.conflicts) && data.conflicts.length > 0;
       } catch { /* ignore */ }

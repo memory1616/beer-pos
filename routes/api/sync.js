@@ -4,6 +4,10 @@ const db = require('../../database');
 const logger = require('../../src/utils/logger');
 const { deleteSaleRestoringInventory } = require('../../src/services/saleDelete');
 const RegionService = require('../../src/services/RegionService');
+const {
+  isAllowedSyncEntity,
+  resolveSyncTable
+} = require('../../middleware/sync-guard');
 
 /**
  * Tự động điều phố đơn theo khu vực của khách hàng.
@@ -160,6 +164,13 @@ function toSlug(name) {
 }
 
 // Entity name → table name mapping
+//
+// ── BP-SEC-04 (DECISION-01 Phase 1) ────────────────────────────────────────
+// Truoc day: `ENTITY_TO_TABLE[entity] || (entity + 's')` → user input duoc
+// noi truc tiep vao SQL. Bay gio chi dung whitelist CUNG DIA trong
+// `middleware/sync-guard.js`; KHONG co fallback, KHONG noi suy ten bang.
+// Map duoi day CHI con dung cho duyet danh sach bang khi pull (khong phai
+// noi suy ten bang tu input).
 const ENTITY_TO_TABLE = {
   'customer': 'customers', 'product': 'products', 'sale': 'sales',
   'expense': 'expenses', 'payment': 'payments', 'keg_transaction': 'keg_transactions_log',
@@ -201,7 +212,7 @@ router.post('/batch', async (req, res) => {
       failed++;
       continue;
     }
-    if (!entity || !['customer', 'product', 'sale', 'expense', 'payment', 'keg_transaction'].includes(entity)) {
+    if (!isAllowedSyncEntity(entity)) {
       results.push({ syncId, success: false, error: 'Invalid entity' });
       failed++;
       continue;
@@ -219,7 +230,14 @@ router.post('/batch', async (req, res) => {
     }
 
     try {
-      const tableName = ENTITY_TO_TABLE[entity] || (entity + 's');
+      // Whitelist cung dia — tra null neu entity khong hop le (khong bao gio
+      // noi suy ten bang tu input).
+      const tableName = resolveSyncTable(entity);
+      if (!tableName) {
+        results.push({ syncId, success: false, error: 'Invalid entity' });
+        failed++;
+        continue;
+      }
 
       // Conflict check
       if (data?.id && client_updated_at) {
@@ -351,6 +369,24 @@ router.post('/push', (req, res) => {
     // khi có conflict hoặc item lỗi).
     const applied = [];
     const failed = [];
+    const duplicates = [];
+
+    /**
+     * SSOT (DECISION-01 BP-SYNC-01): `/push` phai DEDUP nhu `/batch`.
+     *
+     * Key dedup = `sync_id` + `entity` + `entity_id` + `action`, noi bang
+     * `|` — de cung mot `sync_id` cho hai entity khac nhau khong bi anh huong.
+     *
+     * Client CU (khong gui `sync_id`) → key = null → KHONG dedup, van xu ly
+     * binh thuong (backward compatible).
+     */
+    const dedupKey = (change) => {
+      if (!change || !change.sync_id) return null;
+      return [change.sync_id, change.entity, change.entity_id, change.action].join('|');
+    };
+
+    const persistedDedup = loadPersistedDedup(changes.map(dedupKey).filter(Boolean));
+    const newlyApplied = [];
 
     changes.forEach((change, idx) => {
       const { entity, entity_id, action, data, client_updated_at } = change;
@@ -359,7 +395,22 @@ router.post('/push', (req, res) => {
         return;
       }
 
-      const tableName = ENTITY_TO_TABLE[entity] || (entity + 's');
+      // ── BP-SEC-04: whitelist cung dia, KHONG fallback `entity + 's'` ──────
+      const tableName = resolveSyncTable(entity);
+      if (!tableName) {
+        failed.push({ index: idx, entity, entity_id, reason: 'invalid_entity' });
+        return;
+      }
+
+      // ── BP-SYNC-01: dedup theo `sync_id` ────────────────────────────────
+      // Retry offline (mang chap, server restart) gui lai cung mot change →
+      // phai bao duplicate, KHONG ghi lai (tranh trung sale/payment).
+      const key = dedupKey(change);
+      if (key && persistedDedup.has(key)) {
+        duplicates.push({ index: idx, entity, entity_id, sync_id: change.sync_id });
+        return;
+      }
+
       if (entity_id && client_updated_at) {
         const serverRow = db.prepare(`SELECT updated_at FROM ${tableName} WHERE id = ?`).get(entity_id);
         if (serverRow && serverRow.updated_at && new Date(serverRow.updated_at) > new Date(client_updated_at)) {
@@ -379,6 +430,7 @@ router.post('/push', (req, res) => {
           default: break;
         }
         applied.push({ index: idx, entity, entity_id });
+        if (key) newlyApplied.push(key);
         synced++;
       } catch (itemErr) {
         // Lỗi cục bộ 1 item → không chặn các item còn lại
@@ -386,10 +438,14 @@ router.post('/push', (req, res) => {
       }
     });
 
+    // Ghi cac key vua apply vao `sync_dedup` (song song voi `/batch`).
+    persistDedup(newlyApplied);
+
     res.json({
       success: true,
       synced,
       conflicts,
+      duplicates,
       applied,
       failed,
       synced_at: new Date().toISOString(),
