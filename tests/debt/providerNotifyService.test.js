@@ -113,17 +113,14 @@ describe('ProviderNotifyService', () => {
   // ── listConversations ───────────────────────────────────────────────────
 
   describe('listConversations', () => {
-    test('OmniCall: dung OmiCallService, KHONG goi catalog', async () => {
-      OmiCallService.listConversationsBoth.mockResolvedValue({
-        success: true,
-        conversations: [{ convId: 'c1', name: 'Nhom A' }]
-      });
-
+    test('CP11: provider KHONG phai BeerZaloHub -> fail-closed, KHONG goi OmniCall', async () => {
       const res = await ProviderNotifyService.listConversations({ page: 1, size: 50 });
 
-      expect(res.success).toBe(true);
-      expect(res.conversations).toHaveLength(1);
-      expect(OmiCallService.listConversationsBoth).toHaveBeenCalled();
+      // ⚠️ CP11 — OmniCall đã bị gỡ. Facade KHÔNG được gọi
+      // `OmiCallService` nữa (nó sẽ lặng lẽ dùng credential đã bị gỡ).
+      expect(res.success).toBe(false);
+      expect(res.code).toBe('PROVIDER_UNSUPPORTED');
+      expect(String(res.error)).toMatch(/CP11|BeerZaloHub/i);
       expect(CatalogClient.listGroups).not.toHaveBeenCalled();
     });
 
@@ -172,16 +169,12 @@ describe('ProviderNotifyService', () => {
   // ── sendTestMessage ─────────────────────────────────────────────────────
 
   describe('sendTestMessage', () => {
-    test('OmniCall: gui qua OmiCallService', async () => {
-      OmiCallService.sendZaloPersonalMessage.mockResolvedValue({
-        success: true,
-        messageId: 'om-1'
-      });
-
+    test('CP11: provider KHONG phai BeerZaloHub -> fail-closed, KHONG gui tin', async () => {
       const res = await ProviderNotifyService.sendTestMessage({ convId: 'conv-1' });
 
-      expect(res.success).toBe(true);
-      expect(res.data.messageId).toBe('om-1');
+      expect(res.success).toBe(false);
+      expect(res.code).toBe('PROVIDER_UNSUPPORTED');
+      expect(String(res.error)).toMatch(/CP11|BeerZaloHub/i);
     });
 
     test('BeerZaloHub: tra catalogId cho phia nhan, KHONG gui native id', async () => {
@@ -241,11 +234,11 @@ describe('ProviderNotifyService', () => {
 
   // ── testConnection / probe / diagnose ───────────────────────────────────
 
-  test('testConnection: OmniCall', async () => {
-    OmiCallService.testConnection.mockResolvedValue({ success: true });
+  test('CP11: testConnection voi provider KHONG phai BeerZaloHub -> fail-closed', async () => {
     const res = await ProviderNotifyService.testConnection({});
-    expect(res.success).toBe(true);
-    expect(OmiCallService.testConnection).toHaveBeenCalled();
+    expect(res.success).toBe(false);
+    expect(res.code).toBe('PROVIDER_UNSUPPORTED');
+    expect(String(res.error)).toMatch(/CP11|BeerZaloHub/i);
   });
 
   test('testConnection: BeerZaloHub dung provider, KHONG goi OmniCall', async () => {

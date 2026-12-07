@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
   <!-- NO-FLICKER: Apply theme BEFORE first paint -->
@@ -1095,7 +1095,7 @@
     loading: false,
     // Bộ lọc tab "Nhóm Zalo": 'linked' | 'unlinked' | 'all'
     groupFilter: 'linked',
-    // Nhóm Zalo đã tải từ OmiCall (cache client-side để lọc không gọi lại API)
+    // Nhóm Zalo đã tải từ catalog BeerZaloHub (cache client-side để lọc không gọi lại API)
     omiGroupQuery: '',
     omiGroupPage: 1,
     // Sepay — gạch nợ tự động
@@ -1104,7 +1104,7 @@
     sepayFilter: '',
     // Gạch nợ thông minh — số tài khoản ngân hàng của khách
     sepayBankAccounts: [],
-    // Thông báo Zalo qua OmiCall
+    // Thông báo Zalo qua BeerZaloHub
     notify: null,
     notifyHistory: null,
     // Giao dịch đã gạch nợ nhưng chưa gửi tin thông báo Zalo
@@ -1875,7 +1875,7 @@
 
     return '<div class="dbt-section">' +
       '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Nhóm Zalo ↔ Khách hàng</div>' +
-      '<div class="dbt-section-desc">Quy tắc <b>1 khách = 1 nhóm Zalo = 1 Group ID</b>. Hệ thống KHÔNG dùng Zalo OA. <b>Group ID</b> = Conversation ID (conv_id) của nhóm trong OmiCall — dùng để gửi tin nhắn thông báo công nợ (xem tab <svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Thông báo).</div>' +
+      '<div class="dbt-section-desc">Quy tắc <b>1 khách = 1 nhóm Zalo = 1 Group ID</b>. Hệ thống KHÔNG dùng Zalo OA. <b>Group ID</b> = id nhóm Zalo thật trong BeerZaloHub — dùng để gửi tin nhắn thông báo công nợ (xem tab <svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Thông báo).</div>' +
       '<div class="dbt-chips">' + chips + '</div>' +
       body + addBtn +
     '</div>';
@@ -2240,13 +2240,16 @@
       });
   }
 
-  // ── Render: Thông báo Zalo (OmiCall) ────────────────────────────────────
+  // ── Render: Thông báo Zalo (BeerZaloHub) ───────────────────────────────
   function renderNotify() {
     var n = state.notify;
     if (!n) return '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải cấu hình thông báo...</div>';
 
     var sum = n.summary || {};
-    var configured = !!n.hasApiKey;
+    // ⚠️ CP11 — OmniCall đã bị gỡ. Cấu hình thông báo giờ đọc thẳng bảng
+    // `settings` (module `NotificationSettings`), nên không còn "API key" để
+    // nhập. "Đã cấu hình" = cờ bật/tắt + kênh hợp lệ.
+    var configured = n.channelIsKnown !== false;
 
     var statusHtml =
       '<div class="dbt-sepay-status">' +
@@ -2254,13 +2257,13 @@
         '<div style="flex:1;min-width:0">' +
           '<div style="font-weight:700;font-size:13px">' +
             (!configured
-              ? 'Chưa cấu hình — cần nhập OmiCall API key'
+              ? 'Kênh chưa hợp lệ — cần chọn lại kênh gửi'
               : (n.enabled
                 ? 'Đang hoạt động — tự gửi tin nhắn khi ghi nhận thanh toán'
                 : 'Đã cấu hình — đang TẮT gửi tin nhắn')) +
           '</div>' +
           '<div class="dbt-sepay-url" style="margin-top:3px">Kênh: ' + esc(n.channel || '—') +
-            ' · Base URL: ' + esc(n.baseUrl || '—') +
+            ' · Provider: ' + esc(n.provider || '—') +
           '</div>' +
         '</div>' +
       '</div>';
@@ -2275,32 +2278,20 @@
     var guideHtml = '<div class="dbt-section" style="margin-bottom:12px;border-left:3px solid var(--primary)">' +
       '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Cách hoạt động</div>' +
       '<div style="font-size:13px;line-height:1.9;color:var(--text-secondary)">' +
-        '<div><b>1.</b> Mỗi khách cần được liên kết với <b>một nhóm Zalo</b> (tab <b><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Nhóm Zalo</b>). Giá trị "Group ID" là <b>Conversation ID (conv_id)</b> của nhóm trong hệ thống OmiCall multi-channel.</div>' +
+        '<div><b>1.</b> Mỗi khách cần được liên kết với <b>một nhóm Zalo</b> (tab <b><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Nhóm Zalo</b>). Nhóm do BeerZaloHub quản lý — nhóm Zalo Personal không dùng Zalo OA.</div>' +
         '<div><b>2.</b> Khi sổ công nợ ghi nhận tiền khách trả (khách quét QR hoá đơn qua Sepay, hoặc nhân viên ghi nợ tay / lệnh <b>+</b>), hệ thống tự gửi tin nhắn vào nhóm Zalo của khách: <b>đã nhận bao nhiêu, còn nợ bao nhiêu</b>.</div>' +
         '<div><b>3.</b> Khách chuyển <b>DƯ</b> → tin nhắn ghi rõ phần tiền còn dư. Khách chuyển <b>THIẾU</b> → hệ thống gạch một phần, tin nhắn báo rõ số dư còn nợ.</div>' +
-        '<div><b>4.</b> Gửi tin nhắn <b>KHÔNG</b> làm hỏng việc ghi sổ công nợ — nếu OmiCall lỗi, giao dịch vẫn được ghi bình thường và lỗi nằm trong bảng lịch sử bên dưới.</div>' +
+        '<div><b>4.</b> Gửi tin nhắn <b>KHÔNG</b> làm hỏng việc ghi sổ công nợ — nếu BeerZaloHub lỗi, giao dịch vẫn được ghi bình thường và lỗi nằm trong bảng lịch sử bên dưới.</div>' +
       '</div>' +
     '</div>';
 
     var settingsHtml = '';
     if (state.isAdmin) {
       settingsHtml = '<details class="dbt-collapse"' + (configured ? '' : ' open') + ' style="margin-bottom:14px">' +
-        '<summary><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình OmiCall' +
+        '<summary><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình thông báo' +
           '<span class="dbt-collapse__count' + (configured ? ' is-muted' : '') + '">' + (configured ? '✓' : '!') + '</span>' +
         '</summary>' +
         '<div class="dbt-collapse__body">' +
-          '<div class="dbt-settings-grid" style="margin-top:12px">' +
-            '<div class="dbt-field">' +
-              '<label class="dbt-label">OmiCall API key</label>' +
-              '<input id="omiApiKey" class="dbt-input" type="password" placeholder="' + (n.hasApiKey ? '•••••••• (đã lưu — ' + esc(n.apiKeyMasked || '') + ')' : 'Dán API key của bạn') + '">' +
-              '<div class="dbt-hint"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> <b>omicall.com</b> → đăng nhập tài khoản quản trị → nhấp vào <b>tên tài khoản</b> → <b>Cấu hình</b> → <b>Quản lý API</b> → <b>Tạo mới API</b> → copy chuỗi API key.<br><svg class="ico" aria-hidden="true"><use href="#i-info"></use></svg> Để trống ô này nếu không muốn thay đổi key đã lưu.</div>' +
-            '</div>' +
-            '<div class="dbt-field">' +
-              '<label class="dbt-label">Base URL</label>' +
-              '<input id="omiBaseUrl" class="dbt-input" type="text" value="' + esc(n.baseUrl || 'https://public-v1.omicall.com') + '">' +
-              '<div class="dbt-hint">Production: <b>https://public-v1.omicall.com</b> · Staging: <b>https://public-v1-stg.omicall.com</b></div>' +
-            '</div>' +
-          '</div>' +
           '<div class="dbt-field" style="margin-top:12px">' +
             '<label class="dbt-label">Tiêu đề tin nhắn</label>' +
             '<input id="omiTitle" class="dbt-input" type="text" value="' + esc(n.title || '') + '">' +
@@ -2315,7 +2306,6 @@
           '</div>' +
           '<div class="dbt-action-bar">' +
             '<button class="dbt-btn" onclick="saveNotifySettings()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình</button>' +
-            '<button class="dbt-btn dbt-btn-secondary" onclick="testOmiCallConnection()"><svg class="ico" aria-hidden="true"><use href="#i-plug"></use></svg> Kiểm tra kết nối</button>' +
             '<button class="dbt-btn dbt-btn-secondary" onclick="openNotifyTestSendModal()"><svg class="ico" aria-hidden="true"><use href="#i-mail"></use></svg> Gửi tin thử</button>' +
           '</div>' +
         '</div>' +
@@ -2728,7 +2718,7 @@
     sepay: 'Cấu hình kết nối ngân hàng SePay để tự động gạch nợ khi khách chuyển khoản.',
     groups: 'Liên kết từng khách với nhóm Zalo để gửi thông báo công nợ tự động.',
     phase2k: 'Danh mục nhóm Zalo & liên kết khách hàng theo chuẩn BeerZaloHub (nguồn sự thật bên nhận).',
-    notify: 'Cấu hình OmiCall để tự động báo khách trong nhóm Zalo khi ghi nhận thanh toán.',
+    notify: 'Cấu hình thông báo để tự động báo khách trong nhóm Zalo khi ghi nhận thanh toán.',
     permissions: 'Phân quyền nhân viên được ghi thanh toán / ghi nợ cho từng khách hàng.',
     reconciliation: 'Đối chiếu đơn hàng với bút toán sổ công nợ, phát hiện sai lệch.',
   };
@@ -3410,8 +3400,8 @@
         : '') +
       '<div class="dbt-field"><label class="dbt-label">Khách hàng</label>' +
         '<select id="gpCustomer" class="dbt-select"' + (isEdit ? ' disabled' : '') + '>' + customerOptions(customerId) + '</select></div>' +
-      '<div class="dbt-field"><label class="dbt-label">Nhóm Zalo (OmiCall)</label>' +
-        '<button class="dbt-btn dbt-btn-secondary" style="width:100%" id="gpLoadBtn" onclick="loadOmiGroups()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Tải danh sách nhóm từ OmiCall</button>' +
+      '<div class="dbt-field"><label class="dbt-label">Nhóm Zalo (BeerZaloHub)</label>' +
+        '<button class="dbt-btn dbt-btn-secondary" style="width:100%" id="gpLoadBtn" onclick="loadOmiGroups()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Tải danh sách nhóm từ BeerZaloHub</button>' +
         '<div class="dbt-search-wrap">' +
           '<span class="dbt-search-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>' +
           '<input id="gpGroupSearch" class="dbt-input" placeholder="Tìm nhóm theo tên (gõ rồi Enter)…" ' +
@@ -3427,7 +3417,7 @@
             'onfocus="this.select()" onclick="this.select()">' +
           '<button class="dbt-copy-btn" id="gpCopyBtn" onclick="copyGroupId()" disabled><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg><span>Chép</span></button>' +
         '</div>' +
-        '<div class="dbt-hint">Đây là <b>Conversation ID</b> của nhóm Zalo trong hệ thống OmiCall multi-channel — dùng để gửi tin nhắn thông báo công nợ tới nhóm. Bấm <b><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Chép</b> để sao chép.</div></div>' +
+        '<div class="dbt-hint">Đây là <b>id nhóm Zalo thật</b> trong BeerZaloHub — dùng để gửi tin nhắn thông báo công nợ tới nhóm. Bấm <b><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Chép</b> để sao chép.</div></div>' +
       '<div class="dbt-field"><label class="dbt-label">Tên nhóm</label>' +
         '<input id="gpGroupName" class="dbt-input" placeholder="VD: Nhóm Zalo Anh Hùng" ' +
           'value="' + (existing ? esc(existing.group_name || '') : '') + '"></div>' +
@@ -3450,11 +3440,12 @@
   var _omiGroupsCache = [];
 
   /**
-   * Tải danh sách nhóm Zalo từ OmiCall (chỉ lấy nhóm, bỏ qua chat cá nhân).
+   * Tải danh sách nhóm Zalo từ catalog BeerZaloHub (chỉ lấy nhóm, bỏ qua
+   * chat cá nhân).
    *
-   * Lưu ý: OmiCall chỉ trả về 1 trang hội thoại mỗi request. Backend đã tự
-   * gom tối đa 10 trang, nhưng để không bỏ sót nhóm ở các trang sâu hơn ta
-   * cho phép tải thêm trang khi người dùng bấm "Tải thêm".
+   * Lưu ý: backend đã tự gom tối đa 10 trang, nhưng để không bỏ sót nhóm ở
+   * các trang sâu hơn ta cho phép tải thêm trang khi người dùng bấm
+   * "Tải thêm".
    */
   function loadOmiGroups(append) {
     var sel = document.getElementById('gpOmiGroup');
@@ -3495,7 +3486,7 @@
 
       if (!_omiGroupsCache.length) {
         sel.innerHTML = '<option value="">— Không tìm thấy nhóm Zalo nào —</option>';
-        toast(' Không tìm thấy nhóm Zalo nào trong OmiCall', 'err');
+        toast(' Không tìm thấy nhóm Zalo nào trong BeerZaloHub', 'err');
         return;
       }
 
@@ -3521,11 +3512,10 @@
   }
 
   /**
-   * Tìm nhóm Zalo trên SERVER (OmiCall keyword search).
+   * Tìm nhóm Zalo trên SERVER (keyword search của catalog BeerZaloHub).
    *
-   *  Cần thiết vì OmiCall chỉ trả về ~337 hội thoại đầu theo last_message_time.
-   * Nhóm vừa tạo (chưa có tin nhắn) xếp CUỐI → không có trong danh sách mặc định,
-   * nhưng LUÔN tìm được bằng keyword (tên nhóm hoặc convId).
+   *  Nhóm vừa tạo (chưa có tin nhắn) xếp CUỐI → không có trong danh sách mặc
+   *  định, nhưng LUÔN tìm được bằng keyword (tên nhóm hoặc id nhóm).
    */
   function searchOmiGroups(query) {
     var sel = document.getElementById('gpOmiGroup');
@@ -3921,7 +3911,7 @@
     }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
-  // ── Thông báo Zalo (OmiCall) ───────────────────────────────────────────
+  // ── Thông báo Zalo (BeerZaloHub) ───────────────────────────────────────
   function loadNotify() {
     state.notify = null;
     state.notifyHistory = null;
@@ -4002,15 +3992,14 @@
   }
 
   function saveNotifySettings() {
-    var keyEl = document.getElementById('omiApiKey');
-    var baseEl = document.getElementById('omiBaseUrl');
+    // ⚠️ CP11 — không còn ô "OmiCall API key" / "Base URL": OmniCall đã bị
+    // gỡ khỏi runtime. Cấu hình thông báo giờ chỉ gồm bật/tắt, kênh và
+    // tiêu đề — tất cả đọc thẳng từ bảng `settings`.
     var titleEl = document.getElementById('omiTitle');
     var enEl = document.getElementById('omiEnabled');
     var mdEl = document.getElementById('omiManualDebt');
 
     var patch = {};
-    if (keyEl && keyEl.value.trim()) patch.apiKey = keyEl.value.trim();
-    if (baseEl && baseEl.value.trim()) patch.baseUrl = baseEl.value.trim();
     if (titleEl && titleEl.value.trim()) patch.title = titleEl.value.trim();
     if (enEl) patch.enabled = enEl.classList.contains('on');
     if (mdEl) patch.notifyManualDebt = mdEl.classList.contains('on');
@@ -4054,32 +4043,14 @@
    * BeerZaloHub (nhân viên chép & xác nhận) — không phải một provider khác.
    */
 
-  function testOmiCallConnection() {
-    var keyEl = document.getElementById('omiApiKey');
-    var baseEl = document.getElementById('omiBaseUrl');
-    var patch = {};
-    if (keyEl && keyEl.value.trim()) patch.apiKey = keyEl.value.trim();
-    if (baseEl && baseEl.value.trim()) patch.baseUrl = baseEl.value.trim();
-
-    // Chưa có key nào (không nhập, cũng chưa lưu) → báo ngay, không gọi API
-    var savedHasKey = state.notify && state.notify.hasApiKey;
-    if (!patch.apiKey && !savedHasKey) {
-      toast(' Chưa có OmiCall API key. Dán key vào ô "OmiCall API key" rồi thử lại.', 'err');
-      return;
-    }
-
-    toast(' Đang kiểm tra kết nối OmiCall...');
-    api(API + '/notify/test', {
-      method: 'POST',
-      body: JSON.stringify(patch),
-    }).then(function () {
-      toast(' Kết nối OmiCall thành công', 'ok');
-    }).catch(function (e) {
-      var msg = (e && e.message) || 'Lỗi không xác định';
-      toast(' ' + msg, 'err');
-      console.warn('[OmiCall] Kiểm tra kết nối thất bại:', e);
-    });
-  }
+  /**
+   * ⚠️ CP11 — `testOmiCallConnection()` đã bị gỡ.
+   *
+   * OmniCall không còn tồn tại nên không có "API key" để dán và không có
+   * endpoint OmniCall để kiểm tra. Việc kiểm tra kết nối của hệ thống bây
+   * giờ là trạng thái connector BeerZaloHub (xem mục "Trạng thái kết nối"
+   * trong phần trên).
+   */
 
   function openNotifyTestSendModal() {
     // CHỈ cho phép gửi thử vào nhóm đã liên kết trong tab "Nhóm Zalo" của Sổ công nợ.
@@ -4101,7 +4072,7 @@
         '<label class="dbt-label">Nội dung tin nhắn</label>' +
         '<textarea id="ntText" class="dbt-input" rows="3" placeholder="Để trống để dùng tin nhắn mặc định"></textarea>' +
       '</div>';
-    showModal(' Gửi tin thử qua OmiCall', body +
+    showModal(' Gửi tin thử qua BeerZaloHub', body +
       '<div class="dbt-btn-row">' +
         '<button class="dbt-btn dbt-btn-secondary" onclick="closeModal()">Huỷ</button>' +
         '<button class="dbt-btn" style="flex:1" onclick="sendNotifyTest()"><svg class="ico" aria-hidden="true"><use href="#i-mail"></use></svg> Gửi tin</button>' +
@@ -4380,12 +4351,12 @@
   window.assignSepayCustomer = assignSepayCustomer;
   window.ignoreSepayTx = ignoreSepayTx;
   window.submitCollectPartial = submitCollectPartial;
-  // Thông báo Zalo qua OmiCall
+  // Thông báo Zalo qua BeerZaloHub
   window.loadNotify = loadNotify;
   window.toggleNotifyEnabled = toggleNotifyEnabled;
   window.toggleNotifyManualDebt = toggleNotifyManualDebt;
   window.saveNotifySettings = saveNotifySettings;
-  window.testOmiCallConnection = testOmiCallConnection;
+  // CP11 — testOmiCallConnection đã bị gỡ (OmniCall không còn tồn tại)
   window.openNotifyTestSendModal = openNotifyTestSendModal;
   window.sendNotifyTest = sendNotifyTest;
   window.resendNotify = resendNotify;

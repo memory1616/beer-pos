@@ -91,7 +91,8 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
       debts.indexOf('function renderNotify()'),
       debts.indexOf('// ── Render: Permissions')
     );
-    const settingsIdx = fn.indexOf('href="#i-settings"></use></svg> Cấu hình OmiCall');
+    // ⚠️ CP11 — OmniCall đã bị gỡ → tiêu đề là "Cấu hình thông báo".
+    const settingsIdx = fn.indexOf('href="#i-settings"></use></svg> Cấu hình thông báo');
     const missingIdx = fn.indexOf('href="#i-postbox"></use></svg> Tin chưa gửi');
     const historyIdx = fn.indexOf('href="#i-send"></use></svg> Lịch sử gửi tin nhắn');
     expect(settingsIdx).toBeGreaterThan(-1);
@@ -158,11 +159,15 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
 
   // ── Không phá vỡ hàm cũ ────────────────────────────────────────────────
   test('giữ nguyên các hàm / id quan trọng', () => {
-    // ID input cấu hình Sepay & OmiCall phải còn
+    // ID input cấu hình Sepay phải còn
     ['sepApiToken', 'sepWebhookSecret', 'sepPrefix', 'sepAutoPollInterval', 'sepAutoSettle', 'sepAutoPoll']
       .forEach((id) => expect(debts).toContain('id="' + id + '"'));
-    ['omiApiKey', 'omiBaseUrl', 'omiTitle', 'omiEnabled', 'omiManualDebt']
+    // ⚠️ CP11 — OmniCall đã bị gỡ → không còn ô API key / base URL.
+    //    Chỉ còn các toggle + tiêu đề tin nhắn.
+    ['omiTitle', 'omiEnabled', 'omiManualDebt']
       .forEach((id) => expect(debts).toContain('id="' + id + '"'));
+    expect(debts).not.toContain('id="omiApiKey"');
+    expect(debts).not.toContain('id="omiBaseUrl"');
     ['rnEnabled', 'rnTime', 'rnChannel', 'rnSave', 'rnPreview', 'rnSend']
       .forEach((id) => expect(reportNotify).toContain('id="' + id + '"'));
     // Endpoint gọi API không đổi

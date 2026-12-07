@@ -47,6 +47,7 @@ const DebtNotifyService = require('../../src/services/debt/DebtNotifyService');
 const Phase2KWiring = require('../../src/services/debt/Phase2KEventWiring');
 const OmiCallService = require('../../src/services/OmiCallService');
 const NotificationJobService = require('../../src/services/notify/NotificationJobService');
+const NotificationSettings = require('../../src/services/notify/NotificationSettings');
 const CustomerGroupService = require('../../src/services/notify/CustomerGroupService');
 const ProviderFactory = require('../../src/services/notify/provider');
 const ProviderNotifyService = require('../../src/services/notify/ProviderNotifyService');
@@ -881,7 +882,12 @@ router.get('/notify/settings', requireAuth, (req, res) => {
     res.json({
       success: true,
       data: {
-        ...OmiCallService.getPublicConfig(),
+        /**
+         * ⚠️ CP11 — cấu hình thông báo đọc từ `NotificationSettings` (bảng
+         *    `settings`), KHÔNG phải từ `OmiCallService`. OmniCall đã bị gỡ
+         *    nên không còn service nào để đọc cấu hình provider từ đó.
+         */
+        ...NotificationSettings.getPublicConfig(),
         summary: DebtNotifyService.getSummary(),
         provider: ProviderFactory.getProviderName(),
         gateway: GatewayClient.getPublicConfig(),
@@ -912,9 +918,10 @@ router.get('/notify/settings', requireAuth, (req, res) => {
 router.post('/notify/settings', requireAuth, requireAdmin, (req, res) => {
   try {
     const body = req.body || {};
-    const result = OmiCallService.saveConfig({
-      apiKey: body.apiKey,
-      baseUrl: body.baseUrl,
+    // ⚠️ CP11 — `NotificationSettings.saveConfig` bỏ qua `apiKey` / `baseUrl`
+    //    (thuộc OmniCall đã bị gỡ) và trả về `ignored` để admin biết cấu hình
+    //    đó không còn tác dụng.
+    const result = NotificationSettings.saveConfig({
       enabled: body.enabled,
       channel: body.channel,
       notifyManualDebt: body.notifyManualDebt,
@@ -923,7 +930,11 @@ router.post('/notify/settings', requireAuth, requireAdmin, (req, res) => {
     if (!result.success) {
       return res.status(400).json({ success: false, error: result.error });
     }
-    res.json({ success: true, data: OmiCallService.getPublicConfig() });
+    res.json({
+      success: true,
+      data: NotificationSettings.getPublicConfig(),
+      ignored: result.ignored,
+    });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] save settings error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });

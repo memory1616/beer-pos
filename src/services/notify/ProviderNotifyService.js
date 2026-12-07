@@ -42,10 +42,15 @@
  *   Khong co credential phia nhan -> facade tra loi CU THE, KHONG fallback sang
  *   OmniCall. Fallback sang OmniCall o day se gia ma nguon su that va che
  *   mat su that cua khoang cach.
+ *
+ * ⚠️ CP11 — OMNICALL DA BI GO:
+ *   Mọi nhanh "khong phai BeerZaloHub" TRUOC DAY goi `OmiCallService` truc
+ *   tiep. Cac nhanh do da duoc doi thanh FAIL-CLOSED: tra loi ro rang "provider
+ *   nay khong duoc ho tro" thay vi im lang dung credential cua nha cung cap da
+ *   bi go. Chi con MOT nguon su that: BeerZaloHub.
  */
 
 const ProviderFactory = require('./provider');
-const OmiCallService = require('../OmiCallService');
 const BeerZaloHubCatalogClient = require('./provider/BeerZaloHubCatalogClient');
 const BeerZaloHubTestSendClient = require('./provider/BeerZaloHubTestSendClient');
 
@@ -111,12 +116,25 @@ function toUiConversation(item) {
  */
 async function listConversations(opts = {}) {
   if (!usesBeerZaloHub()) {
-    return OmiCallService.listConversationsBoth({
-      keyword: opts.keyword || '',
-      page: opts.page || 1,
-      size: opts.size || 100,
-      allPages: opts.all !== '0'
-    });
+    /**
+     * ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime.
+     *
+     *    Nhánh cũ gọi `OmiCallService.listConversationsBoth(...)`. Nhánh đó
+     *    KHÔNG được giữ lại: provider `omicall` không còn tồn tại, nên khi
+     *    cấu hình trỏ vào nó, `ProviderFactory.getProvider()` sẽ ném lỗi cấu
+     *    hình — nhưng ở đây ta gọi thẳng `OmiCallService` nên sẽ lặng lẽ
+     *    dùng credential đã bị gỡ.
+     *
+     *    Fail-closed với thông điệp rõ ràng thay vì im lặng dùng nhà cung
+     *    cấp đã bị gỡ.
+     */
+    return {
+      success: false,
+      error:
+        'Danh sách nhóm Zalo chỉ lấy được từ BeerZaloHub. Provider đang cấu hình ' +
+        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+      code: 'PROVIDER_UNSUPPORTED'
+    };
   }
 
   const keyword = String(opts.keyword || '').trim();
@@ -175,33 +193,13 @@ async function sendTestMessage(params = {}) {
   }
 
   if (!usesBeerZaloHub()) {
-    const result = await OmiCallService.sendZaloPersonalMessage({
-      convId,
-      channelId: params.channelId ? String(params.channelId).trim() : '',
-      text: String(params.text || '').trim()
-    });
-
-    /**
-     * The OmniCall service returns `{ success, messageId }` at the TOP level,
-     * while the BeerZaloHub branch returns `{ success, data }`. The facade
-     * normalises to ONE shape, so the route does not have to branch.
-     */
-    if (!result || result.success !== true) {
-      return {
-        success: false,
-        error: (result && result.error) || 'Khong gui duoc tin nhan kiem tra',
-        unknown: !!(result && result.unknown)
-      };
-    }
-
+    // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
     return {
-      success: true,
-      data: {
-        outcome: 'accepted',
-        delivered: false,
-        messageId: result.messageId || null,
-        provider: 'omicall'
-      }
+      success: false,
+      error:
+        'Gửi tin kiểm tra chỉ hỗ trợ BeerZaloHub. Provider đang cấu hình ' +
+        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+      code: 'PROVIDER_UNSUPPORTED'
     };
   }
 
@@ -294,14 +292,14 @@ function buildTestId(convId) {
  */
 async function testConnection(opts = {}) {
   if (!usesBeerZaloHub()) {
-    const result = await OmiCallService.testConnection({
-      apiKey: opts.apiKey !== undefined ? opts.apiKey : undefined,
-      baseUrl: opts.baseUrl !== undefined ? opts.baseUrl : undefined
-    });
-    if (!result.success) {
-      return { success: false, error: result.error };
-    }
-    return { success: true, message: 'Kết nối OmiCall thành công' };
+    // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
+    return {
+      success: false,
+      error:
+        'Kiểm tra kết nối chỉ hỗ trợ BeerZaloHub. Provider đang cấu hình ' +
+        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+      code: 'PROVIDER_UNSUPPORTED'
+    };
   }
 
   const provider = ProviderFactory.getProvider(ProviderFactory.PROVIDERS.BEER_ZALO_HUB);
@@ -327,11 +325,14 @@ async function testConnection(opts = {}) {
  */
 async function probeSendEndpoints(opts = {}) {
   if (!usesBeerZaloHub()) {
-    return OmiCallService.probeSendEndpoints({
-      convId: String(opts.convId || '').trim(),
-      channelId: String(opts.channelId || '').trim(),
-      text: String(opts.text || 'BIA TƯƠI — kiểm tra kết nối OmiCall').trim()
-    });
+    // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
+    return {
+      success: false,
+      error:
+        'Probe đường gửi tin chỉ hỗ trợ BeerZaloHub. Provider đang cấu hình ' +
+        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+      code: 'PROVIDER_UNSUPPORTED'
+    };
   }
 
   const res = await BeerZaloHubCatalogClient.getConnectorStatus();
@@ -362,8 +363,14 @@ async function probeSendEndpoints(opts = {}) {
  */
 async function diagnose() {
   if (!usesBeerZaloHub()) {
-    const result = await OmiCallService.diagnoseAccount({});
-    return { success: true, data: result.data || result };
+    // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
+    return {
+      success: false,
+      error:
+        'Chẩn đoán chỉ hỗ trợ BeerZaloHub. Provider đang cấu hình ' +
+        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+      code: 'PROVIDER_UNSUPPORTED'
+    };
   }
 
   const [catalogRes, connectorRes, testSendCfg] = await Promise.all([

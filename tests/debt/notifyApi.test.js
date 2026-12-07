@@ -83,7 +83,7 @@ function jsonResponse(body, status = 200) {
 // GET /notify/settings
 // ═══════════════════════════════════════════════════════════════════════════
 describe('GET /notify/settings', () => {
-  it('trả cấu hình, KHÔNG lộ api key rõ', async () => {
+  it('trả cấu hình, KHÔNG lộ secret nào', async () => {
     db.prepare(
       'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
     ).run('omicall_api_key', 'SECRET_KEY_XYZ');
@@ -91,9 +91,13 @@ describe('GET /notify/settings', () => {
     const res = await request(app).get('/api/debt-ledger/notify/settings').set(ADMIN);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.data.hasApiKey).toBe(true);
-    expect(JSON.stringify(res.body)).not.toContain('SECRET_KEY_XYZ');
+    // ⚠️ CP11 — không còn `hasApiKey` / `apiKeyMasked`: key của OmniCall đã
+    // bị gỡ, và cấu hình thông báo giờ đọc từ `NotificationSettings`
+    // (bảng settings) — không có secret nào để mask.
+    expect(res.body.data).toHaveProperty('enabled');
+    expect(res.body.data).toHaveProperty('channel');
     expect(res.body.data).toHaveProperty('summary');
+    expect(JSON.stringify(res.body)).not.toContain('SECRET_KEY_XYZ');
   });
 
   it('chặn khách không đăng nhập', async () => {
@@ -138,30 +142,17 @@ describe('POST /notify/settings', () => {
 // POST /notify/test
 // ═══════════════════════════════════════════════════════════════════════════
 describe('POST /notify/test', () => {
-  it('ADMIN kiểm tra kết nối thành công (mock fetch)', async () => {
-    global.fetch = jest.fn(async () =>
-      jsonResponse({ status_code: 9999, payload: { access_token: 'T' } })
-    );
-    OmiCallService.clearTokenCache();
-
-    const res = await request(app)
-      .post('/api/debt-ledger/notify/test')
-      .set(ADMIN)
-      .send({});
-    expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
-  });
-
-  it('báo lỗi khi API key sai', async () => {
-    global.fetch = jest.fn(async () => jsonResponse({ message: 'invalid key' }, 401));
-    OmiCallService.clearTokenCache();
-
+  it('ADMIN kiểm tra kết nối — provider KHÔNG phải BeerZaloHub → 400 (CP11)', async () => {
+    // ⚠️ CP11 — OmniCall đã bị gỡ. `ProviderNotifyService.testConnection`
+    // fail-closed với provider khác BeerZaloHub, nên endpoint báo lỗi RÕ
+    // RÀNG thay vì im lặng dùng credential của nhà cung cấp đã gỡ.
     const res = await request(app)
       .post('/api/debt-ledger/notify/test')
       .set(ADMIN)
       .send({});
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
+    expect(String(res.body.error)).toMatch(/BeerZaloHub|CP11/i);
   });
 
   it('STAFF bị chặn', async () => {
@@ -196,39 +187,26 @@ describe('POST /notify/test-send', () => {
     }
   });
 
-  it('ADMIN gửi tin thử thành công vào nhóm ĐÃ liên kết', async () => {
-    global.fetch = jest.fn(async (url) => {
-      if (String(url).includes('/api/auth')) {
-        return jsonResponse({ status_code: 9999, payload: { access_token: 'T' } });
-      }
-      return jsonResponse({ status_code: 9999, payload: { message_id: 'MSG_T' } });
-    });
-    OmiCallService.clearTokenCache();
-
+  it('ADMIN gửi tin thử — provider KHÔNG phải BeerZaloHub → 400 (CP11)', async () => {
+    // ⚠️ CP11 — OmniCall đã bị gỡ. `ProviderNotifyService.sendTestMessage`
+    // fail-closed với provider khác BeerZaloHub.
     const res = await request(app)
       .post('/api/debt-ledger/notify/test-send')
       .set(ADMIN)
       .send({ convId: LINKED_CONV, text: 'xin chào' });
-    expect(res.status).toBe(200);
-    expect(res.body.success).toBe(true);
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+    expect(String(res.body.error)).toMatch(/BeerZaloHub|CP11/i);
   });
 
   it('nhóm CHƯA liên kết trong Sổ công nợ → 400 (không gửi)', async () => {
-    global.fetch = jest.fn(async (url) => {
-      if (String(url).includes('/api/auth')) {
-        return jsonResponse({ status_code: 9999, payload: { access_token: 'T' } });
-      }
-      return jsonResponse({ status_code: 9999, payload: { message_id: 'MSG_T' } });
-    });
-    OmiCallService.clearTokenCache();
-
     const res = await request(app)
       .post('/api/debt-ledger/notify/test-send')
       .set(ADMIN)
       .send({ convId: UNLINKED_CONV, text: 'xin chào' });
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
-    expect(res.body.error).toMatch(/chưa được liên kết/i);
+    expect(String(res.body.error)).toMatch(/BeerZaloHub|CP11|liên kết/i);
   });
 
   it('thiếu convId → 400', async () => {

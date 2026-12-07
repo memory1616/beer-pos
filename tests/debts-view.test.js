@@ -714,8 +714,10 @@ describe('views/debts.html — trạng thái provider', () => {
     expect(notifyFn).not.toMatch(/cookie/i);
     expect(notifyFn).not.toMatch(/webhookSecret/i);
     expect(notifyFn).not.toMatch(/access[_ ]?token/i);
-    // Chỉ được hiển thị TRẠNG THÁI có/không (boolean), không hiển thị giá trị
-    expect(notifyFn).toMatch(/hasApiKey/);
+    // ⚠️ CP11 — OmniCall đã bị gỡ: không còn "hasApiKey".
+    //    Chỉ được hiển thị TRẠNG THÁI kênh hợp lệ (boolean), không hiển thị giá trị
+    expect(notifyFn).not.toMatch(/hasApiKey/);
+    expect(notifyFn).toMatch(/channelIsKnown/);
   });
 });
 
