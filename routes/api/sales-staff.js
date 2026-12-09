@@ -157,9 +157,9 @@ router.get('/:id', (req, res) => {
 // POST /api/sales-staff - Tạo nhân viên mới
 router.post('/', (req, res) => {
   try {
-    const { name, phone, email } = req.body;
+    const { name, phone, email, bankCode, bankAccount, bankAccountName } = req.body;
     if (!name) return res.status(400).json({ success: false, error: 'Thiếu tên' });
-    const result = SalesStaffService.create({ name, phone, email });
+    const result = SalesStaffService.create({ name, phone, email, bankCode, bankAccount, bankAccountName });
     res.json({ success: true, data: result });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -169,8 +169,8 @@ router.post('/', (req, res) => {
 // PUT /api/sales-staff/:id - Cập nhật nhân viên
 router.put('/:id', (req, res) => {
   try {
-    const { name, phone, email } = req.body;
-    const result = SalesStaffService.update(req.params.id, { name, phone, email });
+    const { name, phone, email, bankCode, bankAccount, bankAccountName } = req.body;
+    const result = SalesStaffService.update(req.params.id, { name, phone, email, bankCode, bankAccount, bankAccountName });
     res.json({ success: true, data: result });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });

@@ -1139,6 +1139,21 @@ function runBackfillPhase2kNotificationJobEventDataMigration(db) {
   }
 }
 
+// ── Thông tin ngân hàng nhận lương cho nhân viên (077) ───────────────────────
+// Sales và tài xế đều có bank_code / bank_account / bank_account_name để
+// dựng QR chuyển lương (VietQR). ADDITIVE — chỉ thêm cột nullable.
+function runStaffBankPayoutMigration(db) {
+  try {
+    const migration = require('./migrations/077_staff_bank_payout');
+    migration.up(db);
+    log('[STAFF-BANK] Migration 077 applied');
+    return { success: true };
+  } catch (e) {
+    log('[STAFF-BANK] Migration error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1190,6 +1205,7 @@ module.exports = {
   runPhase2kNotificationJobColumnsMigration,
   runAddMappingIdToCustomerGroupsMigration,
   runBackfillPhase2kNotificationJobEventDataMigration,
+  runStaffBankPayoutMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,

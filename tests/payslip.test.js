@@ -100,6 +100,89 @@ describe('Payslip.driver', () => {
   });
 });
 
+describe('Payslip vietQR & transferContent', () => {
+  test('nội dung chuyển khoản bỏ dấu, giới hạn 50 ký tự', () => {
+    const c = Payslip.transferContent('Nguyễn Văn Ánh', 2026, 12);
+    expect(c.startsWith('Luong Nguyen Van Anh')).toBe(true);
+    expect(c.endsWith('T12/2026')).toBe(true);
+    expect(c.length).toBeLessThanOrEqual(50);
+  });
+
+  test('thiếu ngân hàng hoặc số TK → không tạo QR', () => {
+    expect(Payslip.vietQR({ bankCode: '', accountNo: '123', amount: 1 })).toBe('');
+    expect(Payslip.vietQR({ bankCode: 'VCB', accountNo: '', amount: 1 })).toBe('');
+  });
+
+  test('QR chứa ngân hàng, số TK, số tiền và nội dung', () => {
+    const url = Payslip.vietQR({
+      bankCode: 'vcb',
+      accountNo: '0123456789',
+      accountName: 'Nguyen Van A',
+      amount: 1734567,
+      content: 'Luong A T12/2026',
+    });
+    expect(url).toContain('img.vietqr.io/image/VCB-0123456789-');
+    expect(url).toContain('amount=1734567');
+    expect(url).toContain('addInfo=Luong%20A%20T12%2F2026');
+    expect(url).toContain('accountName=NGUYEN%20VAN%20A');
+  });
+
+  test('phiếu Sales có thông tin ngân hàng thì hiện QR', () => {
+    const html = Payslip.sales({
+      staffName: 'Nguyễn Văn A', year: 2026, month: 12, salary: salesSalary,
+      bankCode: 'VCB', bankAccount: '0123456789', bankAccountName: 'Nguyen Van A',
+    });
+    expect(html).toContain('img.vietqr.io');
+    expect(html).toContain('VCB');
+  });
+
+  test('phiếu không có tài khoản → ghi chú thay vì QR', () => {
+    const html = Payslip.driver({ driverName: 'B', year: 2026, month: 12, salary: driverSalary, advances: [] });
+    expect(html).not.toContain('img.vietqr.io');
+    expect(html).toContain('Chưa có tài khoản ngân hàng');
+  });
+});
+
+describe('Migration 077 — cột ngân hàng cho nhân viên', () => {
+  const migration = require('../database/migrations/077_staff_bank_payout.js');
+  const Database = require('better-sqlite3');
+
+  function freshDb() {
+    const db = new Database(':memory:');
+    db.exec('CREATE TABLE sales_staff (id INTEGER PRIMARY KEY, name TEXT)');
+    db.exec('CREATE TABLE driver_staff (id INTEGER PRIMARY KEY, username TEXT, bank_account TEXT)');
+    return db;
+  }
+
+  function columns(db, table) {
+    return db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+  }
+
+  test('thêm cột ngân hàng cho sales_staff', () => {
+    const db = freshDb();
+    migration.up(db);
+    const cols = columns(db, 'sales_staff');
+    expect(cols).toEqual(expect.arrayContaining(['bank_code', 'bank_account', 'bank_account_name']));
+    db.close();
+  });
+
+  test('thêm bank_code + tên chủ TK cho driver_staff, không nhân đôi bank_account', () => {
+    const db = freshDb();
+    migration.up(db);
+    const cols = columns(db, 'driver_staff');
+    expect(cols).toEqual(expect.arrayContaining(['bank_code', 'bank_account_name']));
+    expect(cols.filter((c) => c === 'bank_account')).toHaveLength(1);
+    db.close();
+  });
+
+  test('chạy 2 lần không lỗi (idempotent)', () => {
+    const db = freshDb();
+    migration.up(db);
+    expect(() => migration.up(db)).not.toThrow();
+    db.close();
+  });
+});
+
 describe('views/sales-staff.html — phiếu lương', () => {
   const view = fs.readFileSync(path.join(__dirname, '..', 'views', 'sales-staff.html'), 'utf8');
 
