@@ -114,4 +114,18 @@ describe('views/sales-staff.html — phiếu lương', () => {
     expect(view).toContain('onclick="openSalesPayslip()"');
     expect(view).toContain('onclick="openDriverPayslip()"');
   });
+
+  test('mọi hàm gọi từ onclick đều được export ra window', () => {
+    // Lỗi 2026-12-09: openDriverPayslip nằm trong IIFE nhưng không nằm
+    // trong Object.assign(window, {...}) → onclick báo ReferenceError.
+    const exported = new Set();
+    const exportBlock = view.slice(view.indexOf('Object.assign(window, {'));
+    exportBlock.replace(/(\w+)\s*:\s*(\w+)/g, (m, key) => { exported.add(key); return m; });
+
+    const called = new Set();
+    view.replace(/onclick="(\w+)\(/g, (m, fn) => { called.add(fn); return m; });
+
+    const missing = [...called].filter((fn) => !exported.has(fn));
+    expect(missing).toEqual([]);
+  });
 });
