@@ -448,6 +448,28 @@ describe('E. Ghi lại số liệu ĐÃ xác nhận trong cùng ngày giao (2026
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+describe('F. Tài xế sửa đơn ở trang Bán hàng vẫn bị khoá ngày giao', () => {
+  test('PUT /api/driver/sale/:id trên đơn giao hôm qua → bị chặn (không lách được)', async () => {
+    const saleDate = db.getVietnamDateStr();
+    const saleId = makeSale(testCustomerId, TEST_DRIVER, saleDate);
+    makeDelivery(saleId, testCustomerId, TEST_DRIVER, -1);
+
+    // Bật modal sửa đơn ở Driver KHÔNG được nới khoá ngày giao của server.
+    const res = await request(app)
+      .put(`/api/driver/sale/${saleId}`)
+      .set('Authorization', `Bearer ${driverToken}`)
+      .send({
+        customerId: testCustomerId,
+        items: [{ productId: testProductId, quantity: 5, price: 10000 }],
+      });
+
+    expect([403, 404]).toContain(res.status);
+
+    cleanupAll();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
 describe('D. API — khoá theo ngày', () => {
   test('POST /api/sales/update-kegs trên đơn giao hôm qua → 403', async () => {
     const saleDate = db.getVietnamDateStr();

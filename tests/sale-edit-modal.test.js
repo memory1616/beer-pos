@@ -44,8 +44,12 @@ describe('Modal sửa đơn — markup', () => {
     expect(salesHtml).not.toContain('id="saleEditAuxSheet"');
   });
 
-  test('Driver Portal KHÔNG có modal sửa đơn', () => {
-    expect(driverHtml).not.toContain('id="saleEditModal"');
+  test('Driver Portal CÓ modal sửa đơn để nút "Sửa" hoạt động', () => {
+    // Trước 2026-12-09 Driver thiếu modal → nút "Sửa" ở đơn gần đây không
+    // làm gì. Quyền sửa vẫn do server kiểm (PUT /api/driver/sale/:id).
+    expect(driverHtml).toContain('id="saleEditModal"');
+    expect(driverHtml).toContain('id="saleEditItems"');
+    expect(driverHtml).toContain('saveEditSaleModal()');
   });
 });
 
