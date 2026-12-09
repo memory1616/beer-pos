@@ -136,6 +136,17 @@ describe('Payslip vietQR & transferContent', () => {
     expect(html).toContain('VCB');
   });
 
+  test('driver() nhận cả tên trường camelCase từ API lương (bankCode/bankAccount)', () => {
+    // Lỗi 2026-12-09: API /salary/summary trả bankCode/bankAccount nhưng view
+    // đọc row.bank_code → phiếu luôn báo "Chưa có tài khoản ngân hàng".
+    const html = Payslip.driver({
+      driverName: 'Duy', year: 2026, month: 12, salary: driverSalary, advances: [],
+      bankCode: 'ICB', bankAccount: '102882664522', bankAccountName: 'TRAN QUANG DUY',
+    });
+    expect(html).toContain('img.vietqr.io/image/ICB-102882664522-');
+    expect(html).not.toContain('Chưa có tài khoản ngân hàng');
+  });
+
   test('phiếu không có tài khoản → ghi chú thay vì QR', () => {
     const html = Payslip.driver({ driverName: 'B', year: 2026, month: 12, salary: driverSalary, advances: [] });
     expect(html).not.toContain('img.vietqr.io');
@@ -216,6 +227,11 @@ describe('views/sales-staff.html — phiếu lương', () => {
     view.replace(/\bid="([^"]+)"/g, (m, id) => { ids.push(id); return m; });
     const dup = ids.filter((id, i) => ids.indexOf(id) !== i);
     expect([...new Set(dup)]).toEqual([]);
+  });
+
+  test('view truyền ngân hàng tài xế từ trường camelCase của API', () => {
+    expect(view).toContain('row.bankCode || row.bank_code');
+    expect(view).toContain('row.bankAccount || row.bank_account');
   });
 
   test('ngân hàng chọn bằng dropdown, không phải ô text', () => {

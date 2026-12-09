@@ -2620,9 +2620,9 @@
           year: parts[0],
           month: parts[1],
           salary: salesSalaryCurrentDetail,
-          bankCode: staff ? staff.bank_code : '',
-          bankAccount: staff ? staff.bank_account : '',
-          bankAccountName: staff ? staff.bank_account_name : ''
+          bankCode: staff ? (staff.bankCode || staff.bank_code) : '',
+          bankAccount: staff ? (staff.bankAccount || staff.bank_account) : '',
+          bankAccountName: staff ? (staff.bankAccountName || staff.bank_account_name) : ''
         })
       );
     }
@@ -2642,9 +2642,9 @@
           month: parts[1],
           salary: row,
           advances: driverSalaryCurrentAdvances,
-          bankCode: row.bank_code,
-          bankAccount: row.bank_account,
-          bankAccountName: row.bank_account_name
+          bankCode: row.bankCode || row.bank_code,
+          bankAccount: row.bankAccount || row.bank_account,
+          bankAccountName: row.bankAccountName || row.bank_account_name
         })
       );
     }
