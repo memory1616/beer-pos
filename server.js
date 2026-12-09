@@ -922,7 +922,7 @@ window.SW_VERSION = '${assetVersion('/sw.v2.js') || APP_VERSION}';
   if (window.__beerSWUpdateInjected) return;
   window.__beerSWUpdateInjected = true;
   var RELOAD_FLAG = 'swReloadedForUpdate';
-  var RELOAD_TTL = 30 * 60 * 1000;
+  var RELOAD_TTL = 60 * 1000;
   function canReload() {
     try {
       var last = parseInt(sessionStorage.getItem(RELOAD_FLAG) || '0', 10);

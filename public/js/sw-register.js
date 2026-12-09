@@ -41,6 +41,7 @@
 
   // Cờ đánh dấu: đã reload vì SW update trong phiên này chưa.
   var RELOAD_FLAG = 'swReloadedForUpdate';
+  var RELOAD_TTL = 60 * 1000;
 
   function registerSW() {
     navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' })

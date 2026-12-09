@@ -232,9 +232,9 @@ if (typeof document !== 'undefined') {
   window.__beerSWRegistered = true;
 
   var swUrl = '/sw.v2.js?v=' + (window.SW_VERSION || window.APP_VERSION || '38');
-  // Co han 30 phut: reload 1 lan / 30 phut, dung de tranh vong lap.
+  // Co han 1 phut: reload 1 lan / 1 phut, du de tranh vong lap.
   var RELOAD_FLAG = 'swReloadedForUpdate';
-  var RELOAD_TTL = 30 * 60 * 1000;
+  var RELOAD_TTL = 60 * 1000;
 
   function reloadOnce(sw) {
     if (!sw) return;
