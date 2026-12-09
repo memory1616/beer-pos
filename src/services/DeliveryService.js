@@ -1145,22 +1145,17 @@ class DeliveryService {
     if (!record) return { success: false, error: 'Không tìm thấy đơn giao' };
 
     // ── KHOÁ THEO NGÀY (sang ngày mới) ──────────────────────────────────
-    // ⚠️ ĐỔI QUY TẮC 2026-12-03: KHÔNG khoá mỗi khi chốt đơn.
-    // Chỉ khoá khi phiếu ĐÃ SANG NGÀY MỚI (hoặc đã đóng dấu đối soát) →
-    // chỉ quản lý mới sửa được (trừ khi admin dùng `force`).
-    //
-    // ⚠️ Thứ tự quan trọng: kiểm tra "đã sang ngày mới" TRƯỚC "đã đóng dấu
-    //    đối soát" để thông báo cho người dùng chính xác nguyên nhân bị
-    //    chặn (ngày mới hay đối soát).
-    const editCheck = DeliveryService.canEditConfirmed(record, opts.user, opts);
-    if (!editCheck.allowed) {
-      logger.warn('[DeliveryService] confirmDelivery blocked — locked', {
+    // ⚠️ ĐỔI QUY TẮC 2026-12-09: sau khi bấm "Xác nhận giao" phiếu vẫn sửa
+    // được TRONG NGÀY GIAO (tài xế ghi nhầm số lít / vỏ thì xác nhận lại).
+    // Chỉ khoá khi phiếu ĐÃ SANG NGÀY MỚI hoặc ĐÃ ĐỐI SOÁT.
+    const dateLock = DeliveryService.checkDeliveryDateLock(record, opts.user, opts);
+    if (!dateLock.allowed) {
+      logger.warn('[DeliveryService] confirmDelivery blocked — date lock', {
         deliveryId,
         driver: driverUsername,
-        status: record.status,
-        code: editCheck.code,
+        code: dateLock.code,
       });
-      return { success: false, error: editCheck.error, code: editCheck.code };
+      return { success: false, error: dateLock.error, code: dateLock.code };
     }
 
     // ── ĐỐI SOÁT 1 LẦN ───────────────────────────────────────────────────
@@ -1188,6 +1183,18 @@ class DeliveryService {
     const items = payload.items || [];
     const collectedKegs = payload.collectedKegs !== undefined ? parseInt(payload.collectedKegs) : 0;
     const note = payload.note || null;
+
+    // ── SỬA LẠI SỐ LIỆU ĐÃ XÁC NHẬN TRONG NGÀY GIAO (2026-12-09) ────────────
+    // Phiếu đã bấm "Xác nhận giao" → đường confirm không chạy lại (nó là
+    // "ghi lần đầu"). Thay vào đó, hoàn tác số liệu đã ghi (vỏ, công nợ, kho)
+    // rồi ghi lại đúng số mới. Chỉ làm được khi phiếu CHƯA đối soát và
+    // còn trong ngày giao (đã kiểm tra ở trên).
+    if (
+      record.confirmed_by &&
+      (record.status === DELIVERY_STATUS.DELIVERED || record.status === DELIVERY_STATUS.DISCREPANCY)
+    ) {
+      return DeliveryService.reconfirmDelivery(deliveryId, driverUsername, payload, opts, record);
+    }
 
     try {
       const tx = db.transaction(() => {
@@ -1332,6 +1339,160 @@ class DeliveryService {
       return { success: true, delivery: updated, summary };
     } catch (e) {
       logger.error('[DeliveryService] confirmDelivery error', { error: e.message });
+      return { success: false, error: e.message };
+    }
+  }
+
+  /**
+   * GHI LẠI số liệu cho phiếu ĐÃ "Xác nhận giao" trong cùng NGÀY GIAO.
+   *
+   * Vì sao cần: `confirmDelivery` là "ghi lần đầu". Tài xế gõ nhầm số lít /
+   * số vỏ rồi bấm xác nhận → trước đây bị khoá tới hết ngày.
+   *
+   * Cách làm AN TOÀN với sổ sách:
+   *  1. Đảo công nợ nếu lần trước đã ghi nợ (bút toán REVERSAL, KHÔNG xoá).
+   *  2. Hoàn tác số vỏ đã đồng bộ (sales.return_kegs, tồn vỏ khách, keg_stats).
+  3. Cập nhật lại số liệu mới lên `delivery_records` + items.
+  4. Đồng bộ lại vỏ mới và (nếu lần này giao sạch) ghi công nợ theo số mới.
+   *
+   * KHÔNG chạy được nếu phiếu đã đối soát / đã sang ngày mới (chặn ở call site).
+   */
+  static reconfirmDelivery(deliveryId, driverUsername, payload = {}, opts = {}, record = null) {
+    const rec = record || db.prepare('SELECT * FROM delivery_records WHERE id = ?').get(deliveryId);
+    if (!rec) return { success: false, error: 'Không tìm thấy đơn giao' };
+
+    const items = Array.isArray(payload.items) ? payload.items : [];
+    const newCollected = payload.collectedKegs !== undefined ? parseInt(payload.collectedKegs) || 0 : rec.collected_kegs || 0;
+    const prevCollected = rec.collected_kegs || 0;
+    const note = payload.note || null;
+
+    try {
+      // ── 1. Đảo công nợ đã ghi cho đơn này (giữ nguyên bút toán gốc) ─────
+      let debtReversed = null;
+      try {
+        debtReversed = DebtOrderIntegration.reverseOrderDebtForReconfirm(rec.sale_id, {
+          actor: driverUsername,
+          reason: `Ghi lại phiếu giao #${deliveryId} trong ngày giao`,
+        });
+      } catch (debtErr) {
+        logger.error('[DeliveryService] reconfirm reverse debt error', { error: debtErr.message });
+      }
+
+      const tx = db.transaction(() => {
+        let totalDelivered = 0;
+        let totalMissing = 0;
+        let totalExcess = 0;
+        let totalDamaged = 0;
+
+        for (const input of items) {
+          const item = db
+            .prepare('SELECT * FROM delivery_record_items WHERE id = ? AND delivery_id = ?')
+            .get(input.itemId, deliveryId);
+          if (!item) continue;
+
+          const expected = item.expected_quantity || 0;
+          const delivered = Number(input.deliveredQuantity ?? expected) || 0;
+          const damaged = Number(input.damagedQuantity || 0) || 0;
+          let excess = Number(input.excessQuantity || 0) || 0;
+
+          let missing = expected - delivered;
+          if (missing < 0) {
+            excess += -missing;
+            missing = 0;
+          }
+
+          db.prepare(
+            `UPDATE delivery_record_items
+             SET delivered_quantity = ?, missing_quantity = ?, excess_quantity = ?,
+                 damaged_quantity = ?, note = COALESCE(?, note)
+             WHERE id = ?`
+          ).run(delivered, missing, excess, damaged, input.note || null, item.id);
+
+          totalDelivered += delivered;
+          totalMissing += missing;
+          totalExcess += excess;
+          totalDamaged += damaged;
+        }
+
+        let nextStatus = DELIVERY_STATUS.DELIVERED;
+        if (totalMissing > 0 || totalExcess > 0 || totalDamaged > 0) {
+          nextStatus = DELIVERY_STATUS.DISCREPANCY;
+        }
+
+        db.prepare(
+          `UPDATE delivery_records
+           SET delivered_liters = ?, missing_liters = ?, excess_liters = ?, damaged_liters = ?,
+               collected_kegs = ?, status = ?, completed_at = ?,
+               note = COALESCE(?, note), confirmed_by = ?,
+               updated_at = datetime('now')
+           WHERE id = ?`
+        ).run(
+          totalDelivered,
+          totalMissing,
+          totalExcess,
+          totalDamaged,
+          newCollected,
+          nextStatus,
+          db.getVietnamDateStr() + ' ' + db.getVietnamTimeStr(),
+          note,
+          driverUsername,
+          deliveryId
+        );
+
+        try {
+          db.prepare('UPDATE sales SET delivery_status = ? WHERE id = ?').run(nextStatus, rec.sale_id);
+        } catch (_) {}
+
+        // ── 2. Đồng bộ lại vỏ: đưa về giá trị MỚI (delta tự tính theo sales) ──
+        if (rec.sale_id && rec.customer_id) {
+          DeliveryService.syncCollectedKegs(
+            rec.sale_id,
+            rec.customer_id,
+            newCollected,
+            prevCollected,
+            `Ghi lại vỏ qua phiếu giao #${deliveryId}`,
+            driverUsername
+          );
+        }
+
+        DeliveryService.logEvent(deliveryId, 'RECONFIRMED', rec.status, nextStatus, driverUsername, {
+          delivered: totalDelivered,
+          missing: totalMissing,
+          excess: totalExcess,
+          damaged: totalDamaged,
+          collectedKegs: newCollected,
+          prevCollectedKegs: prevCollected,
+          debtReversed: debtReversed && debtReversed.success ? debtReversed.transactionId : null,
+        });
+
+        return { totalDelivered, totalMissing, totalExcess, totalDamaged, nextStatus };
+      });
+
+      const summary = tx();
+      const updated = db.prepare('SELECT * FROM delivery_records WHERE id = ?').get(deliveryId);
+
+      // ── 3. Ghi công nợ theo số liệu MỚI (chỉ khi giao sạch) ─────────────
+      if (summary.nextStatus === DELIVERY_STATUS.DELIVERED) {
+        try {
+          const debtResult = DebtOrderIntegration.onDeliveryStatusChanged({
+            saleId: rec.sale_id,
+            fromStatus: DELIVERY_STATUS.IN_PROGRESS,
+            toStatus: summary.nextStatus,
+            actor: driverUsername,
+          });
+          if (debtResult && debtResult.success && !debtResult.skipped) {
+            updated.debtTransactionId = debtResult.transactionId;
+            updated.debtAmount = debtResult.amountOwed;
+            updated.debtBalanceAfter = debtResult.balanceAfter;
+          }
+        } catch (debtErr) {
+          logger.error('[DeliveryService] reconfirm debt integration error', { error: debtErr.message });
+        }
+      }
+
+      return { success: true, delivery: updated, summary, reconfirmed: true };
+    } catch (e) {
+      logger.error('[DeliveryService] reconfirmDelivery error', { error: e.message });
       return { success: false, error: e.message };
     }
   }

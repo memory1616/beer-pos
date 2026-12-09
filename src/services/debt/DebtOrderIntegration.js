@@ -165,6 +165,69 @@ function findActiveOrderDebt(saleId) {
 }
 
 /**
+ * ĐẢO công nợ đã ghi cho 1 đơn khi tài xế GHI LẠI phiếu giao trong cùng ngày.
+ *
+ * Chỉ đảo phần CHÊNH LỆCH còn tồn (không xoá bút toán gốc):
+ *   diff = số nợ đang treo của đơn − số khách đã trả cho đơn
+ * Đảo bằng ADJUSTMENT âm, idempotent theo phiếu ghi lại để không đảo 2 lần.
+ *
+ * @param {number} saleId
+ * @param {{actor?:string, reason?:string, idempotencyKey?:string}} [opts]
+ */
+function reverseOrderDebtForReconfirm(saleId, opts = {}) {
+  const id = parseInt(saleId, 10);
+  if (!id || Number.isNaN(id)) return { success: false, error: 'saleId không hợp lệ' };
+
+  const sale = getSale(id);
+  if (!sale) return { success: false, error: 'Không tìm thấy đơn hàng' };
+  if (!sale.customer_id) return { success: true, skipped: true, reason: 'Đơn không có khách hàng' };
+
+  const original = findActiveOrderDebt(id);
+  if (!original) return { success: true, skipped: true, reason: 'Đơn chưa có bút toán ORDER_DEBT' };
+
+  const owed = computeAmountOwed(id, sale.customer_id);
+  const currentAmount = getOrderDebtBalance(id) - owed.totalPaid;
+  if (Math.abs(currentAmount) < 0.01) {
+    return { success: true, skipped: true, reason: 'Không còn nợ để đảo', transactionId: original.id };
+  }
+
+  // Giảm nợ đi đúng phần đang treo → đưa đơn về 0 trước khi ghi lại.
+  const result = DebtLedgerService.adjust(sale.customer_id, -currentAmount, {
+    createdBy: opts.actor || 'system',
+    source: SOURCES.POS,
+    reason: opts.reason || `Ghi lại phiếu giao đơn #${id}`,
+    referenceType: REFERENCE_TYPES.ORDER,
+    referenceId: String(id),
+    idempotencyKey: opts.idempotencyKey || null,
+    businessDate: sale.date || db.getBusinessDateStr(),
+  });
+
+  if (!result.success) return { success: false, error: result.error };
+
+  try {
+    const proj = db.prepare('SELECT * FROM order_debts WHERE sale_id = ?').get(id);
+    if (proj) {
+      db.prepare(
+        `UPDATE order_debts
+            SET remaining_amount = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?`
+      ).run(0, 'pending', proj.id);
+      db.prepare("UPDATE sales SET payment_status = 'unpaid' WHERE id = ?").run(id);
+    }
+  } catch (e) {
+    logger.error('[DEBT_ORDER] reverse reconfirm projection error', { saleId: id, error: e.message });
+  }
+
+  return {
+    success: true,
+    skipped: false,
+    transactionId: result.transactionId,
+    reversed: currentAmount,
+    balanceAfter: result.balanceAfter,
+  };
+}
+
+/**
  * Đơn này có phải "bán chịu" không?
  *
  * Nguồn tín hiệu (theo thứ tự ưu tiên):
@@ -655,5 +718,6 @@ module.exports = {
   onDeliveryStatusChanged,
   adjustOrderDebtAfterChange,
   reverseOrderDebt,
+  reverseOrderDebtForReconfirm,
   listDeliveredWithoutDebt,
 };

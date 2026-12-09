@@ -545,7 +545,7 @@
           '<button class="ds-btn ds-btn--ghost" data-act="start" type="button">Bắt đầu giao</button>' +
           '<button class="ds-btn ds-btn--success" data-act="confirm" type="button"' +
             (isLocked ? ' disabled title="Phiếu đã khoá (sang ngày mới) — chỉ quản lý mới sửa được"' : '') +
-          '>Xác nhận giao</button>' +
+          '>' + (isConfirmedBy && !isLocked ? 'Lưu chỉnh sửa' : 'Xác nhận giao') + '</button>' +
         '</div>' +
         '<div class="ds-btn-row ds-mt-2">' +
           '<button class="ds-btn ds-btn--warn" data-act="fail" type="button">Giao thất bại</button>' +

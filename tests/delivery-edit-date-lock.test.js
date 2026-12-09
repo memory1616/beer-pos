@@ -390,6 +390,64 @@ describe('C. Service methods bị khoá theo ngày', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+describe('E. Ghi lại số liệu ĐÃ xác nhận trong cùng ngày giao (2026-12-09)', () => {
+  test('tài xế xác nhận lại được phiếu vừa bấm "Xác nhận giao" trong ngày', () => {
+    const saleId = makeSale(testCustomerId, TEST_DRIVER, db.getVietnamDateStr());
+    const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER, 0, 'PENDING');
+    const itemId = db
+      .prepare('SELECT id FROM delivery_record_items WHERE delivery_id = ?')
+      .get(deliveryId).id;
+
+    const first = DeliveryService.confirmDelivery(deliveryId, TEST_DRIVER, {
+      items: [{ itemId, deliveredQuantity: 10 }],
+      collectedKegs: 4,
+    });
+    expect(first.success).toBe(true);
+    expect(first.delivery.status).toBe('DELIVERED');
+
+    const again = DeliveryService.confirmDelivery(deliveryId, TEST_DRIVER, {
+      items: [{ itemId, deliveredQuantity: 7 }],
+      collectedKegs: 6,
+    });
+    expect(again.success).toBe(true);
+    expect(again.reconfirmed).toBe(true);
+
+    const row = db.prepare('SELECT * FROM delivery_records WHERE id = ?').get(deliveryId);
+    expect(row.delivered_liters).toBe(7);
+    expect(row.missing_liters).toBe(3);
+    expect(row.collected_kegs).toBe(6);
+    expect(row.status).toBe('DISCREPANCY');
+
+    cleanupAll();
+  });
+
+  test('không ghi lại được phiếu đã đối soát (qua đêm)', () => {
+    const saleId = makeSale(testCustomerId, TEST_DRIVER, db.getVietnamDateStr());
+    const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER, 0, 'DELIVERED');
+    db.prepare(
+      `UPDATE delivery_records SET confirmed_by = ?, reconciled_at = datetime('now') WHERE id = ?`
+    ).run(TEST_DRIVER, deliveryId);
+
+    const res = DeliveryService.confirmDelivery(deliveryId, TEST_DRIVER, { items: [], collectedKegs: 2 });
+    expect(res.success).toBe(false);
+    expect(res.code).toBe('ALREADY_RECONCILED');
+
+    cleanupAll();
+  });
+
+  test('không ghi lại được phiếu của HÔM QUA', () => {
+    const saleId = makeSale(testCustomerId, TEST_DRIVER, db.getVietnamDateStr());
+    const deliveryId = makeDelivery(saleId, testCustomerId, TEST_DRIVER, -1);
+
+    const res = DeliveryService.confirmDelivery(deliveryId, TEST_DRIVER, { items: [], collectedKegs: 2 });
+    expect(res.success).toBe(false);
+    expect(res.code).toBe('EDIT_LOCKED_PAST_DAY');
+
+    cleanupAll();
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
 describe('D. API — khoá theo ngày', () => {
   test('POST /api/sales/update-kegs trên đơn giao hôm qua → 403', async () => {
     const saleDate = db.getVietnamDateStr();
