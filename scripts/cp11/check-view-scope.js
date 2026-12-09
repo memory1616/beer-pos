@@ -79,6 +79,8 @@ fs.writeFileSync(
         initDashboard: 'readonly',
         initSalesPage: 'readonly',
         formatVND: 'readonly',
+        // Định nghĩa ở public/js/payslip.js
+        Payslip: 'readonly',
         switchTab: 'readonly',
         showCollectModal: 'readonly',
         closeCollectModal: 'readonly',

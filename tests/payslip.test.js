@@ -1,0 +1,117 @@
+const Payslip = require('../public/js/payslip.js');
+
+const salesSalary = {
+  totalLiters: 1234.5,
+  totalSalary: 1234567,
+  commissionAmount: 500000,
+  totalAmount: 1734567,
+  newCustomersCount: 1,
+  minimumKegLiters: 200,
+  byProductType: { keg: { liters: 1200, salary: 1200000 }, box: { liters: 34.5, salary: 34567 } },
+  isPaid: false,
+};
+
+const driverSalary = {
+  baseSalary: 7800000,
+  standardWorkDays: 26,
+  dailyRate: 300000,
+  workDays: 22,
+  proratedBase: 6600000,
+  bonus: 200000,
+  deduction: 50000,
+  grossTotal: 6750000,
+  advanceTotal: 1000000,
+  total: 5750000,
+  isPaid: false,
+};
+
+const fs = require('fs');
+const path = require('path');
+
+describe('Payslip.money', () => {
+  test('định dạng tiền Việt Nam', () => {
+    expect(Payslip.money(1234567)).toBe('1.234.567 đ');
+  });
+  test('giá trị thiếu hoặc không hợp lệ trả 0 đ', () => {
+    expect(Payslip.money(null)).toBe('0 đ');
+    expect(Payslip.money(undefined)).toBe('0 đ');
+    expect(Payslip.money('abc')).toBe('0 đ');
+  });
+});
+
+describe('Payslip.esc', () => {
+  test('escape ký tự HTML', () => {
+    expect(Payslip.esc('<b>"A" & B</b>')).toBe('&lt;b&gt;&quot;A&quot; &amp; B&lt;/b&gt;');
+  });
+});
+
+describe('Payslip.sales', () => {
+  test('có tên công ty, tiêu đề tháng và tổng cần trả', () => {
+    const html = Payslip.sales({ staffName: 'Nguyễn Văn A', year: 2026, month: 12, salary: salesSalary });
+    expect(html).toContain('Bia Tươi Gia Huy');
+    expect(html).toContain('Tháng 12/2026');
+    expect(html).toContain('1.734.567 đ');
+    expect(html).toContain('Nguyễn Văn A');
+  });
+  test('tháng 1 chữ số vẫn hiển thị đúng', () => {
+    const html = Payslip.sales({ staffName: 'A', year: 2026, month: 1, salary: salesSalary });
+    expect(html).toContain('Tháng 1/2026');
+  });
+  test('escape tên nhân viên', () => {
+    const html = Payslip.sales({ staffName: '<script>x</script>', year: 2026, month: 12, salary: salesSalary });
+    expect(html).not.toContain('<script>x</script>');
+    expect(html).toContain('&lt;script&gt;');
+  });
+  test('không có dữ liệu sản phẩm vẫn không ném lỗi', () => {
+    const html = Payslip.sales({ staffName: 'A', year: 2026, month: 12, salary: {} });
+    expect(html).toContain('0 đ');
+    expect(html).not.toContain('NaN');
+  });
+});
+
+describe('Payslip.driver', () => {
+  test('có đủ thưởng, phạt, ứng và thực nhận', () => {
+    const html = Payslip.driver({ driverName: 'Trần B', year: 2026, month: 12, salary: driverSalary, advances: [] });
+    expect(html).toContain('Bia Tươi Gia Huy');
+    expect(html).toContain('Tháng 12/2026');
+    expect(html).toContain('200.000 đ'); // thưởng
+    expect(html).toContain('50.000 đ'); // phạt
+    expect(html).toContain('1.000.000 đ'); // ứng
+    expect(html).toContain('5.750.000 đ'); // thực nhận
+  });
+  test('bỏ qua khoản ứng đã huỷ', () => {
+    const html = Payslip.driver({
+      driverName: 'B',
+      year: 2026,
+      month: 12,
+      salary: driverSalary,
+      advances: [
+        { amount: 500000, method: 'cash', status: 'active', created_at: '2026-12-02' },
+        { amount: 900000, method: 'cash', status: 'cancelled', created_at: '2026-12-03' },
+      ],
+    });
+    expect(html).toContain('500.000 đ');
+    expect(html).not.toContain('900.000 đ');
+  });
+  test('không có dữ liệu lương vẫn không ném lỗi', () => {
+    const html = Payslip.driver({ driverName: 'B', year: 2026, month: 12, salary: {} });
+    expect(html).toContain('0 đ');
+    expect(html).not.toContain('NaN');
+  });
+});
+
+describe('views/sales-staff.html — phiếu lương', () => {
+  const view = fs.readFileSync(path.join(__dirname, '..', 'views', 'sales-staff.html'), 'utf8');
+
+  test('nạp module payslip.js', () => {
+    expect(view).toContain('/js/payslip.js');
+  });
+  test('có sheet và khung phiếu', () => {
+    expect(view).toContain('id="payslipModal"');
+    expect(view).toContain('id="payslipPaper"');
+  });
+  test('có nút mở phiếu cho Sales và tài xế', () => {
+    expect(view).toContain('onclick="openSalesPayslip()"');
+    expect(view).toContain('onclick="openDriverPayslip()"');
+  });
+});

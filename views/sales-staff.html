@@ -33,6 +33,7 @@
   <script src="/js/layout.js?v=20260410-binance"></script>
   <script src="/js/format.js"></script>
   <script src="/js/utils.js"></script>
+  <script src="/js/payslip.js"></script>
   <script>requireAuth();</script>
 
   <style>
@@ -519,6 +520,51 @@
     }
     .ss-sheet-footer .ss-btn { flex: 1; min-width: 0; }
 
+    /* ── Phiếu lương (giao diện điện thoại) ───────────────────────── */
+    .payslip {
+      background: #fff;
+      color: #111;
+      padding: 18px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .payslip__company { font-size: 15px; font-weight: 800; text-transform: uppercase; color: #111; }
+    .payslip__title { font-size: 16px; font-weight: 800; margin-top: 10px; text-align: center; letter-spacing: .5px; }
+    .payslip__period { text-align: center; margin-bottom: 12px; font-weight: 600; }
+    .payslip__meta { margin: 10px 0; padding: 10px 0; border-top: 1px dashed #bbb; border-bottom: 1px dashed #bbb; }
+    .payslip__row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; }
+    .payslip__label { text-align: left; color: #333; }
+    .payslip__value { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
+    .payslip__row--total {
+      border-top: 2px solid #111;
+      margin-top: 8px;
+      padding-top: 10px;
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .payslip__sign { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; text-align: center; font-size: 12.5px; color: #333; }
+    .payslip__sign > div { flex: 1; }
+    .payslip__note { margin-top: 16px; font-size: 11.5px; color: #666; font-style: italic; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      html, body { background: #fff !important; }
+      body > :not(#payslipModal) { display: none !important; }
+      #payslipModal { position: static !important; inset: auto !important; display: block !important; }
+      #payslipModal .ss-sheet-backdrop,
+      #payslipModal .ss-sheet-handle,
+      #payslipModal .ss-sheet-header,
+      #payslipModal .ss-sheet-footer { display: none !important; }
+      #payslipModal .ss-sheet {
+        max-height: none; width: auto; max-width: none; margin: 0;
+        border-radius: 0; box-shadow: none; animation: none; background: #fff !important;
+        overflow: visible;
+      }
+      #payslipModal .ss-sheet-body { overflow: visible; padding: 0; }
+      .payslip { padding: 0; border-radius: 0; font-size: 12.5px; }
+    }
+
     @keyframes ss-fade-in { from { opacity: 0 } to { opacity: 1 } }
     @keyframes ss-slide-up { from { transform: translateY(100%) } to { transform: translateY(0) } }
 
@@ -650,6 +696,7 @@
           <div class="ss-card">
             <div class="ss-sec-head">
               <div class="ss-sec-title" id="detailStaffName">Chi tiết lương</div>
+              <button type="button" class="ss-btn ss-btn--sm" id="salesPayslipBtn" onclick="openSalesPayslip()">In phiếu lương</button>
               <button type="button" class="ss-btn ss-btn--success ss-btn--sm" id="markPaidBtn" onclick="markSalaryPaid()">✓ Đánh dấu đã trả</button>
             </div>
             <div id="detailContent"></div>
@@ -753,6 +800,7 @@
             <div class="ss-sec-head">
               <div class="ss-sec-title" id="driverSalaryDetailTitle">Chi tiết lương tài xế</div>
               <div style="display:flex; gap:8px;">
+                <button type="button" class="ss-btn ss-btn--sm" onclick="openDriverPayslip()">In phiếu lương</button>
                 <button type="button" class="ss-btn ss-btn--sm" id="driverUnmarkPaidBtn" style="display:none;" onclick="unmarkDriverSalaryPaid()">↩ Bỏ đánh dấu</button>
                 <button type="button" class="ss-btn ss-btn--success ss-btn--sm" id="driverMarkPaidBtn" onclick="markDriverSalaryPaid()">✓ Đã trả</button>
               </div>
@@ -806,6 +854,25 @@
 
     </div>
   </main>
+
+  <!-- ══════════ SHEET: PHIẾU LƯƠNG ══════════ -->
+  <div id="payslipModal" class="ss-sheet-wrap" style="display: none;">
+    <div class="ss-sheet-backdrop" onclick="closePayslip()"></div>
+    <div class="ss-sheet">
+      <div class="ss-sheet-handle"></div>
+      <div class="ss-sheet-header">
+        <div class="ss-sheet-title" id="payslipTitle">Phiếu lương</div>
+        <button type="button" class="ss-sheet-close" onclick="closePayslip()" aria-label="Đóng">×</button>
+      </div>
+      <div class="ss-sheet-body">
+        <div id="payslipPaper"></div>
+      </div>
+      <div class="ss-sheet-footer">
+        <button type="button" class="ss-btn ss-btn--primary" onclick="printPayslip()">In phiếu</button>
+        <button type="button" class="ss-btn" onclick="closePayslip()">Đóng</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ══════════ SHEET: THÊM / SỬA TÀI XẾ ══════════ -->
   <div id="driverModal" class="ss-sheet-wrap" style="display: none;">
@@ -1058,6 +1125,8 @@
     let driverSalarySummary = [];
     let driverSalaryCurrentWorkDays = 0;
     let driverSalaryCurrentAdvance = 0;
+    let driverSalaryCurrentAdvances = [];
+    let salesSalaryCurrentDetail = null;
     let attendanceGridData = [];
 
     // Nhóm tab → danh sách tab con
@@ -1812,6 +1881,7 @@
         driverSalaryCurrentAdvance = advanceData.success ? (advanceData.total || 0) : (row ? (row.advanceTotal || 0) : 0);
 
         var advanceList = advanceData.success ? (advanceData.data || []) : [];
+        driverSalaryCurrentAdvances = advanceList;
         var advanceListHtml = advanceList.length === 0
           ? '<div class="ss-hint">Chưa có khoản ứng nào trong tháng này.</div>'
           : advanceList.map(function (a) {
@@ -2335,6 +2405,7 @@
           return;
         }
         var s = salaryData.data;
+        salesSalaryCurrentDetail = s;
         var markPaidBtn = document.getElementById('markPaidBtn');
         markPaidBtn.style.display = s.isPaid ? 'none' : 'inline-flex';
 
@@ -2395,6 +2466,56 @@
       } catch (e) {
         document.getElementById('detailContent').innerHTML = '<div class="ss-empty">Lỗi tải dữ liệu</div>';
       }
+    }
+
+    // ══════════════════════════════════════════════════════════════
+    // PHIẾU LƯƠNG (Sales + tài xế)
+    // ══════════════════════════════════════════════════════════════
+    function openPayslipSheet(title, html) {
+      document.getElementById('payslipTitle').textContent = title;
+      document.getElementById('payslipPaper').innerHTML = html;
+      openSheet('payslipModal');
+    }
+
+    function closePayslip() { closeSheet('payslipModal'); }
+
+    function printPayslip() { window.print(); }
+
+    function openSalesPayslip() {
+      if (!selectedStaffId) { toast('Chọn nhân viên trước', 'error'); return; }
+      var monthVal = document.getElementById('salaryMonth').value;
+      if (!monthVal) { toast('Chọn tháng trước', 'error'); return; }
+      var parts = monthVal.split('-');
+      var staff = staffList.find(function (s) { return s.id === selectedStaffId; });
+      if (!salesSalaryCurrentDetail) { toast('Chưa có dữ liệu lương', 'error'); return; }
+      openPayslipSheet(
+        'Phiếu lương — ' + (staff ? staff.name : 'Sales'),
+        Payslip.sales({
+          staffName: staff ? staff.name : 'Sales',
+          year: parts[0],
+          month: parts[1],
+          salary: salesSalaryCurrentDetail
+        })
+      );
+    }
+
+    function openDriverPayslip() {
+      if (!selectedDriverId) { toast('Chọn tài xế trước', 'error'); return; }
+      var monthVal = document.getElementById('driverSalaryMonth').value;
+      if (!monthVal) { toast('Chọn tháng trước', 'error'); return; }
+      var parts = monthVal.split('-');
+      var row = driverSalarySummary.find(function (d) { return d.driverId === selectedDriverId; });
+      if (!row) { toast('Chưa có dữ liệu lương', 'error'); return; }
+      openPayslipSheet(
+        'Phiếu lương — ' + row.fullName,
+        Payslip.driver({
+          driverName: row.fullName,
+          year: parts[0],
+          month: parts[1],
+          salary: row,
+          advances: driverSalaryCurrentAdvances
+        })
+      );
     }
 
     async function markSalaryPaid() {
