@@ -941,16 +941,14 @@
           <div class="ss-hint">Mốc tính số ngày làm trong tháng (không tính Chủ Nhật).</div>
         </div>
         <div class="ss-field">
-          <label class="ss-label" for="driverBankCode">Ngân hàng (mã VietQR)</label>
-          <input type="text" id="driverBankCode" class="ss-input" placeholder="VD: VCB, TCB, ICB" autocapitalize="characters" spellcheck="false">
+          <label class="ss-label" for="driverBankCode">Ngân hàng</label>
+          <select id="driverBankCode" class="ss-select">
+            <option value="">-- Chọn ngân hàng --</option>
+          </select>
         </div>
         <div class="ss-field">
           <label class="ss-label" for="driverBankAccount">Số tài khoản ngân hàng</label>
           <input type="text" id="driverBankAccount" class="ss-input" inputmode="numeric" placeholder="0123456789 (tuỳ chọn)">
-        </div>
-        <div class="ss-field">
-          <label class="ss-label" for="driverBankAccountName">Tên chủ tài khoản</label>
-          <input type="text" id="driverBankAccountName" class="ss-input" placeholder="NGUYEN VAN A">
         </div>
         <div class="ss-field">
           <label class="ss-label" for="driverBankAccountName">Tên chủ tài khoản</label>
@@ -1088,8 +1086,10 @@
           <input type="email" id="staffEmail" class="ss-input" inputmode="email" placeholder="email@example.com" autocapitalize="none" spellcheck="false">
         </div>
         <div class="ss-field">
-          <label class="ss-label" for="staffBankCode">Ngân hàng (mã VietQR)</label>
-          <input type="text" id="staffBankCode" class="ss-input" placeholder="VD: VCB, TCB, ICB" autocapitalize="characters" spellcheck="false">
+          <label class="ss-label" for="staffBankCode">Ngân hàng</label>
+          <select id="staffBankCode" class="ss-select">
+            <option value="">-- Chọn ngân hàng --</option>
+          </select>
         </div>
         <div class="ss-field">
           <label class="ss-label" for="staffBankAccount">Số tài khoản</label>
@@ -1180,6 +1180,48 @@
     let driverSalaryCurrentAdvance = 0;
     let driverSalaryCurrentAdvances = [];
     let salesSalaryCurrentDetail = null;
+
+    // Mã ngân hàng VietQR phổ biến (mã tra cứu trên vietqr.io).
+    var BANK_OPTIONS = [
+      ['VCB', 'Vietcombank'],
+      ['ICB', 'VietinBank'],
+      ['BIDV', 'BIDV'],
+      ['VBA', 'Agribank'],
+      ['TCB', 'Techcombank'],
+      ['MB', 'MB Bank'],
+      ['ACB', 'ACB'],
+      ['VPB', 'VPBank'],
+      ['TPB', 'TPBank'],
+      ['STB', 'Sacombank'],
+      ['VIB', 'VIB'],
+      ['SHB', 'SHB'],
+      ['HDB', 'HDBank'],
+      ['LPB', 'LPBank'],
+      ['MSB', 'MSB'],
+      ['OCB', 'OCB'],
+      ['EIB', 'Eximbank'],
+      ['NAB', 'Nam A Bank'],
+      ['PGB', 'PGBank'],
+      ['BAB', 'Bac A Bank'],
+      ['PVCB', 'PVcomBank'],
+      ['SCB', 'SCB'],
+      ['SEAB', 'SeABank'],
+      ['KLB', 'KienlongBank'],
+      ['BVB', 'BaoViet Bank'],
+      ['SGICB', 'Saigonbank'],
+      ['CAKE', 'Cake'],
+      ['TIMO', 'Timo'],
+      ['VTLMONEY', 'Viettel Money'],
+      ['ZALOPAY', 'ZaloPay'],
+      ['MOMO', 'MoMo'],
+    ];
+
+    function bankSelectOptions(selected) {
+      var current = String(selected || '').toUpperCase();
+      return '<option value="">-- Chọn ngân hàng --</option>' + BANK_OPTIONS.map(function (b) {
+        return '<option value="' + b[0] + '"' + (b[0] === current ? ' selected' : '') + '>' + b[1] + ' (' + b[0] + ')</option>';
+      }).join('');
+    }
     let attendanceGridData = [];
 
     // Nhóm tab → danh sách tab con
@@ -1672,7 +1714,7 @@
         document.getElementById('driverMonthlySalary').value = d.monthly_salary || 0;
         document.getElementById('driverStartDate').value = d.start_date || '';
         document.getElementById('driverBankAccount').value = d.bank_account || '';
-        document.getElementById('driverBankCode').value = d.bank_code || '';
+        document.getElementById('driverBankCode').innerHTML = bankSelectOptions(d.bank_code);
         document.getElementById('driverBankAccountName').value = d.bank_account_name || '';
         document.getElementById('driverNote').value = d.note || '';
       } else {
@@ -1685,7 +1727,7 @@
         document.getElementById('driverMonthlySalary').value = '';
         document.getElementById('driverStartDate').value = '';
         document.getElementById('driverBankAccount').value = '';
-        document.getElementById('driverBankCode').value = '';
+        document.getElementById('driverBankCode').innerHTML = bankSelectOptions('');
         document.getElementById('driverBankAccountName').value = '';
         document.getElementById('driverNote').value = '';
       }
@@ -2295,7 +2337,7 @@
       document.getElementById('staffName').value = '';
       document.getElementById('staffPhone').value = '';
       document.getElementById('staffEmail').value = '';
-      document.getElementById('staffBankCode').value = '';
+      document.getElementById('staffBankCode').innerHTML = bankSelectOptions('');
       document.getElementById('staffBankAccount').value = '';
       document.getElementById('staffBankAccountName').value = '';
       openSheet('staffModal');
@@ -2342,7 +2384,7 @@
       document.getElementById('staffName').value = staff.name;
       document.getElementById('staffPhone').value = staff.phone || '';
       document.getElementById('staffEmail').value = staff.email || '';
-      document.getElementById('staffBankCode').value = staff.bank_code || '';
+      document.getElementById('staffBankCode').innerHTML = bankSelectOptions(staff.bank_code);
       document.getElementById('staffBankAccount').value = staff.bank_account || '';
       document.getElementById('staffBankAccountName').value = staff.bank_account_name || '';
       openSheet('staffModal');
