@@ -2,6 +2,8 @@
  * Phiếu lương chi tiết (Sales + tài xế) — dựng HTML, không phụ thuộc DOM.
  * Dùng được ở browser (window.Payslip) và Jest (module.exports).
  *
+ * Bố cục theo kiểu MODAL HOÁ ĐƠN (inv-pos):
+ *   tổng tiền lớn ở đầu → thông tin → danh sách dòng → tổng kết.
  * Không tính toán lại lương: chỉ trình bày số liệu do server tính sẵn.
  */
 var Payslip = (function () {
@@ -29,30 +31,39 @@ var Payslip = (function () {
     return 'Tháng ' + Number(month) + '/' + Number(year);
   }
 
-  function header(input) {
+  /* Dòng kiểu hoá đơn: nhãn trái, số tiền phải (dùng class .invoice-item). */
+  function item(name, total, sub) {
     return (
-      '<div class="payslip__company">' + esc(COMPANY) + '</div>' +
-      '<div class="payslip__title">PHIẾU LƯƠNG</div>' +
-      '<div class="payslip__period">' + esc(monthTitle(input.year, input.month)) + '</div>' +
-      '<div class="payslip__meta">' +
-        row('Họ tên', input.name) +
-        row('Chức vụ', input.role) +
+      '<div class="invoice-item">' +
+        '<div class="invoice-item-left">' +
+          '<div class="invoice-item-name">' + esc(name) + '</div>' +
+          (sub ? '<small>' + esc(sub) + '</small>' : '') +
+        '</div>' +
+        '<div class="invoice-item-total">' + esc(total) + '</div>' +
       '</div>'
     );
   }
 
-  function row(label, value, opts) {
-    opts = opts || {};
+  function itemMoney(name, amount, sub) {
+    return item(name, money(amount), sub);
+  }
+
+  function headerTotal(label, value) {
     return (
-      '<div class="payslip__row' + (opts.total ? ' payslip__row--total' : '') + '">' +
-        '<span class="payslip__label">' + esc(label) + '</span>' +
-        '<span class="payslip__value">' + (opts.raw ? value : esc(value)) + '</span>' +
+      '<div class="invoice-total">' +
+        '<div class="invoice-total-label">' + esc(label) + '</div>' +
+        '<div class="invoice-total-value">' + esc(value) + '</div>' +
       '</div>'
     );
   }
 
-  function moneyRow(label, value, opts) {
-    return row(label, money(value), Object.assign({ raw: true }, opts || {}));
+  function info(input) {
+    return (
+      '<div class="invoice-info">' +
+        '<div class="invoice-info-date">' + esc(monthTitle(input.year, input.month)) + '</div>' +
+        '<div class="invoice-info-customer">' + esc(input.name) + ' · ' + esc(input.role) + '</div>' +
+      '</div>'
+    );
   }
 
   function signatures() {
@@ -66,8 +77,21 @@ var Payslip = (function () {
 
   function footer(isPaid) {
     return (
-      (isPaid ? '<div class="payslip__row" style="justify-content:center;font-weight:700;">Đã thanh toán</div>' : '') +
+      (isPaid
+        ? '<div class="payslip__paid">✓ Đã thanh toán</div>'
+        : '<div class="payslip__pending">Chưa thanh toán</div>') +
       '<div class="payslip__note">Phiếu xem trước khi thanh toán. Trạng thái thanh toán chỉ thay đổi khi quản lý đánh dấu “Đã trả”.</div>'
+    );
+  }
+
+  function wrap(inner, isPaid) {
+    return (
+      '<div class="payslip">' +
+        '<div class="payslip__brand">' + esc(COMPANY) + '</div>' +
+        inner +
+        signatures() +
+        footer(isPaid) +
+      '</div>'
     );
   }
 
@@ -75,57 +99,76 @@ var Payslip = (function () {
 
   function sales(input) {
     var s = input.salary || {};
-    var body = header({ year: input.year, month: input.month, name: input.staffName, role: 'Nhân viên Sales' });
+    var name = input.staffName || 'Sales';
 
-    body += row('Tổng lít bán được', (Number(s.totalLiters) || 0) + ' L');
+    var list = item('Tổng lít bán được', (Number(s.totalLiters) || 0) + ' L');
 
     var byType = s.byProductType || {};
     Object.keys(byType).forEach(function (key) {
       var t = byType[key] || {};
-      body += row(
+      list += item(
         '• ' + (PRODUCT_LABELS[key] || PRODUCT_LABELS.other),
-        (Number(t.liters) || 0) + ' L → ' + money(t.salary)
+        money(t.salary),
+        (Number(t.liters) || 0) + ' L'
       );
     });
 
-    body += moneyRow('Lương theo sản lượng', s.totalSalary);
-    body += moneyRow('Hoa hồng mở cửa hàng' + (s.newCustomersCount ? ' (' + s.newCustomersCount + ' khách đạt)' : ''), s.commissionAmount);
-    body += moneyRow('TỔNG CẦN TRẢ', s.totalAmount, { total: true });
+    list += itemMoney('Lương theo sản lượng', s.totalSalary);
+    list += itemMoney(
+      'Hoa hồng mở cửa hàng' + (s.newCustomersCount ? ' (' + s.newCustomersCount + ' khách đạt)' : ''),
+      s.commissionAmount
+    );
 
-    return '<div class="payslip">' + body + signatures() + footer(s.isPaid) + '</div>';
+    return wrap(
+      headerTotal('TỔNG CẦN TRẢ', money(s.totalAmount)) +
+        info({ year: input.year, month: input.month, name: name, role: 'Nhân viên Sales' }) +
+        '<hr class="divider">' +
+        '<div class="invoice-list">' + list + '</div>' +
+        '<div class="inv-spacer"></div>' +
+        '<hr class="divider">' +
+        '<div class="invoice-list">' + item('TỔNG CẦN TRẢ', money(s.totalAmount)) + '</div>',
+      s.isPaid
+    );
   }
 
   function driver(input) {
     var s = input.salary || {};
     var advances = input.advances || [];
-    var body = header({ year: input.year, month: input.month, name: input.driverName, role: 'Tài xế' });
-
+    var name = input.driverName || 'Tài xế';
     var standard = Number(s.standardWorkDays) || 26;
-    body += moneyRow('Lương cố định / tháng', s.baseSalary);
-    body += moneyRow('Lương 1 ngày (÷ ' + standard + ')', s.dailyRate);
-    body += row('Số ngày làm', (Number(s.workDays) || 0) + ' / ' + standard + ' ngày');
-    body += moneyRow('Lương theo ngày làm', s.proratedBase);
-    body += moneyRow('Thưởng', s.bonus);
-    body += moneyRow('Phạt / trừ', s.deduction);
+
+    var list = itemMoney('Lương cố định / tháng', s.baseSalary);
+    list += item('Lương 1 ngày', money(s.dailyRate), 'Lương tháng ÷ ' + standard);
+    list += item('Số ngày làm', (Number(s.workDays) || 0) + ' / ' + standard + ' ngày');
+    list += itemMoney('Lương theo ngày làm', s.proratedBase);
+    list += itemMoney('Thưởng', s.bonus);
+    list += itemMoney('Phạt / trừ', s.deduction);
 
     var gross = s.grossTotal;
     if (gross === null || gross === undefined) {
       gross = (Number(s.proratedBase) || 0) + (Number(s.bonus) || 0) - (Number(s.deduction) || 0);
     }
-    body += moneyRow('Tổng trước ứng', gross);
+    list += itemMoney('Tổng trước ứng', gross);
 
     var activeAdvances = advances.filter(function (a) { return a && a.status !== 'cancelled'; });
     activeAdvances.forEach(function (a) {
-      var note = 'Ứng lương ' + (a.method || 'tiền mặt');
-      if (a.note) note += ' — ' + a.note;
-      if (a.created_at) note += ' (' + String(a.created_at).slice(0, 10) + ')';
-      body += moneyRow(note, a.amount);
+      var sub = a.method || 'tiền mặt';
+      if (a.note) sub += ' — ' + a.note;
+      if (a.created_at) sub += ' · ' + String(a.created_at).slice(0, 10);
+      list += itemMoney('Ứng lương', a.amount, sub);
     });
-    if (!activeAdvances.length) body += moneyRow('Đã ứng trước', s.advanceTotal);
+    if (!activeAdvances.length) list += itemMoney('Đã ứng trước', s.advanceTotal);
 
-    body += moneyRow('THỰC NHẬN', s.total, { total: true });
-
-    return '<div class="payslip">' + body + signatures() + footer(s.isPaid) + '</div>';
+    return wrap(
+      headerTotal('THỰC NHẬN', money(s.total)) +
+        info({ year: input.year, month: input.month, name: name, role: 'Tài xế' }) +
+        '<hr class="divider">' +
+        '<div class="invoice-list">' + list + '</div>' +
+        '<div class="inv-spacer"></div>' +
+        '<hr class="divider">' +
+        '<div class="invoice-list">' + item('THỰC NHẬN', money(s.total)) + '</div>',
+      s.isPaid
+    );
   }
 
   return { COMPANY: COMPANY, esc: esc, money: money, sales: sales, driver: driver };

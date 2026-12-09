@@ -520,49 +520,61 @@
     }
     .ss-sheet-footer .ss-btn { flex: 1; min-width: 0; }
 
-    /* ── Phiếu lương (giao diện điện thoại) ───────────────────────── */
+    /* ── Phiếu lương (kiểu modal hoá đơn) ─────────────────────────── */
     .payslip {
-      background: #fff;
-      color: #111;
-      padding: 18px 16px;
-      border-radius: 12px;
+      padding: 0 0 18px;
       font-size: 13.5px;
       line-height: 1.55;
     }
-    .payslip__company { font-size: 15px; font-weight: 800; text-transform: uppercase; color: #111; }
-    .payslip__title { font-size: 16px; font-weight: 800; margin-top: 10px; text-align: center; letter-spacing: .5px; }
-    .payslip__period { text-align: center; margin-bottom: 12px; font-weight: 600; }
-    .payslip__meta { margin: 10px 0; padding: 10px 0; border-top: 1px dashed #bbb; border-bottom: 1px dashed #bbb; }
-    .payslip__row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 5px 0; }
-    .payslip__label { text-align: left; color: #333; }
-    .payslip__value { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 600; }
-    .payslip__row--total {
-      border-top: 2px solid #111;
-      margin-top: 8px;
-      padding-top: 10px;
-      font-weight: 800;
+    .payslip__brand {
+      text-align: center;
       font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      padding: 10px 16px 0;
+      color: var(--text-primary);
     }
-    .payslip__sign { display: flex; justify-content: space-between; gap: 12px; margin-top: 26px; text-align: center; font-size: 12.5px; color: #333; }
+    .payslip__sign {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 26px 16px 0;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
     .payslip__sign > div { flex: 1; }
-    .payslip__note { margin-top: 16px; font-size: 11.5px; color: #666; font-style: italic; }
+    .payslip__paid,
+    .payslip__pending {
+      margin: 18px 16px 0;
+      text-align: center;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .payslip__paid { color: var(--success); }
+    .payslip__pending { color: var(--warning); }
+    .payslip__note {
+      margin: 10px 16px 0;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
 
     @media print {
       @page { size: A4 portrait; margin: 12mm; }
       html, body { background: #fff !important; }
       body > :not(#payslipModal) { display: none !important; }
-      #payslipModal { position: static !important; inset: auto !important; display: block !important; }
-      #payslipModal .ss-sheet-backdrop,
-      #payslipModal .ss-sheet-handle,
-      #payslipModal .ss-sheet-header,
-      #payslipModal .ss-sheet-footer { display: none !important; }
-      #payslipModal .ss-sheet {
-        max-height: none; width: auto; max-width: none; margin: 0;
-        border-radius: 0; box-shadow: none; animation: none; background: #fff !important;
-        overflow: visible;
+      #payslipModal { position: static !important; inset: auto !important; display: block !important; background: none !important; backdrop-filter: none !important; }
+      #payslipModal .inv-pos-header,
+      #payslipModal .inv-pos-actions { display: none !important; }
+      #payslipModal .inv-pos {
+        max-width: none; max-height: none; height: auto; margin: 0;
+        border-radius: 0; box-shadow: none; background: #fff !important; overflow: visible;
       }
-      #payslipModal .ss-sheet-body { overflow: visible; padding: 0; }
-      .payslip { padding: 0; border-radius: 0; font-size: 12.5px; }
+      #payslipModal .inv-pos-body { overflow: visible; }
+      #payslipModal .inv-pos-inner { overflow: visible; }
+      .payslip { font-size: 12.5px; }
     }
 
     @keyframes ss-fade-in { from { opacity: 0 } to { opacity: 1 } }
@@ -855,21 +867,19 @@
     </div>
   </main>
 
-  <!-- ══════════ SHEET: PHIẾU LƯƠNG ══════════ -->
-  <div id="payslipModal" class="ss-sheet-wrap" style="display: none;">
-    <div class="ss-sheet-backdrop" onclick="closePayslip()"></div>
-    <div class="ss-sheet">
-      <div class="ss-sheet-handle"></div>
-      <div class="ss-sheet-header">
-        <div class="ss-sheet-title" id="payslipTitle">Phiếu lương</div>
-        <button type="button" class="ss-sheet-close" onclick="closePayslip()" aria-label="Đóng">×</button>
+  <!-- ══════════ MODAL: PHIẾU LƯƠNG (kiểu modal hoá đơn) ══════════ -->
+  <div id="payslipModal" class="inv-overlay hidden">
+    <div class="inv-pos" id="payslipPos">
+      <div class="inv-pos-header">
+        <button type="button" class="inv-close" onclick="closePayslip()" aria-label="Đóng">&times;</button>
+        <div class="inv-pos-title" id="payslipTitle">PHIẾU LƯƠNG</div>
       </div>
-      <div class="ss-sheet-body">
-        <div id="payslipPaper"></div>
+      <div class="inv-pos-body">
+        <div class="inv-pos-inner" id="payslipPaper"></div>
       </div>
-      <div class="ss-sheet-footer">
-        <button type="button" class="ss-btn ss-btn--primary" onclick="printPayslip()">In phiếu</button>
-        <button type="button" class="ss-btn" onclick="closePayslip()">Đóng</button>
+      <div class="inv-pos-actions">
+        <button type="button" class="inv-btn ss-btn--primary" onclick="printPayslip()">In phiếu</button>
+        <button type="button" class="inv-btn" style="background:var(--border);color:var(--text-primary);" onclick="closePayslip()">Đóng</button>
       </div>
     </div>
   </div>
@@ -2474,10 +2484,25 @@
     function openPayslipSheet(title, html) {
       document.getElementById('payslipTitle').textContent = title;
       document.getElementById('payslipPaper').innerHTML = html;
-      openSheet('payslipModal');
+      var overlay = document.getElementById('payslipModal');
+      overlay.classList.remove('hidden');
+      overlay.style.pointerEvents = 'auto';
+      document.body.classList.add('modal-open');
+      if (!overlay._payslipBound) {
+        overlay._payslipBound = true;
+        overlay.addEventListener('click', function (e) {
+          if (e.target === overlay) closePayslip();
+        });
+      }
     }
 
-    function closePayslip() { closeSheet('payslipModal'); }
+    function closePayslip() {
+      var overlay = document.getElementById('payslipModal');
+      if (!overlay) return;
+      overlay.classList.add('hidden');
+      overlay.style.pointerEvents = 'none';
+      document.body.classList.remove('modal-open');
+    }
 
     function printPayslip() { window.print(); }
 
