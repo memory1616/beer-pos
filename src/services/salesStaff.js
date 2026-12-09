@@ -43,9 +43,16 @@ const SalesStaffService = {
   // Tạo nhân viên mới
   create(data) {
     const result = db.prepare(`
-      INSERT INTO sales_staff (name, phone, email)
-      VALUES (?, ?, ?)
-    `).run(data.name, data.phone || null, data.email || null);
+      INSERT INTO sales_staff (name, phone, email, bank_code, bank_account, bank_account_name)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(
+      data.name,
+      data.phone || null,
+      data.email || null,
+      data.bankCode || null,
+      data.bankAccount || null,
+      data.bankAccountName || null
+    );
     const staffId = result.lastInsertRowid;
     
     // Tạo cấu hình lương mặc định cho nhân viên mới
@@ -72,10 +79,21 @@ const SalesStaffService = {
 
   // Cập nhật nhân viên
   update(id, data) {
+    const current = this.getById(id) || {};
     db.prepare(`
-      UPDATE sales_staff SET name = ?, phone = ?, email = ?, updated_at = CURRENT_TIMESTAMP
+      UPDATE sales_staff SET name = ?, phone = ?, email = ?,
+        bank_code = ?, bank_account = ?, bank_account_name = ?,
+        updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
-    `).run(data.name, data.phone || null, data.email || null, id);
+    `).run(
+      data.name,
+      data.phone || null,
+      data.email || null,
+      data.bankCode !== undefined ? (data.bankCode || null) : (current.bank_code || null),
+      data.bankAccount !== undefined ? (data.bankAccount || null) : (current.bank_account || null),
+      data.bankAccountName !== undefined ? (data.bankAccountName || null) : (current.bank_account_name || null),
+      id
+    );
     return this.getById(id);
   },
 

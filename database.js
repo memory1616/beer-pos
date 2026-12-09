@@ -145,7 +145,7 @@ try {
   }
 
   // Run driver portal migration (idempotent, chạy độc lập version gate)
-  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration, runPurgeOrphanNotificationJobsMigration, runBackfillRewardDeductionMigration, runPhase2kNotificationJobColumnsMigration, runAddMappingIdToCustomerGroupsMigration, runBackfillPhase2kNotificationJobEventDataMigration } = require('./database/migration');
+  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration, runPurgeOrphanNotificationJobsMigration, runBackfillRewardDeductionMigration, runPhase2kNotificationJobColumnsMigration, runAddMappingIdToCustomerGroupsMigration, runBackfillPhase2kNotificationJobEventDataMigration, runStaffBankPayoutMigration } = require('./database/migration');
   const driverResult = runDriverPortalMigration(db);
   if (driverResult.success) {
     logger.log('[MIGRATION] Driver portal schema ready');
@@ -371,6 +371,15 @@ try {
   const phase2kBackfillResult = runBackfillPhase2kNotificationJobEventDataMigration(db);
   if (phase2kBackfillResult.success) {
     logger.log('[MIGRATION] Phase 2K notification job event data backfilled');
+  }
+
+  // Run staff bank payout migration (077)
+  // - Thêm bank_code / bank_account / bank_account_name cho sales_staff + driver_staff
+  //   để dựng QR chuyển lương (VietQR).
+  // - ADDITIVE — chỉ thêm cột nullable.
+  const staffBankResult = runStaffBankPayoutMigration(db);
+  if (staffBankResult.success) {
+    logger.log('[MIGRATION] staff bank payout columns ready');
   }
 } catch (error) {
   logger.error('[MIGRATION] Migration error:', error.message);

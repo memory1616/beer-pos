@@ -31,6 +31,65 @@ var Payslip = (function () {
     return 'Tháng ' + Number(month) + '/' + Number(year);
   }
 
+  /**
+   * Nội dung chuyển khoản cho phiếu lương, tối đa ~50 ký tự (giới hạn VietQR).
+   * VD: "Luong Nguyen Van A T12/2026"
+   */
+  function transferContent(name, year, month) {
+    var clean = String(name || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/gi, 'd')
+      .replace(/[^A-Za-z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    var text = 'Luong ' + clean + ' T' + Number(month) + '/' + Number(year);
+    return text.slice(0, 50).trim();
+  }
+
+  /**
+   * URL ảnh VietQR để chuyển khoản đúng số tiền.
+   * Trả '' nếu thiếu ngân hàng hoặc số tài khoản.
+   * @param {{bankCode, accountNo, accountName, amount, content}} input
+   */
+  function vietQR(input) {
+    var bank = String((input && input.bankCode) || '').trim().toUpperCase();
+    var acc = String((input && input.accountNo) || '').replace(/\s+/g, '');
+    if (!bank || !acc) return '';
+    var amount = Math.max(0, Math.round(Number(input.amount) || 0));
+    var url = 'https://img.vietqr.io/image/' + encodeURIComponent(bank) + '-' + encodeURIComponent(acc) +
+      '-compact2.png?amount=' + amount;
+    if (input.content) url += '&addInfo=' + encodeURIComponent(input.content);
+    if (input.accountName) url += '&accountName=' + encodeURIComponent(String(input.accountName).toUpperCase());
+    return url;
+  }
+
+  /* Khối QR trên phiếu: ảnh + thông tin nhận tiền. Không có TK → ghi chú. */
+  function qrBlock(bank) {
+    bank = bank || {};
+    var url = vietQR({
+      bankCode: bank.bankCode,
+      accountNo: bank.accountNo,
+      accountName: bank.accountName,
+      amount: bank.amount,
+      content: bank.content,
+    });
+    if (!url) {
+      return '<div class="payslip__bank payslip__bank--empty">Chưa có tài khoản ngân hàng để chuyển khoản.</div>';
+    }
+    return (
+      '<div class="payslip__bank">' +
+        '<img class="payslip__qr" src="' + esc(url) + '" alt="QR chuyển khoản" loading="lazy">' +
+        '<div class="payslip__bank-info">' +
+          '<div><b>' + esc(bank.bankCode) + '</b> · ' + esc(bank.accountNo) + '</div>' +
+          (bank.accountName ? '<div>' + esc(String(bank.accountName).toUpperCase()) + '</div>' : '') +
+          '<div>' + esc(money(bank.amount)) + '</div>' +
+          (bank.content ? '<div class="payslip__bank-note">ND: ' + esc(bank.content) + '</div>' : '') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
   /* Dòng kiểu hoá đơn: nhãn trái, số tiền phải (dùng class .invoice-item). */
   function item(name, total, sub) {
     return (
@@ -126,7 +185,14 @@ var Payslip = (function () {
         '<div class="invoice-list">' + list + '</div>' +
         '<div class="inv-spacer"></div>' +
         '<hr class="divider">' +
-        '<div class="invoice-list">' + item('TỔNG CẦN TRẢ', money(s.totalAmount)) + '</div>',
+        '<div class="invoice-list">' + item('TỔNG CẦN TRẢ', money(s.totalAmount)) + '</div>' +
+        qrBlock({
+          bankCode: input.bankCode,
+          accountNo: input.bankAccount,
+          accountName: input.bankAccountName,
+          amount: s.totalAmount,
+          content: transferContent(name, input.year, input.month),
+        }),
       s.isPaid
     );
   }
@@ -166,12 +232,19 @@ var Payslip = (function () {
         '<div class="invoice-list">' + list + '</div>' +
         '<div class="inv-spacer"></div>' +
         '<hr class="divider">' +
-        '<div class="invoice-list">' + item('THỰC NHẬN', money(s.total)) + '</div>',
+        '<div class="invoice-list">' + item('THỰC NHẬN', money(s.total)) + '</div>' +
+        qrBlock({
+          bankCode: input.bankCode,
+          accountNo: input.bankAccount,
+          accountName: input.bankAccountName,
+          amount: s.total,
+          content: transferContent(name, input.year, input.month),
+        }),
       s.isPaid
     );
   }
 
-  return { COMPANY: COMPANY, esc: esc, money: money, sales: sales, driver: driver };
+  return { COMPANY: COMPANY, esc: esc, money: money, transferContent: transferContent, vietQR: vietQR, sales: sales, driver: driver };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {

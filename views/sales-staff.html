@@ -560,6 +560,25 @@
       color: var(--text-muted);
       font-style: italic;
     }
+    .payslip__bank {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 14px 16px 0;
+      padding: 12px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      background: var(--card-soft);
+    }
+    .payslip__bank--empty {
+      justify-content: center;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .payslip__qr { width: 110px; height: 110px; flex-shrink: 0; object-fit: contain; background: #fff; border-radius: 6px; }
+    .payslip__bank-info { font-size: 12.5px; line-height: 1.6; color: var(--text-primary); min-width: 0; }
+    .payslip__bank-note { color: var(--text-muted); font-size: 11.5px; word-break: break-word; }
 
     @media print {
       @page { size: A4 portrait; margin: 12mm; }
@@ -922,8 +941,20 @@
           <div class="ss-hint">Mốc tính số ngày làm trong tháng (không tính Chủ Nhật).</div>
         </div>
         <div class="ss-field">
+          <label class="ss-label" for="driverBankCode">Ngân hàng (mã VietQR)</label>
+          <input type="text" id="driverBankCode" class="ss-input" placeholder="VD: VCB, TCB, ICB" autocapitalize="characters" spellcheck="false">
+        </div>
+        <div class="ss-field">
           <label class="ss-label" for="driverBankAccount">Số tài khoản ngân hàng</label>
           <input type="text" id="driverBankAccount" class="ss-input" inputmode="numeric" placeholder="0123456789 (tuỳ chọn)">
+        </div>
+        <div class="ss-field">
+          <label class="ss-label" for="driverBankAccountName">Tên chủ tài khoản</label>
+          <input type="text" id="driverBankAccountName" class="ss-input" placeholder="NGUYEN VAN A">
+        </div>
+        <div class="ss-field">
+          <label class="ss-label" for="driverBankAccountName">Tên chủ tài khoản</label>
+          <input type="text" id="driverBankAccountName" class="ss-input" placeholder="NGUYEN VAN A">
         </div>
         <div class="ss-field">
           <label class="ss-label" for="driverNote">Ghi chú</label>
@@ -1055,6 +1086,18 @@
         <div class="ss-field">
           <label class="ss-label" for="staffEmail">Email</label>
           <input type="email" id="staffEmail" class="ss-input" inputmode="email" placeholder="email@example.com" autocapitalize="none" spellcheck="false">
+        </div>
+        <div class="ss-field">
+          <label class="ss-label" for="staffBankCode">Ngân hàng (mã VietQR)</label>
+          <input type="text" id="staffBankCode" class="ss-input" placeholder="VD: VCB, TCB, ICB" autocapitalize="characters" spellcheck="false">
+        </div>
+        <div class="ss-field">
+          <label class="ss-label" for="staffBankAccount">Số tài khoản</label>
+          <input type="text" id="staffBankAccount" class="ss-input" inputmode="numeric" placeholder="0123456789">
+        </div>
+        <div class="ss-field">
+          <label class="ss-label" for="staffBankAccountName">Tên chủ tài khoản</label>
+          <input type="text" id="staffBankAccountName" class="ss-input" placeholder="NGUYEN VAN A">
         </div>
       </div>
       <div class="ss-sheet-footer">
@@ -1629,6 +1672,8 @@
         document.getElementById('driverMonthlySalary').value = d.monthly_salary || 0;
         document.getElementById('driverStartDate').value = d.start_date || '';
         document.getElementById('driverBankAccount').value = d.bank_account || '';
+        document.getElementById('driverBankCode').value = d.bank_code || '';
+        document.getElementById('driverBankAccountName').value = d.bank_account_name || '';
         document.getElementById('driverNote').value = d.note || '';
       } else {
         document.getElementById('driverUsername').value = '';
@@ -1640,6 +1685,8 @@
         document.getElementById('driverMonthlySalary').value = '';
         document.getElementById('driverStartDate').value = '';
         document.getElementById('driverBankAccount').value = '';
+        document.getElementById('driverBankCode').value = '';
+        document.getElementById('driverBankAccountName').value = '';
         document.getElementById('driverNote').value = '';
       }
       openSheet('driverModal');
@@ -1656,6 +1703,8 @@
       var monthlySalary = document.getElementById('driverMonthlySalary').value;
       var startDate = document.getElementById('driverStartDate').value;
       var bankAccount = document.getElementById('driverBankAccount').value.trim();
+      var bankCode = document.getElementById('driverBankCode').value.trim().toUpperCase();
+      var bankAccountName = document.getElementById('driverBankAccountName').value.trim();
       var note = document.getElementById('driverNote').value.trim();
 
       if (!id && !username) { toast('Vui lòng nhập tên đăng nhập', 'error'); return; }
@@ -1665,8 +1714,8 @@
         var url = id ? '/api/admin/driver-staff/' + id : '/api/admin/driver-staff';
         var method = id ? 'PUT' : 'POST';
         var body = id
-          ? { fullName: fullName, phone: phone, monthlySalary: monthlySalary, startDate: startDate, bankAccount: bankAccount, note: note }
-          : { username: username, password: password, fullName: fullName, phone: phone, monthlySalary: monthlySalary, startDate: startDate, bankAccount: bankAccount, note: note };
+          ? { fullName: fullName, phone: phone, monthlySalary: monthlySalary, startDate: startDate, bankAccount: bankAccount, bankCode: bankCode, bankAccountName: bankAccountName, note: note }
+          : { username: username, password: password, fullName: fullName, phone: phone, monthlySalary: monthlySalary, startDate: startDate, bankAccount: bankAccount, bankCode: bankCode, bankAccountName: bankAccountName, note: note };
         var res = await authFetch(url, {
           method: method,
           headers: { 'Content-Type': 'application/json' },
@@ -2246,6 +2295,9 @@
       document.getElementById('staffName').value = '';
       document.getElementById('staffPhone').value = '';
       document.getElementById('staffEmail').value = '';
+      document.getElementById('staffBankCode').value = '';
+      document.getElementById('staffBankAccount').value = '';
+      document.getElementById('staffBankAccountName').value = '';
       openSheet('staffModal');
     }
 
@@ -2256,6 +2308,9 @@
       if (!name) { toast('Vui lòng nhập tên', 'error'); return; }
       var phone = document.getElementById('staffPhone').value.trim();
       var email = document.getElementById('staffEmail').value.trim();
+      var bankCode = document.getElementById('staffBankCode').value.trim().toUpperCase();
+      var bankAccount = document.getElementById('staffBankAccount').value.trim();
+      var bankAccountName = document.getElementById('staffBankAccountName').value.trim();
       var id = document.getElementById('editStaffId').value;
 
       try {
@@ -2264,7 +2319,7 @@
         var res = await authFetch(url, {
           method: method,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: name, phone: phone, email: email })
+          body: JSON.stringify({ name: name, phone: phone, email: email, bankCode: bankCode, bankAccount: bankAccount, bankAccountName: bankAccountName })
         });
         var data = await res.json();
         if (data.success) {
@@ -2287,6 +2342,9 @@
       document.getElementById('staffName').value = staff.name;
       document.getElementById('staffPhone').value = staff.phone || '';
       document.getElementById('staffEmail').value = staff.email || '';
+      document.getElementById('staffBankCode').value = staff.bank_code || '';
+      document.getElementById('staffBankAccount').value = staff.bank_account || '';
+      document.getElementById('staffBankAccountName').value = staff.bank_account_name || '';
       openSheet('staffModal');
     }
 
@@ -2519,7 +2577,10 @@
           staffName: staff ? staff.name : 'Sales',
           year: parts[0],
           month: parts[1],
-          salary: salesSalaryCurrentDetail
+          salary: salesSalaryCurrentDetail,
+          bankCode: staff ? staff.bank_code : '',
+          bankAccount: staff ? staff.bank_account : '',
+          bankAccountName: staff ? staff.bank_account_name : ''
         })
       );
     }
@@ -2538,7 +2599,10 @@
           year: parts[0],
           month: parts[1],
           salary: row,
-          advances: driverSalaryCurrentAdvances
+          advances: driverSalaryCurrentAdvances,
+          bankCode: row.bank_code,
+          bankAccount: row.bank_account,
+          bankAccountName: row.bank_account_name
         })
       );
     }

@@ -47,7 +47,7 @@ class DriverStaffService {
     return db
       .prepare(
         `SELECT ds.id, ds.app_user_id, ds.username, ds.full_name, ds.phone,
-                ds.monthly_salary, ds.bank_account, ds.note, ds.active,
+                ds.monthly_salary, ds.bank_account, ds.bank_code, ds.bank_account_name, ds.note, ds.active,
                 ds.start_date, ds.created_at, ds.updated_at,
                 au.active AS account_active,
                 au.last_login_at
@@ -64,7 +64,7 @@ class DriverStaffService {
     return db
       .prepare(
         `SELECT ds.id, ds.app_user_id, ds.username, ds.full_name, ds.phone,
-                ds.monthly_salary, ds.bank_account, ds.note, ds.active,
+                ds.monthly_salary, ds.bank_account, ds.bank_code, ds.bank_account_name, ds.note, ds.active,
                 ds.start_date, ds.created_at, ds.updated_at,
                 au.active AS account_active,
                 au.last_login_at
@@ -136,8 +136,8 @@ class DriverStaffService {
       const inserted = db
         .prepare(
           `INSERT INTO driver_staff
-             (app_user_id, username, full_name, phone, monthly_salary, bank_account, note, active, start_date)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`
+             (app_user_id, username, full_name, phone, monthly_salary, bank_account, bank_code, bank_account_name, note, active, start_date)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`
         )
         .run(
           appUserId,
@@ -146,6 +146,8 @@ class DriverStaffService {
           data.phone || null,
           Number(data.monthlySalary) || 0,
           data.bankAccount || null,
+          data.bankCode || null,
+          data.bankAccountName || null,
           data.note || null,
           DriverStaffService.normalizeStartDate(data.startDate) || null
         );
@@ -200,6 +202,14 @@ class DriverStaffService {
     if (data.bankAccount !== undefined) {
       updates.push('bank_account = ?');
       params.push(data.bankAccount);
+    }
+    if (data.bankCode !== undefined) {
+      updates.push('bank_code = ?');
+      params.push(data.bankCode || null);
+    }
+    if (data.bankAccountName !== undefined) {
+      updates.push('bank_account_name = ?');
+      params.push(data.bankAccountName || null);
     }
     if (data.note !== undefined) {
       updates.push('note = ?');
@@ -585,6 +595,9 @@ class DriverStaffService {
         username: d.username,
         fullName: d.full_name || d.username,
         phone: d.phone,
+        bankAccount: d.bank_account || null,
+        bankCode: d.bank_code || null,
+        bankAccountName: d.bank_account_name || null,
         active: !!d.active,
         accountActive: d.account_active === null ? null : !!d.account_active,
         startDate: salary.start_date || d.start_date || null,
