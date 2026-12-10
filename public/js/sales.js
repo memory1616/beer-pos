@@ -778,6 +778,54 @@ function onInvoiceQRChange(qrId) {
   }
 }
 
+/**
+ * Đơn giá dùng để ĐỊNH GIÁ quà tặng trên hoá đơn.
+ * Dòng thưởng có price = 0 → phải tra giá ở nơi khác, theo thứ tự:
+ *   1. Giá ghi trên chính dòng đơn (dòng thường).
+ *   2. Bảng giá của khách (getCustomerPrice) theo product_id.
+ *   3. Giá của dòng KHÁC cùng sản phẩm trong cùng hoá đơn.
+ * Không tìm được → 0 (không hiện giá trị quà).
+ */
+function resolveInvoiceUnitPrice(item, invoice) {
+  var p = Number(item && item.price);
+  if (Number.isFinite(p) && p > 0) return p;
+
+  var pid = item && item.product_id;
+  var customerId = invoice && invoice.customer ? invoice.customer.id : null;
+  if (pid != null && Array.isArray(products)) {
+    var prod = products.find(function(x) { return Number(x.id) === Number(pid); });
+    if (prod) {
+      var cp = Number(getCustomerPrice(customerId, prod)) || 0;
+      if (cp > 0) return cp;
+      var sp = Number(prod.sell_price) || 0;
+      if (sp > 0) return sp;
+    }
+  }
+
+  var items = (invoice && invoice.items) || [];
+  for (var i = 0; i < items.length; i++) {
+    var other = items[i];
+    if (other === item) continue;
+    var sameProduct = pid != null
+      ? Number(other.product_id) === Number(pid)
+      : (other.name && item.name && other.name === item.name);
+    var op = Number(other.price);
+    if (sameProduct && Number.isFinite(op) && op > 0) return op;
+  }
+  return 0;
+}
+
+/**
+ * Cột thành tiền của món TẶNG: hiện GIÁ TRỊ quà nhưng GẠCH NGANG.
+ * Khách thấy được giá trị quà nhận, mà không hiểu nhầm là bị tính tiền
+ * (khoản này KHÔNG cộng vào tổng thanh toán).
+ */
+function giftValueHtml(qty, unitPrice) {
+  var n = (Number(qty) || 0) * (Number(unitPrice) || 0);
+  if (!(n > 0)) return '';
+  return '<span class="invoice-item-gift-value" title="Quà tặng miễn phí — không tính tiền">' + formatVND(n) + '</span>';
+}
+
 function renderInvoiceModalContent(invoice, saleIdForActions) {
   var orderEl = document.getElementById('invOrderId');
   var metaEl = document.getElementById('invCustomerMeta');
@@ -787,6 +835,7 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
   if (!itemsList) { return; }
   if (!orderEl) orderEl = document.getElementById('invOrderId');
   if (!invActions) invActions = document.getElementById('invActions');
+
 
   var invDateEl = document.getElementById('invDate');
   var invKegDeliver = document.getElementById('invKegDeliver');
@@ -873,6 +922,8 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
     //    "21.000đ", thành tiền ở cột phải.
     var hasReward = rewardQty > 0 || paidQty !== orderedQty;
 
+    // Đơn giá: dòng thường lấy price; dòng tặng (price=0) tra giá để ĐỊNH GIÁ quà.
+    var unitPrice = resolveInvoiceUnitPrice(item, invoice);
     // Tổng tiền = phần TÍNH TIỀN × giá (bia thưởng không tính tiền).
     var lineTotal = paidQty * (item.price || 0);
     var shortName = (item.name || 'SP').slice(0, 20);
@@ -913,18 +964,18 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
       '<div class="invoice-item-total">' +
         (isUltra
           ? qtyLabel + ' × ' + (isFree ? '<span class="invoice-tag">Miễn phí</span>' : formatVND(lineTotal))
-          : (isFree ? '' : formatVND(lineTotal))) +
+          : (isFree ? giftValueHtml(isRewardRow ? rewardQty : orderedQty, unitPrice) : formatVND(lineTotal))) +
       '</div>' +
     '</div>';
 
     // ── DÒNG THƯỞNG RIÊNG (tách khỏi dòng đặt) ───────────────────────
     // Dòng trong DB chứa CẢ đặt và tặng → hóa đơn phải TÁCH RA 2 dòng:
     //   "Bia Bom Vàng  x10 · 21.000đ"                   210.000đ
-    //   "Tặng Bia Bom Vàng  TẶNG x40 · Miễn phí"   (cột phải để trống)
+    //   "Tặng Bia Bom Vàng  TẶNG x40 · Miễn phí"   840.000đ (gạch ngang)
     //
-    // Cột phải để TRỐNG cho dòng thưởng: món miễn phí không có thành
-    // tiền, nên để trống giữ trục số của các dòng có tiền thẳng hàng.
-    // "Miễn phí" đã nằm ở dòng con → không lặp lần nữa ở cột phải.
+    // Cột phải dòng thưởng = GIÁ TRỊ QUÀ (gạch ngang + màu nhạt) để khách
+    // thấy giá trị mình được tặng, mà không hiểu nhầm là bị tính tiền:
+    // khoản này KHÔNG cộng vào tổng thanh toán. "Miễn phí" đã nằm ở dòng con.
     var rewardSplitRow = '';
     if (!isRewardRow && hasReward && rewardQty > 0) {
       rewardSplitRow = '<div class="invoice-item invoice-item-reward">' +
@@ -932,7 +983,7 @@ function renderInvoiceModalContent(invoice, saleIdForActions) {
           '<div class="invoice-item-name"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Tặng ' + escHtml(shortName) + '</div>' +
           (isUltra ? '' : '<small><span class="invoice-tag">TẶNG</span> x' + rewardQty + ' · <span class="invoice-tag">Miễn phí</span></small>') +
         '</div>' +
-        '<div class="invoice-item-total">' + (isUltra ? rewardQty + 'L × <span class="invoice-tag">Miễn phí</span>' : '') + '</div>' +
+        '<div class="invoice-item-total">' + (isUltra ? rewardQty + 'L × <span class="invoice-tag">Miễn phí</span>' : giftValueHtml(rewardQty, unitPrice)) + '</div>' +
       '</div>';
     }
 

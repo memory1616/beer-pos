@@ -55,9 +55,21 @@ describe('Hoá đơn — tách dòng thưởng', () => {
     expect(salesJs).toContain("'<small><span class=\"invoice-tag\">TẶNG</span> x' + rewardQty");
   });
 
-  test('cột phải của dòng thưởng để TRỐNG (món miễn phí không có thành tiền)', () => {
+  test('cột phải của dòng thưởng hiện GIÁ TRỊ QUÀ (gạch ngang), không phải Miễn phí', () => {
     // Không lặp "Miễn phí" ở cột phải dòng thưởng khi không phải ultra mode.
-    expect(salesJs).toContain("(isUltra ? rewardQty + 'L × <span class=\"invoice-tag\">Miễn phí</span>' : '')");
+    expect(salesJs).toContain("(isUltra ? rewardQty + 'L × <span class=\"invoice-tag\">Miễn phí</span>' : giftValueHtml(rewardQty, unitPrice))");
+  });
+
+  test('giá trị quà tặng được GẠCH NGANG để khách thấy giá trị nhưng không hiểu nhầm là tính tiền', () => {
+    // Cột phải dòng tặng = số tiền quy đổi, gạch ngang, KHÔNG cộng vào tổng.
+    expect(salesJs).toContain('function giftValueHtml(');
+    expect(salesJs).toContain('invoice-item-gift-value');
+    expect(css).toMatch(/\.invoice-item-gift-value\s*\{[^}]*text-decoration:\s*line-through/);
+  });
+
+  test('dòng tặng có giá = 0 vẫn định giá được bằng giá của dòng cùng sản phẩm / bảng giá khách', () => {
+    expect(salesJs).toContain('function resolveInvoiceUnitPrice(');
+    expect(salesJs).toContain('getCustomerPrice(customerId, prod)');
   });
 
   test('màu cảnh báo dùng class .invoice-tag thay vì inline style rải rác', () => {

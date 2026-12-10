@@ -5344,6 +5344,20 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   flex-shrink: 0;
 }
 
+/* Hoá đơn dùng khối tổng thanh toán làm header (không còn .inv-pos-header):
+   nút đóng × nằm TRONG khối này → padding-top tính safe-area để nút không
+   chìm dưới notch iOS khi modal fullscreen. */
+.invoice-total--has-close {
+  position: relative;
+  padding-top: calc(clamp(8px, 2.5vw, 14px) + var(--safe-area-top));
+}
+
+.invoice-total--has-close .inv-close {
+  position: absolute;
+  top: calc(clamp(6px, 2vw, 10px) + var(--safe-area-top));
+  right: clamp(8px, 3vw, 12px);
+}
+
 .invoice-total-label {
   font-size: clamp(9px, 2.5vw, 11px);
   font-weight: 700;
@@ -5462,6 +5476,18 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   color: var(--color-warning-text);
 }
 
+/* Giá trị quà tặng ở cột thành tiền của dòng TẶNG:
+   hiện số tiền nhưng GẠCH NGANG + màu nhạt → khách thấy giá trị quà nhận,
+   mà không hiểu nhầm là bị tính tiền (không cộng vào tổng thanh toán). */
+.invoice-item-gift-value {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  color: var(--color-warning-text);
+  opacity: 0.75;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* ── COMPACT MODE (>3 items) ── */
 .inv-pos.compact .invoice-item { padding: clamp(3px, 1vw, 5px) 0; font-size: clamp(12px, 3.2vw, 14px); }
 .inv-pos.compact .invoice-item-name { font-size: clamp(12px, 3.2vw, 14px); }
@@ -5469,6 +5495,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 .inv-pos.compact .invoice-item small { font-size: clamp(9px, 2.5vw, 10px); }
 .inv-pos.compact .invoice-total-value { font-size: clamp(28px, 7vw, 40px); }
 .inv-pos.compact .invoice-total { padding: clamp(6px, 2vw, 10px) clamp(12px, 4vw, 16px) clamp(4px, 1.2vw, 6px); }
+.inv-pos.compact .invoice-total--has-close { padding-top: calc(clamp(6px, 2vw, 10px) + var(--safe-area-top)); }
 .inv-pos.compact .qr { width: clamp(140px, 38vw, 180px); }
 
 /* ── ULTRA-COMPACT MODE (>6 items) — shrink but keep ALL info visible */
@@ -5492,6 +5519,9 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 }
 .inv-pos.ultra-compact .invoice-total {
   padding: clamp(4px, 1.5vw, 7px) clamp(12px, 4vw, 16px) clamp(2px, 0.8vw, 4px);
+}
+.inv-pos.ultra-compact .invoice-total--has-close {
+  padding-top: calc(clamp(4px, 1.5vw, 7px) + var(--safe-area-top));
 }
 .inv-pos.ultra-compact .qr {
   width: clamp(110px, 30vw, 140px);

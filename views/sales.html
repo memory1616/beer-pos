@@ -261,18 +261,13 @@
   <div id="invoiceModal" class="inv-overlay hidden">
     <div class="inv-pos" id="invPosModal">
 
-      <!-- Header -->
-      <div class="inv-pos-header">
-        <button onclick="closeInvoice()" class="inv-close">&times;</button>
-        <div class="inv-pos-title">HÓA ĐƠN</div>
-      </div>
-
       <!-- Body: flex column, space-between, no scroll -->
       <div class="inv-pos-body">
         <div class="inv-pos-inner">
 
-          <!-- Total -->
-          <div class="invoice-total">
+          <!-- Total (kèm nút đóng — không còn header riêng) -->
+          <div class="invoice-total invoice-total--has-close">
+            <button type="button" onclick="closeInvoice()" class="inv-close" aria-label="Đóng hoá đơn">&times;</button>
             <div class="invoice-total-label">TỔNG THANH TOÁN</div>
             <div class="invoice-total-value" id="invTotalValue">0đ</div>
           </div>

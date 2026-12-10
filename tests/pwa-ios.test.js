@@ -164,6 +164,13 @@ describe('Modal hoá đơn — nút đóng không bị chìm dưới notch iOS',
     expect(block[0]).toMatch(/padding-top:\s*calc\([^)]*var\(--safe-area-top\)/);
   });
 
+  it('.invoice-total (khối chứa nút đóng) cũng tính safe-area', () => {
+    // Nút × đã chuyển vào .invoice-total → padding-top khối này phải chừa notch.
+    const block = css.match(/\.invoice-total--has-close\s*\{[^}]*\}/);
+    expect(block).toBeTruthy();
+    expect(block[0]).toMatch(/padding-top:\s*calc\(.*var\(--safe-area-top\)/);
+  });
+
   it('.inv-close có vùng chạm >= 44px', () => {
     expect(css).toMatch(/\.inv-close::before\s*\{[^}]*inset:\s*-6px/);
   });
