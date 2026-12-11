@@ -335,12 +335,15 @@ function addMonthlyVolume(sale, PromotionService) {
     .get(customerId);
   if (!cust || cust.promotion_enabled === 0) return;
 
+  // ⚠️ CHỈ bia bình (keg) mới tính sản lượng khuyến mãi. Thiếu `p.type = 'keg'`
+  //    từng khiến bia chai nhựa (pet) trong đơn đặt trước bị cộng vào sản lượng
+  //    tháng → khách được thưởng sai (xem tests/preorder-volume-keg-only.test.js).
   const items = db
     .prepare(
       `SELECT ${PAID_QUANTITY_SQL} AS quantity, p.name AS product_name
          FROM sale_items si
          JOIN products p ON p.id = si.product_id
-        WHERE si.sale_id = ? AND si.price > 0`
+        WHERE si.sale_id = ? AND si.price > 0 AND p.type = 'keg'`
     )
     .all(sale.id);
 
