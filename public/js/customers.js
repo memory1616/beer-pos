@@ -1398,7 +1398,7 @@ function showPriceModal(id, name) {
   }).catch(err => {
     // silenced
     var plEl = document.getElementById('priceList');
-    if (plEl) plEl.innerHTML = '<div class="text-danger text-center py-4">Lỗi tải dữ liệu: ' + err.message + '</div>';
+    if (plEl) plEl.innerHTML = '<div class="text-danger text-center py-4">Lỗi tải dữ liệu: ' + escapeHtml(err.message) + '</div>';
   });
 
   showModal('priceModal');
