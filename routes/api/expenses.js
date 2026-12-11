@@ -475,11 +475,13 @@ router.delete('/categories/:id', (req, res) => {
     }
     const catName = existing.name;
 
-    // Update all expenses using this category → move to "Khác" + type "other" (keep expenses, don't delete)
-    db.prepare('UPDATE expenses SET category = ?, type = ? WHERE category = ? AND archived = 0').run('Khác', 'other', catName);
-
-    // Soft delete the category (mark as archived)
-    db.prepare('DELETE FROM expense_categories WHERE id = ?').run(id);
+    // Chuyển chi phí sang "Khác" + xoá loại chi phí trong MỘT transaction:
+    // không được để chi phí mồ côi trỏ tới loại đã bị xoá.
+    const deleteCategoryTx = db.transaction(() => {
+      db.prepare('UPDATE expenses SET category = ?, type = ? WHERE category = ? AND archived = 0').run('Khác', 'other', catName);
+      db.prepare('DELETE FROM expense_categories WHERE id = ?').run(id);
+    });
+    deleteCategoryTx();
 
     // Notify all connected clients to refetch expenses (expenses changed)
     socketServer.emitExpense('updated', { id: null, _categoryDeleted: catName });

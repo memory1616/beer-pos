@@ -149,8 +149,15 @@ router.post('/revoke-all', requireAdmin, (req, res) => {
     }
 
     let sockets = 0;
+    // Xoá toàn bộ phiên trong 1 transaction; ngắt socket sau khi commit.
+    const stmtDeleteSession = db.prepare('DELETE FROM auth_sessions WHERE token = ?');
+    const revokeAll = db.transaction(() => {
+      for (const row of rows) {
+        stmtDeleteSession.run(row.token);
+      }
+    });
+    revokeAll();
     for (const row of rows) {
-      db.prepare('DELETE FROM auth_sessions WHERE token = ?').run(row.token);
       try {
         sockets += socketServer.disconnectToken(row.token, 'session_revoked');
       } catch (_) { /* ignore */ }

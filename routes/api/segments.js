@@ -239,23 +239,29 @@ router.post('/apply-all-segments', (req, res) => {
     let updated = 0;
     const results = [];
 
-    for (const customer of customers) {
-      const stats = getCustomerStats(customer);
-      const result = evaluateCustomerSegment(customer, stats, segments);
+    // Cập nhật segment của tất cả khách trong MỘT transaction: hoặc áp hết,
+    // hoặc không áp gì (không để nửa số khách mang segment mới khi lỗi).
+    const stmtUpdateSegment = db.prepare('UPDATE customers SET segment_id = ? WHERE id = ?');
+    const applyAll = db.transaction(() => {
+      for (const customer of customers) {
+        const stats = getCustomerStats(customer);
+        const result = evaluateCustomerSegment(customer, stats, segments);
 
-      if (result.segment && result.segment.id !== customer.segment_id) {
-        db.prepare('UPDATE customers SET segment_id = ? WHERE id = ?').run(result.segment.id, customer.id);
-        updated++;
+        if (result.segment && result.segment.id !== customer.segment_id) {
+          stmtUpdateSegment.run(result.segment.id, customer.id);
+          updated++;
+        }
+
+        results.push({
+          customerId: customer.id,
+          customerName: customer.name,
+          oldSegmentId: customer.segment_id,
+          newSegmentId: result.segment?.id,
+          newSegmentName: result.segment?.name
+        });
       }
-
-      results.push({
-        customerId: customer.id,
-        customerName: customer.name,
-        oldSegmentId: customer.segment_id,
-        newSegmentId: result.segment?.id,
-        newSegmentName: result.segment?.name
-      });
-    }
+    });
+    applyAll();
 
     // Invalidate caches
     cache.clear();
