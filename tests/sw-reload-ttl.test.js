@@ -11,7 +11,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const serverSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+const serverSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8') +
+  fs.readFileSync(path.join(ROOT, 'src/http/appMiddleware.js'), 'utf8');
 const layoutSrc = fs.readFileSync(path.join(ROOT, 'public', 'js', 'layout.js'), 'utf8');
 const swRegisterSrc = fs.readFileSync(path.join(ROOT, 'public', 'js', 'sw-register.js'), 'utf8');
 

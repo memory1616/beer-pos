@@ -16,7 +16,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const serverSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+const serverSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8') +
+  fs.readFileSync(path.join(ROOT, 'src/http/appMiddleware.js'), 'utf8');
 const ecoSrc = fs.readFileSync(path.join(ROOT, 'ecosystem.config.js'), 'utf8');
 
 describe('assetVersion — content-hash per-file', () => {
@@ -85,7 +86,7 @@ describe('assetVersion — content-hash per-file', () => {
 
 describe('server.js dùng content-hash cho cache-busting', () => {
   test('import assetVersion', () => {
-    expect(serverSrc).toContain("require('./src/utils/assetVersion')");
+    expect(serverSrc).toContain("require('../utils/assetVersion')");
   });
 
   test('inject ?v= trong HTML dùng assetVersion() (không dùng git hash / BUILD_ID)', () => {

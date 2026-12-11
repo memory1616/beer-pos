@@ -8,7 +8,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(ROOT, 'public', 'landing.html'), 'utf8');
 const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'landing.css'), 'utf8');
-const serverJs = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+const serverJs = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8') +
+  fs.readFileSync(path.join(ROOT, 'src/http/appMiddleware.js'), 'utf8');
 const sitemap = fs.readFileSync(path.join(ROOT, 'public', 'sitemap.xml'), 'utf8');
 
 const homeImgDir = path.join(ROOT, 'public', 'images', 'home');

@@ -19,7 +19,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const serverSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+const serverSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8') +
+  fs.readFileSync(path.join(ROOT, 'src/http/appMiddleware.js'), 'utf8');
 const deploySrc = fs.readFileSync(path.join(ROOT, 'deploy', 'deploy.sh'), 'utf8');
 const workflowSrc = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'deploy.yml'), 'utf8');
 

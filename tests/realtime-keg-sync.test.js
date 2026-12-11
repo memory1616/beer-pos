@@ -111,7 +111,8 @@ describe('Server — app.set("io") và APP_MODE cho trang driver', () => {
   let server;
 
   beforeAll(() => {
-    server = read('server.js');
+    server =
+      read('server.js') + read('src/http/appMiddleware.js') + read('routes/pages.js');
   });
 
   test('app.set("io", socketServer.getIO()) được gọi sau socketServer.init', () => {
