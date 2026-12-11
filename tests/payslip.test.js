@@ -127,6 +127,28 @@ describe('Payslip vietQR & transferContent', () => {
     expect(url).toContain('accountName=NGUYEN%20VAN%20A');
   });
 
+  test('QR VietinBank (ICB) có nội dung bắt đầu bằng SEVQR (SePay)', () => {
+    const url = Payslip.vietQR({
+      bankCode: 'ICB',
+      accountNo: '107875230331',
+      accountName: 'Nguyen Van A',
+      amount: 100000,
+      content: 'Chuyen tien',
+    });
+    expect(url).toContain('addInfo=SEVQR%20Chuyen%20tien');
+  });
+
+  test('QR ngân hàng khác KHÔNG thêm SEVQR', () => {
+    const url = Payslip.vietQR({
+      bankCode: 'VCB',
+      accountNo: '0123456789',
+      amount: 100000,
+      content: 'Chuyen tien',
+    });
+    expect(url).toContain('addInfo=Chuyen%20tien');
+    expect(url).not.toContain('SEVQR');
+  });
+
   test('phiếu Sales có thông tin ngân hàng thì hiện QR', () => {
     const html = Payslip.sales({
       staffName: 'Nguyễn Văn A', year: 2026, month: 12, salary: salesSalary,

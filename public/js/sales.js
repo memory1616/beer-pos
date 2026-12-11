@@ -695,6 +695,14 @@ function generateVietQR(invoice) {
     content = (content.replace(/\s+/g, ' ').trim() + ' ' + debtCode).trim();
   }
 
+  // ── VIETINBANK (ICB): bắt buộc nội dung bắt đầu bằng "SEVQR" ────────
+  // SePay chỉ nhận thông báo biến động số dư của VietinBank khi nội dung
+  // thanh toán bắt đầu bằng từ khoá SEVQR (VD: "SEVQR Chuyen tien").
+  // Thêm TRƯỚC khi cắt độ dài để phần cắt vẫn giữ tiền tố ở đầu.
+  if (String(bankCode).toUpperCase() === 'ICB' && !/^SEVQR\b/i.test(content)) {
+    content = ('SEVQR ' + content).trim();
+  }
+
   // VietQR giới hạn nội dung (~50 ký tự) — cắt bớt nhưng LUÔN giữ mã khách.
   if (content.length > 50) {
     var suffix = debtCode ? ' ' + debtCode : '';

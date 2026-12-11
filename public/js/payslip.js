@@ -59,7 +59,13 @@ var Payslip = (function () {
     var amount = Math.max(0, Math.round(Number(input.amount) || 0));
     var url = 'https://img.vietqr.io/image/' + encodeURIComponent(bank) + '-' + encodeURIComponent(acc) +
       '-compact2.png?amount=' + amount;
-    if (input.content) url += '&addInfo=' + encodeURIComponent(input.content);
+    if (input.content) {
+      var content = String(input.content);
+      // VietinBank (ICB): SePay chỉ nhận biến động số dư khi nội dung bắt
+      // đầu bằng "SEVQR" → luôn thêm tiền tố cho tài khoản VietinBank.
+      if (bank === 'ICB' && !/^SEVQR\b/i.test(content)) content = ('SEVQR ' + content).trim();
+      url += '&addInfo=' + encodeURIComponent(content);
+    }
     if (input.accountName) url += '&accountName=' + encodeURIComponent(String(input.accountName).toUpperCase());
     return url;
   }
