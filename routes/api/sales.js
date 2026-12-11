@@ -1842,9 +1842,11 @@ router.post('/:id/restore', (req, res) => {
     //     Không ghi đè reward_claimed (sync-volume đã có logic backup).
     if (sale.customer_id && sale.type === 'sale') {
       try {
-        const saleDate = sale.date ? new Date(sale.date) : new Date();
-        const year = saleDate.getFullYear();
-        const month = saleDate.getMonth() + 1;
+        // ⚠️ Parse thẳng 'YYYY-MM-DD' (tháng nghiệp vụ của đơn), KHÔNG dùng
+        //    new Date(...) vì phụ thuộc múi giờ máy chủ.
+        const saleParts = String(sale.date || '').split('-');
+        const year = Number(saleParts[0]);
+        const month = Number(saleParts[1]);
 
         // Backup reward_claimed
         const backup = db.prepare(`
@@ -1860,14 +1862,10 @@ router.post('/:id/restore', (req, res) => {
           WHERE customer_id = ? AND year = ? AND month = ?
         `).run(sale.customer_id, year, month);
 
-        // Tính lại từ sales
-        db.prepare(`
-          INSERT INTO customer_monthly_stats (customer_id, year, month, purchased_liters)
-          SELECT
-            s.customer_id,
-            CAST(strftime('%Y', s.date) AS INTEGER) as year,
-            CAST(strftime('%m', s.date) AS INTEGER) as month,
-            COALESCE(SUM(${PAID_QUANTITY_SQL}), 0) as total
+        // Tính lại từ sales (chia vàng/đen bằng PromotionService.classifyBeer
+        // để khớp đúng quy tắc với lúc tạo đơn / sync-volume).
+        const rows = db.prepare(`
+          SELECT p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
           FROM sales s
           JOIN sale_items si ON si.sale_id = s.id
           JOIN products p ON p.id = si.product_id
@@ -1879,8 +1877,19 @@ router.post('/:id/restore', (req, res) => {
             AND CAST(strftime('%Y', s.date) AS INTEGER) = ?
             AND CAST(strftime('%m', s.date) AS INTEGER) = ?
             AND ${PreOrderSQL.COUNTED_FILTER}
-          GROUP BY s.customer_id
-        `).run(sale.customer_id, year, month);
+        `).all(sale.customer_id, year, month);
+
+        let total = 0, yellow = 0, black = 0;
+        for (const r of rows) {
+          const q = Number(r.quantity) || 0;
+          total += q;
+          if (PromotionService.classifyBeer(r.product_name) === 'black') black += q;
+          else yellow += q;
+        }
+        db.prepare(`
+          INSERT INTO customer_monthly_stats (customer_id, year, month, purchased_liters, purchased_yellow_liters, purchased_black_liters)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).run(sale.customer_id, year, month, total, yellow, black);
 
         // Restore reward_claimed
         if (backup && backup.reward_claimed) {
@@ -1900,18 +1909,15 @@ router.post('/:id/restore', (req, res) => {
           );
         }
 
-        // Cập nhật customers.monthly_purchased_liters
-        const liters = db.prepare(`
-          SELECT COALESCE(purchased_liters, 0) as total
-          FROM customer_monthly_stats
-          WHERE customer_id = ? AND year = ? AND month = ?
-        `).get(sale.customer_id, year, month);
-        if (liters) {
+        // Cập nhật customers.monthly_purchased_liters (bộ đếm THÁNG HIỆN TẠI)
+        const nowParts = db.getVietnamDateStr().split('-');
+        const isCurrentMonth = Number(nowParts[0]) === year && Number(nowParts[1]) === month;
+        if (isCurrentMonth) {
           db.prepare('UPDATE customers SET monthly_purchased_liters = ? WHERE id = ?')
-            .run(liters.total, sale.customer_id);
+            .run(total, sale.customer_id);
         }
 
-        logger.info('[Sales] Restored stats for customer', { saleId, customerId: sale.customer_id, year, month });
+        logger.info('[Sales] Restored stats for customer', { saleId, customerId: sale.customer_id, year, month, total, yellow, black });
       } catch (statsErr) {
         logger.error('Restore stats error', { error: statsErr.message, saleId });
         // Không fail restore vì lỗi stats - log và tiếp tục
@@ -2093,10 +2099,16 @@ router.put('/:id', (req, res) => {
     //    sẽ lệch với đơn → tính thưởng sai tier.
     let statsDelta = null;
     if (customerId && currentSale.type === 'sale') {
-      const bizDate = db.getBusinessDateStr();
-      const bizParts = bizDate.split('-');
-      const bizYear = Number(bizParts[0]);
-      const bizMonth = Number(bizParts[1]);
+      // ⚠️ Phải dùng THÁNG NGHIỆP VỤ CỦA ĐƠN (`sales.date`), KHÔNG phải tháng
+      //    hiện tại: sửa đơn của tháng cũ mà trừ vào tháng hiện tại thì số liệu
+      //    tháng hiện tại bị sai và không bao giờ trả lại được (MAX(0, ...)).
+      //    Parse thẳng chuỗi 'YYYY-MM-DD' để tránh lệch múi giờ.
+      const saleParts = String(currentSale.date || '').split('-');
+      const bizYear = Number(saleParts[0]);
+      const bizMonth = Number(saleParts[1]);
+      const isCurrentMonth =
+        bizYear === Number(db.getVietnamDateStr().split('-')[0]) &&
+        bizMonth === Number(db.getVietnamDateStr().split('-')[1]);
 
       let newPaid = 0;
       let newYellow = 0;
@@ -2109,7 +2121,7 @@ router.put('/:id', (req, res) => {
         if (PromotionService.classifyBeer(it.productName) === 'black') newBlack += q;
         else newYellow += q;
       }
-      statsDelta = { bizYear, bizMonth, newPaid, newYellow, newBlack };
+      statsDelta = { bizYear, bizMonth, newPaid, newYellow, newBlack, isCurrentMonth };
     }
 
     /**
@@ -2235,15 +2247,21 @@ router.put('/:id', (req, res) => {
         try {
           // 1. Hoàn lại phần sản lượng cũ (theo `paid_quantity` của dòng CŨ)
           if (oldPaid > 0) {
-            db.prepare('UPDATE customers SET monthly_purchased_liters = MAX(0, monthly_purchased_liters - ?) WHERE id = ?')
-              .run(oldPaid, customerId);
+            // Bộ đếm `customers.monthly_purchased_liters` chỉ đại diện THÁNG
+            // HIỆN TẠI → chỉ trừ khi đơn thuộc tháng hiện tại.
+            if (statsDelta.isCurrentMonth) {
+              db.prepare('UPDATE customers SET monthly_purchased_liters = MAX(0, monthly_purchased_liters - ?) WHERE id = ?')
+                .run(oldPaid, customerId);
+            }
             PromotionService.updateCustomerMonthlyStats(customerId, -oldPaid, statsDelta.bizYear, statsDelta.bizMonth, -oldYellow, -oldBlack);
           }
 
           // 2. Cộng lại phần sản lượng MỚI
           if (statsDelta.newPaid > 0) {
-            db.prepare('UPDATE customers SET monthly_purchased_liters = monthly_purchased_liters + ? WHERE id = ?')
-              .run(statsDelta.newPaid, customerId);
+            if (statsDelta.isCurrentMonth) {
+              db.prepare('UPDATE customers SET monthly_purchased_liters = monthly_purchased_liters + ? WHERE id = ?')
+                .run(statsDelta.newPaid, customerId);
+            }
             PromotionService.updateCustomerMonthlyStats(customerId, statsDelta.newPaid, statsDelta.bizYear, statsDelta.bizMonth, statsDelta.newYellow, statsDelta.newBlack);
           }
         } catch (statsErr) {
@@ -2570,16 +2588,23 @@ router.post('/sync-volume', (req, res) => {
       }
 
       // 5. Cập nhật customers.monthly_purchased_liters
+      // ⚠️ Bộ đếm này chỉ đại diện THÁNG HIỆN TẠI. Sync một tháng cũ không
+      //    được ghi đè nó bằng số của tháng cũ (sẽ hỏng số liệu tháng hiện tại).
+      const nowParts = db.getVietnamDateStr().split('-');
+      const isCurrentMonth =
+        Number(nowParts[0]) === targetYear && Number(nowParts[1]) === targetMonth;
       const liters = db.prepare(`
         SELECT COALESCE(SUM(purchased_liters), 0) as total
         FROM customer_monthly_stats
         WHERE customer_id = ? AND year = ? AND month = ?
       `).get(customerId, targetYear, targetMonth);
 
-      db.prepare(`
-        UPDATE customers SET monthly_purchased_liters = ?
-        WHERE id = ?
-      `).run(liters.total, customerId);
+      if (isCurrentMonth) {
+        db.prepare(`
+          UPDATE customers SET monthly_purchased_liters = ?
+          WHERE id = ?
+        `).run(liters.total, customerId);
+      }
 
       logger.info('[sync-volume] Synced customer', { customerId, targetYear, targetMonth, liters: liters.total, yellow: yellowLiters, black: blackLiters });
       return res.json({ success: true, customerId, year: targetYear, month: targetMonth, liters: liters.total, yellowLiters, blackLiters });
@@ -2653,15 +2678,21 @@ router.post('/sync-volume', (req, res) => {
     }
 
     // 5. Cập nhật tất cả customers
-    db.prepare(`
-      UPDATE customers SET monthly_purchased_liters = COALESCE(
-        (SELECT SUM(purchased_liters)
-         FROM customer_monthly_stats
-         WHERE customer_id = customers.id
-           AND year = ?
-           AND month = ?)
-      , 0)
-    `).run(targetYear, targetMonth);
+    // ⚠️ Chỉ khi đồng bộ ĐÚNG tháng hiện tại (bộ đếm là của tháng hiện tại).
+    const nowPartsAll = db.getVietnamDateStr().split('-');
+    const isCurrentMonthAll =
+      Number(nowPartsAll[0]) === targetYear && Number(nowPartsAll[1]) === targetMonth;
+    if (isCurrentMonthAll) {
+      db.prepare(`
+        UPDATE customers SET monthly_purchased_liters = COALESCE(
+          (SELECT SUM(purchased_liters)
+           FROM customer_monthly_stats
+           WHERE customer_id = customers.id
+             AND year = ?
+             AND month = ?)
+        , 0)
+      `).run(targetYear, targetMonth);
+    }
 
     const count = db.prepare(`
       SELECT COUNT(*) as cnt FROM customer_monthly_stats WHERE year = ? AND month = ?
