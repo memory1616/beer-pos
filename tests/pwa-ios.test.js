@@ -7,7 +7,8 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'public', 'manifest.json'), 'utf8'));
-const serverJs = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
+const serverJs = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8') +
+  fs.readFileSync(path.join(ROOT, 'routes', 'pages.js'), 'utf8');
 const swJs = fs.readFileSync(path.join(ROOT, 'public', 'sw.v2.js'), 'utf8');
 
 function walkViews(dir) {

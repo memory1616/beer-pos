@@ -1462,11 +1462,12 @@ describe('Driver Portal — RBAC & Data Protection', () => {
           const printCss = fs4.readFileSync(
             path4.join(__dirname, '../public/css/driver-receipt-print.css'), 'utf8');
           const serverSrc = fs4.readFileSync(
-            path4.join(__dirname, '../server.js'), 'utf8');
+            path4.join(__dirname, '../server.js'), 'utf8') +
+            fs4.readFileSync(path4.join(__dirname, '../routes/pages.js'), 'utf8');
 
           test('Có route /driver/phieu-thu-vo phục vụ trang phiếu', () => {
             expect(serverSrc).toMatch(/app\.get\('\/driver\/phieu-thu-vo'/);
-            expect(serverSrc).toMatch(/views',\s*'driver',\s*'receipt\.html'/);
+            expect(serverSrc).toMatch(/driver',\s*'receipt\.html'/);
           });
 
           test('Trang phiếu nạp đúng script + CSS riêng', () => {
