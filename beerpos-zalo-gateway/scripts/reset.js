@@ -4,7 +4,7 @@
  * Khong bao gio chay tren production.
  */
 const fs = require('fs');
-const path = require('path');
+const _path = require('path');
 const { config } = require('../src/config');
 const { closeDb } = require('../src/database/connection');
 

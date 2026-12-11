@@ -4,7 +4,7 @@
  */
 const fs = require('fs');
 const p = 'public/css/unified.css';
-let s = fs.readFileSync(p, 'utf8');
+const s = fs.readFileSync(p, 'utf8');
 
 // Các selector được phép giữ uppercase
 const KEEP = /\bth\b/;

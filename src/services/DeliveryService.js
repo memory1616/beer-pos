@@ -1357,7 +1357,7 @@ class DeliveryService {
    *
    * KHÔNG chạy được nếu phiếu đã đối soát / đã sang ngày mới (chặn ở call site).
    */
-  static reconfirmDelivery(deliveryId, driverUsername, payload = {}, opts = {}, record = null) {
+  static reconfirmDelivery(deliveryId, driverUsername, payload = {}, _opts = {}, record = null) {
     const rec = record || db.prepare('SELECT * FROM delivery_records WHERE id = ?').get(deliveryId);
     if (!rec) return { success: false, error: 'Không tìm thấy đơn giao' };
 

@@ -2,7 +2,7 @@ const os = require('os');
 const crypto = require('crypto');
 const QueueService = require('./QueueService');
 const SettingsService = require('./SettingsService');
-const { createProvider } = require('../providers');
+const { createProvider: _createProvider } = require('../providers');
 const logger = require('../logger');
 
 const WORKER_STATE = {

@@ -11,6 +11,8 @@
  * - Memory usage tracking
  */
 
+const logger = require('../utils/logger');
+
 class CacheLayer {
   constructor() {
     this._cache = new Map();
@@ -85,7 +87,7 @@ class CacheLayer {
         this.set(key, freshData, ttlSeconds);
         return { data: freshData, isFresh: true };
       } catch (e) {
-        console.error('Cache fetch error:', e);
+        logger.error('Cache fetch error:', e);
         return { data: null, isFresh: false };
       }
     }

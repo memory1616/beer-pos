@@ -60,7 +60,7 @@ router.get('/', (req, res) => {
       data: promotions
     });
   } catch (e) {
-    console.error('Promotions API error:', e);
+    logger.error('Promotions API error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -227,7 +227,7 @@ router.post('/', (req, res) => {
       data: { promotionId: result.promotionId }
     });
   } catch (e) {
-    console.error('Create promotion error:', e);
+    logger.error('Create promotion error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -287,7 +287,7 @@ router.put('/:id', (req, res) => {
       message: 'Đã cập nhật khuyến mãi'
     });
   } catch (e) {
-    console.error('Update promotion error:', e);
+    logger.error('Update promotion error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -350,7 +350,7 @@ router.post('/calculate', (req, res) => {
       data: result
     });
   } catch (e) {
-    console.error('Calculate discount error:', e);
+    logger.error('Calculate discount error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -889,7 +889,7 @@ router.put('/customer/:id', (req, res) => {
     try {
       socketServer.emitCustomerUpdated({ id: customerId });
     } catch (e) {
-      console.error('Socket emit error:', e.message, e.stack);
+      logger.error('Socket emit error:', e.message, e.stack);
     }
 
     res.json({
@@ -897,7 +897,7 @@ router.put('/customer/:id', (req, res) => {
       message: 'Đã cập nhật khuyến mãi'
     });
   } catch (e) {
-    console.error('PUT /api/promotions/customer/:id error:', e.message, e.stack);
+    logger.error('PUT /api/promotions/customer/:id error:', e.message, e.stack);
     res.status(500).json({ success: false, error: e.message });
   }
 });

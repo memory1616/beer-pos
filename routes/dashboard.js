@@ -5,6 +5,7 @@ const db = require('../database');
 const path = require('path');
 const PreOrderSQL = require('../src/services/PreOrderSQL');
 const { newShopExcludeFilter } = PreOrderSQL;
+const logger = require('../src/utils/logger');
 
 
 
@@ -111,7 +112,7 @@ router.get('/data', (req, res) => {
       const DriverCollectionReportService = require('../src/services/DriverCollectionReportService');
       return DriverCollectionReportService.getReport({ date: businessToday });
     } catch (e) {
-      console.error('[/dashboard/data] driver collection report error:', e.message);
+      logger.error('[/dashboard/data] driver collection report error:', e.message);
       return { success: false, date: businessToday, drivers: [], totals: {} };
     }
   })();
@@ -342,13 +343,13 @@ router.get('/data', (req, res) => {
           nearTierCustomers: nearTierCustomers
         };
       } catch(e) {
-        console.error('[promoStats]', e.message);
+        logger.error('[promoStats]', e.message);
         return null;
       }
     })()
   });
   } catch (err) {
-    console.error('[/dashboard/data] Error:', err.message, err.stack);
+    logger.error('[/dashboard/data] Error:', err.message, err.stack);
     res.status(500).json({ error: 'Internal server error', detail: err.message });
   }
 });

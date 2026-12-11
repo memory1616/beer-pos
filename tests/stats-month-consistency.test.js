@@ -176,7 +176,6 @@ describe('S2: khôi phục đơn rebuild đủ vàng/đen', () => {
 describe('S3: sync-volume tháng cũ không ghi đè bộ đếm tháng hiện tại', () => {
   test('sync tháng trước giữ nguyên customers.monthly_purchased_liters', async () => {
     const prev = prevBiz();
-    const cur = currentBiz();
     const saleId = makeSale(`${prev.year}-${pad(prev.month)}-10`, [
       { productId: GOLD_ID, quantity: 50, price: GOLD_PRICE },
     ]);

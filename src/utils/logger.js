@@ -12,7 +12,9 @@ const logDir = process.env.NODE_ENV === 'test'
   //    với dev server đang chạy → `EPERM: stat 'src/logs/combined.log'`
   //    làm FAIL test ngẫu nhiên. Test dùng thư mục tạm riêng, không đụng
   //    log vận hành.
-  ? path.join(require('os').tmpdir(), 'beerpos-test-logs')
+  //    Tên thư mục gắn PID: nhiều tiến trình Jest chạy song song dùng chung
+  //    một file log → `EPERM` khi xoay vòng / ghi đè. Mỗi tiến trình một thư mục.
+  ? path.join(require('os').tmpdir(), `beerpos-test-logs-${process.pid}`)
   : path.join(__dirname, '..', 'logs');
 
 // Ensure logs directory exists

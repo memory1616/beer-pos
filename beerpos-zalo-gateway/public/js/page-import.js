@@ -17,7 +17,7 @@
       </p>
       <div id="csv-preview"></div>`;
 
-    const ok = await modal({
+    const _ok = await modal({
       title: 'Import danh sách nhóm',
       body: wrap.innerHTML,
       okText: 'Xem trước',
@@ -67,7 +67,7 @@
     if (originalHandler) btn.onclick = originalHandler;
   }
 
-  function renderPreview(host, res, text) {
+  function renderPreview(host, res, _text) {
     if (!host) return;
     const errs = res.errors || [];
     host.innerHTML = `

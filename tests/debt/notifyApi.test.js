@@ -70,7 +70,7 @@ afterAll(() => {
   if (global.fetch && global.fetch.mockRestore) global.fetch.mockRestore();
 });
 
-function jsonResponse(body, status = 200) {
+function _jsonResponse(body, status = 200) {
   return {
     ok: status >= 200 && status < 300,
     status,

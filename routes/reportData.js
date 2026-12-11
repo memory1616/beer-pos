@@ -13,6 +13,7 @@ const promoCalc = require('../src/services/promotionCalc');
 const PreOrderSQL = require('../src/services/PreOrderSQL');
 // SSOT logic thưởng quán mới ("10 tặng 1") — dùng chung cho báo cáo trả thưởng.
 const { PromotionService } = require('../src/services');
+const logger = require('../src/utils/logger');
 
 function litersFromProductName(name) {
   if (!name) return 1;
@@ -356,7 +357,7 @@ router.get('/data', (req, res) => {
         ).all(purchases[pi].id);
       }
     } catch(e) {
-      console.error('[REPORT] Purchases query error:', e.message);
+      logger.error('[REPORT] Purchases query error:', e.message);
     }
 
     const totalPurchaseAmount = purchases.reduce(function(s, p) { return s + (p.total || 0); }, 0);

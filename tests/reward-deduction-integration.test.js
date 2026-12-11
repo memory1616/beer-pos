@@ -11,7 +11,7 @@
 
 const db = require('../database');
 const RewardEngine = require('../src/services/RewardEngine');
-const { computeRewardDeduction } = require('../src/services/rewardDeduction');
+const { computeRewardDeduction: _computeRewardDeduction } = require('../src/services/rewardDeduction');
 
 const TEST_CUSTOMER_ID = 999991;
 const GOLD_ID = 990011;

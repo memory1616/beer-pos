@@ -68,7 +68,7 @@ function getHistoryCounts(username) {
  * @param {object} [opts.user] - req.user (ghi audit log)
  * @returns {{success:boolean, error?:string, code?:string, deleted?:object}}
  */
-function deleteLockedDriver(id, opts = {}) {
+function deleteLockedDriver(id, _opts = {}) {
   const driverId = parseInt(id, 10);
   if (!driverId || Number.isNaN(driverId)) {
     return { success: false, error: 'ID tài xế không hợp lệ' };

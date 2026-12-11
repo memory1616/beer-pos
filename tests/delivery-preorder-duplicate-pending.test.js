@@ -47,7 +47,6 @@ const TEST_DRIVER = 'test_fix3_driver';
 const TEST_ADMIN = 'test_fix3_admin';
 const PASSWORD = 'Fix3Pass123';
 
-let driverToken;
 let adminToken;
 let testCustomerId;
 let testProductId;

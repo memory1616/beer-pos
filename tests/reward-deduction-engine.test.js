@@ -15,7 +15,6 @@
 
 const {
   computeRewardDeduction,
-  computeOrderRewardPlan,
 } = require('../src/services/rewardDeduction');
 
 describe('computeRewardDeduction — cong thuc 1 san pham', () => {

@@ -1,6 +1,5 @@
 
 const {
-  computeRewardDeduction,
   computeOrderRewardPlan,
 } = require('../src/services/rewardDeduction');
 

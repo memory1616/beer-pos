@@ -15,7 +15,7 @@
 const BeerZaloHubCatalogClient = require('../../src/services/notify/provider/BeerZaloHubCatalogClient');
 
 const CATALOG_SECRET = 'catalog_secret_value_that_is_long_enough_32';
-const OTHER_SECRET = 'another_secret_value_that_is_long_enough_32';
+const _OTHER_SECRET = 'another_secret_value_that_is_long_enough_32';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

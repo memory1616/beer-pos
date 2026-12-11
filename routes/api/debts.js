@@ -12,6 +12,7 @@ const db = require('../../database');
 const { DebtService } = require('../../src/services');
 const DebtLedgerService = require('../../src/services/debt/DebtLedgerService');
 const { cache, cacheKeys } = require('../../src/cache');
+const logger = require('../../src/utils/logger');
 
 // ── In-memory request deduplication (chống double-click) ──────
 // Key: requestId → { timer, resolve, reject }
@@ -62,7 +63,7 @@ router.get('/', (req, res) => {
 
     res.json({ success: true, data: debts, summary: { totalDebt, count: debts.length } });
   } catch (e) {
-    console.error('Debts API error:', e);
+    logger.error('Debts API error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -128,7 +129,7 @@ router.get('/sale/:saleId', (req, res) => {
 
     res.json({ success: true, data });
   } catch (e) {
-    console.error('Get sale payments error:', e);
+    logger.error('Get sale payments error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -145,7 +146,7 @@ router.get('/:customerId', (req, res) => {
 
     res.json({ success: true, data: debtDetail });
   } catch (e) {
-    console.error('Debt detail error:', e);
+    logger.error('Debt detail error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -237,7 +238,7 @@ router.post('/payment', (req, res) => {
   _dedup(`pay:${requestId}`, doPay)
     .then(result => res.status(result.status).json(result.body))
     .catch(e => {
-      console.error('Add payment error:', e);
+      logger.error('Add payment error:', e);
       res.status(500).json({ success: false, error: e.message });
     });
 });
@@ -276,7 +277,7 @@ router.post('/create', (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (e) {
-    console.error('Create debt error:', e);
+    logger.error('Create debt error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -305,7 +306,7 @@ router.post('/adjust', (req, res) => {
 
     res.json({ success: true, data: { newDebt: result.newDebt } });
   } catch (e) {
-    console.error('Adjust debt error:', e);
+    logger.error('Adjust debt error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -323,7 +324,7 @@ router.post('/recalc', (req, res) => {
     const result = DebtService.recalcDebt(parseInt(customerId));
     res.json({ success: true, data: result });
   } catch (e) {
-    console.error('Recalc debt error:', e);
+    logger.error('Recalc debt error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -366,7 +367,7 @@ router.post('/reverse-sale', (req, res) => {
 
     res.json({ success: true, data: result });
   } catch (e) {
-    console.error('Reverse sale debt error:', e);
+    logger.error('Reverse sale debt error:', e);
     res.status(500).json({ success: false, error: e.message });
   }
 });

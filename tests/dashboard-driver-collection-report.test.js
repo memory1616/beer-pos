@@ -85,7 +85,7 @@ function makeSaleItem(saleId, productName, quantity) {
 }
 
 /** Thêm chi tiết sản phẩm cho 1 phiếu giao (dùng cho cột "Giao hôm nay"). */
-function makeDeliveryItem(deliveryId, productName, deliveredQty) {
+function _makeDeliveryItem(deliveryId, productName, deliveredQty) {
   return db
     .prepare(
       `INSERT INTO delivery_record_items

@@ -8,7 +8,7 @@
  */
 const fs = require('fs');
 const p = 'public/css/unified.css';
-let s = fs.readFileSync(p, 'utf8');
+const s = fs.readFileSync(p, 'utf8');
 
 const lines = s.split(/\r?\n/);
 let removed = 0;

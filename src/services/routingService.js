@@ -4,6 +4,7 @@
  */
 
 const https = require('https');
+const logger = require('../utils/logger');
 
 // Simple in-memory cache
 const routeCache = new Map();
@@ -71,7 +72,7 @@ async function getRoute(origin, destination) {
     routeCache.set(cacheKey, { timestamp: Date.now(), data: result });
     return result;
   } catch (osrmErr) {
-    console.warn('[Routing] OSRM failed, trying Google:', osrmErr.message);
+    logger.warn('[Routing] OSRM failed, trying Google:', osrmErr.message);
     try {
       const result = await getGoogleRoute(origin, destination);
       routeCache.set(cacheKey, { timestamp: Date.now(), data: result });

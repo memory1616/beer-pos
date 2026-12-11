@@ -11,10 +11,7 @@
     settings: 'Cấu hình',
   };
 
-  let current = 'dashboard';
-
   function showPage(name) {
-    current = name;
     document.querySelectorAll('.nav-item').forEach((n) => {
       n.classList.toggle('active', n.dataset.page === name);
     });

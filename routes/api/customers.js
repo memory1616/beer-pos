@@ -252,7 +252,7 @@ router.post('/', (req, res) => {
     try {
       require('../../src/services/debt/DebtSepayService').ensureCustomerDebtCode(customerId);
     } catch (debtCodeErr) {
-      console.error('[CUSTOMER] Gán mã khách Sepay lỗi:', debtCodeErr.message);
+      logger.error('[CUSTOMER] Gán mã khách Sepay lỗi:', debtCodeErr.message);
     }
 
     // Assign devices (fridges) to the new customer
@@ -327,7 +327,7 @@ router.post('/', (req, res) => {
       try {
         getSalesStaffService().assignCustomer(customerId, parseInt(sales_id));
       } catch (e) {
-        console.error('Sales assignment error:', e.message);
+        logger.error('Sales assignment error:', e.message);
       }
     }
 
@@ -489,7 +489,7 @@ router.put('/:id', (req, res) => {
           }
         }
       } catch (e) {
-        console.error('Sales assignment error:', e.message);
+        logger.error('Sales assignment error:', e.message);
       }
     }
 

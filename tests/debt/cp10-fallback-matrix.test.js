@@ -35,7 +35,7 @@
  *  |11 | Unknown                  | Unknown     | KHÔNG gọi      |
  */
 
-const { describe, it, expect, beforeEach } = require('@jest/globals');
+const { describe, it, expect } = require('@jest/globals');
 const { FallbackProvider, DEFAULT_CHAIN } = require('../../src/services/notify/provider/FallbackProvider');
 const { BeerZaloHubAdapter } = require('../../src/services/notify/provider/BeerZaloHubAdapter');
 const { OmniCallAdapter } = require('../../src/services/notify/provider/OmniCallAdapter');

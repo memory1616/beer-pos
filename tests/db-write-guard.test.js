@@ -19,6 +19,7 @@ process.env.NODE_ENV = 'test';
 
 const path = require('path');
 const guard = require('../src/utils/dbWriteGuard');
+const logger = require('../src/utils/logger');
 
 describe('A. checkWriteAllowed — ma trận quyền ghi', () => {
   test('NODE_ENV=test → luôn được phép (test dùng DB bản sao)', () => {
@@ -158,7 +159,7 @@ describe('C. assertDatabaseWritable — không làm app fail', () => {
   });
 
   test('dev không DB_PATH → CẢNH BÁO nhưng không chặn', () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => {});
     const res = guard.assertDatabaseWritable(guard.PROD_DB_PATH, { env: {} });
     expect(res.allowed).toBe(true);
     expect(warn).toHaveBeenCalled();
@@ -166,7 +167,7 @@ describe('C. assertDatabaseWritable — không làm app fail', () => {
   });
 
   test('dev có DB_PATH → cho phép, không cảnh báo', () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = jest.spyOn(logger, 'warn').mockImplementation(() => {});
     guard.assertDatabaseWritable('/tmp/x.sqlite', { env: { DB_PATH: '/tmp/x.sqlite' } });
     expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();

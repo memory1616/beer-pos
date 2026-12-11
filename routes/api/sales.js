@@ -316,7 +316,7 @@ router.post('/', async (req, res) => {
   }
 
   // ========== PRE-VALIDATION ==========
-  console.log('[SALE POST] Body:', JSON.stringify(req.body, null, 2));
+  logger.info('[SALE POST] Body:', JSON.stringify(req.body, null, 2));
   if (!items || !Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: 'Danh sách sản phẩm trống' });
   }
@@ -329,7 +329,7 @@ router.post('/', async (req, res) => {
     }
   }
 
-  console.log('[SALE CREATE]', { customerId, itemsCount: items.length, items: items });
+  logger.info('[SALE CREATE]', { customerId, itemsCount: items.length, items: items });
 
   // ═══════════════════════════════════════════════════════════════════════
   // CHẶN ĐƠN TRÙNG — 1 KHÁCH / 1 NGÀY GIAO = 1 ĐƠN
@@ -604,10 +604,10 @@ router.post('/', async (req, res) => {
         if (newShopCheck.eligible) {
           // Nhãn đơn thuộc tháng mở quán — KHÔNG kèm lít tặng.
           promoInfo = { freeGold: 0, freeBlack: 0, totalFree: 0, promoType: 'NEW_SHOP' };
-          console.log('[NEW SHOP] Đơn thuộc tháng mở quán — thưởng sẽ trả ở đơn đầu tiên tháng sau');
+          logger.info('[NEW SHOP] Đơn thuộc tháng mở quán — thưởng sẽ trả ở đơn đầu tiên tháng sau');
         }
       } else {
-        console.log('[PROMO] Customer', customerId, 'has promotions disabled — skipping new shop promo');
+        logger.info('[PROMO] Customer', customerId, 'has promotions disabled — skipping new shop promo');
       }
     }
 
@@ -703,7 +703,7 @@ router.post('/', async (req, res) => {
             const bizMonth = Number(bizParts[1]);
             PromotionService.updateCustomerMonthlyStats(customerId, paidLiters, bizYear, bizMonth, yellowLiters, blackLiters);
           } else {
-            console.log('[PROMO] Customer', customerId, 'has promotions disabled — skipping monthly stats update');
+            logger.info('[PROMO] Customer', customerId, 'has promotions disabled — skipping monthly stats update');
           }
         } else if (paidLiters > 0 && preorderDate) {
           logger.info('[api/sales] pre-order — sản lượng chờ tới ngày giao', {
@@ -806,7 +806,7 @@ router.post('/', async (req, res) => {
       try {
         db.prepare('UPDATE sales SET is_credit = 1 WHERE id = ?').run(saleId);
       } catch (debtMarkErr) {
-        console.error('[SALE DEBT] Mark credit sale error:', debtMarkErr.message);
+        logger.error('[SALE DEBT] Mark credit sale error:', debtMarkErr.message);
       }
 
       debtResult = DebtOnCreateService.recordOrderDebtSafely({
@@ -817,14 +817,14 @@ router.post('/', async (req, res) => {
       });
 
       if (!debtResult || !debtResult.success) {
-        console.error(
+        logger.error(
           '[SALE DEBT] Ghi nợ thất bại:',
           debtResult && debtResult.error ? debtResult.error : 'unknown'
         );
       } else if (debtResult.skipped) {
-        console.log('[SALE DEBT] Bỏ qua ghi nợ:', debtResult.reason);
+        logger.info('[SALE DEBT] Bỏ qua ghi nợ:', debtResult.reason);
       } else {
-        console.log(
+        logger.info(
           '[SALE DEBT] Đã ghi nợ:',
           debtResult.transactionId,
           'số dư mới =',
@@ -833,7 +833,7 @@ router.post('/', async (req, res) => {
       }
     }
 
-    console.log('[SALE CREATED]', { saleId, itemsInserted: saleItems.length, total, profit, debt: !!debtResult, promo: promoInfo });
+    logger.info('[SALE CREATED]', { saleId, itemsInserted: saleItems.length, total, profit, debt: !!debtResult, promo: promoInfo });
 
     // ========== GHI NHẬN ĐÃ TRẢ THƯỞNG VÀO ĐƠN HÀNG ĐẦU TIÊN TRONG THÁNG ==========
     // Mô hình mới (2026-12-01): bia thưởng đã được ÁP DỤNG NGAY TRONG ĐƠN
@@ -870,7 +870,7 @@ router.post('/', async (req, res) => {
       })();
 
       if (!isRewardMonthValid) {
-        console.log('[AUTO REWARD] Bo qua vi thang tra thuong (thang', rewardMonth.getMonth() + 1, '/', rewardMonth.getFullYear(), ') nam ngoai thoi gian KM');
+        logger.info('[AUTO REWARD] Bo qua vi thang tra thuong (thang', rewardMonth.getMonth() + 1, '/', rewardMonth.getFullYear(), ') nam ngoai thoi gian KM');
       } else {
         const rewardMonthNum = rewardMonth.getMonth() + 1;
         const rewardYear = rewardMonth.getFullYear();
@@ -879,7 +879,7 @@ router.post('/', async (req, res) => {
         const program = PromotionService.determinePromotionProgram(customerId, rewardYear, rewardMonthNum);
 
         if (program === 'NONE') {
-          console.log('[AUTO REWARD] Bo qua vi khach', customerId, 'khong du dieu kien thuong thang', rewardMonthNum, '/', rewardYear);
+          logger.info('[AUTO REWARD] Bo qua vi khach', customerId, 'khong du dieu kien thuong thang', rewardMonthNum, '/', rewardYear);
         } else {
           // QUAN TRỌNG: Dùng reward_history thay vì sales.promo_type vì khi xóa đơn,
           // promo_type bị reset nhưng reward_history cũng bị xóa → kiểm tra chính xác hơn
@@ -902,11 +902,11 @@ router.post('/', async (req, res) => {
                 source: program === 'NEW_CUSTOMER' ? 'NEW_SHOP_BONUS' : 'MONTHLY_BONUS',
               });
               if (autoRewardResult && autoRewardResult.success) {
-                console.log('[AUTO REWARD] Da ghi nhan tra thuong vao don', customerId, ': y=' + (rewardInfo.yellowReward || 0) + 'L b=' + (rewardInfo.blackReward || 0) + 'L - thang', rewardInfo.rewardMonth, '/', rewardInfo.rewardYear);
+                logger.info('[AUTO REWARD] Da ghi nhan tra thuong vao don', customerId, ': y=' + (rewardInfo.yellowReward || 0) + 'L b=' + (rewardInfo.blackReward || 0) + 'L - thang', rewardInfo.rewardMonth, '/', rewardInfo.rewardYear);
               }
             }
           } else {
-            console.log('[AUTO REWARD] Bo qua vi khach', customerId, 'da co reward_history thang', rewardMonthNum, '/', rewardYear);
+            logger.info('[AUTO REWARD] Bo qua vi khach', customerId, 'da co reward_history thang', rewardMonthNum, '/', rewardYear);
           }
         }
       }
@@ -961,7 +961,7 @@ router.post('/', async (req, res) => {
         : null,
     });
   } catch (err) {
-    console.error('[SALE ERROR]', err);
+    logger.error('[SALE ERROR]', err);
     logger.error('Sale error', { error: err.message, stack: err.stack });
     res.status(500).json({ error: 'Sale failed: ' + err.message });
   }
@@ -1297,7 +1297,7 @@ router.get('/export', (req, res) => {
     const saleItems = db.prepare('SELECT * FROM sale_items').all();
     res.json({ sales, sale_items: saleItems });
   } catch (err) {
-    console.error('[EXPORT ERROR]', err);
+    logger.error('[EXPORT ERROR]', err);
     res.status(500).json({ error: 'Export failed: ' + err.message });
   }
 });
@@ -1722,26 +1722,26 @@ router.post('/:id/return-items', (req, res) => {
 // DELETE /api/sales/:id - Xóa hóa đơn và hoàn kho (SOFT-DELETE)
 router.delete('/:id', (req, res) => {
   const saleId = req.params.id;
-  console.log('[ORDER DELETE] 🚀 DELETE /api/sales/' + saleId + ' called');
+  logger.info('[ORDER DELETE] 🚀 DELETE /api/sales/' + saleId + ' called');
 
   try {
     const result = deleteSaleRestoringInventory(saleId);
 
     if (!result.ok) {
       if (result.code === 'not_found') {
-        console.log('[ORDER DELETE] ❌ Sale not found:', saleId);
+        logger.info('[ORDER DELETE] ❌ Sale not found:', saleId);
         return res.status(404).json({ error: 'Không tìm thấy hóa đơn' });
       }
       if (result.code === 'already_deleted') {
-        console.log('[ORDER DELETE] ⚠️ Sale already deleted:', saleId);
+        logger.info('[ORDER DELETE] ⚠️ Sale already deleted:', saleId);
         return res.status(400).json({ error: 'Hóa đơn đã được xóa trước đó' });
       }
       if (result.code === 'returned') {
-        console.log('[ORDER DELETE] ⚠️ Sale already returned:', saleId);
+        logger.info('[ORDER DELETE] ⚠️ Sale already returned:', saleId);
         return res.status(400).json({ error: 'Hóa đơn đã được trả hàng trước đó' });
       }
       if (result.code === 'transaction_failed') {
-        console.log('[ORDER DELETE] ❌ Transaction failed:', saleId);
+        logger.info('[ORDER DELETE] ❌ Transaction failed:', saleId);
         return res.status(500).json({ error: 'Xóa hóa đơn thất bại - transaction error' });
       }
       return res.status(500).json({ error: 'Xóa hóa đơn thất bại' });
@@ -1755,7 +1755,7 @@ router.delete('/:id', (req, res) => {
     if (saleBeforeDelete && saleBeforeDelete.customer_id) {
       const debtResult = DebtService.reverseDebtForSale(parseInt(saleId, 10));
       if (debtResult.success && debtResult.refundedAmount > 0) {
-        console.log('[ORDER DELETE] Debt reversed for sale', saleId, ':', debtResult.refundedAmount);
+        logger.info('[ORDER DELETE] Debt reversed for sale', saleId, ':', debtResult.refundedAmount);
         const io = req.app.get('io');
         if (io) {
           io.to('admin').emit('debt:updated', {
@@ -1769,7 +1769,7 @@ router.delete('/:id', (req, res) => {
     }
 
     // CRITICAL: Emit events để tất cả clients refresh
-    console.log('[ORDER DELETE] ✅ Emitting events after successful soft-delete');
+    logger.info('[ORDER DELETE] ✅ Emitting events after successful soft-delete');
     socketServer.emitOrderDeleted(parseInt(saleId, 10));
     socketServer.emitInventoryUpdated();
     socketServer.emitReportUpdated({ reason: 'sale_deleted', saleId: parseInt(saleId, 10) });
@@ -1831,10 +1831,10 @@ router.post('/:id/restore', (req, res) => {
       }
       db.prepare('UPDATE sales SET delivery_status = NULL WHERE id = ?').run(saleId);
       if (drIds.length) {
-        console.log('[Sales] Cleaned stale delivery_records on restore:', saleId, drIds.length);
+        logger.info('[Sales] Cleaned stale delivery_records on restore:', saleId, drIds.length);
       }
     } catch (drErr) {
-      console.error('[Sales] Clean delivery_records on restore error:', drErr.message);
+      logger.error('[Sales] Clean delivery_records on restore error:', drErr.message);
     }
 
     // B8: Rebuild customer_monthly_stats sau khi restore để đảm bảo
@@ -2274,7 +2274,7 @@ router.put('/:id', (req, res) => {
 
     // ⚠️ Side-effect ngoài DB (không rollback được) → đặt SAU transaction.
     if (kegUpdate) {
-      console.log(`[SALE UPDATE] Keg balance: customer=${customerId}, delta=${kegUpdate.deltaDeliver}, newBalance=${kegUpdate.newKegBalance}`);
+      logger.info(`[SALE UPDATE] Keg balance: customer=${customerId}, delta=${kegUpdate.deltaDeliver}, newBalance=${kegUpdate.newKegBalance}`);
       const io = req.app.get('io');
       if (io) io.to('admin').emit('keg:updated', {});
     }
@@ -2335,7 +2335,7 @@ router.put('/:id', (req, res) => {
           }
         );
         if (debtAdjust && debtAdjust.success && !debtAdjust.skipped) {
-          console.log('[SALE UPDATE] Debt adjusted for sale', saleId, ': diff=', debtAdjust.diff);
+          logger.info('[SALE UPDATE] Debt adjusted for sale', saleId, ': diff=', debtAdjust.diff);
           const io = req.app.get('io');
           if (io) {
             io.to('admin').emit('debt:updated', {
@@ -2347,7 +2347,7 @@ router.put('/:id', (req, res) => {
           }
         }
       } catch (debtErr) {
-        console.error('[SALE UPDATE] Debt adjust error:', debtErr.message);
+        logger.error('[SALE UPDATE] Debt adjust error:', debtErr.message);
       }
     }
 

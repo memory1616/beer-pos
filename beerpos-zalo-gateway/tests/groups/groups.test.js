@@ -218,7 +218,7 @@ describe('Group mapping (API)', () => {
 
   // ── Audit ─────────────────────────────────────────────────────────────────
   test('thao tac quan trong duoc audit', async () => {
-    const created = await request(app)
+    await request(app)
       .post('/api/groups')
       .set(adminHeaders())
       .send({ customerId: 'KH001', groupId: 'GROUP001' });

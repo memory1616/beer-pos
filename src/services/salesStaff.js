@@ -6,7 +6,7 @@ let logger;
 try {
   logger = require('../../src/utils/logger');
 } catch (e) {
-  logger = { info: console.log, error: console.error };
+  logger = { info: () => {}, error: () => {} };
 }
 
 const SalesStaffService = {

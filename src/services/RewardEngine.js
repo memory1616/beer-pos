@@ -23,6 +23,7 @@
 
 const db = require('../../database');
 const { computeOrderRewardPlan } = require('./rewardDeduction');
+const logger = require('../utils/logger');
 
 class RewardEngine {
   /**
@@ -40,7 +41,7 @@ class RewardEngine {
     try {
       info = PromotionService.getRewardForPrevMonth(customerId);
     } catch (e) {
-      console.error('[RewardEngine] resolveEntitlements error:', e.message);
+      logger.error('[RewardEngine] resolveEntitlements error:', e.message);
       return { eligible: false, yellowReward: 0, blackReward: 0, totalReward: 0, tier: null, month: null, year: null };
     }
     if (!info || !info.eligible) {
@@ -230,7 +231,7 @@ class RewardEngine {
     try {
       return tx();
     } catch (e) {
-      console.error('[RewardEngine] recordClaim error:', e.message);
+      logger.error('[RewardEngine] recordClaim error:', e.message);
       return { success: false, error: e.message };
     }
   }

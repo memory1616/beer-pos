@@ -15,7 +15,7 @@ const serverSrc = fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8');
 const layoutSrc = fs.readFileSync(path.join(ROOT, 'public', 'js', 'layout.js'), 'utf8');
 const swRegisterSrc = fs.readFileSync(path.join(ROOT, 'public', 'js', 'sw-register.js'), 'utf8');
 
-function ttlOf(src, name) {
+function ttlOf(src, _name) {
   const m = src.match(/RELOAD_TTL\s*=\s*([^;]+);/);
   return m ? m[1].trim() : null;
 }

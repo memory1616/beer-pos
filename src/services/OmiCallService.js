@@ -31,7 +31,6 @@
  *  - Không log API key/token ra log.
  */
 
-const db = require('../../database');
 const { setSetting } = require('../utils/settings');
 const { getSettingStringKeepEmpty: getSetting } = require('../utils/settings');
 const logger = require('../utils/logger');

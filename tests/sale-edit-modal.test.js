@@ -68,7 +68,7 @@ describe('Modal sửa đơn — CSS', () => {
 
 // ── Lấy riêng phần thân hàm để assert theo hành vi, không theo vị trí ──
 function fnBody(src, name, maxLen) {
-  var idx = src.indexOf('function ' + name);
+  const idx = src.indexOf('function ' + name);
   expect(idx).toBeGreaterThan(-1);
   return src.slice(idx, idx + (maxLen || 2000));
 }
@@ -82,25 +82,25 @@ describe('Modal sửa đơn — JS wiring', () => {
   });
 
   test('openEditSale chỉ mở modal, KHÔNG gán saleState.items', () => {
-    var body = fnBody(salesJs, 'openEditSale(', 900);
+    const body = fnBody(salesJs, 'openEditSale(', 900);
     expect(body).toContain('openEditSaleModal');
     expect(body).not.toContain('saleState.items =');
     expect(body).not.toContain('saleState.customerId =');
   });
 
   test('openEditSaleModal no-op an toàn khi thiếu DOM (Driver Portal)', () => {
-    var body = fnBody(salesJs, 'openEditSaleModal', 900);
+    const body = fnBody(salesJs, 'openEditSaleModal', 900);
     expect(body).toMatch(/getElementById\('saleEditModal'\)/);
     expect(body).toMatch(/if\s*\(\s*!modal\s*\)/);
   });
 
   test('openEditSaleModal dùng state riêng, không đụng saleState', () => {
-    var body = fnBody(salesJs, 'openEditSaleModal', 2600);
+    const body = fnBody(salesJs, 'openEditSaleModal', 2600);
     expect(body).not.toContain('saleState');
   });
 
   test('saveEditSaleModal gọi PUT /api/sales/:id với customerId + items', () => {
-    var body = fnBody(salesJs, 'saveEditSaleModal', 3000);
+    const body = fnBody(salesJs, 'saveEditSaleModal', 3000);
     expect(body).toContain("'/api/sales/'");
     expect(body).toContain("method: 'PUT'");
     expect(body).toContain('customerId');
@@ -113,17 +113,17 @@ describe('Modal sửa đơn — JS wiring', () => {
   });
 
   test('đơn đã gắn thưởng → khoá modal ngay khi mở (disable nút Lưu)', () => {
-    var body = fnBody(salesJs, 'isSaleRewardLocked', 700);
+    const body = fnBody(salesJs, 'isSaleRewardLocked', 700);
     expect(body).toContain('MONTHLY_BONUS');
     expect(body).toContain('NEW_SHOP_BONUS');
     expect(body).toContain('reward_liters_used');
 
     // Nút Lưu được điều khiển bởi updateEditModalSaveState() (tách riêng).
-    var saveState = fnBody(salesJs, 'updateEditModalSaveState', 1200);
+    const saveState = fnBody(salesJs, 'updateEditModalSaveState', 1200);
     expect(saveState).toContain('saleEditSaveBtn');
     expect(saveState).toContain('locked');
 
-    var render = fnBody(salesJs, 'renderEditModal', 4000);
+    const render = fnBody(salesJs, 'renderEditModal', 4000);
     expect(render).toContain('updateEditModalSaveState');
     expect(render).toContain('locked');
   });

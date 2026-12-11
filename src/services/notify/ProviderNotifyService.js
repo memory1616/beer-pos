@@ -290,7 +290,7 @@ function buildTestId(convId) {
  * @param {object} [opts]
  * @returns {Promise<{success:boolean, message?:string, error?:string}>}
  */
-async function testConnection(opts = {}) {
+async function testConnection(_opts = {}) {
   if (!usesBeerZaloHub()) {
     // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
     return {
@@ -323,7 +323,7 @@ async function testConnection(opts = {}) {
  * @param {object} [opts]
  * @returns {Promise<{success:boolean, data:object}>}
  */
-async function probeSendEndpoints(opts = {}) {
+async function probeSendEndpoints(_opts = {}) {
   if (!usesBeerZaloHub()) {
     // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
     return {

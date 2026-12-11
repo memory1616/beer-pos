@@ -6,6 +6,7 @@ const {
   redactSettings,
   REDACTED_PLACEHOLDER
 } = require('../../middleware/settings-redaction');
+const logger = require('../../src/utils/logger');
 
 // GET /api/settings - Get all settings
 //
@@ -122,7 +123,7 @@ router.get('/qr-config', (req, res) => {
 
     res.json(config);
   } catch (err) {
-    console.error('Error getting QR config:', err);
+    logger.error('Error getting QR config:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -152,7 +153,7 @@ router.post('/qr-config', (req, res) => {
 
     res.json({ success: true });
   } catch (err) {
-    console.error('Error saving QR config:', err);
+    logger.error('Error saving QR config:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -170,7 +171,7 @@ router.get('/qr-accounts', (req, res) => {
     `).all();
     res.json(rows);
   } catch (err) {
-    console.error('Error listing QR accounts:', err);
+    logger.error('Error listing QR accounts:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -187,7 +188,7 @@ router.get('/qr-accounts/active', (req, res) => {
     `).all();
     res.json(rows);
   } catch (err) {
-    console.error('Error listing active QR accounts:', err);
+    logger.error('Error listing active QR accounts:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -258,7 +259,7 @@ router.post('/qr-accounts', (req, res) => {
 
     res.json({ success: true, id: result.lastInsertRowid });
   } catch (err) {
-    console.error('Error creating QR account:', err);
+    logger.error('Error creating QR account:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -290,7 +291,7 @@ router.put('/qr-accounts/:id', (req, res) => {
 
     res.json({ success: true });
   } catch (err) {
-    console.error('Error updating QR account:', err);
+    logger.error('Error updating QR account:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -305,7 +306,7 @@ router.delete('/qr-accounts/:id', (req, res) => {
     if (result.changes === 0) return res.status(404).json({ error: 'QR account not found' });
     res.json({ success: true });
   } catch (err) {
-    console.error('Error deleting QR account:', err);
+    logger.error('Error deleting QR account:', err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -328,7 +329,7 @@ router.post('/qr-accounts/reorder', (req, res) => {
 
     res.json({ success: true });
   } catch (err) {
-    console.error('Error reordering QR accounts:', err);
+    logger.error('Error reordering QR accounts:', err);
     res.status(500).json({ error: err.message });
   }
 });

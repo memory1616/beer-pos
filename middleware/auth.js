@@ -96,12 +96,13 @@ function dbDeleteSession(token) {
 // ==================== AUTHENTICATION ====================
 // Token is returned to client on login and stored in localStorage.
 const crypto = require('crypto');
+const logger = require('../src/utils/logger');
 
 // Config from env (ADMIN_PASSWORD MUST be set in .env for security)
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 if (!ADMIN_PASSWORD) {
-  console.error('FATAL: ADMIN_PASSWORD is not set in environment variables.');
-  console.error('Please set ADMIN_PASSWORD in your .env file.');
+  logger.error('FATAL: ADMIN_PASSWORD is not set in environment variables.');
+  logger.error('Please set ADMIN_PASSWORD in your .env file.');
   // Trong môi trường test: không kill process (test chỉ cần role DRIVER)
   if (process.env.NODE_ENV !== 'test') {
     process.exit(1);
@@ -111,11 +112,11 @@ if (!ADMIN_PASSWORD) {
 // SECURITY: Warn if using weak/default password
 const WEAK_PASSWORDS = ['admin', 'password', '123456', 'admin123', 'zxcasd123'];
   if (ADMIN_PASSWORD && WEAK_PASSWORDS.includes(ADMIN_PASSWORD.toLowerCase())) {
-    console.warn('WARNING: Using a weak password is not recommended for production!');
-    console.warn('Please change ADMIN_PASSWORD to a strong, unique value.');
+    logger.warn('WARNING: Using a weak password is not recommended for production!');
+    logger.warn('Please change ADMIN_PASSWORD to a strong, unique value.');
     if (process.env.NODE_ENV === 'production') {
-      console.error('FATAL: Weak password detected in production environment!');
-      console.error('Please set a strong ADMIN_PASSWORD in your .env file.');
+      logger.error('FATAL: Weak password detected in production environment!');
+      logger.error('Please set a strong ADMIN_PASSWORD in your .env file.');
       process.exit(1);
     }
   }

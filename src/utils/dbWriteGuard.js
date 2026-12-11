@@ -34,6 +34,7 @@
 
 const path = require('path');
 const fs = require('fs');
+const logger = require('./logger');
 
 // ROOT = thư mục gốc project (src/utils → ../..)
 const ROOT = path.join(__dirname, '..', '..');
@@ -175,7 +176,7 @@ function requireSafeDb(opts = {}) {
   }
 
   if (check.forced) {
-    console.warn(
+    logger.warn(
       `[DB GUARD] ⚠️  ĐÃ VƯỢT KHOÁ GHI DB VẬN HÀNH (${ALLOW_PROD_FLAG}) — ` +
         `${opts.context || 'script'}: ${check.reason}`
     );
@@ -206,7 +207,7 @@ function assertDatabaseWritable(dbPath, opts = {}) {
   // dev/staging. Đây là tình huống RỦI RO cao (script/migration chạy ngoài ý muốn).
   // → CẢNH BÁO mạnh, KHÔNG chặn (để dev vẫn chạy app bình thường).
   if (!env.DB_PATH) {
-    console.warn(
+    logger.warn(
       '[DB GUARD] ⚠️  Đang mở DB vận hành (database.sqlite) mà KHÔNG có DB_PATH.\n' +
         '           Mọi script/migration ngoài ý muốn sẽ GHI vào dữ liệu thật.\n' +
         '           → Đặt DB_PATH=<bản sao> khi chạy script kiểm thử.'

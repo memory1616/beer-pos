@@ -18,7 +18,6 @@
  * Rollback: chỉ cần đổi `settings.debt_notify_provider` về 'omicall'.
  */
 
-const db = require('../../../database');
 const { setSetting } = require('../../utils/settings');
 const { getSettingStringKeepEmpty: getSetting } = require('../../utils/settings');
 const logger = require('../../utils/logger');

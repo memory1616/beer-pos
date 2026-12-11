@@ -14,7 +14,7 @@
 process.env.NODE_ENV = 'test';
 
 const db = require('../database');
-const { PromotionService } = require('../src/services');
+const { PromotionService: _PromotionService } = require('../src/services');
 const PreOrderService = require('../src/services/PreOrderService');
 
 jest.setTimeout(30000);

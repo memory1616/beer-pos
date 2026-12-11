@@ -34,8 +34,6 @@
  *    quả) → đảm bảo lỗi provider không làm hỏng nghiệp vụ thanh toán.
  */
 
-const logger = require('../../../utils/logger');
-
 // ── Delivery status chuẩn hoá ────────────────────────────────────────────────
 const DELIVERY_STATUS = {
   /** Provider đã nhận yêu cầu (chưa chắc đã tới nhóm). */

@@ -5,7 +5,6 @@
  * KHONG bao gio cham vao database.sqlite cua BeerPOS.
  */
 const fs = require('fs');
-const os = require('os');
 const path = require('path');
 
 const TEST_DB_DIR = path.join(__dirname, '..', 'data', 'test');
