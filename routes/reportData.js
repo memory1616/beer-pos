@@ -350,11 +350,22 @@ router.get('/data', (req, res) => {
         "(SELECT COUNT(*) FROM purchase_items WHERE purchase_id = p.id) as item_count " +
         "FROM purchases p WHERE p.archived = 0 AND " + purchaseDateCond + " ORDER BY datetime(" + purchaseDateCol + ") DESC"
       ).all(...dateParams);
+      // Tránh N+1: một query lấy items cho TẤT CẢ purchase rồi gom theo purchase_id.
+      const purchaseIds = purchases.map((p) => p.id);
+      const purchaseItemsById = new Map();
+      if (purchaseIds.length) {
+        const ph = purchaseIds.map(() => '?').join(',');
+        const itemRows = db.prepare(
+          "SELECT pi.purchase_id, pi.product_id, pr.name as product_name, pi.quantity, pi.unit_price, pi.total_price " +
+          "FROM purchase_items pi JOIN products pr ON pr.id = pi.product_id WHERE pi.purchase_id IN (" + ph + ")"
+        ).all(...purchaseIds);
+        for (const row of itemRows) {
+          if (!purchaseItemsById.has(row.purchase_id)) purchaseItemsById.set(row.purchase_id, []);
+          purchaseItemsById.get(row.purchase_id).push(row);
+        }
+      }
       for (let pi = 0; pi < purchases.length; pi++) {
-        purchases[pi].items = db.prepare(
-          "SELECT pi.product_id, pr.name as product_name, pi.quantity, pi.unit_price, pi.total_price " +
-          "FROM purchase_items pi JOIN products pr ON pr.id = pi.product_id WHERE pi.purchase_id = ?"
-        ).all(purchases[pi].id);
+        purchases[pi].items = purchaseItemsById.get(purchases[pi].id) || [];
       }
     } catch(e) {
       logger.error('[REPORT] Purchases query error:', e.message);

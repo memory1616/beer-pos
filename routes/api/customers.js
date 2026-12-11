@@ -262,14 +262,16 @@ router.post('/', (req, res) => {
 
     if (numHorizontal > 0) {
       const available = db.prepare(`SELECT id FROM devices WHERE type = 'horizontal' AND status = 'available' LIMIT ?`).all(numHorizontal);
+      const assign = db.prepare(`UPDATE devices SET status = 'in_use', customer_id = ?, assigned_date = ? WHERE id = ?`);
       for (const device of available) {
-        db.prepare(`UPDATE devices SET status = 'in_use', customer_id = ?, assigned_date = ? WHERE id = ?`).run(customerId, now, device.id);
+        assign.run(customerId, now, device.id);
       }
     }
     if (numVertical > 0) {
       const available = db.prepare(`SELECT id FROM devices WHERE type = 'vertical' AND status = 'available' LIMIT ?`).all(numVertical);
+      const assign = db.prepare(`UPDATE devices SET status = 'in_use', customer_id = ?, assigned_date = ? WHERE id = ?`);
       for (const device of available) {
-        db.prepare(`UPDATE devices SET status = 'in_use', customer_id = ?, assigned_date = ? WHERE id = ?`).run(customerId, now, device.id);
+        assign.run(customerId, now, device.id);
       }
     }
 
@@ -413,6 +415,13 @@ router.put('/:id', (req, res) => {
 
     // Update devices (fridges) - assign or release based on difference
     const now = new Date().toISOString();
+    // Chuẩn bị sẵn câu lệnh UPDATE (tránh prepare lại trong vòng lặp).
+    const assignDevice = db.prepare(
+      "UPDATE devices SET status = 'in_use', customer_id = ?, assigned_date = ? WHERE id = ?"
+    );
+    const releaseDevice = db.prepare(
+      "UPDATE devices SET status = 'available', customer_id = NULL, assigned_date = NULL WHERE id = ?"
+    );
     
     // Handle horizontal fridge (tủ nằm)
     if (horizontalDiff > 0) {
@@ -424,9 +433,7 @@ router.put('/:id', (req, res) => {
       `).all(horizontalDiff);
       
       for (const device of availableDevices) {
-        db.prepare(`
-          UPDATE devices SET status = 'in_use', customer_id = ?, assigned_date = ? WHERE id = ?
-        `).run(id, now, device.id);
+        assignDevice.run(id, now, device.id);
       }
     } else if (horizontalDiff < 0) {
       // Release devices: find devices assigned to this customer
@@ -437,9 +444,7 @@ router.put('/:id', (req, res) => {
       `).all(id, Math.abs(horizontalDiff));
       
       for (const device of assignedDevices) {
-        db.prepare(`
-          UPDATE devices SET status = 'available', customer_id = NULL, assigned_date = NULL WHERE id = ?
-        `).run(device.id);
+        releaseDevice.run(device.id);
       }
     }
 
@@ -452,9 +457,7 @@ router.put('/:id', (req, res) => {
       `).all(verticalDiff);
       
       for (const device of availableDevices) {
-        db.prepare(`
-          UPDATE devices SET status = 'in_use', customer_id = ?, assigned_date = ? WHERE id = ?
-        `).run(id, now, device.id);
+        assignDevice.run(id, now, device.id);
       }
     } else if (verticalDiff < 0) {
       const assignedDevices = db.prepare(`
@@ -464,9 +467,7 @@ router.put('/:id', (req, res) => {
       `).all(id, Math.abs(verticalDiff));
       
       for (const device of assignedDevices) {
-        db.prepare(`
-          UPDATE devices SET status = 'available', customer_id = NULL, assigned_date = NULL WHERE id = ?
-        `).run(device.id);
+        releaseDevice.run(device.id);
       }
     }
 
