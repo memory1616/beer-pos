@@ -50,35 +50,43 @@ router.post('/', (req, res) => {
     }
     logger.debug('Purchase totals', { totalKegs, totalAmount });
 
-    // ========== BƯỚC 2: Tạo phiếu nhập ==========
-    const purchaseResult = db.prepare('INSERT INTO purchases (total_amount, note) VALUES (?, ?)').run(totalAmount, note || null);
-    const purchaseId = purchaseResult.lastInsertRowid;
-    logger.debug('Purchase created', { purchaseId, totalAmount });
-
-    // ========== BƯỚC 3: Thêm chi tiết và cập nhật tồn kho ==========
+    // ========== BƯỚC 2-4: Tạo phiếu + chi tiết + tồn kho + vỏ rỗng (1 transaction) ==========
+    // Nếu lỗi giữa chừng thì rollback toàn bộ → không có phiếu nhập "mồ"
+    // hay tồn kho bị cộng một nửa.
     const stmtInsertItem = db.prepare('INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)');
     const stmtStockIn = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
-    for (const item of resolvedItems) {
-      stmtInsertItem.run(purchaseId, item.resolvedProduct.id, item.qty, item.unitPrice, item.qty * item.unitPrice);
-      stmtStockIn.run(item.qty, item.resolvedProduct.id);
-    }
-    logger.debug('Product stock updated');
 
-    // ========== BƯỚC 4: Cập nhật vỏ rỗng ==========
-    //
-    // ⚠️ CHO PHÉP ÂM: lấy N vỏ BIA ĐẦY về từ nhà máy = N vỏ rỗng đi kèm.
-    //    Nếu trong kho chỉ có 500 vỏ rỗng mà lấy 1000 vỏ đầy về → rỗng = -500
-    //    (tạm ứng trước nhà máy). Số âm sẽ được bù dần khi thu vỏ rỗng từ khách.
-    //    Xem src/services/KegBalanceService.js.
-    let stats = db.prepare('SELECT empty_collected FROM keg_stats WHERE id = 1').get();
-    if (!stats) {
-      db.prepare('INSERT INTO keg_stats (id, inventory, empty_collected, customer_holding) VALUES (1, 0, 0, 0)').run();
-      stats = { empty_collected: 0 };
-    }
-    const currentEmpty = stats.empty_collected || 0;
-    const newEmpty = KegBalanceService.peekEmptyCollected(-totalKegs);
+    const purchaseTx = db.transaction(() => {
+      const purchaseResult = db.prepare('INSERT INTO purchases (total_amount, note) VALUES (?, ?)').run(totalAmount, note || null);
+      const purchaseId = purchaseResult.lastInsertRowid;
 
-    db.prepare('UPDATE keg_stats SET empty_collected = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1').run(newEmpty);
+      // ========== BƯỚC 3: Thêm chi tiết và cập nhật tồn kho ==========
+      for (const item of resolvedItems) {
+        stmtInsertItem.run(purchaseId, item.resolvedProduct.id, item.qty, item.unitPrice, item.qty * item.unitPrice);
+        stmtStockIn.run(item.qty, item.resolvedProduct.id);
+      }
+
+      // ========== BƯỚC 4: Cập nhật vỏ rỗng ==========
+      //
+      // ⚠️ CHO PHÉP ÂM: lấy N vỏ BIA ĐẦY về từ nhà máy = N vỏ rỗng đi kèm.
+      //    Nếu trong kho chỉ có 500 vỏ rỗng mà lấy 1000 vỏ đầy về → rỗng = -500
+      //    (tạm ứng trước nhà máy). Số âm sẽ được bù dần khi thu vỏ rỗng từ khách.
+      //    Xem src/services/KegBalanceService.js.
+      let stats = db.prepare('SELECT empty_collected FROM keg_stats WHERE id = 1').get();
+      if (!stats) {
+        db.prepare('INSERT INTO keg_stats (id, inventory, empty_collected, customer_holding) VALUES (1, 0, 0, 0)').run();
+        stats = { empty_collected: 0 };
+      }
+      const currentEmpty = stats.empty_collected || 0;
+      const newEmpty = KegBalanceService.peekEmptyCollected(-totalKegs);
+
+      db.prepare('UPDATE keg_stats SET empty_collected = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1').run(newEmpty);
+
+      return { purchaseId, currentEmpty, newEmpty };
+    });
+
+    const { purchaseId, currentEmpty, newEmpty } = purchaseTx();
+    logger.debug('Purchase created', { purchaseId, totalAmount });
     logger.debug('Empty kegs updated', { emptyBefore: currentEmpty, totalKegs, emptyAfter: newEmpty });
 
     if (totalKegs > 0) {

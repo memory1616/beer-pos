@@ -222,51 +222,62 @@ router.post('/multiple', (req, res) => {
       return res.status(400).json({ error: 'Danh sách sản phẩm không hợp lệ' });
     }
 
-    // Tạo phiếu nhập hàng
-    const purchaseResult = db.prepare('INSERT INTO purchases (total_amount, note) VALUES (?, ?)').run(totalAmount, note || 'Nhập kho');
-    const purchaseId = purchaseResult.lastInsertRowid;
-
-    // Cập nhật tồn kho và lưu chi tiết
+    // Tạo phiếu nhập + cập nhật tồn kho + vỏ rỗng trong MỘT transaction:
+    // nếu lỗi giữa chừng (vd. sản phẩm bị xoá) thì không để lại phiếu nhập
+    // "mồ" hay tồn kho lệch nửa vời.
     const updateStmt = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
     const insertItemStmt = db.prepare('INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)');
-    const results = [];
-
     const stmtGetProduct = db.prepare('SELECT * FROM products WHERE id = ?');
-    for (const item of validItems) {
-      updateStmt.run(item.quantity, item.productId);
-      insertItemStmt.run(purchaseId, item.productId, item.quantity, item.unitPrice, item.quantity * item.unitPrice);
-
-      const product = stmtGetProduct.get(item.productId);
-      if (product) {
-        results.push(product);
-      }
-    }
-
-    // ========== Cập nhật vỏ rỗng ==========
-    // Nhập hàng từ nhà máy: dùng vỏ rỗng đi đổi bia → empty_collected GIẢM
-    // ⚠️ CHO PHÉP ÂM: lấy N vỏ đầy về = N vỏ rỗng đi kèm. Nếu không đủ vỏ
-    //    rỗng để đổi → số âm (tạm ứng trước nhà máy). Xem KegBalanceService.
-    let totalKegs = 0;
     const stmtGetType = db.prepare('SELECT type FROM products WHERE id = ?');
-    for (const item of validItems) {
-      const product = stmtGetType.get(item.productId);
-      const productType = (product?.type || 'keg').toLowerCase();
-      if (['keg', 'box'].includes(productType)) {
-        totalKegs += item.quantity;
+
+    const importTx = db.transaction(() => {
+      const purchaseResult = db.prepare('INSERT INTO purchases (total_amount, note) VALUES (?, ?)').run(totalAmount, note || 'Nhập kho');
+      const purchaseId = purchaseResult.lastInsertRowid;
+
+      const results = [];
+      for (const item of validItems) {
+        updateStmt.run(item.quantity, item.productId);
+        insertItemStmt.run(purchaseId, item.productId, item.quantity, item.unitPrice, item.quantity * item.unitPrice);
+
+        const product = stmtGetProduct.get(item.productId);
+        if (product) {
+          results.push(product);
+        }
       }
-    }
+
+      // ========== Cập nhật vỏ rỗng ==========
+      // Nhập hàng từ nhà máy: dùng vỏ rỗng đi đổi bia → empty_collected GIẢM
+      // ⚠️ CHO PHÉP ÂM: lấy N vỏ đầy về = N vỏ rỗng đi kèm. Nếu không đủ vỏ
+      //    rỗng để đổi → số âm (tạm ứng trước nhà máy). Xem KegBalanceService.
+      let totalKegs = 0;
+      for (const item of validItems) {
+        const product = stmtGetType.get(item.productId);
+        const productType = (product?.type || 'keg').toLowerCase();
+        if (['keg', 'box'].includes(productType)) {
+          totalKegs += item.quantity;
+        }
+      }
+
+      let currentEmpty = 0;
+      let newEmpty = null;
+      if (totalKegs > 0) {
+        let stats = db.prepare('SELECT empty_collected FROM keg_stats WHERE id = 1').get();
+        if (!stats) {
+          db.prepare('INSERT INTO keg_stats (id, inventory, empty_collected, customer_holding) VALUES (1, 0, 0, 0)').run();
+          stats = { empty_collected: 0 };
+        }
+        currentEmpty = stats.empty_collected || 0;
+        newEmpty = KegBalanceService.peekEmptyCollected(-totalKegs);
+
+        db.prepare('UPDATE keg_stats SET empty_collected = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1').run(newEmpty);
+      }
+
+      return { purchaseId, results, totalKegs, currentEmpty, newEmpty };
+    });
+
+    const { purchaseId, results, totalKegs, currentEmpty, newEmpty } = importTx();
 
     if (totalKegs > 0) {
-      let stats = db.prepare('SELECT empty_collected FROM keg_stats WHERE id = 1').get();
-      if (!stats) {
-        db.prepare('INSERT INTO keg_stats (id, inventory, empty_collected, customer_holding) VALUES (1, 0, 0, 0)').run();
-        stats = { empty_collected: 0 };
-      }
-      const currentEmpty = stats.empty_collected || 0;
-      const newEmpty = KegBalanceService.peekEmptyCollected(-totalKegs);
-
-      db.prepare('UPDATE keg_stats SET empty_collected = ?, updated_at = CURRENT_TIMESTAMP WHERE id = 1').run(newEmpty);
-
       AuditService.logKeg({
         type: 'import',
         quantity: totalKegs,
