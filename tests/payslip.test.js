@@ -123,11 +123,11 @@ describe('Payslip vietQR & transferContent', () => {
     });
     expect(url).toContain('img.vietqr.io/image/VCB-0123456789-');
     expect(url).toContain('amount=1734567');
-    expect(url).toContain('addInfo=Luong%20A%20T12%2F2026');
+    expect(url).toContain('addInfo=SEVQR%20Luong%20A%20T12%2F2026');
     expect(url).toContain('accountName=NGUYEN%20VAN%20A');
   });
 
-  test('QR VietinBank (ICB) có nội dung bắt đầu bằng SEVQR (SePay)', () => {
+  test('QR luôn có nội dung bắt đầu bằng SEVQR (SePay)', () => {
     const url = Payslip.vietQR({
       bankCode: 'ICB',
       accountNo: '107875230331',
@@ -138,15 +138,25 @@ describe('Payslip vietQR & transferContent', () => {
     expect(url).toContain('addInfo=SEVQR%20Chuyen%20tien');
   });
 
-  test('QR ngân hàng khác KHÔNG thêm SEVQR', () => {
+  test('QR ngân hàng khác CŨNG thêm SEVQR (không phụ thuộc ngân hàng)', () => {
     const url = Payslip.vietQR({
       bankCode: 'VCB',
       accountNo: '0123456789',
       amount: 100000,
       content: 'Chuyen tien',
     });
-    expect(url).toContain('addInfo=Chuyen%20tien');
-    expect(url).not.toContain('SEVQR');
+    expect(url).toContain('addInfo=SEVQR%20Chuyen%20tien');
+  });
+
+  test('nội dung đã có SEVQR thì không lặp tiền tố', () => {
+    const url = Payslip.vietQR({
+      bankCode: 'VCB',
+      accountNo: '0123456789',
+      amount: 100000,
+      content: 'SEVQR Chuyen tien',
+    });
+    expect(url).toContain('addInfo=SEVQR%20Chuyen%20tien');
+    expect(url).not.toContain('SEVQR%20SEVQR');
   });
 
   test('phiếu Sales có thông tin ngân hàng thì hiện QR', () => {

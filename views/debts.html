@@ -3025,9 +3025,9 @@
       content = content.replace(new RegExp('\\b' + claimState.debtCode + '\\b', 'gi'), '');
       content = (content.replace(/\s+/g, ' ').trim() + ' ' + claimState.debtCode).trim();
     }
-    // VietinBank (ICB): SePay chỉ nhận biến động số dư khi nội dung bắt đầu
-    // bằng "SEVQR" → luôn thêm tiền tố cho tài khoản VietinBank.
-    if (bankCode === 'ICB' && !/^SEVQR\b/i.test(content)) {
+    // SePay: nội dung PHẢI bắt đầu bằng "SEVQR" (mọi ngân hàng) thì mới
+    // nhận được thông báo biến động số dư.
+    if (!/^SEVQR\b/i.test(content)) {
       content = ('SEVQR ' + content).trim();
     }
     return 'https://img.vietqr.io/image/' + bankCode + '-' + accountNo + '-' + template +

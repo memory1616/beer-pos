@@ -695,11 +695,12 @@ function generateVietQR(invoice) {
     content = (content.replace(/\s+/g, ' ').trim() + ' ' + debtCode).trim();
   }
 
-  // ── VIETINBANK (ICB): bắt buộc nội dung bắt đầu bằng "SEVQR" ────────
-  // SePay chỉ nhận thông báo biến động số dư của VietinBank khi nội dung
-  // thanh toán bắt đầu bằng từ khoá SEVQR (VD: "SEVQR Chuyen tien").
+  // ── SEPAY: nội dung PHẢI bắt đầu bằng "SEVQR" ────────────────────────
+  // SePay chỉ nhận thông báo biến động số dư khi nội dung thanh toán bắt
+  // đầu bằng từ khoá SEVQR (VD: "SEVQR Chuyen tien") — áp dụng cho mọi
+  // ngân hàng để không phụ thuộc tài khoản nhận nào được chọn.
   // Thêm TRƯỚC khi cắt độ dài để phần cắt vẫn giữ tiền tố ở đầu.
-  if (String(bankCode).toUpperCase() === 'ICB' && !/^SEVQR\b/i.test(content)) {
+  if (!/^SEVQR\b/i.test(content)) {
     content = ('SEVQR ' + content).trim();
   }
 

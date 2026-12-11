@@ -61,9 +61,9 @@ var Payslip = (function () {
       '-compact2.png?amount=' + amount;
     if (input.content) {
       var content = String(input.content);
-      // VietinBank (ICB): SePay chỉ nhận biến động số dư khi nội dung bắt
-      // đầu bằng "SEVQR" → luôn thêm tiền tố cho tài khoản VietinBank.
-      if (bank === 'ICB' && !/^SEVQR\b/i.test(content)) content = ('SEVQR ' + content).trim();
+      // SePay: nội dung PHẢI bắt đầu bằng "SEVQR" (mọi ngân hàng) thì mới
+      // nhận được thông báo biến động số dư.
+      if (!/^SEVQR\b/i.test(content)) content = ('SEVQR ' + content).trim();
       url += '&addInfo=' + encodeURIComponent(content);
     }
     if (input.accountName) url += '&accountName=' + encodeURIComponent(String(input.accountName).toUpperCase());
