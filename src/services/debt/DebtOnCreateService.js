@@ -199,28 +199,33 @@ function recordDebtOnCreate(opts = {}) {
     const newRemaining = Math.max(0, value - newPaid);
     const status = newRemaining <= 0 ? 'paid' : 'pending';
 
-    if (proj) {
+    // Bảng chiếu `order_debts` + trạng thái thanh toán của đơn phải cùng
+    // commit/rollback (không để order_debts lệch với sales).
+    const syncProjectionTx = db.transaction(() => {
+      if (proj) {
+        db.prepare(
+          `UPDATE order_debts
+              SET original_amount = ?, paid_amount = ?, remaining_amount = ?, status = ?,
+                  updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?`
+        ).run(value, newPaid, newRemaining, status, proj.id);
+      } else {
+        db.prepare(
+          `INSERT INTO order_debts
+             (sale_id, customer_id, original_amount, paid_amount, remaining_amount, status)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        ).run(id, custId, value, newPaid, newRemaining, status);
+      }
+      // `sales.payment_status`: 'paid' nếu đơn đã được bù hết bằng tiền nợ lại,
+      // ngược lại 'unpaid' (giữ nguyên nếu đã 'paid' từ trước).
       db.prepare(
-        `UPDATE order_debts
-            SET original_amount = ?, paid_amount = ?, remaining_amount = ?, status = ?,
-                updated_at = CURRENT_TIMESTAMP
-          WHERE id = ?`
-      ).run(value, newPaid, newRemaining, status, proj.id);
-    } else {
-      db.prepare(
-        `INSERT INTO order_debts
-           (sale_id, customer_id, original_amount, paid_amount, remaining_amount, status)
-         VALUES (?, ?, ?, ?, ?, ?)`
-      ).run(id, custId, value, newPaid, newRemaining, status);
-    }
-    // `sales.payment_status`: 'paid' nếu đơn đã được bù hết bằng tiền nợ lại,
-    // ngược lại 'unpaid' (giữ nguyên nếu đã 'paid' từ trước).
-    db.prepare(
-      `UPDATE sales SET payment_status = ? WHERE id = ? AND payment_status != 'paid'`
-    ).run(status === 'paid' ? 'paid' : 'unpaid', id);
-    if (status === 'paid') {
-      db.prepare("UPDATE sales SET payment_status = 'paid' WHERE id = ?").run(id);
-    }
+        `UPDATE sales SET payment_status = ? WHERE id = ? AND payment_status != 'paid'`
+      ).run(status === 'paid' ? 'paid' : 'unpaid', id);
+      if (status === 'paid') {
+        db.prepare("UPDATE sales SET payment_status = 'paid' WHERE id = ?").run(id);
+      }
+    });
+    syncProjectionTx();
   } catch (e) {
     logger.error('[DEBT_ON_CREATE] update projection error', { saleId: id, error: e.message });
   }
