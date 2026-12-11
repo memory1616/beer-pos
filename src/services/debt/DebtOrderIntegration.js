@@ -207,12 +207,16 @@ function reverseOrderDebtForReconfirm(saleId, opts = {}) {
   try {
     const proj = db.prepare('SELECT * FROM order_debts WHERE sale_id = ?').get(id);
     if (proj) {
-      db.prepare(
-        `UPDATE order_debts
-            SET remaining_amount = ?, status = ?, updated_at = CURRENT_TIMESTAMP
-          WHERE id = ?`
-      ).run(0, 'pending', proj.id);
-      db.prepare("UPDATE sales SET payment_status = 'unpaid' WHERE id = ?").run(id);
+      // Bảng chiếu + trạng thái thanh toán của đơn phải cùng commit/rollback.
+      const syncTx = db.transaction(() => {
+        db.prepare(
+          `UPDATE order_debts
+              SET remaining_amount = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?`
+        ).run(0, 'pending', proj.id);
+        db.prepare("UPDATE sales SET payment_status = 'unpaid' WHERE id = ?").run(id);
+      });
+      syncTx();
     }
   } catch (e) {
     logger.error('[DEBT_ORDER] reverse reconfirm projection error', { saleId: id, error: e.message });
@@ -369,26 +373,30 @@ function recordOrderDebtOnDelivered(saleId, opts = {}) {
   // 7. Cập nhật bảng chiếu `order_debts` (cho UI cũ) + trạng thái thanh toán
   try {
     const proj = db.prepare('SELECT * FROM order_debts WHERE sale_id = ?').get(id);
-    if (proj) {
-      const newPaid = Math.min(proj.original_amount, proj.paid_amount || 0);
-      const newRemaining = Math.max(0, proj.original_amount - newPaid);
-      const status = newRemaining <= 0 ? 'paid' : 'partial';
-      db.prepare(
-        `UPDATE order_debts
-            SET original_amount = ?, remaining_amount = ?, status = ?,
-                updated_at = CURRENT_TIMESTAMP
-          WHERE id = ?`
-      ).run(proj.original_amount, newRemaining, status, proj.id);
-    } else {
-      db.prepare(
-        `INSERT INTO order_debts
-           (sale_id, customer_id, original_amount, paid_amount, remaining_amount, status)
-         VALUES (?, ?, ?, 0, ?, 'pending')`
-      ).run(id, sale.customer_id, owed.amountOwed, owed.amountOwed);
-    }
-    db.prepare("UPDATE sales SET payment_status = 'unpaid' WHERE id = ? AND payment_status = 'unpaid'").run(
-      id
-    );
+    // Bảng chiếu + trạng thái thanh toán của đơn phải cùng commit/rollback.
+    const updateProjectionTx = db.transaction(() => {
+      if (proj) {
+        const newPaid = Math.min(proj.original_amount, proj.paid_amount || 0);
+        const newRemaining = Math.max(0, proj.original_amount - newPaid);
+        const status = newRemaining <= 0 ? 'paid' : 'partial';
+        db.prepare(
+          `UPDATE order_debts
+              SET original_amount = ?, remaining_amount = ?, status = ?,
+                  updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?`
+        ).run(proj.original_amount, newRemaining, status, proj.id);
+      } else {
+        db.prepare(
+          `INSERT INTO order_debts
+             (sale_id, customer_id, original_amount, paid_amount, remaining_amount, status)
+           VALUES (?, ?, ?, 0, ?, 'pending')`
+        ).run(id, sale.customer_id, owed.amountOwed, owed.amountOwed);
+      }
+      db.prepare("UPDATE sales SET payment_status = 'unpaid' WHERE id = ? AND payment_status = 'unpaid'").run(
+        id
+      );
+    });
+    updateProjectionTx();
   } catch (e) {
     logger.error('[DEBT_ORDER] update projection error', { saleId: id, error: e.message });
   }
@@ -542,13 +550,17 @@ function adjustOrderDebtAfterChange(saleId, opts = {}) {
     if (proj) {
       const newRemaining = Math.max(0, owed.amountOwed);
       const status = newRemaining <= 0 ? 'paid' : 'partial';
-      db.prepare(
-        `UPDATE order_debts
-            SET original_amount = ?, remaining_amount = ?, status = ?,
-                updated_at = CURRENT_TIMESTAMP
-          WHERE id = ?`
-      ).run(owed.totalGross, newRemaining, status, proj.id);
-      db.prepare('UPDATE sales SET payment_status = ? WHERE id = ?').run(status, id);
+      // Bảng chiếu + trạng thái thanh toán của đơn phải cùng commit/rollback.
+      const adjustTx = db.transaction(() => {
+        db.prepare(
+          `UPDATE order_debts
+              SET original_amount = ?, remaining_amount = ?, status = ?,
+                  updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?`
+        ).run(owed.totalGross, newRemaining, status, proj.id);
+        db.prepare('UPDATE sales SET payment_status = ? WHERE id = ?').run(status, id);
+      });
+      adjustTx();
     }
   } catch (e) {
     logger.error('[DEBT_ORDER] adjust projection error', { saleId: id, error: e.message });
@@ -641,10 +653,14 @@ function reverseOrderDebt(saleId, opts = {}) {
 
   // Đánh dấu bảng chiếu (KHÔNG xoá vật lý — giữ dấu vết)
   try {
-    db.prepare(
-      "UPDATE order_debts SET status = 'cancelled', remaining_amount = 0, updated_at = CURRENT_TIMESTAMP WHERE sale_id = ?"
-    ).run(id);
-    db.prepare("UPDATE sales SET payment_status = 'cancelled' WHERE id = ?").run(id);
+    // Bảng chiếu + trạng thái thanh toán của đơn phải cùng commit/rollback.
+    const cancelTx = db.transaction(() => {
+      db.prepare(
+        "UPDATE order_debts SET status = 'cancelled', remaining_amount = 0, updated_at = CURRENT_TIMESTAMP WHERE sale_id = ?"
+      ).run(id);
+      db.prepare("UPDATE sales SET payment_status = 'cancelled' WHERE id = ?").run(id);
+    });
+    cancelTx();
   } catch (e) {
     logger.error('[DEBT_ORDER] reverse projection error', { saleId: id, error: e.message });
   }

@@ -42,22 +42,28 @@ const SalesStaffService = {
 
   // Tạo nhân viên mới
   create(data) {
-    const result = db.prepare(`
-      INSERT INTO sales_staff (name, phone, email, bank_code, bank_account, bank_account_name)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(
-      data.name,
-      data.phone || null,
-      data.email || null,
-      data.bankCode || null,
-      data.bankAccount || null,
-      data.bankAccountName || null
-    );
-    const staffId = result.lastInsertRowid;
-    
-    // Tạo cấu hình lương mặc định cho nhân viên mới
-    this.createDefaultSalaryConfig(staffId);
-    
+    // Nhân viên + cấu hình lương mặc định phải cùng commit/rollback.
+    const createTx = db.transaction(() => {
+      const result = db.prepare(`
+        INSERT INTO sales_staff (name, phone, email, bank_code, bank_account, bank_account_name)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(
+        data.name,
+        data.phone || null,
+        data.email || null,
+        data.bankCode || null,
+        data.bankAccount || null,
+        data.bankAccountName || null
+      );
+      const staffId = result.lastInsertRowid;
+
+      // Tạo cấu hình lương mặc định cho nhân viên mới
+      this.createDefaultSalaryConfig(staffId);
+      return staffId;
+    });
+
+    const staffId = createTx();
+
     return { id: staffId, ...data };
   },
 
@@ -69,12 +75,15 @@ const SalesStaffService = {
       WHERE product_type = 'all' AND active = 1 LIMIT 1
     `).get();
     const defaultSalary = globalConfig ? globalConfig.salary_per_liter : 1000;
-    
-    // Tạo config cho từng loại sản phẩm
-    ['keg', 'pet', 'box'].forEach(type => {
-      db.prepare('INSERT OR IGNORE INTO staff_salary_config (staff_id, product_type, salary_per_liter) VALUES (?, ?, ?)')
-        .run(staffId, type, defaultSalary);
+
+    // Tạo config cho từng loại sản phẩm trong 1 transaction.
+    const insertConfig = db.prepare('INSERT OR IGNORE INTO staff_salary_config (staff_id, product_type, salary_per_liter) VALUES (?, ?, ?)');
+    const seedTx = db.transaction(() => {
+      ['keg', 'pet', 'box'].forEach(type => {
+        insertConfig.run(staffId, type, defaultSalary);
+      });
     });
+    seedTx();
   },
 
   // Cập nhật nhân viên
@@ -105,21 +114,25 @@ const SalesStaffService = {
 
   // Gán khách hàng cho sales (ai mở cửa hàng)
   assignCustomer(customerId, salesId) {
-    // Kiểm tra đã gán chưa
-    const existing = db.prepare('SELECT * FROM customer_sales_assignments WHERE customer_id = ?').get(customerId);
-    
-    if (existing) {
-      // Cập nhật sales mới
-      db.prepare('UPDATE customer_sales_assignments SET sales_id = ?, assigned_at = CURRENT_TIMESTAMP WHERE customer_id = ?')
-        .run(salesId, customerId);
-    } else {
-      // Tạo mới
-      db.prepare('INSERT INTO customer_sales_assignments (customer_id, sales_id) VALUES (?, ?)')
-        .run(customerId, salesId);
-      
-      // Tạo hoa hồng mở cửa hàng (500.000đ)
-      this.createNewShopCommission(customerId, salesId);
-    }
+    // Gán khách + tạo hoa hồng mở cửa hàng phải cùng commit/rollback.
+    const assignTx = db.transaction(() => {
+      // Kiểm tra đã gán chưa
+      const existing = db.prepare('SELECT * FROM customer_sales_assignments WHERE customer_id = ?').get(customerId);
+
+      if (existing) {
+        // Cập nhật sales mới
+        db.prepare('UPDATE customer_sales_assignments SET sales_id = ?, assigned_at = CURRENT_TIMESTAMP WHERE customer_id = ?')
+          .run(salesId, customerId);
+      } else {
+        // Tạo mới
+        db.prepare('INSERT INTO customer_sales_assignments (customer_id, sales_id) VALUES (?, ?)')
+          .run(customerId, salesId);
+
+        // Tạo hoa hồng mở cửa hàng (500.000đ)
+        this.createNewShopCommission(customerId, salesId);
+      }
+    });
+    assignTx();
     return { success: true };
   },
 

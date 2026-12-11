@@ -1350,23 +1350,28 @@ function allocateToOrders(customerId, amount) {
       )
       .all(customerId);
 
-    for (const od of unpaidOrders) {
-      if (remaining <= 0) break;
-      const toApply = Math.min(remaining, od.remaining_amount || 0);
-      if (toApply <= 0) continue;
-      const newPaid = (od.paid_amount || 0) + toApply;
-      const newRemaining = Math.max(0, od.original_amount - newPaid);
-      const status = newRemaining <= 0 ? 'paid' : 'partial';
-      db.prepare(
-        `UPDATE order_debts
-            SET paid_amount = ?, remaining_amount = ?, status = ?, updated_at = CURRENT_TIMESTAMP
-          WHERE id = ?`
-      ).run(newPaid, newRemaining, status, od.id);
-      if (od.sale_id) {
-        db.prepare('UPDATE sales SET payment_status = ? WHERE id = ?').run(status, od.sale_id);
+    // Phân bổ tiền cho các đơn: bảng chiếu + trạng thái thanh toán của từng
+    // đơn phải cùng commit/rollback (không để order_debts lệch với sales).
+    const allocateTx = db.transaction(() => {
+      for (const od of unpaidOrders) {
+        if (remaining <= 0) break;
+        const toApply = Math.min(remaining, od.remaining_amount || 0);
+        if (toApply <= 0) continue;
+        const newPaid = (od.paid_amount || 0) + toApply;
+        const newRemaining = Math.max(0, od.original_amount - newPaid);
+        const status = newRemaining <= 0 ? 'paid' : 'partial';
+        db.prepare(
+          `UPDATE order_debts
+              SET paid_amount = ?, remaining_amount = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?`
+        ).run(newPaid, newRemaining, status, od.id);
+        if (od.sale_id) {
+          db.prepare('UPDATE sales SET payment_status = ? WHERE id = ?').run(status, od.sale_id);
+        }
+        remaining = roundMoney(remaining - toApply);
       }
-      remaining = roundMoney(remaining - toApply);
-    }
+    });
+    allocateTx();
   } catch (e) {
     logger.error('[SEPAY] allocateToOrders error', { error: e.message });
   }
@@ -2104,6 +2109,7 @@ async function resmartMatchPending(opts = {}) {
         const acc = extractSenderAccount(tx);
         const nm = extractSenderName(tx);
         if (acc || nm) {
+          // Chỉ là 1 lệnh update nên không cần transaction; giữ đơn giản.
           db.prepare(
             'UPDATE sepay_transactions SET sender_account = ?, sender_name = ? WHERE id = ?'
           ).run(acc || tx.sender_account, nm || tx.sender_name, tx.id);
