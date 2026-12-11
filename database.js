@@ -1096,6 +1096,13 @@ try {
   // Column already exists
 }
 
+// Lợi nhuận của hàng đã trả (POST /api/sales/:id/return-items dùng cột này)
+try {
+  db.exec(`ALTER TABLE sales ADD COLUMN returned_profit REAL DEFAULT 0`);
+} catch (e) {
+  // Column already exists
+}
+
 // Migration: Add routing columns for real driving distance/duration
 try {
   db.exec(`ALTER TABLE sales ADD COLUMN distance_km REAL`);

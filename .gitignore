@@ -255,3 +255,6 @@ scripts/tmp-*.js
 /scripts/cp11/edit.js
 /scripts/cp11/replace.js
 /scripts/cp11/spec-*.json
+
+# Local scratch archive (probe scripts, temp DB copies)
+.qa-tmp/

@@ -1404,22 +1404,27 @@ router.post('/replacement', (req, res) => {
       db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(quantity, product_id);
 
       // Cộng vỏ bình vào kho vỏ rỗng (khách mang vỏ lại)
-      const stats = db.prepare('SELECT empty_collected FROM keg_stats WHERE id = 1').get();
-      const newEmpty = (stats?.empty_collected || 0) + quantity;
-      db.prepare('UPDATE keg_stats SET empty_collected = ? WHERE id = 1').run(newEmpty);
-      AuditService.logKeg({
-        type: isGift ? 'gift' : 'replacement',
-        quantity,
-        exchanged: quantity,
-        purchased: 0,
-        customerId: customer_id || null,
-        customerName,
-        inventoryAfter: product.stock - quantity,
-        emptyAfter: newEmpty,
-        holdingAfter: 0,
-        note,
-        req,
-      });
+      // ⚠️ CHỈ sản phẩm bình (keg) mới có vỏ bình. Bia chai nhựa (pet) / hộp
+      //    (box) KHÔNG được cộng vào kho vỏ keg (lỗi 2026-12-11: đổi bia PET
+      //    bị tính là vỏ keg). Xem tests/pet-not-counted-as-keg.test.js.
+      if (product.type === 'keg') {
+        const stats = db.prepare('SELECT empty_collected FROM keg_stats WHERE id = 1').get();
+        const newEmpty = (stats?.empty_collected || 0) + quantity;
+        db.prepare('UPDATE keg_stats SET empty_collected = ? WHERE id = 1').run(newEmpty);
+        AuditService.logKeg({
+          type: isGift ? 'gift' : 'replacement',
+          quantity,
+          exchanged: quantity,
+          purchased: 0,
+          customerId: customer_id || null,
+          customerName,
+          inventoryAfter: product.stock - quantity,
+          emptyAfter: newEmpty,
+          holdingAfter: 0,
+          note,
+          req,
+        });
+      }
 
       return saleId;
     });
@@ -1603,6 +1608,14 @@ router.post('/:id/return-items', (req, res) => {
       const itemAmount = saleItem.price * quantity;
       totalReturnAmount += itemAmount;
       totalReturnQty += quantity;
+      // Sổ vỏ CHỈ tính sản phẩm bình (keg) — bia chai nhựa (pet) / hộp (box)
+      // không có vỏ bình. Trước đây cộng mọi loại → trả PET vẫn cộng khống vỏ
+      // keg vào kho và trừ khống tồn vỏ của khách
+      // (xem tests/pet-not-counted-as-keg.test.js).
+      const productType = db.prepare('SELECT type FROM products WHERE id = ?').get(productId);
+      if ((productType?.type || 'keg') === 'keg') {
+        returnedKegs += quantity;
+      }
       
       // Xử lý kho tùy loại return
       if (returnType === 'stock_return') {
@@ -1632,10 +1645,8 @@ router.post('/:id/return-items', (req, res) => {
       }
     }
     
-    // Tính số vỏ tương ứng với tỷ lệ trả
-    const returnRatio = totalReturnQty / saleItems.reduce((sum, si) => sum + si.quantity, 0);
-    returnedKegs = Math.round((sale.deliver_kegs || 0) * returnRatio);
-    
+    // Số vỏ = đúng số bình (keg) được trả, KHÔNG suy theo tỷ lệ trên tổng số
+    // lượng mọi loại sản phẩm (PET trước đây làm phồng số vỏ).
     // Cập nhật tồn kho vỏ của khách hàng
     if (sale.customer_id && returnedKegs > 0) {
       const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(sale.customer_id);
