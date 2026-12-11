@@ -1155,10 +1155,12 @@ function syncDeliveryAndNotify(saleIds, driverUsername) {
   try {
     const socketServer = require('../socket/socketServer');
     const PushService = require('./PushService');
+    const stmtGetSale = db.prepare('SELECT * FROM sales WHERE id = ?');
+    const stmtGetCustomer = db.prepare('SELECT name, phone, address FROM customers WHERE id = ?');
     for (const sid of saleIds) {
-      const sale = db.prepare('SELECT * FROM sales WHERE id = ?').get(sid);
+      const sale = stmtGetSale.get(sid);
       const customer = sale?.customer_id
-        ? db.prepare('SELECT name, phone, address FROM customers WHERE id = ?').get(sale.customer_id)
+        ? stmtGetCustomer.get(sale.customer_id)
         : null;
       const payload = {
         saleId: sid,

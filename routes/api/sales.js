@@ -716,6 +716,10 @@ router.post('/', async (req, res) => {
       }
 
       // Update products and insert sale_items (reuse pre-loaded data — no extra queries)
+      const stmtUpdateStock = db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?');
+      const stmtInsertSaleItem = db.prepare(`INSERT INTO sale_items
+          (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time, paid_quantity, reward_quantity, reward_source, reward_month, reward_year, delivered_quantity)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
       for (const item of saleItems) {
         // Trừ kho theo SỐ LƯỢNG THỰC TẾ GIAO (deliveredQuantity).
         // Mô hình mới: bia thưởng nằm BÊN TRONG số lượng giao → xuất kho đúng
@@ -723,15 +727,12 @@ router.post('/', async (req, res) => {
         const deliveredQty = Number(item.deliveredQuantity) || 0;
         const stockOut = deliveredQty > 0 ? deliveredQty : 0;
         if (stockOut > 0) {
-          db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(stockOut, item.productId);
+          stmtUpdateStock.run(stockOut, item.productId);
         }
         // `quantity`      = số lượng khách ĐẶT
         // `paid_quantity` = số lượng TÍNH TIỀN (= purchasedQuantity)
         // `reward_quantity` = lượng thưởng GIAO thực tế
-        db.prepare(`INSERT INTO sale_items
-          (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time, paid_quantity, reward_quantity, reward_source, reward_month, reward_year, delivered_quantity)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-          .run(
+        stmtInsertSaleItem.run(
             saleId, item.productId, item.productSlug, item.quantity, item.price,
             item.cost_price, item.profit, item.price,
             item.paidQuantity || 0,
@@ -1475,11 +1476,13 @@ router.post('/:id/return', (req, res) => {
     
     if (returnType === 'stock_return') {
       // Trả lại kho - cộng lại tồn kho sản phẩm
+      const stmtRestoreStock = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
+      const stmtCustomerName = db.prepare('SELECT name FROM customers WHERE id = ?');
       for (const item of items) {
-        db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(item.quantity, item.product_id);
+        stmtRestoreStock.run(item.quantity, item.product_id);
         // Audit log — product stock returned
         const customerName = sale.customer_id
-          ? (db.prepare('SELECT name FROM customers WHERE id = ?').get(sale.customer_id) || {}).name
+          ? (stmtCustomerName.get(sale.customer_id) || {}).name
           : null;
         AuditService.logStock({
           productId: item.product_id,
@@ -1588,7 +1591,10 @@ router.post('/:id/return-items', (req, res) => {
     let totalReturnAmount = 0;
     let totalReturnQty = 0;
     let returnedKegs = 0;
-    
+
+    const stmtProductType = db.prepare('SELECT type FROM products WHERE id = ?');
+    const stmtStockIn = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
+    const stmtCustomerName = db.prepare('SELECT name FROM customers WHERE id = ?');
     for (const returnItem of returnItems) {
       const { productId, quantity } = returnItem;
       
@@ -1612,7 +1618,7 @@ router.post('/:id/return-items', (req, res) => {
       // không có vỏ bình. Trước đây cộng mọi loại → trả PET vẫn cộng khống vỏ
       // keg vào kho và trừ khống tồn vỏ của khách
       // (xem tests/pet-not-counted-as-keg.test.js).
-      const productType = db.prepare('SELECT type FROM products WHERE id = ?').get(productId);
+      const productType = stmtProductType.get(productId);
       if ((productType?.type || 'keg') === 'keg') {
         returnedKegs += quantity;
       }
@@ -1620,10 +1626,10 @@ router.post('/:id/return-items', (req, res) => {
       // Xử lý kho tùy loại return
       if (returnType === 'stock_return') {
         // Trả lại kho - cộng lại tồn kho
-        db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(quantity, productId);
+        stmtStockIn.run(quantity, productId);
         // Audit log — partial return
         const customerName = sale.customer_id
-          ? (db.prepare('SELECT name FROM customers WHERE id = ?').get(sale.customer_id) || {}).name
+          ? (stmtCustomerName.get(sale.customer_id) || {}).name
           : null;
         AuditService.logStock({
           productId: productId,
@@ -1833,9 +1839,11 @@ router.post('/:id/restore', (req, res) => {
         .prepare('SELECT id FROM delivery_records WHERE sale_id = ?')
         .all(saleId)
         .map((r) => r.id);
+      const stmtDelDrItems = db.prepare('DELETE FROM delivery_record_items WHERE delivery_id = ?');
+      const stmtDelDrEvents = db.prepare('DELETE FROM delivery_events WHERE delivery_id = ?');
       for (const drId of drIds) {
-        db.prepare('DELETE FROM delivery_record_items WHERE delivery_id = ?').run(drId);
-        db.prepare('DELETE FROM delivery_events WHERE delivery_id = ?').run(drId);
+        stmtDelDrItems.run(drId);
+        stmtDelDrEvents.run(drId);
       }
       if (drIds.length) {
         db.prepare('DELETE FROM delivery_records WHERE sale_id = ?').run(saleId);
@@ -2154,11 +2162,12 @@ router.put('/:id', (req, res) => {
       // ⚠️ SSOT (2026-12-01): hoàn kho theo `delivered_quantity` (số lượng THỰC
       // TẾ giao), KHÔNG phải `quantity` (số lượng khách đặt) — vì bia thưởng
       // có thể vượt số đặt → trả kho đúng số lượng đã xuất.
+      const stmtRestoreStock = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
       if (currentSale.type === 'sale') {
         for (const item of oldItems) {
           const restoreQty = Number(item.delivered_quantity) || Number(item.quantity) || 0;
           if (restoreQty > 0) {
-            db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(restoreQty, item.product_id);
+            stmtRestoreStock.run(restoreQty, item.product_id);
           }
         }
       }
@@ -2167,6 +2176,11 @@ router.put('/:id', (req, res) => {
       db.prepare('DELETE FROM sale_items WHERE sale_id = ?').run(saleId);
 
       // ── TRỪ KHO + INSERT sale_items MỚI ──
+      const stmtStockOut = db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?');
+      const stmtInsertItem = db.prepare(`INSERT INTO sale_items
+          (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time,
+           paid_quantity, reward_quantity, reward_source, delivered_quantity)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
       for (const item of planned) {
         const product = { id: item.productId, slug: item.productSlug, cost_price: item.cost_price };
 
@@ -2174,7 +2188,7 @@ router.put('/:id', (req, res) => {
         if (currentSale.type === 'sale') {
           const stockOut = Number(item.deliveredQuantity) || 0;
           if (stockOut > 0) {
-            db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(stockOut, product.id);
+            stmtStockOut.run(stockOut, product.id);
           }
         }
 
@@ -2182,11 +2196,7 @@ router.put('/:id', (req, res) => {
         // Lợi nhuận tính trên phần TÍNH TIỀN (không tính lợi nhuận trên bia thưởng).
         const itemProfit = (item.price - costPrice) * item.paidQuantity;
 
-        db.prepare(`INSERT INTO sale_items
-          (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time,
-           paid_quantity, reward_quantity, reward_source, delivered_quantity)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-          .run(
+        stmtInsertItem.run(
             saleId, product.id, product.slug, item.quantity, item.price, costPrice, itemProfit, item.price,
             item.paidQuantity, item.rewardQuantity,
             item.rewardQuantity > 0 ? 'MONTHLY_BONUS' : null,
@@ -2401,12 +2411,14 @@ router.post('/:id/restore-inventory', (req, res) => {
 
     // Hoàn kho sản phẩm
     const restoreTx = db.transaction(() => {
+      const stmtStockIn = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
+      const stmtCustomerName = db.prepare('SELECT name FROM customers WHERE id = ?');
       for (const item of items) {
-        db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(item.quantity, item.product_id);
+        stmtStockIn.run(item.quantity, item.product_id);
 
         // Ghi audit log
         const customer = sale.customer_id
-          ? db.prepare('SELECT name FROM customers WHERE id = ?').get(sale.customer_id)
+          ? stmtCustomerName.get(sale.customer_id)
           : null;
         AuditService.logStock({
           productId: item.product_id,
@@ -2577,16 +2589,17 @@ router.post('/sync-volume', (req, res) => {
       `).run(customerId, targetYear, targetMonth, totalLiters, yellowLiters, blackLiters);
 
       // 4. Restore reward_claimed từ backup
-      for (const row of backup) {
-        if (row.reward_claimed) {
-          db.prepare(`
+      const stmtRestoreReward = db.prepare(`
             UPDATE customer_monthly_stats SET
               reward_claimed = ?,
               reward_claimed_at = ?,
               reward_claimed_liters = ?,
               reward_claimed_sale_id = ?
             WHERE customer_id = ? AND year = ? AND month = ?
-          `).run(
+          `);
+      for (const row of backup) {
+        if (row.reward_claimed) {
+          stmtRestoreReward.run(
             row.reward_claimed,
             row.reward_claimed_at,
             row.reward_claimed_liters,

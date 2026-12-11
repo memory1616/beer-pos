@@ -82,6 +82,8 @@ function applyAutoDispatch(saleId, customerId) {
 //  2. Bảng `sync_dedup` — sống qua restart server, chống ghi trùng khi
 //     client push lại cùng batch sau khi server restart giữa chừng.
 const _processedIds = new Map();
+// Cache prepared statement cho kiểm tra conflict (mỗi bảng 1 statement).
+const _conflictStmts = new Map();
 const CACHE_TTL = 60000;
 const DEDUP_TABLE = 'sync_dedup';
 
@@ -241,7 +243,11 @@ router.post('/batch', async (req, res) => {
 
       // Conflict check
       if (data?.id && client_updated_at) {
-        const serverRow = db.prepare(`SELECT updated_at FROM ${tableName} WHERE id = ?`).get(data.id);
+        // Cache theo tên bảng để không prepare lại cho từng bản ghi trong batch.
+        if (!_conflictStmts.has(tableName)) {
+          _conflictStmts.set(tableName, db.prepare(`SELECT updated_at FROM ${tableName} WHERE id = ?`));
+        }
+        const serverRow = _conflictStmts.get(tableName).get(data.id);
         if (serverRow?.updated_at && new Date(serverRow.updated_at) > new Date(client_updated_at)) {
           results.push({ syncId, success: false, conflict: true, reason: 'server_newer' });
           failed++;

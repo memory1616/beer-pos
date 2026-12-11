@@ -56,10 +56,11 @@ router.post('/', (req, res) => {
     logger.debug('Purchase created', { purchaseId, totalAmount });
 
     // ========== BƯỚC 3: Thêm chi tiết và cập nhật tồn kho ==========
+    const stmtInsertItem = db.prepare('INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)');
+    const stmtStockIn = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
     for (const item of resolvedItems) {
-      db.prepare('INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)')
-        .run(purchaseId, item.resolvedProduct.id, item.qty, item.unitPrice, item.qty * item.unitPrice);
-      db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(item.qty, item.resolvedProduct.id);
+      stmtInsertItem.run(purchaseId, item.resolvedProduct.id, item.qty, item.unitPrice, item.qty * item.unitPrice);
+      stmtStockIn.run(item.qty, item.resolvedProduct.id);
     }
     logger.debug('Product stock updated');
 
@@ -153,8 +154,9 @@ router.put('/:id', (req, res) => {
     const oldItems = db.prepare('SELECT product_id, quantity FROM purchase_items WHERE purchase_id = ?').all(req.params.id);
 
     // Reverse old stock
+    const stmtStockOut = db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?');
     for (const item of oldItems) {
-      db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(item.quantity, item.product_id);
+      stmtStockOut.run(item.quantity, item.product_id);
     }
 
     // Delete old items
@@ -163,6 +165,8 @@ router.put('/:id', (req, res) => {
     // Calculate new total and add new items
     let totalAmount = 0;
     if (items && items.length > 0) {
+      const stmtInsertItem = db.prepare('INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)');
+      const stmtStockIn = db.prepare('UPDATE products SET stock = stock + ?, cost_price = ? WHERE id = ?');
       for (const item of items) {
         const product = resolveProduct(item.product_id || item.productSlug);
         if (!product) {
@@ -173,12 +177,11 @@ router.put('/:id', (req, res) => {
         const totalPrice = quantity * unitPrice;
         totalAmount += totalPrice;
 
-        db.prepare('INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)')
-          .run(req.params.id, product.id, quantity, unitPrice, totalPrice);
+        stmtInsertItem.run(req.params.id, product.id, quantity, unitPrice, totalPrice);
 
         // Update stock and cost_price
         if (quantity > 0) {
-          db.prepare('UPDATE products SET stock = stock + ?, cost_price = ? WHERE id = ?').run(quantity, unitPrice, product.id);
+          stmtStockIn.run(quantity, unitPrice, product.id);
         }
       }
     }
@@ -218,8 +221,9 @@ router.delete('/:id', (req, res) => {
     `).all(purchaseId);
 
     let totalKegs = 0;
+    const stmtStockOut = db.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?');
     for (const item of items) {
-      db.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?').run(item.quantity, item.product_id);
+      stmtStockOut.run(item.quantity, item.product_id);
       const productType = (item.type || 'keg').toLowerCase();
       if (['keg', 'box'].includes(productType)) {
         totalKegs += item.quantity;

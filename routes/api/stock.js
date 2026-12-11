@@ -231,11 +231,12 @@ router.post('/multiple', (req, res) => {
     const insertItemStmt = db.prepare('INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)');
     const results = [];
 
+    const stmtGetProduct = db.prepare('SELECT * FROM products WHERE id = ?');
     for (const item of validItems) {
       updateStmt.run(item.quantity, item.productId);
       insertItemStmt.run(purchaseId, item.productId, item.quantity, item.unitPrice, item.quantity * item.unitPrice);
 
-      const product = db.prepare('SELECT * FROM products WHERE id = ?').get(item.productId);
+      const product = stmtGetProduct.get(item.productId);
       if (product) {
         results.push(product);
       }
@@ -246,8 +247,9 @@ router.post('/multiple', (req, res) => {
     // ⚠️ CHO PHÉP ÂM: lấy N vỏ đầy về = N vỏ rỗng đi kèm. Nếu không đủ vỏ
     //    rỗng để đổi → số âm (tạm ứng trước nhà máy). Xem KegBalanceService.
     let totalKegs = 0;
+    const stmtGetType = db.prepare('SELECT type FROM products WHERE id = ?');
     for (const item of validItems) {
-      const product = db.prepare('SELECT type FROM products WHERE id = ?').get(item.productId);
+      const product = stmtGetType.get(item.productId);
       const productType = (product?.type || 'keg').toLowerCase();
       if (['keg', 'box'].includes(productType)) {
         totalKegs += item.quantity;

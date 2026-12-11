@@ -73,12 +73,14 @@ class SaleService {
         db.prepare("UPDATE customers SET last_order_date = datetime('now', '+7 hours') WHERE id = ?").run(customerId);
       }
 
-      for (const item of saleItems) {
-        db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(item.quantity, item.productId);
-        db.prepare(`
+      const stmtStockOut = db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?');
+      const stmtInsertItem = db.prepare(`
           INSERT INTO sale_items (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(saleId, item.productId, item.productSlug, item.quantity, item.price, item.costPrice, item.profit, item.price);
+        `);
+      for (const item of saleItems) {
+        stmtStockOut.run(item.quantity, item.productId);
+        stmtInsertItem.run(saleId, item.productId, item.productSlug, item.quantity, item.price, item.costPrice, item.profit, item.price);
       }
 
       if (customerId && (finalDeliverKegs !== 0 || returnKegs !== 0)) {

@@ -31,19 +31,22 @@ class InventoryService {
       `).run(date, note || '');
       const purchaseId = result.lastInsertRowid;
 
+      const stmtGetProduct = db.prepare('SELECT * FROM products WHERE id = ?');
+      const stmtInsertItem = db.prepare(`
+          INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price)
+          VALUES (?, ?, ?, ?, ?)
+        `);
+      const stmtStockIn = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
       for (const item of items) {
-        const product = db.prepare('SELECT * FROM products WHERE id = ?').get(item.productId);
+        const product = stmtGetProduct.get(item.productId);
         if (!product) continue;
 
         const totalPrice = item.quantity * item.unitPrice;
         totalAmount += totalPrice;
 
-        db.prepare(`
-          INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price)
-          VALUES (?, ?, ?, ?, ?)
-        `).run(purchaseId, item.productId, item.quantity, item.unitPrice, totalPrice);
+        stmtInsertItem.run(purchaseId, item.productId, item.quantity, item.unitPrice, totalPrice);
 
-        db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?').run(item.quantity, item.productId);
+        stmtStockIn.run(item.quantity, item.productId);
 
         AuditService.logStock({
           productId: item.productId,
