@@ -19,7 +19,7 @@
 | BP-SEC-04 SQL injection qua `entity` | P0 | **FIXED** | `middleware/sync-guard.js` whitelist; `routes/api/sync.js:405` `resolveSyncTable` → `invalid_entity`; test `bp-sec-04-sync-whitelist.test.js` |
 | BP-SEC-05 Settings lộ secret | P0 | **FIXED** | `middleware/settings-redaction.js`; test `bp-sec-05-settings-redaction.test.js` |
 | BP-SEC-06 Nginx public proxy `/api/*` | P0 (config) | **OPEN** | Chỉ có `deploy/nginx/proposed/*.proposed.conf`; production không đổi (theo yêu cầu chủ dự án). Cần approval. |
-| BP-SEC-07 CORS fallback `'*'` | P2 | **OPEN** | `server.js`: fallback `Access-Control-Allow-Origin: *` khi origin không hợp lệ |
+| BP-SEC-07 CORS fallback `'*'` | P2 | **FIXED (2026-12-12, B2)** | `middleware/cors.js` + `server.js`: origin lạ không nhận header CORS; `ALLOWED_ORIGINS=*` giữ hành vi cũ. Test `tests/security/bp-sec-07-cors.test.js` |
 | BP-SEC-08 CSRF / `?token=` | P2/P3 | **PARTIALLY_FIXED** | Cookie `SameSite=Strict` (`middleware/auth.js:128`); `?token=` vẫn chấp nhận (`auth.js:153,168`) nhưng là phương án cuối trong thứ tự ưu tiên |
 | BP-SEC-09 `?token=` trong query | P3 | **OPEN (giảm thiểu)** | `middleware/auth.js:153` |
 | BP-SEC-10 `/api/state/full` trả `cost_price` | P2 | **OPEN** | `routes/api/state.js:41,137` SELECT `cost_price`; ai đăng nhập cũng đọc được (không có role check riêng) |

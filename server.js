@@ -136,20 +136,12 @@ const authLimiter = rateLimit({
 app.use('/auth', authLimiter);
 
 // CORS — allow cross-origin requests for cloud sync
-// Allowlist configurable via ALLOWED_ORIGINS env var (comma-separated), default to known domains
+// Allowlist configurable via ALLOWED_ORIGINS env var (comma-separated).
+// BP-SEC-07: origin không nằm trong allowlist KHÔNG còn nhận `*`.
+// Hành vi mặc định (chưa cấu hình ALLOWED_ORIGINS) giữ nguyên `*`.
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || '*').split(',').map(o => o.trim());
-app.use('/api', (req, res, next) => {
-  const origin = req.headers.origin;
-  if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin || '*');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Version');
-  if (req.method === 'OPTIONS') return res.sendStatus(204);
-  next();
-});
+const { createCorsMiddleware } = require('./middleware/cors');
+app.use('/api', createCorsMiddleware(allowedOrigins));
 
 // Security headers with Helmet
 app.use(helmet({

@@ -12,8 +12,9 @@
 | 4 | Index tài liệu (tránh trùng lặp) | `docs/AUDIT_INDEX.md` | — |
 | 5 | **B1 / NEW-01**: `sync.js` `default` báo `failed` (`unsupported_entity_handler`) thay vì "applied"; không ghi dedup | `routes/api/sync.js`, `tests/business/new-01-sync-unsupported-entity.test.js` (mới) | 10 test sync pass |
 | 6 | Đối soát findings hợp nhất | `audit/FINDINGS_REGISTER.md` | read-only |
+| 7 | **B2 / BP-SEC-07**: CORS không trả `*` cho origin lạ (tách `middleware/cors.js`); `ALLOWED_ORIGINS=*` giữ hành vi cũ | `middleware/cors.js` (mới), `server.js`, `tests/security/bp-sec-07-cors.test.js` (mới) | 5 test pass |
 
-Full suite sau thay đổi: **137 suite / 2265 test pass**, ESLint sạch.
+Full suite sau thay đổi: **138 suite / 2270 test pass**, ESLint sạch.
 
 ## Các đợt trước (giữ để theo dõi)
 
