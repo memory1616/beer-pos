@@ -151,6 +151,64 @@ KET LUAN: RESTORE DRILL PASS - backup off-site dung duoc
 
 Đây là bằng chứng bản backup **thật sự khôi phục được**, không chỉ là file tồn tại.
 
+### Tự động hoá drill hàng tháng + cảnh báo
+
+Chạy tay thì sẽ không ai chạy. Đã cài:
+
+```
+0 20 1 * * /usr/local/bin/monthly-restore-drill.sh   # 03:00 ICT ngày 2 hàng tháng
+```
+
+`monthly-restore-drill.sh` bọc drill và xử lý kết quả:
+
+- PASS → xoá marker lỗi cũ, ghi `logs/restore-drill.last-ok`
+- FAIL → tạo `logs/restore-drill.FAILED` (chứa toàn bộ output), ghi `ALERT:` vào log,
+  và POST webhook nếu đặt `ALERT_WEBHOOK_URL` trong `/etc/default/beerpos-backup`
+
+### Sửa lại tiêu chí PASS (phát hiện khi chạy thật)
+
+Lần chạy tự động đầu tiên báo **LECH** ở `debt_transactions` (LIVE=450, RESTORE=448).
+Truy ra: **tiêu chí sai**, không phải backup hỏng — 2 giao dịch phát sinh *sau* giờ backup
+(08:56). So số dòng với DB đang chạy là phép so có race, không bao giờ ổn định.
+
+Tiêu chí mới (dựa trên tính chất của bản backup, không so với DB sống):
+
+| # | Tiêu chí | Cách kiểm |
+|---|---|---|
+| 1 | Tải được từ R2, giải nén được | `rclone copy` + `gunzip` |
+| 2 | Đường truyền không làm hỏng dữ liệu | `sha256sum` khớp bản local cùng tên |
+| 3 | File DB lành | `PRAGMA integrity_check` = ok |
+| 4 | Không mất dữ liệu nghiệp vụ | 8 bảng tồn tại và **không rỗng** |
+| 5 | Dữ liệu còn tươi | `MAX(date)` ≤ 3 ngày |
+| 6 | Đọc được số liệu | `SUM(total)` > 0 |
+
+Số dòng so với LIVE vẫn in ra nhưng **chỉ để tham khảo**.
+
+### Kiểm chứng đường cảnh báo — không chỉ tin vào code
+
+`test-alert-path.sh` cố tình gây lỗi (trỏ remote không tồn tại) rồi kiểm tra từng mắt xích:
+
+```
+=== 2. Gia lap loi: remote khong ton tai ===
+exit_code=1 (mong doi: khac 0)
+OK: drill bao loi dung
+
+=== 3. Marker loi co duoc tao? ===
+OK: da tao marker /var/www/beer-pos/logs/restore-drill.FAILED
+
+=== 4. ALERT co trong log? ===
+OK: da ghi ALERT
+
+=== 5. Chay lai binh thuong - marker phai duoc xoa ===
+exit_code=0 (mong doi: 0)
+OK: marker da duoc xoa khi thanh cong
+```
+
+> Lần chạy test đầu tiên báo "drill KHONG phat hien duoc su co" — vì
+> `monthly-restore-drill.sh` source `/etc/default/beerpos-backup`, biến
+> `OFFSITE_REMOTE=r2` ghi đè biến test. Sửa bằng `BACKUP_ENV_FILE=/dev/null`.
+> Đây đúng là lý do phải test đường lỗi, không chỉ đọc code.
+
 ### Credential R2 đầu tiên không dùng được — chẩn đoán
 
 Remote `r2:` đã cấu hình đúng (provider `Cloudflare`, endpoint
@@ -311,8 +369,10 @@ bạn muốn theo dõi restart mới cho sạch.
 ## 8. Còn lại
 
 - [x] **A1**: Backup off-site Cloudflare R2 + retention 30 ngày — **hoạt động**.
-- [x] **A1**: Diễn tập restore từ bản off-site — **PASS** (8/8 bảng khớp, integrity OK).
-- [ ] **A1**: Đặt cron chạy `restore-drill.sh` hàng tháng (hiện chạy tay).
+- [x] **A1**: Diễn tập restore từ bản off-site — **PASS** (6 tiêu chí, integrity OK).
+- [x] **A1**: Cron restore drill hàng tháng + cảnh báo khi FAIL — **đã kiểm chứng đường lỗi**.
+- [ ] **A1**: Đặt `ALERT_WEBHOOK_URL` (Zalo OA / Telegram) để nhận cảnh báo ra ngoài VPS.
+- [ ] **A4**: Giám sát app/gateway + cảnh báo khi chết (watchdog hiện chỉ tự restart, không báo).
 - [ ] **A4**: Cron health-check nhẹ + cảnh báo Zalo OA khi fail liên tiếp.
 - [ ] **B1**: Export + drop bảng chết `keg_transactions_log_old` (54k dòng, 7.1MB) + VACUUM.
 - [ ] **C1**: Rotate secret nếu `.env.production` từng chứa giá trị thật.
