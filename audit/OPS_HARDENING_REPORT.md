@@ -154,7 +154,7 @@ KET LUAN: RESTORE DRILL PASS - backup off-site dung duoc
 ### Credential R2 đầu tiên không dùng được — chẩn đoán
 
 Remote `r2:` đã cấu hình đúng (provider `Cloudflare`, endpoint
-`https://215f7aeebe44819627ca26b5609f9291.r2.cloudflarestorage.com`, key đã nạp).
+`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, key đã nạp).
 Nhưng upload vẫn 403. Tách riêng từng quyền để xác định nguyên nhân:
 
 | Phép thử | Kết quả | Suy ra |
