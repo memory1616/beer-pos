@@ -371,8 +371,59 @@ bạn muốn theo dõi restart mới cho sạch.
 - [x] **A1**: Backup off-site Cloudflare R2 + retention 30 ngày — **hoạt động**.
 - [x] **A1**: Diễn tập restore từ bản off-site — **PASS** (6 tiêu chí, integrity OK).
 - [x] **A1**: Cron restore drill hàng tháng + cảnh báo khi FAIL — **đã kiểm chứng đường lỗi**.
+- [x] **A3**: Dọn 84 MB backup thủ công → archive 12 MB trên R2 (`backups/` 128 MB → 44 MB).
 - [ ] **A1**: Đặt `ALERT_WEBHOOK_URL` (Zalo OA / Telegram) để nhận cảnh báo ra ngoài VPS.
 - [ ] **A4**: Giám sát app/gateway + cảnh báo khi chết (watchdog hiện chỉ tự restart, không báo).
+
+---
+
+## 9. Chiến lược backup: vì sao vẫn giữ bản local
+
+Đã cân nhắc bỏ bản local để tiết kiệm đĩa, nhưng **giữ** vì lý do độc lập khi sự cố —
+không phải vì tốc độ (chênh lệch thật chỉ 2–4 giây: tải 1.6 MB + giải nén, không đáng kể
+với DB 11 MB).
+
+Mô hình hiện tại là **3-2-1**: DB live + bản local + R2, trên 2 loại phương tiện,
+1 bản off-site.
+
+| Thành phần | Dung lượng | Được quản lý bởi |
+|---|---|---|
+| `database_*.sqlite.gz` (7 bản) | 11 MB | `server-backup.sh` (xoay vòng 7) |
+| `db_*.sqlite` (3 bản thô) | 33 MB | `server-backup.sh` (xoay vòng) |
+| `r2:beerpos-backups/` | 30 ngày | `server-backup.sh` |
+| `r2:beerpos-backups/archive/` | **vĩnh viễn** | `archive-backup-junk.sh` |
+
+### Điểm mong manh đã xác định
+
+`deploy.sh` chạy `git reset --hard` mỗi lần deploy, và `backups/` **không** nằm trong
+`PRESERVE_DIRS`. Nó an toàn *chỉ vì* `backups/` có trong `.gitignore` (git reset không
+xoá file untracked). Nếu ai đó sửa `.gitignore` hoặc thêm `git clean -fdx` vào deploy
+thì mất sạch. Có bản local + R2 thì rủi ro này được chia đôi.
+
+### Archive 84 MB backup thủ công (`scripts/ops/archive-backup-junk.sh`)
+
+`backups/` chứa 32 file đặt tay từ tháng 9–11 (`database.sqlite.pre-debtreset...bak`,
+`db-before-merge-...sqlite`, 22 file `-wal`/`-shm` mồ côi). Không script nào quản lý và
+**không bản nào nằm trên R2** — vừa chiếm đĩa vừa không được bảo vệ.
+
+Quy trình an toàn: kiểm `integrity_check` từng file → nén `tar.gz` → upload `archive/`
+(giữ vĩnh viễn, không theo retention 30 ngày) → **tải lại và băm sha256** để xác minh →
+chỉ xoá local khi khớp tuyệt đối.
+
+```
+32 file / 84 MB  ->  1 file 12 MB trên R2
+backups/         :  128 MB -> 44 MB
+sha256 verify    :  OK
+```
+
+Xác minh độc lập (`verify-archive.sh`): tải lại từ R2, giải nén 32 mục, mở thử
+`pre_cleanup_20261113_101553.sqlite` → `integrity: ok`, 68 bảng, 917 sales,
+dữ liệu mới nhất 2026-11-13.
+
+> Hai bug phát hiện khi chạy thật (đáng ghi lại):
+> `PRAGMA integrity_check LIMIT 3` không hợp lệ với SQLite → mọi file bị báo hỏng sai;
+> R2 **không hỗ trợ** `rclone hashsum` server-side ("hash type not supported") → phải
+> tải file về và tự băm.
 - [ ] **A4**: Cron health-check nhẹ + cảnh báo Zalo OA khi fail liên tiếp.
 - [ ] **B1**: Export + drop bảng chết `keg_transactions_log_old` (54k dòng, 7.1MB) + VACUUM.
 - [ ] **C1**: Rotate secret nếu `.env.production` từng chứa giá trị thật.
