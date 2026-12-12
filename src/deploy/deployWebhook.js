@@ -25,7 +25,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const express = require('express');
-const { execFile } = require('child_process');
+const { spawn } = require('child_process');
 
 const logger = require('../utils/logger');
 
@@ -202,39 +202,53 @@ async function runDeploySh(trigger, ref, message, deployId) {
   await appendDeployLog(`DEPLOY STARTED - trigger=${trigger} ref=${ref || 'n/a'} id=${deployId}`);
 
   return new Promise((resolve) => {
-    execFile(
-      'bash',
-      [deployScript],
-      { cwd: ROOT, maxBuffer: 10 * 1024 * 1024 },
-      async (err, stdout, stderr) => {
-        const finishedAt = new Date().toISOString();
-        if (err) {
-          deployState.status = 'failed';
-          deployState.error = err.message;
-          deployState.finished_at = finishedAt;
-          await saveDeployState();
-          await appendDeployLog(`DEPLOY FAILED - ${err.message}`);
-          logger.error('Deploy failed', { error: err.message, deployId });
-          if (stdout) logger.error('Deploy stdout', { output: stdout.slice(-2000) });
-          if (stderr) logger.error('Deploy stderr', { output: stderr.slice(-2000) });
-          return resolve({ success: false, error: err.message });
-        }
-        deployState.status = 'success';
-        deployState.finished_at = finishedAt;
-        deployState.rate_limit_until = Date.now() + DEPLOY_RATE_LIMIT_MS;
-        await saveDeployState();
-        await appendDeployLog(
-          `DEPLOY SUCCESS in ${Date.now() - new Date(deployState.started_at).getTime()}ms`
-        );
-        logger.info('Deploy completed', {
-          deployId,
-          duration_ms: Date.now() - new Date(deployState.started_at).getTime(),
-        });
-        if (stdout) logger.info('Deploy output', { output: stdout.slice(-1000) });
-        if (stderr) logger.warn('Deploy stderr', { output: stderr.slice(-1000) });
-        resolve({ success: true });
-      }
-    );
+    // ── Detach deploy.sh khỏi process tree của Node ──────────────────────
+    // deploy.sh kết thúc bằng `pm2 restart beer-pos` → giết CHÍNH process Node
+    // đang chạy webhook này. Nếu deploy.sh là con trực tiếp (execFile), PM2
+    // gửi SIGTERM/SIGINT cho cả nhóm process → deploy.sh chết giữa chừng với
+    // "Script interrupted by SIGINT" và app có thể dừng ở trạng thái dở dang.
+    //
+    // → Dùng `setsid` tạo session/process group MỚI + nohup + stdio ra file:
+    //   deploy sống độc lập, chạy hết kể cả khi Node bị restart.
+    // → Trạng thái cuối do chính deploy.sh ghi (write_deploy_state).
+    const logFile = path.join(ROOT, 'logs', 'deploy-runner.log');
+    let fd = 'ignore';
+    try {
+      fs.mkdirSync(path.dirname(logFile), { recursive: true });
+      fd = fs.openSync(logFile, 'a');
+    } catch (e) {
+      logger.warn('Cannot open deploy runner log', { error: e.message });
+    }
+
+    const hasSetsid = fs.existsSync('/usr/bin/setsid') || fs.existsSync('/bin/setsid');
+    const cmd = hasSetsid ? 'setsid' : 'nohup';
+    const args = hasSetsid
+      ? ['bash', deployScript]
+      : [deployScript];
+
+    try {
+      const child = spawn(cmd, args, {
+        cwd: ROOT,
+        detached: true,
+        stdio: ['ignore', fd, fd],
+        env: { ...process.env, DEPLOY_TRIGGER: trigger, DEPLOY_ID: deployId },
+      });
+      child.unref();
+      // Chặn deploy dồn dập: đặt rate limit ngay khi dispatch (deploy chạy
+      // detached nên Node không biết lúc kết thúc; lock file vẫn chặn song song).
+      deployState.rate_limit_until = Date.now() + DEPLOY_RATE_LIMIT_MS;
+      saveDeployState();
+      logger.info('Deploy detached', { pid: child.pid, via: cmd, deployId });
+      appendDeployLog(`DEPLOY DISPATCHED (detached) pid=${child.pid} via=${cmd} id=${deployId}`);
+      return resolve({ success: true, detached: true, pid: child.pid });
+    } catch (e) {
+      deployState.status = 'failed';
+      deployState.error = e.message;
+      deployState.finished_at = new Date().toISOString();
+      saveDeployState();
+      logger.error('Detached deploy spawn failed', { error: e.message });
+      return resolve({ success: false, error: e.message });
+    }
   });
 }
 

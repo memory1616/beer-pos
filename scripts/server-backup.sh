@@ -73,6 +73,37 @@ ls -t database_*.sqlite.gz 2>/dev/null | tail -n +$((KEEP_COUNT + 1)) | while re
     rm -f "$OLD"
 done
 
+# --- Xoay vòng snapshot thô db_*.sqlite (do nguồn khác tạo, nếu có) ---
+# Các file này KHÔNG được script này tạo; giữ 7 bản gần nhất để tránh phình đĩa.
+ls -t db_*.sqlite 2>/dev/null | tail -n +$((KEEP_COUNT + 1)) | while read -r OLD_DB; do
+    log "Removing old raw snapshot: $OLD_DB"
+    rm -f "$OLD_DB"
+done
+
+# --- Đẩy backup RA NGOÀI MÁY CHỦ (Google Drive qua rclone) ---
+# Ổ đĩa VPS hỏng = mất cả app lẫn lịch sử nếu chỉ giữ bản local.
+# NON-FATAL: lỗi offsite không được làm fail job backup local.
+OFFSITE_REMOTE="${OFFSITE_REMOTE:-gdrive}"
+OFFSITE_DIR="${OFFSITE_DIR:-beerpos-backups}"
+OFFSITE_KEEP_DAYS="${OFFSITE_KEEP_DAYS:-30}"
+if command -v rclone >/dev/null 2>&1; then
+    if rclone listremotes 2>/dev/null | grep -q "^${OFFSITE_REMOTE}:"; then
+        log "Uploading to ${OFFSITE_REMOTE}:${OFFSITE_DIR}/${BACKUP_FILE##*/} ..."
+        if rclone copy "$BACKUP_FILE" "${OFFSITE_REMOTE}:${OFFSITE_DIR}/" --no-traverse 2>&1 | tail -3; then
+            log "Offsite upload OK"
+        else
+            log "WARN: offsite upload FAILED (local backup still intact)"
+        fi
+        # Dọn bản offsite quá OFFSITE_KEEP_DAYS ngày
+        rclone delete "${OFFSITE_REMOTE}:${OFFSITE_DIR}/" --min-age "${OFFSITE_KEEP_DAYS}d" 2>/dev/null || true
+        log "Offsite retention: ${OFFSITE_KEEP_DAYS} days"
+    else
+        log "WARN: rclone remote '${OFFSITE_REMOTE}:' not configured - skip offsite"
+    fi
+else
+    log "WARN: rclone not installed - skip offsite backup"
+fi
+
 # --- Summary ---
 TOTAL=$(ls -1 database_*.sqlite.gz 2>/dev/null | wc -l)
 log "Total backups retained: $TOTAL"

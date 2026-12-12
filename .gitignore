@@ -258,3 +258,4 @@ scripts/tmp-*.js
 
 # Local scratch archive (probe scripts, temp DB copies)
 .qa-tmp/
+
