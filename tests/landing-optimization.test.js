@@ -126,9 +126,8 @@ describe('Homepage — 10 section theo Master Prompt', () => {
     );
   });
 
-  it('S7 ghi rõ ảnh minh họa, không giả làm bằng chứng thực tế', () => {
-    expect(html).toMatch(/là\s*<strong>hình minh họa<\/strong>/);
-    expect(html).toMatch(/không phải ảnh chụp thực tế kho hàng hoặc đội xe/);
+  it('S7 nêu rõ ảnh là hình ảnh thực tế tại kho bãi và xưởng', () => {
+    expect(html).toMatch(/Hình ảnh thực tế tại kho bãi và xưởng/);
   });
 
   it('S8 Quy trình hợp tác: đủ 5 bước', () => {
@@ -175,13 +174,13 @@ describe('Landing page — hệ thống hình ảnh', () => {
   it('ảnh dưới màn hình đầu dùng lazy loading', () => {
     const imgs = [...html.matchAll(/<img[^>]*>/g)].map((m) => m[0]);
     // Bỏ logo navbar (nằm trên cùng, cần tải ngay) và ảnh hero (LCP).
-    const below = imgs.filter((t) => !t.includes('hero-beer') && !t.includes('nav-logo-img'));
+    const below = imgs.filter((t) => !t.includes('hero-img') && !t.includes('nav-logo-img'));
     expect(below.length).toBeGreaterThan(0);
     below.forEach((t) => expect(t).toMatch(/loading="lazy"/));
   });
 
   it('ảnh hero được preload + fetchpriority=high', () => {
-    expect(html).toMatch(/<link rel="preload" as="image"[^>]*hero-beer-1600\.[0-9a-f]{8}\.webp/);
+    expect(html).toMatch(/<link rel="preload" as="image"[^>]*kho-san-xe-1024\.[0-9a-f]{8}\.webp/);
     expect(html).toMatch(/fetchpriority="high"/);
   });
 
@@ -251,7 +250,7 @@ describe('Landing page — SEO', () => {
   });
 
   it('sitemap.xml liệt kê ảnh mới và không chứa brand bị cấm', () => {
-    expect(sitemap).toMatch(/images\/home\/hero-beer-1600\.[0-9a-f]{8}\.webp/);
+    expect(sitemap).toMatch(/landing-assets\/kho-san-xe-1024\.[0-9a-f]{8}\.webp/);
     expect(sitemap).not.toMatch(/gia[\s_-]?huy/i);
   });
 

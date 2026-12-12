@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://biatuoitayninh.store/</loc>
-    <lastmod>2026-11-16</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -13,6 +13,18 @@
     <image:image>
       <image:loc>https://biatuoitayninh.store/images/home/warehouse-1200.6d0a936a.webp</image:loc>
       <image:title>Kho bia phân phối tại Tây Ninh (hình minh họa)</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://biatuoitayninh.store/landing-assets/kho-san-xe-1024.9aca23e3.webp</image:loc>
+      <image:title>Sân kho và đội xe giao hàng — Tây Ninh Bia Tươi</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://biatuoitayninh.store/landing-assets/kho-chiet-lon-1024.46789cd4.webp</image:loc>
+      <image:title>Dây chuyền chiết lon tại xưởng bia</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://biatuoitayninh.store/landing-assets/kho-xuong-1024.9cb2a8c3.webp</image:loc>
+      <image:title>Toàn cảnh xưởng sản xuất bia</image:title>
     </image:image>
     <image:image>
       <image:loc>https://biatuoitayninh.store/images/home/monthly-promotion-1200.c86b8e8e.webp</image:loc>

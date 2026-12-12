@@ -579,6 +579,24 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
 .cap-item span { font-size: 0.85rem; color: var(--muted); }
 
 /* ================================================================
+   12b. GALLERY — ảnh thực tế kho bãi / xưởng
+   ================================================================ */
+.gallery-grid {
+  display: grid; grid-template-columns: 1fr; gap: 1rem;
+}
+.gallery-item {
+  margin: 0; border-radius: var(--r-lg); overflow: hidden;
+  border: 1px solid var(--line); box-shadow: var(--shadow-md);
+  background: rgba(0, 0, 0, 0.25);
+}
+.gallery-item img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.gallery-item:first-child img { aspect-ratio: auto; max-height: 460px; }
+.gallery-item figcaption {
+  font-size: 0.8rem; color: var(--muted); padding: 0.6rem 0.9rem;
+  background: rgba(0, 0, 0, 0.4); text-align: center;
+}
+
+/* ================================================================
    13. PROCESS
    ================================================================ */
 .process-grid {
@@ -994,6 +1012,10 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
 
   /* Quy trình 5 bước → 3 cột */
   .process-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  /* Gallery ảnh thực tế: ảnh lớn bên trái, 2 ảnh xếp bên phải */
+  .gallery-grid { grid-template-columns: 1.55fr 1fr; gap: 1.25rem; align-items: start; }
+  .gallery-item:first-child { grid-row: span 2; }
 
   /* Footer 3 cột */
   .footer-grid { grid-template-columns: 1.4fr 1fr 1fr; gap: 2rem; }
