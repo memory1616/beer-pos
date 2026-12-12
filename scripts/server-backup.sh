@@ -16,6 +16,14 @@ BACKUP_DIR="$APP_DIR/backups"
 LOG_FILE="$APP_DIR/logs/backup.log"
 KEEP_COUNT=7
 
+# --- Config off-site (tu file rieng, khong commit) ---
+# Cho phep doi remote/giu luong ma khong sua script.
+CONFIG_FILE="${BACKUP_ENV_FILE:-/etc/default/beerpos-backup}"
+if [ -f "$CONFIG_FILE" ]; then
+    # shellcheck disable=SC1090
+    . "$CONFIG_FILE"
+fi
+
 # --- Ensure dirs ---
 mkdir -p "$BACKUP_DIR" "$APP_DIR/logs"
 
@@ -80,22 +88,36 @@ ls -t db_*.sqlite 2>/dev/null | tail -n +$((KEEP_COUNT + 1)) | while read -r OLD
     rm -f "$OLD_DB"
 done
 
-# --- Đẩy backup RA NGOÀI MÁY CHỦ (Google Drive qua rclone) ---
+# --- Đẩy backup RA NGOÀI MÁY CHỦ (rclone: Cloudflare R2 / S3 / Drive) ---
 # Ổ đĩa VPS hỏng = mất cả app lẫn lịch sử nếu chỉ giữ bản local.
 # NON-FATAL: lỗi offsite không được làm fail job backup local.
-OFFSITE_REMOTE="${OFFSITE_REMOTE:-gdrive}"
+OFFSITE_REMOTE="${OFFSITE_REMOTE:-r2}"
 OFFSITE_DIR="${OFFSITE_DIR:-beerpos-backups}"
 OFFSITE_KEEP_DAYS="${OFFSITE_KEEP_DAYS:-30}"
 if command -v rclone >/dev/null 2>&1; then
     if rclone listremotes 2>/dev/null | grep -q "^${OFFSITE_REMOTE}:"; then
         log "Uploading to ${OFFSITE_REMOTE}:${OFFSITE_DIR}/${BACKUP_FILE##*/} ..."
-        if rclone copy "$BACKUP_FILE" "${OFFSITE_REMOTE}:${OFFSITE_DIR}/" --no-traverse 2>&1 | tail -3; then
+        # --s3-no-check-bucket: bucket đã tạo sẵn; tránh rclone gọi HeadBucket
+        # (R2 trả 403 cho HeadBucket nếu token chỉ có quyền object).
+        if rclone copy "$BACKUP_FILE" "${OFFSITE_REMOTE}:${OFFSITE_DIR}/" \
+            --no-traverse --s3-no-check-bucket --retries 3 --low-level-retries 5 \
+            2>&1 | tail -3; then
             log "Offsite upload OK"
+            # Xác minh: file phải tồn tại off-site với đúng kích thước
+            REMOTE_SIZE=$(rclone size "${OFFSITE_REMOTE}:${OFFSITE_DIR}/${BACKUP_FILE##*/}" \
+                --json 2>/dev/null | sed -n 's/.*"bytes":\([0-9]*\).*/\1/p')
+            LOCAL_SIZE=$(stat -c%s "$BACKUP_FILE" 2>/dev/null || echo 0)
+            if [ -n "$REMOTE_SIZE" ] && [ "$REMOTE_SIZE" = "$LOCAL_SIZE" ]; then
+                log "Offsite verify OK (${LOCAL_SIZE} bytes)"
+            else
+                log "WARN: offsite size mismatch local=$LOCAL_SIZE remote=${REMOTE_SIZE:-?}"
+            fi
         else
             log "WARN: offsite upload FAILED (local backup still intact)"
         fi
         # Dọn bản offsite quá OFFSITE_KEEP_DAYS ngày
-        rclone delete "${OFFSITE_REMOTE}:${OFFSITE_DIR}/" --min-age "${OFFSITE_KEEP_DAYS}d" 2>/dev/null || true
+        rclone delete "${OFFSITE_REMOTE}:${OFFSITE_DIR}/" --min-age "${OFFSITE_KEEP_DAYS}d" \
+            --s3-no-check-bucket 2>/dev/null || true
         log "Offsite retention: ${OFFSITE_KEEP_DAYS} days"
     else
         log "WARN: rclone remote '${OFFSITE_REMOTE}:' not configured - skip offsite"
