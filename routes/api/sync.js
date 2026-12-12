@@ -255,6 +255,9 @@ router.post('/batch', async (req, res) => {
         }
       }
 
+      // NEW-01: entity nằm trong whitelist nhưng chưa có handler → báo lỗi
+      // thay vì `break` (trước đây bị tính là "applied" và ghi vào dedup →
+      // change mất vĩnh viễn mà client tưởng đã đồng bộ).
       switch (entity) {
         case 'sale': applySaleChange(action, data?.id, data); break;
         case 'customer': applyCustomerChange(action, data?.id, data); break;
@@ -262,7 +265,10 @@ router.post('/batch', async (req, res) => {
         case 'expense': applyExpenseChange(action, data?.id, data); break;
         case 'payment': applyPaymentChange(action, data?.id, data); break;
         case 'keg_transaction': applyKegTransactionChange(action, data?.id, data); break;
-        default: break;
+        default:
+          results.push({ syncId, success: false, error: 'Unsupported entity handler' });
+          failed++;
+          continue;
       }
 
       _processedIds.set(syncId, Date.now());
@@ -426,6 +432,8 @@ router.post('/push', (req, res) => {
       }
 
       try {
+        // NEW-01: entity whitelist nhưng chưa có handler → `failed`, không
+        // đánh dấu applied/dedup (tránh mất change vĩnh viễn).
         switch (entity) {
           case 'sale': applySaleChange(action, entity_id, data); break;
           case 'customer': applyCustomerChange(action, entity_id, data); break;
@@ -433,7 +441,9 @@ router.post('/push', (req, res) => {
           case 'expense': applyExpenseChange(action, entity_id, data); break;
           case 'payment': applyPaymentChange(action, entity_id, data); break;
           case 'keg_transaction': applyKegTransactionChange(action, entity_id, data); break;
-          default: break;
+          default:
+            failed.push({ index: idx, entity, entity_id, reason: 'unsupported_entity_handler' });
+            return;
         }
         applied.push({ index: idx, entity, entity_id });
         if (key) newlyApplied.push(key);

@@ -10,8 +10,10 @@
 | 2 | Migration 078: index `purchase_items(purchase_id)`, `purchase_items(product_id)` (idempotent, có `down`) | `database/migrations/078_purchase_items_indexes.js` (mới), `database.js`, `tests/migration-078-purchase-items-indexes.test.js` (mới) | 3 test pass |
 | 3 | 11 tài liệu audit | `audit/*.md` | — |
 | 4 | Index tài liệu (tránh trùng lặp) | `docs/AUDIT_INDEX.md` | — |
+| 5 | **B1 / NEW-01**: `sync.js` `default` báo `failed` (`unsupported_entity_handler`) thay vì "applied"; không ghi dedup | `routes/api/sync.js`, `tests/business/new-01-sync-unsupported-entity.test.js` (mới) | 10 test sync pass |
+| 6 | Đối soát findings hợp nhất | `audit/FINDINGS_REGISTER.md` | read-only |
 
-Full suite sau thay đổi: **136 suite / 2262 test pass**, ESLint sạch.
+Full suite sau thay đổi: **137 suite / 2265 test pass**, ESLint sạch.
 
 ## Các đợt trước (giữ để theo dõi)
 
