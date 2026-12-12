@@ -381,6 +381,17 @@ try {
   if (staffBankResult.success) {
     logger.log('[MIGRATION] staff bank payout columns ready');
   }
+
+  // Run purchase_items index migration (078)
+  // - purchase_items được JOIN theo purchase_id/product_id ở nhiều route.
+  // - ADDITIVE — chỉ thêm index.
+  try {
+    const purchaseItemsIdx = require('./database/migrations/078_purchase_items_indexes');
+    purchaseItemsIdx.up(db);
+    logger.log('[MIGRATION] purchase_items indexes ready');
+  } catch (e) {
+    logger.error('[MIGRATION] purchase_items indexes error:', e.message);
+  }
 } catch (error) {
   logger.error('[MIGRATION] Migration error:', error.message);
 }

@@ -369,3 +369,11 @@ server.on('error', (err) => {
   }
   throw err;
 });
+
+// ── Graceful shutdown ─────────────────────────────────────────────────────
+// PM2 / systemd gửi SIGTERM khi restart/deploy → đóng HTTP, socket, DB an toàn.
+// Logic nằm trong src/utils/gracefulShutdown.js để test được.
+const { createShutdownHandler } = require('./src/utils/gracefulShutdown');
+const shutdown = createShutdownHandler({ server, socketServer, db, logger });
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
