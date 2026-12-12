@@ -6,6 +6,7 @@ const { deleteSaleRestoringInventory } = require('../../src/services/saleDelete'
 const RegionService = require('../../src/services/RegionService');
 const { validateSalePayload } = require('../../src/sync/salePayloadValidator');
 const { normalizeSaleRewards } = require('../../src/sync/saleRewardNormalizer');
+const { resolveKegMovement, applyKegDelta } = require('../../src/sync/kegBalance');
 const { PromotionService } = require('../../src/services');
 const {
   isAllowedSyncEntity,
@@ -761,8 +762,15 @@ function applySaleChange(action, entity_id, data) {
         }
       }
 
-      if (data?.customer_id && data.keg_balance_after !== undefined) {
-        db.prepare('UPDATE customers SET keg_balance = ? WHERE id = ?').run(data.keg_balance_after, data.customer_id);
+      // ── B6.1-E: cập nhật số vỏ khách bằng DELTA, không ghi đè tuyệt đối ──
+      // `keg_balance_after` chỉ còn là snapshot hiển thị trên sales.
+      // Chỉ áp cho đơn TẠO MỚI (update không đổi vỏ) và có khách.
+      // Idempotent nhờ dedup `sync_id` ở tầng /push (cùng transaction).
+      if (!exists && data?.customer_id) {
+        const movement = resolveKegMovement(data, normalized);
+        if (movement) {
+          applyKegDelta(data.customer_id, movement.deliver - movement.return);
+        }
       }
     });
 
