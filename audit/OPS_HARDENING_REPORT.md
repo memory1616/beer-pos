@@ -158,10 +158,87 @@ git rm --cached deploy/.env.production      # file còn trên máy, chỉ rời 
 
 ---
 
-## 6. Còn lại
+## 6. Gateway Zalo crash-loop (phát hiện trong lúc kiểm chứng) — ĐÃ SỬA
+
+### Triệu chứng
+
+```
+pm2: beerpos-zalo-gateway  waiting restart  restarts=62
+logs/err.log: Error: listen EADDRINUSE: address already in use 0.0.0.0:3000
+```
+
+Gateway chết lặp vô hạn, đốt CPU, và làm bước health-check của deploy fail (`health=000`).
+
+### Nguyên nhân — chuỗi 3 mắt xích
+
+1. `deploy.sh` chạy dưới Node **beer-pos** nên kế thừa env của nó: `PORT=3000`, `HOST=0.0.0.0`,
+   `DATABASE_PATH=...`.
+2. `deploy.sh` gọi `bash beerpos-zalo-gateway/deploy.sh` **không lọc env** → các biến này
+   truyền xuống tiếp.
+3. `gateway/deploy.sh` gọi `pm2 restart ecosystem.config.js --update-env` → PM2 bơm thẳng
+   env của shell vào process gateway. `ecosystem.config.js` dùng `envOr('PORT','3100')` đọc
+   từ `.env` nhưng `src/config/index.js` **không override** env đã có sẵn
+   (`if (!(key in process.env))`) → `PORT=3000` thắng `PORT=3100` ⇒ trùng cổng với beer-pos.
+
+Trước đây gateway chạy độc lập (start tay, env sạch) nên `PORT=3100` đúng. Lỗi chỉ lộ ra khi
+gateway được restart qua pipeline — tức là đã hỏng sẵn từ trước, chỉ chưa ai thấy.
+
+### Cách sửa — phòng thủ 2 lớp
+
+Lớp 1 — `deploy/deploy.sh` (biên gọi):
+
+```bash
+if env -u PORT -u HOST -u DATABASE_PATH -u NODE_ENV -u TZ \
+    bash "$GATEWAY_DIR/deploy.sh" >>"$DEPLOY_LOG" 2>&1; then
+```
+
+Lớp 2 — `beerpos-zalo-gateway/deploy.sh` (tự bảo vệ):
+
+```bash
+env -u PORT -u HOST -u DATABASE_PATH -u NODE_ENV -u TZ \
+  pm2 restart ecosystem.config.js --update-env
+```
+
+> Đã cân nhắc sửa `src/config/index.js` để `.env` luôn thắng, nhưng **revert**:
+> 5 test suite của gateway (56 test) cố tình set `process.env` trước khi load config, nên
+> override sẽ phá test. Sửa ở biên deploy là đúng tầng và không đổi ngữ nghĩa config.
+
+---
+
+## 7. Kiểm chứng end-to-end (sau khi sửa cả 2 lỗi)
+
+Push `0a1a1d2` kích hoạt webhook thật:
+
+```
+HEAD=0a1a1d2
+status=success  err=none
+[DEPLOY 20261212_143341] Health check http://127.0.0.1:3100/health ...
+[DEPLOY 20261212_143341]   attempt 1: health=000, thu lai sau 2s...
+[DEPLOY 20261212_143341] OK: Health OK (200)
+[DEPLOY 20261212_143341] Deploy SUCCESS - gateway chay tai http://127.0.0.1:3100
+[DEPLOY 20261212_143341] Gateway deployed OK
+[DEPLOY 20261212_143341] Deploy SUCCESS - c10ed0a -> 0a1a1d2
+
+app=200      gateway=200
+beer-pos              online  restarts=409
+beerpos-zalo-gateway  online  restarts=0 (sau khi delete + start lại)
+```
+
+`status=success` — trước đó **mọi** deploy đều `failed` vì SIGINT. Gateway health pass.
+
+### Còn một điều cần biết
+
+`beer-pos` có `restarts=409` tích luỹ — nhưng đó là **lịch sử cũ**, không phải restart loop
+hiện tại (process đang chạy ổn định, `0%` CPU). `pm2 reset beer-pos` sẽ đưa bộ đếm về 0 nếu
+bạn muốn theo dõi restart mới cho sạch.
+
+---
+
+## 8. Còn lại
 
 - [ ] **A1**: Cấu hình OAuth/Shared Drive cho `gdrive:` rồi chạy lại backup để xác nhận upload.
 - [ ] **A1**: Diễn tập restore từ bản backup offsite (sau khi upload chạy được).
 - [ ] **A4**: Cron health-check nhẹ + cảnh báo Zalo OA khi fail liên tiếp.
 - [ ] **B1**: Export + drop bảng chết `keg_transactions_log_old` (54k dòng, 7.1MB) + VACUUM.
 - [ ] **C1**: Rotate secret nếu `.env.production` từng chứa giá trị thật.
+- [ ] *(tuỳ chọn)* `pm2 reset beer-pos` để đưa bộ đếm restart 409 về 0.
