@@ -13,8 +13,16 @@
 | 5 | **B1 / NEW-01**: `sync.js` `default` báo `failed` (`unsupported_entity_handler`) thay vì "applied"; không ghi dedup | `routes/api/sync.js`, `tests/business/new-01-sync-unsupported-entity.test.js` (mới) | 10 test sync pass |
 | 6 | Đối soát findings hợp nhất | `audit/FINDINGS_REGISTER.md` | read-only |
 | 7 | **B2 / BP-SEC-07**: CORS không trả `*` cho origin lạ (tách `middleware/cors.js`); `ALLOWED_ORIGINS=*` giữ hành vi cũ | `middleware/cors.js` (mới), `server.js`, `tests/security/bp-sec-07-cors.test.js` (mới) | 5 test pass |
+| 8 | **B4 (điều tra, không sửa)**: `sale_items` "trùng" = dòng bán + dòng thưởng → không phải lỗi; 60 đơn thiếu dòng hàng và `Box 23 lít` tồn -4 vẫn cần quyết định | `audit/FINDINGS_REGISTER.md` | truy vấn read-only |
 
 Full suite sau thay đổi: **138 suite / 2270 test pass**, ESLint sạch.
+
+## B3 (BP-SEC-10) — không thực hiện, đã đánh giá lại
+
+`/api/state/*` chỉ có 2 role (ADMIN/DRIVER); `apiGuard` chặn DRIVER khỏi namespace này
+(`middleware/permissions.js:220-222`), nên `cost_price` chỉ tới tay admin. Rủi ro thấp hơn
+mức P2 ban đầu → ghi nhận là **ACCEPTED_RISK**, không sửa để tránh vỡ UI stock/purchases
+(`public/js/stock.js`, `views/purchases.html` đọc `cost_price`).
 
 ## Các đợt trước (giữ để theo dõi)
 
