@@ -6,7 +6,7 @@ const { deleteSaleRestoringInventory } = require('../../src/services/saleDelete'
 const RegionService = require('../../src/services/RegionService');
 const { validateSalePayload } = require('../../src/sync/salePayloadValidator');
 const { normalizeSaleRewards } = require('../../src/sync/saleRewardNormalizer');
-const { resolveKegMovement, applyKegDelta } = require('../../src/sync/kegBalance');
+const { resolveKegMovement, applyKegDelta, syncCustomerHolding } = require('../../src/sync/kegBalance');
 const { PromotionService } = require('../../src/services');
 const {
   isAllowedSyncEntity,
@@ -512,7 +512,7 @@ router.post('/push', (req, res) => {
           }
           throw txErr;
         }
-        applied.push({ index: idx, entity, entity_id });
+        applied.push({ index: idx, entity, entity_id: (data && data.__appliedEntityId) || entity_id });
         if (key) newlyApplied.push(key);
         synced++;
       } catch (itemErr) {
@@ -679,14 +679,10 @@ function applySaleChange(action, entity_id, data) {
     // paid_quantity / reward_quantity / reward_source / delivered_quantity,
     // và trả về sản lượng tháng để cộng ĐÚNG MỘT LẦN trong cùng transaction.
     const applyTx = db.transaction(() => {
-      const exists = db.prepare('SELECT id FROM sales WHERE id = ?').get(entity_id);
       // Sale id thực tế: ưu tiên entity_id; đơn offline có thể chỉ gửi data.id.
-      const saleId = entity_id || data?.id;
-      if (!saleId) {
-        const err = new Error('missing_sale_id');
-        err.code = 'MISSING_SALE_ID';
-        throw err;
-      }
+      // Nếu CẢ HAI đều thiếu (offline tạo đơn qua /api/sales → SW chặn và không
+      // có id), để AUTOINCREMENT cấp id và trả về qua `data.__appliedEntityId`.
+      let saleId = entity_id || data?.id || null;
       const normalized = normalizeSaleRewards({
         customerId: data?.customer_id || null,
         items: Array.isArray(data?.items) ? data.items : [],
@@ -695,6 +691,7 @@ function applySaleChange(action, entity_id, data) {
       const total = normalized.total !== null ? normalized.total : data?.total;
       const profit = normalized.profit !== null ? normalized.profit : data?.profit;
 
+      const exists = saleId ? db.prepare('SELECT id FROM sales WHERE id = ?').get(saleId) : null;
       if (exists) {
         const { customer_id, date, deliver_kegs, return_kegs, keg_balance_after, type, note, status } = data || {};
         db.prepare(`
@@ -719,10 +716,14 @@ function applySaleChange(action, entity_id, data) {
         // ⚠️ Biến `date` trong scope che global `Date` → không dùng `date(date)`.
         //    Dùng `db.getVietnamDateStr()` cho ngày lịch thực và giữ `date` gốc
         //    của client cho cột `date` (ngày nghiệp vụ).
-        db.prepare(`
+        const info = db.prepare(`
           INSERT INTO sales (id, customer_id, date, created_on, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `).run(saleId, customer_id, date, db.getVietnamDateStr(), total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status);
+        // Không có id từ client → dùng id AUTOINCREMENT vừa cấp cho các bước sau.
+        if (!saleId) saleId = Number(info.lastInsertRowid);
+        // Trả id thật về cho client (dùng khi ack `applied`).
+        if (data && typeof data === 'object') data.__appliedEntityId = saleId;
       }
 
       if (data?.items && Array.isArray(data.items)) {
@@ -774,22 +775,15 @@ function applySaleChange(action, entity_id, data) {
       }
     });
 
-    try {
-      applyTx();
-    } catch (txErr) {
-      if (txErr.code === 'MISSING_SALE_ID') {
-        const err = new Error('missing_sale_id');
-        err.code = 'INVALID_SALE_PAYLOAD';
-        throw err;
-      }
-      throw txErr;
-    }
+    applyTx();
 
     // ── Ngoài transaction: điều phố theo khu vực (fail-open, không ảnh hưởng
     //    tính toàn vẹn sale/items — applyAutoDispatch tự bọc try/catch) ─────
-    const finalSaleId = entity_id || data?.id;
-    const saleRow = db.prepare('SELECT customer_id FROM sales WHERE id = ?').get(finalSaleId);
-    applyAutoDispatch(finalSaleId, saleRow?.customer_id);
+    const finalSaleId = entity_id || data?.id || data?.__appliedEntityId;
+    if (finalSaleId) {
+      const saleRow = db.prepare('SELECT customer_id FROM sales WHERE id = ?').get(finalSaleId);
+      applyAutoDispatch(finalSaleId, saleRow?.customer_id);
+    }
   } else if (action === 'delete') {
     const saleId = entity_id || data?.id;
     if (!saleId) return;
@@ -808,13 +802,17 @@ function applyCustomerChange(action, entity_id, data) {
       ? db.prepare('SELECT region_id FROM customers WHERE id = ?').get(entity_id)
       : null;
     if (exists) {
-      const { name, phone, deposit, keg_balance, debt, address, lat, lng, note, horizontal_fridge, vertical_fridge, archived, region_id } = data || {};
+      // ── B6.1-E2: KHÔNG ghi đè `keg_balance` ────────────────────────────
+      // Số vỏ là số liệu GIAO DỊCH (cộng/trừ delta khi bán, thu vỏ, xoá đơn).
+      // Ghi tuyệt đối từ snapshot offline sẽ đè mất số vỏ thiết bị khác vừa
+      // ghi (last-writer-wins). Chỉnh tay vỏ dùng
+      // `POST /api/payments/keg/update-balance` (có audit log).
+      const { name, phone, deposit, debt, address, lat, lng, note, horizontal_fridge, vertical_fridge, archived, region_id } = data || {};
       db.prepare(`
         UPDATE customers SET
           name = COALESCE(?, name),
           phone = COALESCE(?, phone),
           deposit = COALESCE(?, deposit),
-          keg_balance = COALESCE(?, keg_balance),
           debt = COALESCE(?, debt),
           address = COALESCE(?, address),
           lat = COALESCE(?, lat),
@@ -826,7 +824,9 @@ function applyCustomerChange(action, entity_id, data) {
           region_id = COALESCE(?, region_id),
           updated_at = CURRENT_TIMESTAMP
         WHERE id = ?
-      `).run(name, phone, deposit, keg_balance, debt, address, lat, lng, note, horizontal_fridge, vertical_fridge, archived, region_id ?? null, entity_id);
+      `).run(name, phone, deposit, debt, address, lat, lng, note, horizontal_fridge, vertical_fridge, archived, region_id ?? null, entity_id);
+      // Giữ `keg_stats.customer_holding` khớp tổng số vỏ khách.
+      syncCustomerHolding();
     } else {
       const { name = 'Unknown', phone = '', deposit = 0, keg_balance = 0, debt = 0, address = '', lat, lng, note = '', horizontal_fridge = 0, vertical_fridge = 0, archived = 0, region_id = null } = data || {};
       db.prepare(`

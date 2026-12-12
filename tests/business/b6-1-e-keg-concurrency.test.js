@@ -129,4 +129,29 @@ describe('B6.1-E keg balance concurrency', () => {
     expect(r.newBalance).toBe(5);
     expect(balance(c)).toBe(5);
   });
+
+  test('9. đơn offline KHÔNG có id → server tự cấp id, items gắn đúng sale', async () => {
+    const c = createCustomer(0);
+    const p = createProduct();
+    const res = await push([{
+      sync_id: uniqueSyncId(), entity: 'sale', entity_id: null, action: 'create',
+      data: { customer_id: c, date: '2026-12-12', total: 40000, items: [{ product_id: p.id, product_slug: p.slug, quantity: 2, price: 20000 }] },
+      client_updated_at: new Date().toISOString(),
+    }]);
+    expect(res.body.applied).toHaveLength(1);
+    const appliedId = res.body.applied[0].entity_id;
+    expect(Number.isFinite(Number(appliedId))).toBe(true);
+    expect(db.prepare('SELECT COUNT(*) c FROM sale_items WHERE sale_id = ?').get(appliedId).c).toBe(1);
+  });
+
+  test('10. sync customer KHÔNG ghi đè số vỏ đã có (tránh last-writer-wins)', async () => {
+    const c = createCustomer(7);
+    await push([{
+      sync_id: uniqueSyncId(), entity: 'customer', entity_id: c, action: 'update',
+      data: { id: c, name: 'KH đổi tên', keg_balance: 0 },
+      client_updated_at: new Date().toISOString(),
+    }]);
+    expect(balance(c)).toBe(7);
+    expect(db.prepare('SELECT name FROM customers WHERE id = ?').get(c).name).toBe('KH đổi tên');
+  });
 });
