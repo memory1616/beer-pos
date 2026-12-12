@@ -669,7 +669,14 @@ GATEWAY_DIR="$VPS_PATH/beerpos-zalo-gateway"
 if [ -f "$GATEWAY_DIR/deploy.sh" ]; then
     log ""
     log "=== Deploying Zalo gateway (beerpos-zalo-gateway) ==="
-    if bash "$GATEWAY_DIR/deploy.sh" >>"$DEPLOY_LOG" 2>&1; then
+    # ⚠️ Phải CHẠY VỚI ENV SẠCH: deploy.sh này kế thừa env của beer-pos
+    # (PORT=3000, HOST=0.0.0.0, DATABASE_PATH=...), rồi gateway/deploy.sh gọi
+    # `pm2 restart ecosystem.config.js --update-env` → PM2 bơm thẳng các biến
+    # đó vào gateway. Gateway/config của nó KHÔNG override env có sẵn, nên
+    # PORT=3000 thắng PORT=3100 trong .env → EADDRINUSE, crash loop 60+ lần
+    # (đã xảy ra thật 2026-12-12). Bỏ các biến này để gateway tự đọc .env.
+    if env -u PORT -u HOST -u DATABASE_PATH -u NODE_ENV -u TZ \
+        bash "$GATEWAY_DIR/deploy.sh" >>"$DEPLOY_LOG" 2>&1; then
         ok "Gateway deployed - pm2 beerpos-zalo-gateway online"
         log_to_file "Gateway deployed OK"
     else

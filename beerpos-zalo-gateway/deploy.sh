@@ -75,12 +75,17 @@ fi
 
 if pm2 describe beerpos-zalo-gateway >/dev/null 2>&1; then
   log "pm2 restart beerpos-zalo-gateway..."
-  pm2 restart ecosystem.config.js --update-env >>"$LOG_FILE" 2>&1 || {
+  # ⚠️ --update-env KHÔNG kèm env sạch sẽ bơm env của process cha (beer-pos:
+  # PORT=3000) vào gateway → EADDRINUSE, crash loop. Gateway đọc .env riêng,
+  # nên phải bỏ các biến trùng tên trước khi restart.
+  env -u PORT -u HOST -u DATABASE_PATH -u NODE_ENV -u TZ \
+    pm2 restart ecosystem.config.js --update-env >>"$LOG_FILE" 2>&1 || {
     err "pm2 restart FAILED"; exit 6;
   }
 else
   log "pm2 start beerpos-zalo-gateway..."
-  pm2 start ecosystem.config.js >>"$LOG_FILE" 2>&1 || {
+  env -u PORT -u HOST -u DATABASE_PATH -u NODE_ENV -u TZ \
+    pm2 start ecosystem.config.js >>"$LOG_FILE" 2>&1 || {
     err "pm2 start FAILED"; exit 6;
   }
 fi
