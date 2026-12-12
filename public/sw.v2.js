@@ -286,11 +286,25 @@ async function queueForSync(method, url, body, headers) {
 
 async function incrementRetryCount(id, currentCount) {
   if (currentCount >= MAX_RETRIES) {
-    // Max retries reached — delete silently
+    // B6.1-A: KHÔNG xoá item. Chuyển sang dead-letter (`synced = 2`) để giữ
+    // dữ liệu offline và cho phép thử lại thủ công, tránh mất đơn im lặng.
     const db = await openDB();
     const tx = db.transaction(STORE_SYNC, 'readwrite');
-    tx.objectStore(STORE_SYNC).delete(id);
-    return;
+    const store = tx.objectStore(STORE_SYNC);
+    return new Promise((resolve) => {
+      const req = store.get(id);
+      req.onsuccess = () => {
+        const r = req.result;
+        if (r) {
+          r.retry_count = currentCount;
+          r.synced = 2;            // 2 = dead-letter (giữ nguyên payload)
+          r.dead_letter_at = new Date().toISOString();
+          store.put(r);
+        }
+        resolve();
+      };
+      req.onerror = () => resolve();
+    });
   }
 
   const db    = await openDB();
@@ -422,6 +436,32 @@ self.addEventListener('sync', event => {
     event.waitUntil(processSyncQueue());
   }
 });
+
+// B6.1-A: thử lại các item đã vào dead-letter (`synced = 2`).
+// Gọi thủ công từ UI khi người dùng muốn đẩy lại sau khi sửa nguyên nhân.
+async function retryDeadLetter() {
+  const db = await openDB();
+  const tx = db.transaction(STORE_SYNC, 'readwrite');
+  const store = tx.objectStore(STORE_SYNC);
+  await new Promise((resolve) => {
+    const req = store.openCursor();
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) { resolve(); return; }
+      const item = cursor.value;
+      if (item && item.synced === 2) {
+        item.synced = 0;
+        item.retry_count = 0;
+        delete item.dead_letter_at;
+        cursor.update(item);
+      }
+      cursor.continue();
+    };
+    req.onerror = () => resolve();
+  });
+  return processSyncQueue();
+}
+self.retryDeadLetter = retryDeadLetter;
 
 // ─── Batch sync — ONE POST request for all queued items ─────────────────────
 
