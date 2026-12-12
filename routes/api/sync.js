@@ -104,32 +104,51 @@ function ensureDedupTable() {
   }
 }
 
-// Đọc set sync_id đã xử lý từ DB (gọi 1 lần / batch)
-function loadPersistedDedup(syncIds) {
-  const ids = syncIds.filter(Boolean);
-  if (!ids.length) return new Set();
+// B6.1-D: dedup theo KEY ĐẦY ĐỦ (sync_id|entity|entity_id|action), không chỉ
+// `sync_id`. Trả { exact:Set, syncIds:Set } để caller vừa biết key đã xử lý,
+// vừa phát hiện `sync_id` bị DÙNG LẠI cho thao tác khác (collision).
+//
+// Tương thích dữ liệu cũ: trước B6.1-D cột chỉ lưu `sync_id` trần. Các dòng
+// cũ này vẫn được coi là "đã xử lý" cho MỌI key cùng sync_id (giữ hành vi cũ)
+// nhưng KHÔNG sinh conflict (vì không biết entity/action gốc).
+function loadPersistedDedup(dedupKeys) {
+  const keys = dedupKeys.filter(Boolean);
+  if (!keys.length) return { exact: new Set(), syncIds: new Set() };
   try {
-    if (!ensureDedupTable()) return new Set();
-    const placeholders = ids.map(() => '?').join(',');
+    if (!ensureDedupTable()) return { exact: new Set(), syncIds: new Set() };
+    const bareIds = [...new Set(keys.map(k => k.split('|')[0]))];
+    const lookup = [...new Set([...keys, ...bareIds])];
+    const placeholders = lookup.map(() => '?').join(',');
     const rows = db
       .prepare(`SELECT sync_id FROM ${DEDUP_TABLE} WHERE sync_id IN (${placeholders})`)
-      .all(...ids);
-    return new Set(rows.map(r => r.sync_id));
+      .all(...lookup);
+    const stored = new Set(rows.map(r => r.sync_id));
+    // exact: key đầy đủ đã lưu, HOẶC dòng cũ chỉ lưu sync_id trần.
+    const exact = new Set(keys.filter(k => stored.has(k) || stored.has(k.split('|')[0])));
+    // syncIds: chỉ các sync_id đã lưu dưới dạng KEY ĐẦY ĐỦ → dùng để báo
+    // conflict khi bị tái sử dụng cho thao tác khác.
+    const syncIds = new Set(
+      [...stored].filter(v => v.includes('|')).map(v => v.split('|')[0])
+    );
+    return { exact, syncIds };
   } catch (e) {
     logger.warn('load persisted dedup failed', { error: e.message });
-    return new Set();
+    return { exact: new Set(), syncIds: new Set() };
   }
 }
 
-// Ghi các sync_id đã xử lý vào DB
-function persistDedup(syncIds) {
-  const ids = syncIds.filter(Boolean);
-  if (!ids.length) return;
+// Ghi các dedup KEY (sync_id|entity|entity_id|action) đã xử lý vào DB.
+// Cột lưu trữ vẫn là `sync_id` nhưng giá trị là KEY ĐẦY ĐỦ → PRIMARY KEY
+// (sync_id) trở thành duy nhất theo key logic, không còn bị "nuốt" khi cùng
+// sync_id dùng cho entity khác. Không cần migration schema.
+function persistDedup(dedupKeys) {
+  const keys = dedupKeys.filter(Boolean);
+  if (!keys.length) return;
   try {
     if (!ensureDedupTable()) return;
     const stmt = db.prepare(`INSERT OR IGNORE INTO ${DEDUP_TABLE} (sync_id) VALUES (?)`);
-    const tx = db.transaction((list) => { list.forEach(id => stmt.run(id)); });
-    tx(ids);
+    const tx = db.transaction((list) => { list.forEach(k => stmt.run(k)); });
+    tx(keys);
   } catch (e) {
     logger.warn('persist dedup failed', { error: e.message });
   }
@@ -138,12 +157,12 @@ function persistDedup(syncIds) {
 // B6.1-A: ghi dedup BÊN TRONG transaction đang chạy của caller (không tự mở
 // transaction mới → không commit sớm). Dùng savepoint lồng nhau của
 // better-sqlite3 (`db.transaction` lồng = SAVEPOINT).
-function persistDedupTx(syncIds) {
-  const ids = syncIds.filter(Boolean);
-  if (!ids.length) return;
+function persistDedupTx(dedupKeys) {
+  const keys = dedupKeys.filter(Boolean);
+  if (!keys.length) return;
   if (!ensureDedupTable()) return;
   const stmt = db.prepare(`INSERT OR IGNORE INTO ${DEDUP_TABLE} (sync_id) VALUES (?)`);
-  ids.forEach(id => stmt.run(id));
+  keys.forEach(k => stmt.run(k));
 }
 
 // Dọn bảng dedup cũ (giữ 7 ngày)
@@ -237,7 +256,7 @@ router.post('/batch', async (req, res) => {
       continue;
     }
 
-    if (_processedIds.has(syncId) || persistedDedup.has(syncId)) {
+    if (_processedIds.has(syncId) || persistedDedup.exact.has(syncId)) {
       duplicates++;
       results.push({ syncId, success: true, duplicate: true });
       continue;
@@ -426,12 +445,17 @@ router.post('/push', (req, res) => {
         return;
       }
 
-      // ── BP-SYNC-01: dedup theo `sync_id` ────────────────────────────────
-      // Retry offline (mang chap, server restart) gui lai cung mot change →
-      // phai bao duplicate, KHONG ghi lai (tranh trung sale/payment).
+      // ── B6.1-D: idempotency contract theo KEY ĐẦY ĐỦ ─────────────────────
+      //  - key đã xử lý  → `duplicates` (ack an toàn, không ghi lại).
+      //  - `sync_id` đã tồn tại nhưng cho entity/action/entity_id KHÁC
+      //    → `conflicts` (KHÔNG ack nhầm thao tác).
       const key = dedupKey(change);
-      if (key && persistedDedup.has(key)) {
+      if (key && persistedDedup.exact.has(key)) {
         duplicates.push({ index: idx, entity, entity_id, sync_id: change.sync_id });
+        return;
+      }
+      if (change.sync_id && persistedDedup.syncIds.has(change.sync_id)) {
+        conflicts.push({ index: idx, entity, entity_id, reason: 'sync_id_reused_for_other_operation' });
         return;
       }
 
