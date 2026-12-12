@@ -126,10 +126,86 @@ function _getCloudUI() {
       input:        document.getElementById('syncCloudUrlInput'),
       scanStatus:   document.getElementById('syncScanStatus'),
       pendingCount:  document.getElementById('syncPendingCount'),
-      pendingInfo:   document.getElementById('syncPendingQueueInfo')
+      pendingInfo:   document.getElementById('syncPendingQueueInfo'),
+      deadBox:       document.getElementById('syncDeadLetterBox'),
+      deadCount:     document.getElementById('syncDeadLetterCount'),
+      deadList:      document.getElementById('syncDeadLetterList'),
+      retryBtn:      document.getElementById('syncRetryDeadLetterBtn'),
+      retryResult:   document.getElementById('syncRetryResult')
     };
   }
   return _cloudUI;
+}
+
+// ─── B6.1-D: dead-letter UI ──────────────────────────────────────────────────
+
+let _retryInFlight = false;
+
+/** Gửi message tới Service Worker và chờ trả lời qua MessageChannel. */
+function _askSW(type, timeoutMs = 15000) {
+  return new Promise((resolve) => {
+    if (!navigator.serviceWorker?.controller) { resolve(null); return; }
+    const channel = new MessageChannel();
+    let done = false;
+    const timer = setTimeout(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
+    channel.port1.onmessage = (e) => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      resolve(e.data);
+    };
+    navigator.serviceWorker.controller.postMessage({ type }, [channel.port2]);
+  });
+}
+
+/** Cập nhật khối dead-letter trong modal Cloud. */
+async function refreshDeadLetterUI() {
+  const ui = _getCloudUI();
+  if (!ui || !ui.deadBox) return;
+  const summary = await _askSW('GET_SYNC_QUEUE_STATUS');
+  if (!summary) { ui.deadBox.style.display = 'none'; return; }
+
+  if (summary.dead > 0) {
+    ui.deadBox.style.display = 'block';
+    ui.deadCount.textContent = summary.dead;
+    ui.deadList.innerHTML = (summary.deadItems || []).slice(0, 10).map((d) => {
+      const target = d.saleId != null ? `#${d.saleId}` : '';
+      const when = d.deadLetterAt ? new Date(d.deadLetterAt).toLocaleString('vi-VN') : '';
+      const err = d.lastError ? ` — ${d.lastError}` : '';
+      return `<div>• ${d.entity}/${d.action} ${target}${err} <span style="color:var(--color-text-secondary)">(${when})</span></div>`;
+    }).join('');
+  } else {
+    ui.deadBox.style.display = 'none';
+  }
+}
+
+/** Nút "Thử lại": chống bấm nhiều lần tạo thao tác song song. */
+async function retryDeadLetterFromUI() {
+  const ui = _getCloudUI();
+  if (_retryInFlight) return;
+  _retryInFlight = true;
+  if (ui?.retryBtn) { ui.retryBtn.disabled = true; ui.retryBtn.textContent = '⏳ Đang thử lại...'; }
+  if (ui?.retryResult) ui.retryResult.textContent = '';
+  try {
+    const result = await _askSW('RETRY_DEAD_LETTER', 60000);
+    if (ui?.retryResult) {
+      if (!result) {
+        ui.retryResult.textContent = '⚠️ Không nhận được phản hồi từ Service Worker.';
+      } else if (result.ok) {
+        ui.retryResult.textContent = result.moved > 0
+          ? `✅ Đã thử lại ${result.moved} thay đổi. Còn thất bại: ${result.remaining ?? 0}.`
+          : '✅ Không có thay đổi thất bại nào.';
+      } else {
+        ui.retryResult.textContent = `❌ Thử lại thất bại: ${result.error || 'không rõ lỗi'}`;
+      }
+    }
+    await refreshDeadLetterUI();
+    await updateCloudModalStatus();
+    await updateSmartStatus();
+  } finally {
+    _retryInFlight = false;
+    if (ui?.retryBtn) { ui.retryBtn.disabled = false; ui.retryBtn.textContent = '🔄 Thử lại các thay đổi thất bại'; }
+  }
 }
 
 // ===== CLOUD SETUP UI =====
@@ -183,6 +259,18 @@ function initCloudUI() {
       <div id="syncPendingQueueInfo" class="cloud-pending">
         <strong>⚠️</strong> Có <span id="syncPendingCount">0</span> thay đổi đang chờ đẩy lên cloud
       </div>
+
+      <!-- B6.1-D: dead-letter (thay đổi đẩy lên cloud thất bại) -->
+      <div id="syncDeadLetterBox" class="cloud-pending" style="display:none">
+        <div>
+          <strong>⛔</strong> Có <span id="syncDeadLetterCount">0</span> thay đổi đẩy lên cloud THẤT BẠI
+        </div>
+        <div id="syncDeadLetterList" style="font-size:12px;margin-top:6px"></div>
+        <button id="syncRetryDeadLetterBtn" type="button" class="btn btn-secondary" style="margin-top:8px;width:100%">
+          🔄 Thử lại các thay đổi thất bại
+        </button>
+        <div id="syncRetryResult" style="font-size:12px;margin-top:6px"></div>
+      </div>
     </div>
   `;
 
@@ -190,6 +278,7 @@ function initCloudUI() {
   modal.querySelector('#syncBecomeCloudBtn').addEventListener('click', becomeCloud);
   modal.querySelector('#syncScanCloudBtn').addEventListener('click', scanForCloud);
   modal.querySelector('#syncSaveCloudUrlBtn').addEventListener('click', saveCloudUrl);
+  modal.querySelector('#syncRetryDeadLetterBtn').addEventListener('click', retryDeadLetterFromUI);
 
   // Close on backdrop click — uses cached ref
   modal.addEventListener('click', (e) => {
@@ -233,6 +322,8 @@ async function updateCloudModalStatus() {
     ui.pendingInfo.style.display = pending > 0 ? 'block' : 'none';
     if (ui.pendingCount) ui.pendingCount.textContent = pending;
   }
+  // B6.1-D: khối dead-letter (chỉ khi có item thất bại).
+  refreshDeadLetterUI();
   if (ui.input) ui.input.value = cloudUrl;
 
   if (!cloudUrl) {
@@ -852,6 +943,8 @@ window.saveCloudUrl = saveCloudUrl;
 window.refreshCloudTab = refreshCloudTab;
 window.getCloudUrl = getCloudUrl;
 window.syncQueueToCloud = syncQueueToCloud;
+window.refreshDeadLetterUI = refreshDeadLetterUI;
+window.retryDeadLetterFromUI = retryDeadLetterFromUI;
 window.pullFromCloud = pullFromCloud;
 window.doFirstSync = doFirstSync;
 window.hasSyncedWithCloud = hasSyncedWithCloud;
