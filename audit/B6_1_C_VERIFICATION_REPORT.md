@@ -140,13 +140,35 @@
 | Suite cũ pass | ✅ 29/29 sync; 2281 full |
 | Không đổi tài chính/tồn kho | ✅ trong phạm vi đã duyệt |
 
+## B6.1-D update (2026-12-12) — sau khi implement
+
+Đã triển khai B6.1-D (commit `0ef1fed`, `d33aac4`, `8f5d4e5`, `62e0ed4`) và xử lý các điểm dưới đây:
+
+| Hạng mục | Trước B6.1-D | Sau B6.1-D |
+|---|---|---|
+| 4/6. Dead-letter UI | Không có UI; `synced=2` vô hình | Modal Cloud hiển thị số pending riêng và dead-letter riêng, danh sách đơn bị ảnh hưởng + lỗi gần nhất + thời điểm, nút "Thử lại" (disabled khi đang chạy, báo kết quả) |
+| 2. Dedup uniqueness | PK chỉ trên `sync_id`; cùng sync_id cho entity khác bị nuốt | Lưu **key đầy đủ** trong cột `sync_id` (không đổi schema); tái sử dụng sync_id cho thao tác khác → `conflicts` |
+| 5. retryDeadLetter | Chạy được nhưng không chống song song | `_retrying` chống chạy song song; trả kết quả `{moved, ok, remaining, error}` |
+| M1, M2, M6 | Chưa có test | `tests/business/b6-1-d-dead-letter.test.js` (11 test) + test khôi phục sau restart SW |
+
+### Hợp đồng idempotency (chốt)
+
+- `sync_id` được coi là **duy nhất toàn cục** cho một thao tác.
+- Cùng `sync_id` + cùng `entity/entity_id/action` → `duplicates` (ack an toàn).
+- Cùng `sync_id` + thao tác khác → `conflicts` với `reason: sync_id_reused_for_other_operation` (không ack nhầm).
+- Thiếu `sync_id` → xử lý bình thường, không dedup (tương thích client cũ).
+- Dòng dedup cũ (chỉ lưu `sync_id` trần) vẫn được coi là đã xử lý.
+
+### Còn tồn tại (đã ghi nhận, ngoài phạm vi)
+
+- `keg_balance_after` vẫn last-writer-wins khi nhiều thiết bị sync đồng thời (B6.1-D không sửa theo yêu cầu loại trừ).
+- `reward_quantity`/`paid_quantity` vẫn = 0 khi sync (loại trừ).
+- Không có nút retry tự động; người dùng phải mở modal Cloud để bấm thử lại.
+- `main` chưa push lên remote (không deploy).
+
 ## GO / NO-GO
 
-**GO** để giữ code trên nhánh (chưa deploy), với điều kiện:
+**GO** cho B6.1-D: đủ điều kiện hoàn thành B6.1-D (dead-letter hiển thị, thử lại thủ công, dedup xác định, M1/M2/M6 pass, 140 suite / 2292 test pass).
 
-1. Bổ sung UI/cảnh báo cho dead-letter (hoặc ít nhất hiển thị số lượng) **trước khi deploy**.
-2. Bổ sung test M1, M2, M4.
-3. Đo và tài liệu hoá tác động `reward_quantity`/`paid_quantity` trước khi bật `SYNC_STRICT_SALE_ITEMS`.
-
-**NO-GO để deploy ngay** nếu người dùng vận hành offline và không có cách thấy dead-letter.
+**NO-GO để deploy** vẫn giữ nguyên cho đến khi có batch xử lý `reward_quantity`/keg concurrency và được duyệt riêng.
 Không deploy trong bước này. Chờ approval trước khi implement tiếp.

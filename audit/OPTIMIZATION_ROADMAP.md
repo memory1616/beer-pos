@@ -30,6 +30,8 @@
 | **B6.1-C2** | Sync không yêu cầu `sale_items`; không validate `product_id`; không trừ kho/công nợ | **Một phần (B6.1-A)**: validate product_id + empty items; kho/công nợ/thưởng thuộc batch sau | Còn lại cần duyệt |
 | **B6.1-C5** | Dedup persist sau khi áp dụng (crash → áp dụng lần 2) | **FIXED (B6.1-A)**: dedup trong cùng transaction | Đã duyệt |
 | **B6.1-C9** | Thiếu toàn bộ test cho sale sync (11 kịch bản) | **FIXED (B6.1-A)**: `tests/business/b6-1-sync-sale-integrity.test.js` | Đã duyệt |
+| **B6.1-D1** | Dead-letter `synced=2` vô hình với người dùng, không có cách thử lại | **FIXED (B6.1-D)**: UI modal Cloud + `retryDeadLetter` qua SW message | Đã duyệt |
+| **B6.1-D2** | PK dedup chỉ trên `sync_id`; tái sử dụng sync_id bị nuốt im lặng | **FIXED (B6.1-D)**: lưu key đầy đủ, trả `conflicts` | Đã duyệt |
 
 Chi tiết: `audit/B6_1_OFFLINE_SYNC_AUDIT.md`.
 
