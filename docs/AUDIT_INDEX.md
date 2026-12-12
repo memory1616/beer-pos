@@ -19,6 +19,7 @@ Tổng hợp đợt audit toàn hệ thống hiện tại: [`audit/FULL_AUDIT_RE
 - [`audit/IMPLEMENTATION_LOG.md`](IMPLEMENTATION_LOG.md) — đã làm gì
 - [`audit/REGRESSION_REPORT.md`](REGRESSION_REPORT.md) — test trước/sau
 - [`audit/PRODUCTION_READINESS.md`](PRODUCTION_READINESS.md) — checklist production
+- [`audit/DEPLOY_PLAN_B6_1.md`](DEPLOY_PLAN_B6_1.md) — kế hoạch deploy B6.1 (E+F), rollback, GO/NO-GO
 
 ## Audit trước (2026-12-06)
 
