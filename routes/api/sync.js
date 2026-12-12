@@ -5,6 +5,8 @@ const logger = require('../../src/utils/logger');
 const { deleteSaleRestoringInventory } = require('../../src/services/saleDelete');
 const RegionService = require('../../src/services/RegionService');
 const { validateSalePayload } = require('../../src/sync/salePayloadValidator');
+const { normalizeSaleRewards } = require('../../src/sync/saleRewardNormalizer');
+const { PromotionService } = require('../../src/services');
 const {
   isAllowedSyncEntity,
   resolveSyncTable
@@ -670,10 +672,30 @@ function applySaleChange(action, entity_id, data) {
     // ── B6.1-A: sale + sale_items + keg khách trong MỘT transaction ───────
     // Trước đây: INSERT sales rồi mới INSERT sale_items ngoài transaction →
     // lỗi ở bước sau để lại đơn mồ côi. Nay mọi lỗi đều rollback toàn bộ.
+    //
+    // B6.1-F: server là SSOT cho thưởng. `normalizeSaleRewards` dùng lại
+    // `RewardEngine` (cùng công thức với routes/api/sales.js) để tính
+    // paid_quantity / reward_quantity / reward_source / delivered_quantity,
+    // và trả về sản lượng tháng để cộng ĐÚNG MỘT LẦN trong cùng transaction.
     const applyTx = db.transaction(() => {
       const exists = db.prepare('SELECT id FROM sales WHERE id = ?').get(entity_id);
+      // Sale id thực tế: ưu tiên entity_id; đơn offline có thể chỉ gửi data.id.
+      const saleId = entity_id || data?.id;
+      if (!saleId) {
+        const err = new Error('missing_sale_id');
+        err.code = 'MISSING_SALE_ID';
+        throw err;
+      }
+      const normalized = normalizeSaleRewards({
+        customerId: data?.customer_id || null,
+        items: Array.isArray(data?.items) ? data.items : [],
+      });
+      // Server-authoritative total/profit khi đơn có thưởng (không tin client).
+      const total = normalized.total !== null ? normalized.total : data?.total;
+      const profit = normalized.profit !== null ? normalized.profit : data?.profit;
+
       if (exists) {
-        const { customer_id, date, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status } = data || {};
+        const { customer_id, date, deliver_kegs, return_kegs, keg_balance_after, type, note, status } = data || {};
         db.prepare(`
           UPDATE sales SET
             customer_id = COALESCE(?, customer_id),
@@ -688,9 +710,9 @@ function applySaleChange(action, entity_id, data) {
             status = COALESCE(?, status),
             updated_at = CURRENT_TIMESTAMP
           WHERE id = ?
-        `).run(customer_id, date, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status, entity_id);
+        `).run(customer_id, date, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status, saleId);
       } else {
-        const { customer_id, date, total, profit, deliver_kegs = 0, return_kegs = 0, keg_balance_after, type = 'sale', note = '', status = 'completed' } = data || {};
+        const { customer_id, date, deliver_kegs = 0, return_kegs = 0, keg_balance_after, type = 'sale', note = '', status = 'completed' } = data || {};
         // `date` do client gửi lên (đã là ngày nghiệp vụ của client).
         // `created_on` = ngày lịch thực server nhận đơn.
         // ⚠️ Biến `date` trong scope che global `Date` → không dùng `date(date)`.
@@ -699,18 +721,44 @@ function applySaleChange(action, entity_id, data) {
         db.prepare(`
           INSERT INTO sales (id, customer_id, date, created_on, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(entity_id, customer_id, date, db.getVietnamDateStr(), total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status);
+        `).run(saleId, customer_id, date, db.getVietnamDateStr(), total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status);
       }
 
       if (data?.items && Array.isArray(data.items)) {
-        db.prepare('DELETE FROM sale_items WHERE sale_id = ?').run(entity_id);
+        db.prepare('DELETE FROM sale_items WHERE sale_id = ?').run(saleId);
         const insertItem = db.prepare(`
-          INSERT INTO sale_items (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          INSERT INTO sale_items (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time,
+                                  paid_quantity, reward_quantity, reward_source, reward_month, reward_year, delivered_quantity)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
-        data.items.forEach(item => {
-          insertItem.run(entity_id, item.product_id, item.product_slug, item.quantity, item.price, item.cost_price, item.profit, item.price || item.price_at_time);
+        normalized.items.forEach(item => {
+          insertItem.run(
+            saleId, item.product_id, item.product_slug, item.quantity, item.price,
+            item.cost_price, item.profit, item.price || item.price_at_time,
+            item.paid_quantity, item.reward_quantity, item.reward_source,
+            item.reward_month, item.reward_year, item.delivered_quantity
+          );
         });
+
+        // ── B6.1-F: cộng sản lượng tháng ĐÚNG MỘT LẦN ────────────────────
+        // Chỉ cho đơn tạo mới (không phải update) và có khách + ngày nghiệp vụ.
+        // Cùng quy ước với routes/api/sales.js (bỏ qua khách tắt khuyến mãi).
+        if (!exists && data?.customer_id && normalized.paidLiters > 0 && data?.date) {
+          const cust = db.prepare('SELECT promotion_enabled FROM customers WHERE id = ?').get(data.customer_id);
+          if (!cust || cust.promotion_enabled !== 0) {
+            const parts = String(data.date).slice(0, 10).split('-');
+            const bizYear = Number(parts[0]);
+            const bizMonth = Number(parts[1]);
+            if (bizYear && bizMonth) {
+              db.prepare('UPDATE customers SET monthly_purchased_liters = monthly_purchased_liters + ? WHERE id = ?')
+                .run(normalized.paidLiters, data.customer_id);
+              PromotionService.updateCustomerMonthlyStats(
+                data.customer_id, normalized.paidLiters, bizYear, bizMonth,
+                normalized.yellowLiters, normalized.blackLiters
+              );
+            }
+          }
+        }
       }
 
       if (data?.customer_id && data.keg_balance_after !== undefined) {
@@ -718,12 +766,22 @@ function applySaleChange(action, entity_id, data) {
       }
     });
 
-    applyTx();
+    try {
+      applyTx();
+    } catch (txErr) {
+      if (txErr.code === 'MISSING_SALE_ID') {
+        const err = new Error('missing_sale_id');
+        err.code = 'INVALID_SALE_PAYLOAD';
+        throw err;
+      }
+      throw txErr;
+    }
 
     // ── Ngoài transaction: điều phố theo khu vực (fail-open, không ảnh hưởng
     //    tính toàn vẹn sale/items — applyAutoDispatch tự bọc try/catch) ─────
-    const saleRow = db.prepare('SELECT customer_id FROM sales WHERE id = ?').get(entity_id);
-    applyAutoDispatch(entity_id, saleRow?.customer_id);
+    const finalSaleId = entity_id || data?.id;
+    const saleRow = db.prepare('SELECT customer_id FROM sales WHERE id = ?').get(finalSaleId);
+    applyAutoDispatch(finalSaleId, saleRow?.customer_id);
   } else if (action === 'delete') {
     const saleId = entity_id || data?.id;
     if (!saleId) return;
