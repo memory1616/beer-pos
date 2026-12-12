@@ -90,7 +90,30 @@ Thiết bị A và B đều offline, cùng khách C có `keg_balance = 10`:
 3. Bật idempotent theo `sync_id`.
 4. Rollback: tắt flag, quay lại snapshot cũ; ledger không đổi nên an toàn.
 
-## 10. Rủi ro tương thích ngược
+## 10. Kết quả triển khai (2026-12-12)
 
-Client cũ chỉ gửi `keg_balance_after` → server phải giữ nhánh fallback (ghi như hiện tại)
-trong giai đoạn chuyển đổi, có log cảnh báo.
+Đã triển khai hướng A (delta + idempotent + reconcile sau).
+
+| Commit | Nội dung |
+|---|---|
+| `feat(sync): ap delta so vo khach thay vi ghi de tuyet doi (B6.1-E)` | `src/sync/kegBalance.js` (mới) + `routes/api/sync.js` + `tests/business/b6-1-e-keg-concurrency.test.js` |
+
+### Đã làm
+- Sync KHÔNG còn `UPDATE customers SET keg_balance = keg_balance_after`.
+- Áp delta `deliver_kegs - return_kegs` (hoặc suy ra từ `delivered_quantity`) trong transaction.
+- Đồng bộ `keg_stats.customer_holding = SUM(customers.keg_balance)` sau mỗi thay đổi.
+- Chỉ áp cho đơn TẠO MỚI; kẹp không âm.
+- Idempotent nhờ dedup `sync_id` có sẵn (cùng transaction).
+- `keg_balance_after` giữ lại làm snapshot hiển thị trên `sales`.
+
+### Không làm
+- Không đổi handler `customer` (chỉnh tay qua `POST /api/payments/keg/update-balance` vẫn là tuyệt đối, có audit log).
+- Chưa thêm job reconcile tự động (đề xuất bước sau).
+
+### Kết quả test
+8/8 test B6.1-E pass; full suite **142 suite / 2313 test pass**.
+
+## 11. GO / NO-GO
+
+**GO** cho B6.1-E (delta đúng, không mất cập nhật, test xanh).
+**NO-GO deploy**: chưa deploy, cần approval production riêng.
