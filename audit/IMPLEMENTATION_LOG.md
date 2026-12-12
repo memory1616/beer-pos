@@ -14,8 +14,12 @@
 | 6 | Đối soát findings hợp nhất | `audit/FINDINGS_REGISTER.md` | read-only |
 | 7 | **B2 / BP-SEC-07**: CORS không trả `*` cho origin lạ (tách `middleware/cors.js`); `ALLOWED_ORIGINS=*` giữ hành vi cũ | `middleware/cors.js` (mới), `server.js`, `tests/security/bp-sec-07-cors.test.js` (mới) | 5 test pass |
 | 8 | **B4 (điều tra, không sửa)**: `sale_items` "trùng" = dòng bán + dòng thưởng → không phải lỗi; 60 đơn thiếu dòng hàng và `Box 23 lít` tồn -4 vẫn cần quyết định | `audit/FINDINGS_REGISTER.md` | truy vấn read-only |
+| 9 | **B5**: dọn orphan notification jobs (approved: archive-only, không xoá). Migration 072 khớp 0 dòng nên không chạy; đánh dấu terminal cho 10 job `failed` mồ côi | `debt_notification_jobs` (DB local), backup `backups/b5-pre-archive-...db` | 97→97 dòng, integrity ok, FK 0 |
+| 10 | **B6**: điều tra 60 đơn thiếu `sale_items` (read-only) | `audit/B6_INVESTIGATION_REPORT.md` | 59 LEGACY_DATA + 1 UNKNOWN |
+| 11 | **B6.1 (điều tra)**: audit offline sync | `audit/B6_1_OFFLINE_SYNC_AUDIT.md`, `audit/B6_1_SYNC_TEST_MATRIX.md` | C1 P0 xác nhận |
+| 12 | **B6.1-A**: `applySaleChange` atomic + validate payload + dedup trong transaction + SW dead-letter; 11 test | `routes/api/sync.js`, `src/sync/salePayloadValidator.js` (mới), `public/sw.v2.js`, `tests/business/b6-1-sync-sale-integrity.test.js` (mới) | 139 suite / 2281 test pass |
 
-Full suite sau thay đổi: **138 suite / 2270 test pass**, ESLint sạch.
+Full suite sau thay đổi: **139 suite / 2281 test pass**, ESLint sạch.
 
 ## B3 (BP-SEC-10) — không thực hiện, đã đánh giá lại
 
