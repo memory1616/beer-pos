@@ -117,11 +117,20 @@ function loadPersistedDedup(dedupKeys) {
   try {
     if (!ensureDedupTable()) return { exact: new Set(), syncIds: new Set() };
     const bareIds = [...new Set(keys.map(k => k.split('|')[0]))];
-    const lookup = [...new Set([...keys, ...bareIds])];
-    const placeholders = lookup.map(() => '?').join(',');
+    // Dòng lưu dưới dạng KEY ĐẦY ĐỦ 'syncId|entity|entityId|action' → khớp
+    // theo tiền tố. Dòng cũ chỉ lưu 'syncId' → khớp trực tiếp.
+    const params = [...keys];
+    const clauses = keys.map(() => 'sync_id = ?');
+    for (const id of bareIds) {
+      const escaped = id.replace(/[\\%_]/g, m => '\\' + m);
+      clauses.push("sync_id LIKE ? ESCAPE '\\'");
+      params.push(escaped + '|%');
+      clauses.push('sync_id = ?');
+      params.push(id);
+    }
     const rows = db
-      .prepare(`SELECT sync_id FROM ${DEDUP_TABLE} WHERE sync_id IN (${placeholders})`)
-      .all(...lookup);
+      .prepare(`SELECT sync_id FROM ${DEDUP_TABLE} WHERE ${clauses.join(' OR ')}`)
+      .all(...params);
     const stored = new Set(rows.map(r => r.sync_id));
     // exact: key đầy đủ đã lưu, HOẶC dòng cũ chỉ lưu sync_id trần.
     const exact = new Set(keys.filter(k => stored.has(k) || stored.has(k.split('|')[0])));

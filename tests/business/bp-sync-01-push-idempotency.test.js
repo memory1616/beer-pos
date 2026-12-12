@@ -3,9 +3,11 @@
  * -----------------------------------------------------------------------------
  * `/api/sync/batch` co dedup 2 tang (RAM + bang `sync_dedup`).
  * `/api/sync/push` — endpoint MA Service Worker (`public/sw.v2.js`) va
- * `public/sync.js` thuc te goi — KHONG co dedup.
- * → Retry offline (mang chap, server restart) ghi TRUNG sale/payment →
- *   sai ton kho, sai cong no.
+ * `public/sync.js` thuc te goi.
+ *
+ * B6.1-D: hop dong idempotency:
+ *  - Cung sync_id + cung entity/entity_id/action → `duplicates`.
+ *  - Cung sync_id + entity KHAC → `conflicts` (khong ack nham thao tac).
  */
 process.env.NODE_ENV = 'test';
 
@@ -115,8 +117,11 @@ describe('BP-SYNC-01 — /api/sync/push dedup theo sync_id', () => {
     });
 
     expect(r1.body.synced).toBe(1);
-    // Cung sync_id nhung server phai theo (entity, entity_id, action) phan bi
-    // → chi duplicate khi ca ba khop.
-    expect(r2.body.synced).toBe(1);
+    // B6.1-D (hợp đồng idempotency mới): `sync_id` là duy nhất toàn cục.
+    // Tái sử dụng cho entity khác → `conflicts` (KHÔNG ack nhầm thao tác),
+    // không phải `duplicates` và không ghi.
+    expect(r2.body.synced).toBe(0);
+    expect(r2.body.conflicts).toHaveLength(1);
+    expect(r2.body.conflicts[0].reason).toBe('sync_id_reused_for_other_operation');
   });
 });

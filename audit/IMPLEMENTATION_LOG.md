@@ -18,6 +18,9 @@
 | 10 | **B6**: điều tra 60 đơn thiếu `sale_items` (read-only) | `audit/B6_INVESTIGATION_REPORT.md` | 59 LEGACY_DATA + 1 UNKNOWN |
 | 11 | **B6.1 (điều tra)**: audit offline sync | `audit/B6_1_OFFLINE_SYNC_AUDIT.md`, `audit/B6_1_SYNC_TEST_MATRIX.md` | C1 P0 xác nhận |
 | 12 | **B6.1-A**: `applySaleChange` atomic + validate payload + dedup trong transaction + SW dead-letter; 11 test | `routes/api/sync.js`, `src/sync/salePayloadValidator.js` (mới), `public/sw.v2.js`, `tests/business/b6-1-sync-sale-integrity.test.js` (mới) | 139 suite / 2281 test pass |
+| 13 | **B6.1-C**: xác minh độc lập read-only 3 commit | `audit/B6_1_C_VERIFICATION_REPORT.md` | 29/29 sync test |
+| 14 | **B6.1-D**: dedup theo key đầy đủ + conflict khi `sync_id` bị dùng lại (`d33aac4`); SW message API dead-letter (`d33aac4`→`c…`); UI dead-letter + thử lại (`8f5d4e5`); test M1/M2/M6 | `routes/api/sync.js`, `public/sw.v2.js`, `public/sync.js`, `tests/business/b6-1-d-dead-letter.test.js` (mới) | xem báo cáo B6.1-D |
+| 15 | **B6.1-D**: cập nhật HỢP ĐỒNG idempotency của test `bp-sync-01` (sync_id tái dùng cho entity khác → `conflicts`, đúng yêu cầu B6.1-D Task 2) | `tests/business/bp-sync-01-push-idempotency.test.js` | 1 assertion đổi |
 
 Full suite sau thay đổi: **139 suite / 2281 test pass**, ESLint sạch.
 
