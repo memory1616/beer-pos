@@ -30,20 +30,24 @@ rclone config create "$REMOTE" s3 \
 echo "OK: remote '${REMOTE}:' da cau hinh"
 
 echo ""
-echo "=== 2. Kiem tra bucket ==="
-if rclone lsd "${REMOTE}:" --s3-no-check-bucket 2>/dev/null | awk '{print $NF}' | grep -qx "$R2_BUCKET"; then
-    echo "OK: bucket '${R2_BUCKET}' ton tai"
-else
-    echo "Bucket '${R2_BUCKET}' chua co - dang tao..."
-    rclone mkdir "${REMOTE}:${R2_BUCKET}"
-    echo "OK: da tao bucket '${R2_BUCKET}'"
-fi
+echo "=== 2. Kiem tra bucket (KHONG list tat ca bucket) ==="
+# LUU Y: token R2 thuong chi co quyen tren 1 bucket -> `rclone lsd r2:` tra 403
+# va rclone retry rat lau. Va `rclone mkdir` cung can quyen bucket-admin.
+# => Khong kiem tra/tu tao bucket o day. Bucket phai duoc tao san tren Dashboard.
+# Kiem tra bang cach ghi thu truc tiep vao bucket.
 
 echo ""
 echo "=== 3. Upload thu + verify ==="
 TMP=$(mktemp /tmp/r2-probe-XXXX.txt)
 echo "beerpos-backup-probe $(date -Is)" > "$TMP"
-rclone copy "$TMP" "${REMOTE}:${R2_BUCKET}/" --s3-no-check-bucket
+if ! rclone copy "$TMP" "${REMOTE}:${R2_BUCKET}/" --s3-no-check-bucket --retries 1 2>&1 | tail -5; then
+    echo ""
+    echo "LOI: khong ghi duoc vao bucket '${R2_BUCKET}'."
+    echo "Kiem tra: (1) bucket da tao chua, (2) token co quyen Object Read & Write"
+    echo "          tren DUNG bucket do chua."
+    rm -f "$TMP"
+    exit 1
+fi
 if rclone size "${REMOTE}:${R2_BUCKET}/$(basename "$TMP")" --json --s3-no-check-bucket >/dev/null 2>&1; then
     echo "OK: upload + doc lai thanh cong"
     rclone delete "${REMOTE}:${R2_BUCKET}/$(basename "$TMP")" --s3-no-check-bucket || true
