@@ -26,6 +26,12 @@
 | DB-02 | Xác định `sale_items` trùng (sale_id, product_id) là hợp lệ hay lỗi | Điều tra | Có (nếu thêm constraint) |
 | DB-03 | Xác định quy ước tồn kho âm | Điều tra | Có (nghiệp vụ) |
 | DB-04 | Kiểm tra schema drift `sales.total_amount` | Điều tra | Không (read-only) |
+| **B6.1-C1** | Sync `applySaleChange` ghi `sales` và `sale_items` ngoài transaction → partial write | **Điều tra xong (2026-12-12)** | **Có** (sửa code) |
+| **B6.1-C2** | Sync không yêu cầu `sale_items`; không validate `product_id`; không trừ kho/công nợ | Điều tra xong | **Có** (đổi contract) |
+| **B6.1-C5** | Dedup persist sau khi áp dụng (crash → áp dụng lần 2) | Điều tra xong | **Có** |
+| **B6.1-C9** | Thiếu toàn bộ test cho sale sync (11 kịch bản) | Ma trận: `B6_1_SYNC_TEST_MATRIX.md` | **Có** |
+
+Chi tiết: `audit/B6_1_OFFLINE_SYNC_AUDIT.md`.
 
 ## P2 — Hiệu năng / kiến trúc
 

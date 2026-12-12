@@ -107,7 +107,11 @@
 
 | ID | Mức | Mô tả | Bằng chứng |
 |---|---|---|---|
-| NEW-01 | P2 | `sync.js` `default: break` báo "applied" cho entity hợp lệ nhưng không có handler (BP-SYNC-03 làm rõ) | `routes/api/sync.js:265,436` — **FIXED 2026-12-12 (B1)** || NEW-02 | P3 | Không có test cho luồng SỬA đơn có thưởng khác loại (BP-PROMO-01/02) | thiếu test |
+| NEW-01 | P2 | `sync.js` `default: break` báo "applied" cho entity hợp lệ nhưng không có handler (BP-SYNC-03 làm rõ) | `routes/api/sync.js:265,436` — **FIXED 2026-12-12 (B1)** |
+| B6.1-C1 | P0 | `applySaleChange` ghi `sales` rồi `sale_items` ngoài transaction → partial write | `routes/api/sync.js:620-639` — điều tra xong, chờ approval |
+| B6.1-C2 | P1 | Sync không bắt buộc items, không validate `product_id`, không cập nhật kho/công nợ | `routes/api/sync.js:630-643` — chờ approval |
+| B6.1-C5 | P2 | `persistDedup` sau khi áp dụng → crash có thể áp dụng lại | `routes/api/sync.js:448-459` — chờ approval |
+| B6.1-C9 | P1 | Thiếu test sale sync (11 kịch bản) | `audit/B6_1_SYNC_TEST_MATRIX.md` || NEW-02 | P3 | Không có test cho luồng SỬA đơn có thưởng khác loại (BP-PROMO-01/02) | thiếu test |
 | NEW-03 | P2 | `sale_items` trùng tăng từ 10 → 35 cặp (dữ liệu local) | truy vấn read-only — **NOT_A_DEFECT 2026-12-12 (B4)**: là dòng bán + dòng thưởng cùng sản phẩm |
 
 ## Hạn chế

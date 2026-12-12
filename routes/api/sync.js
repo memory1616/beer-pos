@@ -4,6 +4,7 @@ const db = require('../../database');
 const logger = require('../../src/utils/logger');
 const { deleteSaleRestoringInventory } = require('../../src/services/saleDelete');
 const RegionService = require('../../src/services/RegionService');
+const { validateSalePayload } = require('../../src/sync/salePayloadValidator');
 const {
   isAllowedSyncEntity,
   resolveSyncTable
@@ -132,6 +133,17 @@ function persistDedup(syncIds) {
   } catch (e) {
     logger.warn('persist dedup failed', { error: e.message });
   }
+}
+
+// B6.1-A: ghi dedup BÊN TRONG transaction đang chạy của caller (không tự mở
+// transaction mới → không commit sớm). Dùng savepoint lồng nhau của
+// better-sqlite3 (`db.transaction` lồng = SAVEPOINT).
+function persistDedupTx(syncIds) {
+  const ids = syncIds.filter(Boolean);
+  if (!ids.length) return;
+  if (!ensureDedupTable()) return;
+  const stmt = db.prepare(`INSERT OR IGNORE INTO ${DEDUP_TABLE} (sync_id) VALUES (?)`);
+  ids.forEach(id => stmt.run(id));
 }
 
 // Dọn bảng dedup cũ (giữ 7 ngày)
@@ -434,16 +446,35 @@ router.post('/push', (req, res) => {
       try {
         // NEW-01: entity whitelist nhưng chưa có handler → `failed`, không
         // đánh dấu applied/dedup (tránh mất change vĩnh viễn).
-        switch (entity) {
-          case 'sale': applySaleChange(action, entity_id, data); break;
-          case 'customer': applyCustomerChange(action, entity_id, data); break;
-          case 'product': applyProductChange(action, entity_id, data); break;
-          case 'expense': applyExpenseChange(action, entity_id, data); break;
-          case 'payment': applyPaymentChange(action, entity_id, data); break;
-          case 'keg_transaction': applyKegTransactionChange(action, entity_id, data); break;
-          default:
+        // B6.1-A: mọi thay đổi của một change (sale + sale_items + keg +
+        // dedup) nằm trong CÙNG một transaction → crash giữa chừng không thể
+        // để lại trạng thái "đã ghi sale nhưng chưa ghi dedup" (retry sẽ tạo
+        // trùng). Handler con dùng transaction lồng nhau = savepoint.
+        const applyChangeTx = db.transaction(() => {
+          switch (entity) {
+            case 'sale': applySaleChange(action, entity_id, data); break;
+            case 'customer': applyCustomerChange(action, entity_id, data); break;
+            case 'product': applyProductChange(action, entity_id, data); break;
+            case 'expense': applyExpenseChange(action, entity_id, data); break;
+            case 'payment': applyPaymentChange(action, entity_id, data); break;
+            case 'keg_transaction': applyKegTransactionChange(action, entity_id, data); break;
+            default: {
+              const e = new Error('unsupported_entity_handler');
+              e.code = 'UNSUPPORTED_ENTITY_HANDLER';
+              throw e;
+            }
+          }
+          if (key) persistDedupTx([key]);
+        });
+
+        try {
+          applyChangeTx();
+        } catch (txErr) {
+          if (txErr.code === 'UNSUPPORTED_ENTITY_HANDLER') {
             failed.push({ index: idx, entity, entity_id, reason: 'unsupported_entity_handler' });
             return;
+          }
+          throw txErr;
         }
         applied.push({ index: idx, entity, entity_id });
         if (key) newlyApplied.push(key);
@@ -454,7 +485,8 @@ router.post('/push', (req, res) => {
       }
     });
 
-    // Ghi cac key vua apply vao `sync_dedup` (song song voi `/batch`).
+    // Các key đã ghi trong transaction ở trên; giữ lời gọi này để đồng bộ
+    // với `/batch` (idempotent INSERT OR IGNORE, không ghi trùng).
     persistDedup(newlyApplied);
 
     res.json({
@@ -591,56 +623,74 @@ router.post('/mark', (req, res) => {
 
 function applySaleChange(action, entity_id, data) {
   if (action === 'create' || action === 'update') {
-    const exists = db.prepare('SELECT id FROM sales WHERE id = ?').get(entity_id);
-    if (exists) {
-      const { customer_id, date, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status } = data || {};
-      db.prepare(`
-        UPDATE sales SET
-          customer_id = COALESCE(?, customer_id),
-          date = COALESCE(?, date),
-          total = COALESCE(?, total),
-          profit = COALESCE(?, profit),
-          deliver_kegs = COALESCE(?, deliver_kegs),
-          return_kegs = COALESCE(?, return_kegs),
-          keg_balance_after = COALESCE(?, keg_balance_after),
-          type = COALESCE(?, type),
-          note = COALESCE(?, note),
-          status = COALESCE(?, status),
-          updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `).run(customer_id, date, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status, entity_id);
-    } else {
-      const { customer_id, date, total, profit, deliver_kegs = 0, return_kegs = 0, keg_balance_after, type = 'sale', note = '', status = 'completed' } = data || {};
-      // `date` do client gửi lên (đã là ngày nghiệp vụ của client).
-      // `created_on` = ngày lịch thực server nhận đơn.
-      // ⚠️ Biến `date` trong scope che global `Date` → không dùng `date(date)`.
-      //    Dùng `db.getVietnamDateStr()` cho ngày lịch thực và giữ `date` gốc
-      //    của client cho cột `date` (ngày nghiệp vụ).
-      db.prepare(`
-        INSERT INTO sales (id, customer_id, date, created_on, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `).run(entity_id, customer_id, date, db.getVietnamDateStr(), total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status);
-
-      // ── TỰ ĐỘNG ĐIỀU PHỐ THEO KHU VỰC ─────────────────────────────────
-      // Đơn đồng bộ từ máy LAN cũng được gán tài xế phụ trách khu vực
-      // của khách → tài xế thấy đơn ngay ở Driver Portal.
-      applyAutoDispatch(entity_id, customer_id);
+    // ── B6.1-A: validate TRƯỚC khi ghi bất kỳ dòng nào ────────────────────
+    const check = validateSalePayload({
+      data, action, db,
+      warn: (msg) => logger.warn('[SYNC/SALE] payload warning', { msg, entity_id })
+    });
+    if (!check.ok) {
+      const err = new Error(check.reason);
+      err.code = 'INVALID_SALE_PAYLOAD';
+      throw err;
     }
 
-    if (data?.items && Array.isArray(data.items)) {
-      db.prepare('DELETE FROM sale_items WHERE sale_id = ?').run(entity_id);
-      const insertItem = db.prepare(`
-        INSERT INTO sale_items (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      data.items.forEach(item => {
-        insertItem.run(entity_id, item.product_id, item.product_slug, item.quantity, item.price, item.cost_price, item.profit, item.price || item.price_at_time);
-      });
-    }
+    // ── B6.1-A: sale + sale_items + keg khách trong MỘT transaction ───────
+    // Trước đây: INSERT sales rồi mới INSERT sale_items ngoài transaction →
+    // lỗi ở bước sau để lại đơn mồ côi. Nay mọi lỗi đều rollback toàn bộ.
+    const applyTx = db.transaction(() => {
+      const exists = db.prepare('SELECT id FROM sales WHERE id = ?').get(entity_id);
+      if (exists) {
+        const { customer_id, date, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status } = data || {};
+        db.prepare(`
+          UPDATE sales SET
+            customer_id = COALESCE(?, customer_id),
+            date = COALESCE(?, date),
+            total = COALESCE(?, total),
+            profit = COALESCE(?, profit),
+            deliver_kegs = COALESCE(?, deliver_kegs),
+            return_kegs = COALESCE(?, return_kegs),
+            keg_balance_after = COALESCE(?, keg_balance_after),
+            type = COALESCE(?, type),
+            note = COALESCE(?, note),
+            status = COALESCE(?, status),
+            updated_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+        `).run(customer_id, date, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status, entity_id);
+      } else {
+        const { customer_id, date, total, profit, deliver_kegs = 0, return_kegs = 0, keg_balance_after, type = 'sale', note = '', status = 'completed' } = data || {};
+        // `date` do client gửi lên (đã là ngày nghiệp vụ của client).
+        // `created_on` = ngày lịch thực server nhận đơn.
+        // ⚠️ Biến `date` trong scope che global `Date` → không dùng `date(date)`.
+        //    Dùng `db.getVietnamDateStr()` cho ngày lịch thực và giữ `date` gốc
+        //    của client cho cột `date` (ngày nghiệp vụ).
+        db.prepare(`
+          INSERT INTO sales (id, customer_id, date, created_on, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(entity_id, customer_id, date, db.getVietnamDateStr(), total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status);
+      }
 
-    if (data?.customer_id && data.keg_balance_after !== undefined) {
-      db.prepare('UPDATE customers SET keg_balance = ? WHERE id = ?').run(data.keg_balance_after, data.customer_id);
-    }
+      if (data?.items && Array.isArray(data.items)) {
+        db.prepare('DELETE FROM sale_items WHERE sale_id = ?').run(entity_id);
+        const insertItem = db.prepare(`
+          INSERT INTO sale_items (sale_id, product_id, product_slug, quantity, price, cost_price, profit, price_at_time)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `);
+        data.items.forEach(item => {
+          insertItem.run(entity_id, item.product_id, item.product_slug, item.quantity, item.price, item.cost_price, item.profit, item.price || item.price_at_time);
+        });
+      }
+
+      if (data?.customer_id && data.keg_balance_after !== undefined) {
+        db.prepare('UPDATE customers SET keg_balance = ? WHERE id = ?').run(data.keg_balance_after, data.customer_id);
+      }
+    });
+
+    applyTx();
+
+    // ── Ngoài transaction: điều phố theo khu vực (fail-open, không ảnh hưởng
+    //    tính toàn vẹn sale/items — applyAutoDispatch tự bọc try/catch) ─────
+    const saleRow = db.prepare('SELECT customer_id FROM sales WHERE id = ?').get(entity_id);
+    applyAutoDispatch(entity_id, saleRow?.customer_id);
   } else if (action === 'delete') {
     const saleId = entity_id || data?.id;
     if (!saleId) return;
