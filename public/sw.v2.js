@@ -57,6 +57,19 @@ self.addEventListener('message', event => {
     // Main thread writes the version to _meta store — we just log it
     writeVersionToMeta(event.data.dbVersion);
   }
+  // ── B6.1-D: quản lý dead-letter từ UI ───────────────────────────────────
+  if (event.data?.type === 'GET_SYNC_QUEUE_STATUS') {
+    event.waitUntil((async () => {
+      const summary = await getSyncQueueSummary();
+      event.ports?.[0]?.postMessage(summary);
+    })());
+  }
+  if (event.data?.type === 'RETRY_DEAD_LETTER') {
+    event.waitUntil((async () => {
+      const result = await retryDeadLetter();
+      event.ports?.[0]?.postMessage(result);
+    })());
+  }
   // ── Real-time WebSocket invalidation ────────────────────────────────────
   if (event.data?.type === 'REALTIME_INVALIDATE') {
     // Wrapped in async IIFE because addEventListener handler is not async
@@ -437,33 +450,46 @@ self.addEventListener('sync', event => {
   }
 });
 
-// B6.1-A: thử lại các item đã vào dead-letter (`synced = 2`).
-// Gọi thủ công từ UI khi người dùng muốn đẩy lại sau khi sửa nguyên nhân.
-async function retryDeadLetter() {
+// B6.1-D: tổng hợp trạng thái queue cho UI.
+//   pending  = synced 0 (đang chờ đẩy)
+//   dead     = synced 2 (thất bại, đã dead-letter)
+//   synced   = synced 1
+// Kèm danh sách dead-letter (entity, action, lỗi gần nhất, thời điểm).
+async function getSyncQueueSummary() {
   const db = await openDB();
-  const tx = db.transaction(STORE_SYNC, 'readwrite');
+  const tx = db.transaction(STORE_SYNC, 'readonly');
   const store = tx.objectStore(STORE_SYNC);
-  await new Promise((resolve) => {
-    const req = store.openCursor();
-    req.onsuccess = () => {
-      const cursor = req.result;
-      if (!cursor) { resolve(); return; }
-      const item = cursor.value;
-      if (item && item.synced === 2) {
-        item.synced = 0;
-        item.retry_count = 0;
-        delete item.dead_letter_at;
-        cursor.update(item);
-      }
-      cursor.continue();
-    };
-    req.onerror = () => resolve();
+  const all = await new Promise((res) => {
+    const r = store.getAll();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => res([]);
   });
-  return processSyncQueue();
+
+  const summary = { pending: 0, syncing: 0, dead: 0, synced: 0, deadItems: [] };
+  for (const item of all) {
+    if (item.synced === 0) summary.pending++;
+    else if (item.synced === 1) summary.synced++;
+    else if (item.synced === 2) {
+      summary.dead++;
+      summary.deadItems.push({
+        id: item.id,
+        entity: item.entity,
+        action: item.action,
+        saleId: item.data?.id ?? null,
+        retryCount: item.retry_count || 0,
+        lastError: item.last_error || item.last_error_code || null,
+        deadLetterAt: item.dead_letter_at || null,
+      });
+    }
+  }
+  // "syncing": item đang được xử lý trong lượt hiện tại (nếu có).
+  summary.syncing = _processing ? Math.min(_processing, summary.pending) : 0;
+  return summary;
 }
-self.retryDeadLetter = retryDeadLetter;
 
 // ─── Batch sync — ONE POST request for all queued items ─────────────────────
+
+let _processing = 0;
 
 async function processSyncQueue() {
   let db;
@@ -478,6 +504,7 @@ async function processSyncQueue() {
     });
 
     if (!all?.length) return;
+    _processing = all.length;
 
     // Exponential backoff with jitter: 500ms * 2^retry + random(0-500ms)
     for (const item of all) {
@@ -589,8 +616,53 @@ async function processSyncQueue() {
     }
   } catch {
     notifyClients({ type: 'SYNC_COMPLETE' });
+  } finally {
+    _processing = 0;
   }
 }
+
+// B6.1-D: thử lại các item đã vào dead-letter (`synced = 2`).
+// Gọi thủ công từ UI; chống chạy song song bằng `_retrying`.
+let _retrying = false;
+async function retryDeadLetter() {
+  if (_retrying) return { moved: 0, ok: false, error: 'retry_in_progress' };
+  _retrying = true;
+  try {
+    const db = await openDB();
+    const tx = db.transaction(STORE_SYNC, 'readwrite');
+    const store = tx.objectStore(STORE_SYNC);
+    let moved = 0;
+    await new Promise((resolve) => {
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cursor = req.result;
+        if (!cursor) { resolve(); return; }
+        const item = cursor.value;
+        if (item && item.synced === 2) {
+          // Giữ nguyên payload; chỉ đưa lại hàng chờ và reset bộ đếm.
+          item.synced = 0;
+          item.retry_count = 0;
+          delete item.dead_letter_at;
+          cursor.update(item);
+          moved++;
+        }
+        cursor.continue();
+      };
+      req.onerror = () => resolve();
+    });
+    if (moved === 0) return { moved: 0, ok: true, remaining: 0 };
+    try {
+      await processSyncQueue();
+      const after = await getSyncQueueSummary();
+      return { moved, ok: true, remaining: after.dead, pending: after.pending };
+    } catch (e) {
+      return { moved, ok: false, error: e.message };
+    }
+  } finally {
+    _retrying = false;
+  }
+}
+self.retryDeadLetter = retryDeadLetter;
 
 function getDeviceIdFromScope(scope) {
   return scope || 'unknown';
