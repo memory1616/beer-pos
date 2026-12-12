@@ -64,49 +64,66 @@ Kèm theo:
 
 ---
 
-## 2. Backup off-site (A1) — SCRIPT XONG, CẦN BẠN CẤP QUYỀN OAUTH
+## 2. Backup off-site (A1) — ĐÃ CHUYỂN SANG CLOUDFLARE R2, CHỜ CREDENTIAL
 
-### Đã làm — `scripts/server-backup.sh` → `/usr/local/bin/server-backup.sh`
+### Lịch sử: vì sao không dùng Google Drive
 
-```bash
-OFFSITE_REMOTE=${OFFSITE_REMOTE:-gdrive}
-OFFSITE_DIR=${OFFSITE_DIR:-beerpos-backups}
-OFFSITE_KEEP_DAYS=${OFFSITE_KEEP_DAYS:-30}
-rclone copy "$BACKUP_FILE" "${OFFSITE_REMOTE}:${OFFSITE_DIR}/" --no-traverse
-rclone delete "${OFFSITE_REMOTE}:${OFFSITE_DIR}/" --min-age "${OFFSITE_KEEP_DAYS}d"
-```
-
-Nguyên tắc: **offsite lỗi không được làm fail backup local** (chỉ log WARN).
-
-### Kết quả chạy thật (2026-12-12 07:26 UTC)
+Lần chạy thật 2026-12-12 07:26 UTC:
 
 ```
-Backup SUCCESS: backups/database_20261212_072603.sqlite.gz (1.6M) in 2s
-Removing old backup: database_20261205_160001.sqlite.gz
-Uploading to gdrive:beerpos-backups/...
 ERROR : Failed to copy: googleapi: Error 403: Service Accounts do not have
         storage quota. ... storageQuotaExceeded
-WARN: offsite upload FAILED (local backup still intact)
+```
+
+`rclone config` dùng `service_account_file` — **Service Account của Google không có
+storage quota**, không thể ghi vào Drive cá nhân.
+
+Chuyển sang OAuth tài khoản thật cũng bị chặn:
+
+> Ứng dụng này hiện đã đạt đến giới hạn tốc độ đăng nhập. Google giới hạn tốc độ mà một
+> ứng dụng có thể cho phép người dùng mới đăng nhập.
+
+Đây là **OAuth client dùng chung của rclone** (`oauth@rclone.com`) bị Google rate-limit
+toàn cầu — không phải lỗi cấu hình. Hai lối còn lại đều cần thao tác trình duyệt của bạn
+(tạo OAuth client riêng, hoặc đổi nhà cung cấp). Đã chọn **Cloudflare R2**.
+
+### Đã làm — `scripts/server-backup.sh` + `scripts/ops/setup-r2-remote.sh`
+
+- Remote mặc định `r2:` (thay `gdrive:`), cấu hình đọc từ `/etc/default/beerpos-backup`
+  → đổi remote/retention không cần sửa script.
+- `--s3-no-check-bucket` để tránh gọi `HeadBucket` (R2 trả 403 nếu token chỉ có quyền object).
+- **Verify sau upload**: so `rclone size` với `stat -c%s` file local; lệch thì log WARN.
+- **Vẫn NON-FATAL**: lỗi offsite không được làm fail backup local.
+
+Script setup sẽ tự: tạo remote → kiểm tra/tạo bucket → upload probe + đọc lại → ghi config
+→ chạy backup thật.
+
+### Trạng thái hiện tại — đã kiểm chứng nhánh an toàn
+
+```
+Backup SUCCESS: backups/database_20261212_075014.sqlite.gz (1.6M) in 2s
+Removing old backup: database_20261206_160002.sqlite.gz
+WARN: rclone remote 'r2:' not configured - skip offsite
 Total backups retained: 7
 ```
 
-### Vấn đề còn lại
+Chưa có credential nên offsite skip đúng như thiết kế; backup local vẫn đủ 7 bản xoay vòng.
 
-`rclone config` đang là:
+### Cần bạn làm — 3 bước, khoảng 5 phút
 
+1. Cloudflare Dashboard → **R2** → *Manage R2 API Tokens* → **Create API token**
+   → quyền **Object Read & Write** → giới hạn ở bucket `beerpos-backups`.
+2. Ghi lại: **Account ID**, **Access Key ID**, **Secret Access Key**.
+3. Báo tôi — tôi chạy `setup-r2-remote.sh` với 3 giá trị đó (không lưu vào git).
+
+Hoặc bạn tự chạy trên VPS:
+
+```bash
+R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... \
+  R2_BUCKET=beerpos-backups bash /opt/beerpos-ops/setup-r2-remote.sh
 ```
-gdrive  type=drive  scope=drive.file  service_account_file=YES
-```
 
-**Service Account của Google không có storage quota** — không thể ghi vào Drive cá nhân.
-Hai hướng hợp lệ:
-
-1. **OAuth tài khoản thật (khuyến nghị)** — chạy `rclone config` trên máy có trình duyệt,
-   tạo remote `gdrive` ở chế độ `drive` + OAuth, copy `~/.config/rclone/rclone.conf` lên VPS.
-   Dung lượng tính vào quota 15GB của tài khoản.
-2. **Shared Drive** — thêm `team_drive = <id>` + scope `drive`; SA ghi được vào Shared Drive.
-
-Chưa làm được vì cần đăng nhập Google trong trình duyệt (thao tác của bạn).
+R2 free tier: 10GB lưu trữ, 1M thao tác ghi/tháng — backup 1.6M/ngày dùng không đáng kể.
 
 ---
 
@@ -236,8 +253,8 @@ bạn muốn theo dõi restart mới cho sạch.
 
 ## 8. Còn lại
 
-- [ ] **A1**: Cấu hình OAuth/Shared Drive cho `gdrive:` rồi chạy lại backup để xác nhận upload.
-- [ ] **A1**: Diễn tập restore từ bản backup offsite (sau khi upload chạy được).
+- [ ] **A1**: Điền credential Cloudflare R2 rồi chạy `setup-r2-remote.sh` để bật upload off-site.
+- [ ] **A1**: Diễn tập restore từ bản backup off-site (sau khi upload chạy được).
 - [ ] **A4**: Cron health-check nhẹ + cảnh báo Zalo OA khi fail liên tiếp.
 - [ ] **B1**: Export + drop bảng chết `keg_transactions_log_old` (54k dòng, 7.1MB) + VACUUM.
 - [ ] **C1**: Rotate secret nếu `.env.production` từng chứa giá trị thật.
