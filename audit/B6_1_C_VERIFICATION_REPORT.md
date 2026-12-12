@@ -172,3 +172,9 @@
 
 **NO-GO để deploy** vẫn giữ nguyên cho đến khi có batch xử lý `reward_quantity`/keg concurrency và được duyệt riêng.
 Không deploy trong bước này. Chờ approval trước khi implement tiếp.
+
+## B6.1-F update (2026-12-12)
+
+Đã triển khai B6.1-F (sync ghi đủ cột thưởng + cộng sản lượng tháng đúng một lần,
+dùng lại `RewardEngine`). Full suite: **141 suite / 2305 test pass**.
+Chi tiết: `audit/B6_1_F_REWARD_QUANTITY_REPORT.md`. B6.1-E vẫn chờ duyệt riêng.

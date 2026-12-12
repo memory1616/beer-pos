@@ -82,9 +82,39 @@ Client cũ gửi items không có paid/reward → server tính lại; nếu khô
 6. Hóa đơn hiển thị paid/reward đúng.
 7. Client cũ không gửi trường thưởng → fallback đúng.
 
-## 9. Thứ tự triển khai / rollback
+## 10. Kết quả triển khai (2026-12-12)
 
-1. Đối soát read-only (báo cáo lệch).
-2. Sync ghi thêm cột thưởng (flag).
-3. Sync cập nhật monthly stats idempotent.
-4. Rollback: tắt flag; dữ liệu cũ không bị đổi.
+Đã triển khai trong phạm vi được duyệt.
+
+| Commit | Nội dung |
+|---|---|
+| `feat(sync): server-authoritative reward/paid quantity cho don offline (B6.1-F)` | `src/sync/saleRewardNormalizer.js` (mới) + `routes/api/sync.js` |
+| `test(sync): 13 kich ban reward/paid quantity B6.1-F` | `tests/business/b6-1-f-reward-sync.test.js` |
+
+### Đã làm
+- Sync ghi đủ `paid_quantity`, `reward_quantity`, `reward_source`, `reward_month`,
+  `reward_year`, `delivered_quantity`.
+- Sản lượng tháng (`customer_monthly_stats` + `monthly_purchased_liters`) cộng
+  **đúng một lần** trong cùng transaction, theo ngày nghiệp vụ.
+- `saleId = entity_id || data.id` → không còn `sale_items.sale_id` null.
+- total/profit server-authoritative khi đơn có thưởng.
+- Không viết lại công thức: dùng `RewardEngine` (SSOT).
+- Không migration mới (cột có từ migration 073).
+
+### Không làm (ngoài phạm vi)
+- Không đổi `PAID_QUANTITY_SQL` (R4 — quyết định nghiệp vụ).
+- Không đụng keg balance, tồn kho, công nợ, dữ liệu lịch sử.
+
+### Kết quả test
+13/13 test B6.1-F pass; full suite **141 suite / 2305 test pass**.
+
+### Rủi ro còn lại
+- Client offline hiện chưa gửi `entity_id` (chỉ gửi `data.id`) → đã xử lý ở server,
+  nhưng nên sửa client trong batch sau.
+- `PAID_QUANTITY_SQL` vẫn coi dòng thưởng có `paid_quantity = 0`.
+- Chưa đối soát dữ liệu lịch sử (theo yêu cầu không tính lại).
+
+## 11. GO / NO-GO
+
+**GO** cho B6.1-F (đã implement, test xanh, online không đổi).
+**NO-GO deploy**: chưa deploy, cần approval production riêng.

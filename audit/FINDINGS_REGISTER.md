@@ -115,7 +115,7 @@
 | B6.1-D1 | P1 | Dead-letter `synced=2` vô hình, không có cách thử lại | `public/sw.v2.js`, `public/sync.js` — **FIXED B6.1-D** |
 | B6.1-D2 | P2 | PK dedup chỉ trên `sync_id`; tái sử dụng sync_id bị nuốt | `routes/api/sync.js:105-165, 442-450` — **FIXED B6.1-D** |
 | B6.1-E | P1 | Sync ghi `keg_balance_after` tuyệt đối → last-writer-wins; không cập nhật `keg_stats` | `routes/api/sync.js:716-718` — điều tra xong: `audit/B6_1_E_KEG_CONCURRENCY_REPORT.md` |
-| B6.1-F | P1 | Sync không lưu `paid_quantity/reward_quantity/reward_source`, không cộng sản lượng tháng | `routes/api/sync.js:710-718` — điều tra xong: `audit/B6_1_F_REWARD_QUANTITY_REPORT.md` |
+| B6.1-F | P1 | Sync không lưu `paid_quantity/reward_quantity/reward_source`, không cộng sản lượng tháng | `routes/api/sync.js:710-718` — **FIXED B6.1-F** (`src/sync/saleRewardNormalizer.js`) |
 | NEW-02 | P3 | Không có test cho luồng SỬA đơn có thưởng khác loại (BP-PROMO-01/02) | thiếu test |
 | NEW-03 | P2 | `sale_items` trùng tăng từ 10 → 35 cặp (dữ liệu local) | truy vấn read-only — **NOT_A_DEFECT 2026-12-12 (B4)**: là dòng bán + dòng thưởng cùng sản phẩm |
 

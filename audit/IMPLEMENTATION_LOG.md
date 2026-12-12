@@ -21,6 +21,8 @@
 | 13 | **B6.1-C**: xác minh độc lập read-only 3 commit | `audit/B6_1_C_VERIFICATION_REPORT.md` | 29/29 sync test |
 | 14 | **B6.1-D**: dedup theo key đầy đủ + conflict khi `sync_id` bị dùng lại (`d33aac4`); SW message API dead-letter (`d33aac4`→`c…`); UI dead-letter + thử lại (`8f5d4e5`); test M1/M2/M6 | `routes/api/sync.js`, `public/sw.v2.js`, `public/sync.js`, `tests/business/b6-1-d-dead-letter.test.js` (mới) | xem báo cáo B6.1-D |
 | 15 | **B6.1-D**: cập nhật HỢP ĐỒNG idempotency của test `bp-sync-01` (sync_id tái dùng cho entity khác → `conflicts`, đúng yêu cầu B6.1-D Task 2) | `tests/business/bp-sync-01-push-idempotency.test.js` | 1 assertion đổi |
+| 16 | **B6.1-E/F (điều tra read-only)**: báo cáo keg concurrency + reward/paid quantity | `audit/B6_1_E_KEG_CONCURRENCY_REPORT.md`, `audit/B6_1_F_REWARD_QUANTITY_REPORT.md` | read-only |
+| 17 | **B6.1-F**: sync server-authoritative `paid_quantity/reward_quantity/reward_source/reward_month/year/delivered_quantity` + cộng sản lượng tháng đúng một lần | `src/sync/saleRewardNormalizer.js` (mới), `routes/api/sync.js`, `tests/business/b6-1-f-reward-sync.test.js` (mới) | 13 test B6.1-F; full suite 141 suite / 2305 test pass |
 
 Full suite sau thay đổi: **139 suite / 2281 test pass**, ESLint sạch.
 

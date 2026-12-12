@@ -33,7 +33,7 @@
 | **B6.1-D1** | Dead-letter `synced=2` vô hình với người dùng, không có cách thử lại | **FIXED (B6.1-D)**: UI modal Cloud + `retryDeadLetter` qua SW message | Đã duyệt |
 | **B6.1-D2** | PK dedup chỉ trên `sync_id`; tái sử dụng sync_id bị nuốt im lặng | **FIXED (B6.1-D)**: lưu key đầy đủ, trả `conflicts` | Đã duyệt |
 | **B6.1-E** | Sync ghi `keg_balance_after` tuyệt đối (last-writer-wins), không cập nhật `keg_stats` | **Điều tra xong (B6.1-E)**: `audit/B6_1_E_KEG_CONCURRENCY_REPORT.md` | **Cần duyệt** (đổi contract sync) |
-| **B6.1-F** | Sync không lưu `paid_quantity/reward_quantity/reward_source`, không cộng sản lượng tháng → mốc 300L/500L sai | **Điều tra xong (B6.1-F)**: `audit/B6_1_F_REWARD_QUANTITY_REPORT.md` | **Cần duyệt** (chạm thưởng) |
+| **B6.1-F** | Sync không lưu `paid_quantity/reward_quantity/reward_source`, không cộng sản lượng tháng → mốc 300L/500L sai | **FIXED (B6.1-F)**: `src/sync/saleRewardNormalizer.js` dùng lại `RewardEngine`; 13 test | Đã duyệt |
 
 Chi tiết: `audit/B6_1_OFFLINE_SYNC_AUDIT.md`.
 
