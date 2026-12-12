@@ -109,6 +109,34 @@ Total backups retained: 7
 
 Chưa có credential nên offsite skip đúng như thiết kế; backup local vẫn đủ 7 bản xoay vòng.
 
+### Credential R2 đầu tiên không dùng được — chẩn đoán
+
+Remote `r2:` đã cấu hình đúng (provider `Cloudflare`, endpoint
+`https://215f7aeebe44819627ca26b5609f9291.r2.cloudflarestorage.com`, key đã nạp).
+Nhưng upload vẫn 403. Tách riêng từng quyền để xác định nguyên nhân:
+
+| Phép thử | Kết quả | Suy ra |
+|---|---|---|
+| `rclone lsd r2:` (ListBuckets) | 403 AccessDenied | bình thường — "Object Read only" không gồm list bucket |
+| Đọc object trong `beerpos-backups` | `directory not found` (NoSuchBucket) | credential hợp lệ, **quyền đọc OK**; bucket chưa tồn tại |
+| `PutObject` | 403 AccessDenied | token là **Object Read only** → không được ghi |
+| `CreateBucket` (`rclone mkdir`) | báo exit 0 nhưng bucket vẫn không có | read-only không tạo được bucket; `no_check_bucket` làm rclone báo sai |
+
+Token đang dùng: *"R2 Account Token" — All buckets — **Object Read only***.
+
+Hai việc phải làm, không phải một:
+
+1. **Tạo bucket** `beerpos-backups` trên Dashboard (location APAC). Token read-only
+   không tạo được bucket.
+2. **Tạo token mới** với quyền **Object Read & Write** (hiện là *Object Read only*),
+   scope *All buckets* hoặc riêng `beerpos-backups`.
+
+Sau khi có Access Key ID + Secret mới → chạy lại `setup-r2-remote.sh`.
+
+> Bài học ghi vào script: **không** dùng `rclone lsd r2:` để kiểm tra (403 + retry
+> rất lâu, từng làm script treo >3 phút) và **không** dựa vào exit code của
+> `rclone mkdir` — phải probe bằng `PutObject` rồi đọc lại để so kích thước.
+
 ### Cần bạn làm — 3 bước, khoảng 5 phút
 
 1. Cloudflare Dashboard → **R2** → *Manage R2 API Tokens* → **Create API token**
