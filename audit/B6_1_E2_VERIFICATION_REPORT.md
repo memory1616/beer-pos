@@ -30,13 +30,12 @@
 
 ## 3. Khoảng trống đã biết
 
-- Handler `customer` trong sync vẫn ghi tuyệt đối `keg_balance` (khách đã có).
-  Đây là "đồng bộ trạng thái khách", không phải giao dịch vỏ; chỉnh tay qua
-  `POST /api/payments/keg/update-balance` vẫn là kênh chuẩn (có audit log).
-  Nếu client offline đồng bộ customer trong lúc thiết bị khác ghi vỏ cho cùng
-  khách → có thể ghi đè. **Đề xuất bước sau**: loại `keg_balance` khỏi payload
-  customer sync (hoặc chuyển sang delta).
-- Chưa có job reconcile tự động `SUM(keg_balance)` vs `keg_stats.customer_holding`.
+- ~~Handler `customer` trong sync vẫn ghi tuyệt đối `keg_balance`~~ → **ĐÃ SỬA (B6.1-E2, `d96dde7`)**:
+  sync customer không còn ghi đè `keg_balance` khi khách đã tồn tại; đồng bộ
+  `keg_stats.customer_holding`. Chỉnh tay vỏ dùng `/api/payments/keg/update-balance`.
+- ~~Chưa có job reconcile tự động~~ → **ĐÃ CÓ script read-only**
+  `scripts/audit/check-keg-balance.js` (không tự sửa dữ liệu).
+- Đơn offline thiếu id: server nay tự cấp id và trả `entity_id` thật trong `applied`.
 
 ## 4. GO / NO-GO
 

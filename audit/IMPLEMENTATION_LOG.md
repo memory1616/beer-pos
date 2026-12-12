@@ -24,6 +24,7 @@
 | 16 | **B6.1-E/F (điều tra read-only)**: báo cáo keg concurrency + reward/paid quantity | `audit/B6_1_E_KEG_CONCURRENCY_REPORT.md`, `audit/B6_1_F_REWARD_QUANTITY_REPORT.md` | read-only |
 | 17 | **B6.1-F**: sync server-authoritative `paid_quantity/reward_quantity/reward_source/reward_month/year/delivered_quantity` + cộng sản lượng tháng đúng một lần | `src/sync/saleRewardNormalizer.js` (mới), `routes/api/sync.js`, `tests/business/b6-1-f-reward-sync.test.js` (mới) | 13 test B6.1-F; full suite 141 suite / 2305 test pass |
 | 18 | **B6.1-E**: sync áp DELTA số vỏ khách (không ghi đè tuyệt đối) + đồng bộ `keg_stats.customer_holding` | `src/sync/kegBalance.js` (mới), `routes/api/sync.js`, `tests/business/b6-1-e-keg-concurrency.test.js` (mới) | 8 test B6.1-E; full suite 142 suite / 2313 test pass |
+| 19 | **B6.1-E2**: đơn offline thiếu id → server cấp id + ack `entity_id` thật; sync customer không ghi đè `keg_balance`; script đối soát vỏ read-only | `routes/api/sync.js`, `scripts/audit/check-keg-balance.js` (mới), `tests/business/b6-1-e-keg-concurrency.test.js` | 10 test B6.1-E; full suite 142 suite / 2315 test pass |
 
 Full suite sau thay đổi: **139 suite / 2281 test pass**, ESLint sạch.
 
