@@ -64,7 +64,7 @@ Kèm theo:
 
 ---
 
-## 2. Backup off-site (A1) — ĐÃ CHUYỂN SANG CLOUDFLARE R2, CHỜ CREDENTIAL
+## 2. Backup off-site (A1) — HOÀN TẤT: Cloudflare R2 + restore drill PASS
 
 ### Lịch sử: vì sao không dùng Google Drive
 
@@ -98,16 +98,58 @@ toàn cầu — không phải lỗi cấu hình. Hai lối còn lại đều c�
 Script setup sẽ tự: tạo remote → kiểm tra/tạo bucket → upload probe + đọc lại → ghi config
 → chạy backup thật.
 
-### Trạng thái hiện tại — đã kiểm chứng nhánh an toàn
+### ĐÃ HOẠT ĐỘNG — upload + verify + restore drill PASS
+
+Token R2 đầu tiên là *Object Read only* nên mọi lần ghi đều 403 (chẩn đoán chi tiết ở
+mục dưới). Token thứ hai có quyền **Object Read & Write** trên bucket `beerpos-backups`
+→ chạy `setup-r2-remote.sh` thành công:
 
 ```
-Backup SUCCESS: backups/database_20261212_075014.sqlite.gz (1.6M) in 2s
-Removing old backup: database_20261206_160002.sqlite.gz
-WARN: rclone remote 'r2:' not configured - skip offsite
-Total backups retained: 7
+=== 3. Upload thu + verify ===
+OK: upload + doc lai thanh cong
+
+=== 5. Chay backup that ===
+Backup SUCCESS: backups/database_20261212_085649.sqlite.gz (1.6M) in 2s
+Uploading to r2:beerpos-backups/database_20261212_085649.sqlite.gz ...
+Offsite upload OK
+Offsite verify OK (1638763 bytes)
+Offsite retention: 30 days
 ```
 
-Chưa có credential nên offsite skip đúng như thiết kế; backup local vẫn đủ 7 bản xoay vòng.
+Xác minh độc lập trên R2 (`rclone lsl`): đúng `1638763 bytes`, khớp tuyệt đối với bản local.
+
+Cấu hình lưu tại `/etc/default/beerpos-backup` (quyền 600):
+
+```
+OFFSITE_REMOTE=r2
+OFFSITE_DIR=beerpos-backups
+OFFSITE_KEEP_DAYS=30
+```
+
+### Diễn tập restore — PASS (`scripts/ops/restore-drill.sh`)
+
+Tải bản mới nhất từ R2 → giải nén → `integrity_check` → đối chiếu số dòng với DB đang chạy.
+**Không** đụng vào DB production (làm việc trong `/tmp`):
+
+| Bảng | LIVE | RESTORE | KQ |
+|---|---|---|---|
+| sales | 1146 | 1146 | OK |
+| sale_items | 1808 | 1808 | OK |
+| customers | 44 | 44 | OK |
+| products | 5 | 5 | OK |
+| keg_ledger | 48 | 48 | OK |
+| keg_stats | 1 | 1 | OK |
+| debt_transactions | 448 | 448 | OK |
+| customer_monthly_stats | 454 | 454 | OK |
+
+```
+integrity_check: OK
+doanh thu tong: 1910780014
+ban ghi moi nhat: 2026-12-12
+KET LUAN: RESTORE DRILL PASS - backup off-site dung duoc
+```
+
+Đây là bằng chứng bản backup **thật sự khôi phục được**, không chỉ là file tồn tại.
 
 ### Credential R2 đầu tiên không dùng được — chẩn đoán
 
@@ -137,21 +179,8 @@ Sau khi có Access Key ID + Secret mới → chạy lại `setup-r2-remote.sh`.
 > rất lâu, từng làm script treo >3 phút) và **không** dựa vào exit code của
 > `rclone mkdir` — phải probe bằng `PutObject` rồi đọc lại để so kích thước.
 
-### Cần bạn làm — 3 bước, khoảng 5 phút
-
-1. Cloudflare Dashboard → **R2** → *Manage R2 API Tokens* → **Create API token**
-   → quyền **Object Read & Write** → giới hạn ở bucket `beerpos-backups`.
-2. Ghi lại: **Account ID**, **Access Key ID**, **Secret Access Key**.
-3. Báo tôi — tôi chạy `setup-r2-remote.sh` với 3 giá trị đó (không lưu vào git).
-
-Hoặc bạn tự chạy trên VPS:
-
-```bash
-R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=... \
-  R2_BUCKET=beerpos-backups bash /opt/beerpos-ops/setup-r2-remote.sh
-```
-
-R2 free tier: 10GB lưu trữ, 1M thao tác ghi/tháng — backup 1.6M/ngày dùng không đáng kể.
+**Đã xử lý xong**: tạo bucket `beerpos-backups` + token mới có quyền
+**Object Read & Write** → upload và restore drill đều PASS (xem đầu mục 2).
 
 ---
 
@@ -281,8 +310,9 @@ bạn muốn theo dõi restart mới cho sạch.
 
 ## 8. Còn lại
 
-- [ ] **A1**: Điền credential Cloudflare R2 rồi chạy `setup-r2-remote.sh` để bật upload off-site.
-- [ ] **A1**: Diễn tập restore từ bản backup off-site (sau khi upload chạy được).
+- [x] **A1**: Backup off-site Cloudflare R2 + retention 30 ngày — **hoạt động**.
+- [x] **A1**: Diễn tập restore từ bản off-site — **PASS** (8/8 bảng khớp, integrity OK).
+- [ ] **A1**: Đặt cron chạy `restore-drill.sh` hàng tháng (hiện chạy tay).
 - [ ] **A4**: Cron health-check nhẹ + cảnh báo Zalo OA khi fail liên tiếp.
 - [ ] **B1**: Export + drop bảng chết `keg_transactions_log_old` (54k dòng, 7.1MB) + VACUUM.
 - [ ] **C1**: Rotate secret nếu `.env.production` từng chứa giá trị thật.
