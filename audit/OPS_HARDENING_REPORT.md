@@ -373,7 +373,54 @@ bạn muốn theo dõi restart mới cho sạch.
 - [x] **A1**: Cron restore drill hàng tháng + cảnh báo khi FAIL — **đã kiểm chứng đường lỗi**.
 - [x] **A3**: Dọn 84 MB backup thủ công → archive 12 MB trên R2 (`backups/` 128 MB → 44 MB).
 - [ ] **A1**: Đặt `ALERT_WEBHOOK_URL` (Zalo OA / Telegram) để nhận cảnh báo ra ngoài VPS.
-- [ ] **A4**: Giám sát app/gateway + cảnh báo khi chết (watchdog hiện chỉ tự restart, không báo).
+- [x] **A4**: Watchdog theo dõi cả app + gateway, health check thật, cảnh báo chống spam — **đã kiểm chứng**.
+- [ ] **B1**: Export + drop bảng chết `keg_transactions_log_old` (54k dòng, 7.1MB) + VACUUM.
+
+---
+
+## 10. Giám sát & cảnh báo (A4)
+
+Watchdog cũ (`beerpos-watchdog.sh`) chỉ kiểm `beer-pos` qua `pm2 status`, tự restart mà
+**không báo gì**, và **không biết gateway tồn tại**. App chết lúc 2h sáng thì tự sống lại
+nhưng không ai biết nó từng chết.
+
+Đã thay bằng bản mở rộng:
+
+| Trước | Sau |
+|---|---|
+| Chỉ `beer-pos` | Cả `beer-pos` (3000) **và** `beerpos-zalo-gateway` (3100) |
+| Chỉ đọc `pm2 status` | Thêm **HTTP health check** — `online` vẫn có thể treo, không trả lời |
+| Im lặng | `ALERT` qua `ALERT_WEBHOOK_URL` + log |
+| Cảnh báo lặp mỗi 5 phút | **Cooldown 3600s** cho cùng sự cố |
+| Marker không bao giờ xoá | Marker tự xoá khi sự cố hết → lỗi lại báo ngay |
+
+### Kiểm chứng bằng shim, không chỉ đọc code (`test-watchdog.sh`)
+
+Giả lập `pm2`/`curl` trong `PATH` tạm (không đụng PM2 thật):
+
+```
+=== 1. gateway "treo" (health 000) ===
+[2026-12-14 05:09:46] beerpos-zalo-gateway online nhung health=000 -> restart
+
+=== 2. Log ghi nhan su co? ===
+OK: phat hien gateway treo
+
+=== 3. Marker canh bao ===
+OK: marker health-beerpos-zalo-gateway ton tai
+
+=== 4. Chong spam (chay lai) ===
+so canh bao truoc=1 sau=1
+OK: da chong spam (cooldown)
+
+=== 5. Su co het -> marker xoa ===
+OK: marker da xoa khi health tro lai binh thuong
+```
+
+> Lưu ý khi thao tác: ghi file qua SSH từ Windows dễ làm hỏng line endings
+> (`\r` chen vào cuối dòng, gây `$'\r': command not found`). Cách an toàn là
+> **base64** — encode nội dung LF rồi `base64 -d` trên server.
+> Một lần tôi lỡ chạy `tr -d "\r"` (shell hiểu là xoá chữ `r`) làm hỏng script;
+> đã khôi phục từ bản `.bak` ngay lập tức.
 
 ---
 
