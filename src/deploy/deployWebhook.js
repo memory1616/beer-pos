@@ -271,7 +271,12 @@ async function handleDeployWebhook(req, res, opts = {}) {
       return res.json({ ok: true, ignored_event: githubEvent });
     }
   } else if (trigger === 'token') {
-    if (DEPLOY_WEBHOOK_SECRET && token !== DEPLOY_WEBHOOK_SECRET) {
+    // Fail closed: nếu chưa cấu hình secret thì TỪ CHỐI, không cho deploy ẩn danh.
+    if (!DEPLOY_WEBHOOK_SECRET) {
+      logger.warn('Token deploy rejected: DEPLOY_WEBHOOK_SECRET not configured');
+      return res.status(503).json({ error: 'NO_SECRET', message: 'DEPLOY_WEBHOOK_SECRET not configured' });
+    }
+    if (token !== DEPLOY_WEBHOOK_SECRET) {
       logger.warn('Webhook deploy rejected: invalid token');
       return res.status(401).json({ error: 'Unauthorized' });
     }
