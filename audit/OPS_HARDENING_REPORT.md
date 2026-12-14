@@ -471,7 +471,13 @@ dữ liệu mới nhất 2026-11-13.
 > `PRAGMA integrity_check LIMIT 3` không hợp lệ với SQLite → mọi file bị báo hỏng sai;
 > R2 **không hỗ trợ** `rclone hashsum` server-side ("hash type not supported") → phải
 > tải file về và tự băm.
-- [ ] **A4**: Cron health-check nhẹ + cảnh báo Zalo OA khi fail liên tiếp.
-- [ ] **B1**: Export + drop bảng chết `keg_transactions_log_old` (54k dòng, 7.1MB) + VACUUM.
+- [x] **A4**: Cron health-check nhẹ + cảnh báo khi fail liên tiếp.
+  `beerpos-watchdog.sh` (`*/5 * * * *`) giám sát `beer-pos:3000` + `beerpos-zalo-gateway:3100`
+  (HTTP `/health`, RAM, PM2), cooldown cảnh báo 1h. Cảnh báo ra ngoài VPS cần webhook:
+  đặt `ALERT_WEBHOOK_URL` trong `/etc/default/beerpos-backup`.
+- [x] **B1**: Export + drop bảng chết `keg_transactions_log_old` (54k dòng, 7.1MB) + VACUUM.
+  DB `11 MB -> 4.0 MB`; integrity `ok`, không vi phạm FK, dữ liệu nghiệp vụ nguyên vẹn.
+  Bản lưu vĩnh viễn trên `r2:beerpos-backups/archive/` (SQL của bảng + full DB để rollback).
+  Script: `scripts/ops/drop-dead-table.sh` (có `--dry-run`).
 - [ ] **C1**: Rotate secret nếu `.env.production` từng chứa giá trị thật.
-- [ ] *(tuỳ chọn)* `pm2 reset beer-pos` để đưa bộ đếm restart 409 về 0.
+- [x] *(tuỳ chọn)* `pm2 reset beer-pos` -- bộ đếm restart đã về 0.
