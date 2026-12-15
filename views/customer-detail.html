@@ -1694,6 +1694,44 @@
       outline: none;
       box-sizing: border-box;
     }
+    /* ── Modal sửa thông tin khách ── */
+    .cd-edit-field { margin-bottom: 12px; }
+    select.cd-payment-note { height: 44px; }
+    .cd-edit-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .cd-edit-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      cursor: pointer;
+    }
+    .cd-edit-check input { margin-top: 2px; flex-shrink: 0; }
+    .cd-edit-check-title { display: block; font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .cd-edit-check-desc { display: block; font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+    /* Toast cục bộ (trang chi tiết không nạp utils.js) */
+    .cd-toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 10001;
+      max-width: min(92vw, 420px);
+      padding: 11px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.35);
+      animation: modal-fade-in 0.18s ease;
+      background: var(--card);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+    .cd-toast--success { border-color: var(--success); color: var(--success); }
+    .cd-toast--error   { border-color: var(--danger);  color: var(--danger); }
     .cd-payment-warning {
       padding: 8px;
       border-radius: 8px;
@@ -1837,6 +1875,60 @@
           <button onclick="setPaymentFull()" id="btnPayFull" class="cd-quick-pay-btn green" style="flex:1;">Thu đủ</button>
           <button onclick="setPaymentPartial()" id="btnPayPartial" class="cd-quick-pay-btn" style="flex:1;">Nhập số</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Customer Modal (mở từ nút Sửa ở hero card) -->
+  <div id="editCustomerModal" class="customer-invoice-overlay hidden">
+    <div class="customer-invoice-sheet">
+      <div class="customer-invoice-header">
+        <div class="customer-invoice-title"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa thông tin khách</div>
+        <button onclick="closeEditCustomerModal()" class="customer-invoice-close" aria-label="Đóng">×</button>
+      </div>
+      <div class="customer-invoice-body">
+        <form id="editCustomerForm" onsubmit="submitEditCustomer(event)">
+          <div class="cd-edit-field">
+            <label class="cd-payment-input-label" for="editCustomerName">Tên khách hàng</label>
+            <input type="text" id="editCustomerName" class="cd-payment-note" required autocomplete="name" placeholder="Tên khách hàng">
+          </div>
+          <div class="cd-edit-field">
+            <label class="cd-payment-input-label" for="editCustomerPhone">Điện thoại</label>
+            <input type="tel" id="editCustomerPhone" class="cd-payment-note" inputmode="numeric" autocomplete="tel" placeholder="0xxx xxx xxx">
+          </div>
+          <div class="cd-edit-field">
+            <label class="cd-payment-input-label" for="editCustomerRegionSearch">Khu vực khách hàng</label>
+            <input type="search" id="editCustomerRegionSearch" class="cd-payment-note" placeholder="Tìm nhanh khu vực" autocomplete="off" style="margin-bottom:8px;">
+            <select id="editCustomerRegion" class="cd-payment-note">
+              <option value="">-- Chọn khu vực --</option>
+            </select>
+          </div>
+          <div class="cd-edit-field">
+            <label class="cd-payment-input-label" for="editCustomerDeposit">Đặt cọc</label>
+            <input type="text" id="editCustomerDeposit" class="cd-payment-note" inputmode="decimal" placeholder="0">
+          </div>
+          <div class="cd-edit-row">
+            <div class="cd-edit-field">
+              <label class="cd-payment-input-label" for="editCustomerHorizontalFridge">Tủ nằm</label>
+              <input type="number" id="editCustomerHorizontalFridge" class="cd-payment-note" min="0" value="0">
+            </div>
+            <div class="cd-edit-field">
+              <label class="cd-payment-input-label" for="editCustomerVerticalFridge">Tủ đứng</label>
+              <input type="number" id="editCustomerVerticalFridge" class="cd-payment-note" min="0" value="0">
+            </div>
+          </div>
+          <label class="cd-edit-check" for="editCustomerExcludeExpected">
+            <input type="checkbox" id="editCustomerExcludeExpected">
+            <span>
+              <span class="cd-edit-check-title">Bỏ qua kỳ vọng doanh số (KPI)</span>
+              <span class="cd-edit-check-desc">Không đưa khách này vào cảnh báo dưới kỳ vọng theo tháng</span>
+            </span>
+          </label>
+          <div style="display:flex;gap:8px;margin-top:16px;">
+            <button type="button" onclick="closeEditCustomerModal()" class="cd-payment-cancel">Huỷ</button>
+            <button type="submit" id="editCustomerSubmit" class="cd-payment-confirm">Lưu</button>
+          </div>
+        </form>
       </div>
     </div>
   </div>
@@ -3895,9 +3987,142 @@
     }
 
     // ── Edit Customer ────────────────────────────────────────
+    // Mở modal sửa thông tin khách ngay tại trang chi tiết (thay vì điều
+    // hướng sang /customers?edit=... — trang đó không xử lý query này).
+    let _editRegions = [];
+
     function editCustomerInfo() {
       if (!customerData) return;
-      window.location.href = '/customers?edit=' + customerData.id;
+
+      document.getElementById('editCustomerName').value = customerData.name || '';
+      document.getElementById('editCustomerPhone').value = customerData.phone || '';
+      document.getElementById('editCustomerDeposit').value = customerData.deposit || 0;
+      document.getElementById('editCustomerHorizontalFridge').value = customerData.horizontal_fridge || 0;
+      document.getElementById('editCustomerVerticalFridge').value = customerData.vertical_fridge || 0;
+      document.getElementById('editCustomerExcludeExpected').checked = customerData.exclude_expected === 1;
+      document.getElementById('editCustomerRegionSearch').value = '';
+
+      const modal = document.getElementById('editCustomerModal');
+      if (modal) modal.classList.remove('hidden');
+
+      // Nạp danh mục khu vực (1 lần / phiên) rồi render select.
+      loadEditRegions().then(() => renderEditRegionOptions(customerData.region_id || ''));
+
+      setTimeout(() => {
+        const nameEl = document.getElementById('editCustomerName');
+        if (nameEl) { nameEl.focus(); nameEl.select(); }
+      }, 120);
+    }
+
+    async function loadEditRegions() {
+      if (_editRegions.length) return _editRegions;
+      try {
+        const res = await fetch('/api/regions', { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.regions)) _editRegions = data.regions;
+      } catch (e) {
+        _editRegions = [];
+      }
+      return _editRegions;
+    }
+
+    function renderEditRegionOptions(selectedId, filterText) {
+      const selectEl = document.getElementById('editCustomerRegion');
+      if (!selectEl) return;
+      const q = (filterText || '').trim().toLowerCase();
+      const plain = q.normalize ? q.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : q;
+      const match = (r) => {
+        if (!q) return true;
+        const name = String(r.name || '').toLowerCase();
+        const namePlain = name.normalize ? name.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : name;
+        return name.includes(q) || namePlain.includes(plain);
+      };
+      let opts = '<option value="">-- Chọn khu vực --</option>';
+      _editRegions.filter(match).forEach((r) => {
+        opts += '<option value="' + r.id + '"' +
+          (String(selectedId) === String(r.id) ? ' selected' : '') + '>' +
+          escapeHtmlHtml(r.name) + '</option>';
+      });
+      selectEl.innerHTML = opts;
+    }
+
+    /** escape HTML cục bộ (trang này không load customers.js). */
+    function escapeHtmlHtml(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
+    }
+
+    /** Toast cục bộ (trang chi tiết không nạp utils.js nên không có showToast). */
+    function showToast(message, type) {
+      const existing = document.querySelector('.cd-toast');
+      if (existing) existing.remove();
+      const el = document.createElement('div');
+      el.className = 'cd-toast' + (type === 'error' ? ' cd-toast--error' : type === 'success' ? ' cd-toast--success' : '');
+      el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+      el.textContent = String(message || '');
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 2800);
+    }
+
+    function closeEditCustomerModal() {
+      const modal = document.getElementById('editCustomerModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function submitEditCustomer(event) {
+      if (event) event.preventDefault();
+      if (!customerData) return;
+
+      const name = (document.getElementById('editCustomerName').value || '').trim();
+      const phone = document.getElementById('editCustomerPhone').value || '';
+      const regionRaw = document.getElementById('editCustomerRegion').value;
+      const region_id = regionRaw ? parseInt(regionRaw, 10) : null;
+      const deposit = parseFloat(String(document.getElementById('editCustomerDeposit').value || '0').replace(/[^\d.-]/g, '')) || 0;
+      const horizontal_fridge = parseInt(document.getElementById('editCustomerHorizontalFridge').value, 10) || 0;
+      const vertical_fridge = parseInt(document.getElementById('editCustomerVerticalFridge').value, 10) || 0;
+      const exclude_expected = document.getElementById('editCustomerExcludeExpected').checked ? 1 : 0;
+
+      if (!name) {
+        if (typeof showToast === 'function') showToast('Vui lòng nhập tên khách hàng', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('editCustomerSubmit');
+      const originalText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang lưu...'; }
+
+      try {
+        const res = await fetch(`/api/customers/${customerId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, phone, deposit, horizontal_fridge, vertical_fridge, exclude_expected, region_id }),
+          cache: 'no-store'
+        });
+        let data = {};
+        try { data = await res.json(); } catch (_) {}
+        if (!res.ok) throw new Error(data.error || 'Cập nhật thất bại');
+
+        closeEditCustomerModal();
+        await loadCustomerInfo();
+        loadCustomerStats();
+
+        // Đổi khu vực → đơn chưa hoàn tất đã được tái điều phố
+        const rd = data.redispatch;
+        let msg = 'Đã cập nhật thông tin khách hàng';
+        if (rd) {
+          const parts = [];
+          if (rd.reassigned > 0) parts.push(rd.reassigned + ' đơn chuyển tới ' + (rd.driverUsername || 'tài xế mới'));
+          if (rd.unassigned > 0) parts.push(rd.unassigned + ' đơn chờ điều phố');
+          if (rd.preserved > 0) parts.push(rd.preserved + ' đơn đã hoàn tất giữ nguyên');
+          if (parts.length) msg = 'Đã cập nhật khu vực: ' + parts.join(' · ');
+        }
+        if (typeof showToast === 'function') showToast(msg, 'success');
+      } catch (err) {
+        if (typeof showToast === 'function') showToast(err.message || 'Cập nhật thất bại', 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = originalText; }
+      }
     }
 
     // ── Invoice Modal ────────────────────────────────────────
@@ -3966,6 +4191,16 @@
 
     document.getElementById('btnCloseInvoice').addEventListener('click', closeInvoiceModal);
     document.getElementById('btnCloseInvoice2').addEventListener('click', closeInvoiceModal);
+
+    // Tìm nhanh khu vực trong modal sửa khách
+    (function bindEditRegionSearch() {
+      const searchEl = document.getElementById('editCustomerRegionSearch');
+      const selectEl = document.getElementById('editCustomerRegion');
+      if (!searchEl || !selectEl) return;
+      searchEl.addEventListener('input', function () {
+        renderEditRegionOptions(selectEl.value, searchEl.value);
+      });
+    })();
 
     // ── Init ─────────────────────────────────────────────────
     loadCustomerDetail();
