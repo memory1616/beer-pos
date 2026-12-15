@@ -169,9 +169,12 @@ describe('computeReconciliation — công thức nghiệp vụ', () => {
 // 2. API TÀI XẾ
 // ═══════════════════════════════════════════════════════════════════════════
 describe('POST /api/driver/deliveries/:id/keg-recon', () => {
-  function setup(kegBalance = 100, deliverKegs = 20) {
+  // `holdingBefore` = số vỏ khách giữ TRƯỚC chuyến giao. Vì đơn bán đã cộng
+  // vỏ giao vào `customers.keg_balance` ngay khi tạo, số dư thật của khách
+  // trong DB = holdingBefore + deliverKegs.
+  function setup(holdingBefore = 100, deliverKegs = 20) {
     const driver = uniq('__KREC_DRV');
-    const customerId = makeCustomer(uniq('__KREC_C'), kegBalance);
+    const customerId = makeCustomer(uniq('__KREC_C'), holdingBefore + deliverKegs);
     const saleId = makeSale(customerId, driver, deliverKegs);
     const deliveryId = makeDelivery(saleId, customerId, driver, deliverKegs);
     const app = buildApp('DRIVER', driver);
@@ -461,15 +464,37 @@ describe('Không ảnh hưởng số dư vỏ hiện có', () => {
 
   it('GET context trả N và G tự động trước khi nhập', async () => {
     const driver = uniq('__KREC_CTX_DRV');
-    const customerId = makeCustomer(uniq('__KREC_CTX_C'), 150);
+    // Số dư hiện tại 180 = 150 khách giữ trước giao + 30 vỏ của đơn này.
+    const customerId = makeCustomer(uniq('__KREC_CTX_C'), 180);
     const saleId = makeSale(customerId, driver, 30);
     const deliveryId = makeDelivery(saleId, customerId, driver, 30);
     const app = buildApp('DRIVER', driver);
 
     const res = await request(app).get(`/api/driver/deliveries/${deliveryId}/keg-recon`);
     expect(res.status).toBe(200);
-    expect(res.body.holding_before).toBe(150);
+    expect(res.body.holding_before).toBe(150); // TRƯỚC chuyến giao, không gồm 30 vỏ
     expect(res.body.delivered_kegs).toBe(30);
     expect(res.body.already_reconciled).toBe(false);
+  });
+
+  it('ví dụ thực tế: giữ 120, giao 150, thu 100, tồn 20 → KHÔNG thất lạc', async () => {
+    const driver = uniq('__KREC_REAL_DRV');
+    // Số dư hiện tại = 120 + 150 (đơn đã cộng vỏ giao) = 270.
+    const customerId = makeCustomer(uniq('__KREC_REAL_C'), 270);
+    const saleId = makeSale(customerId, driver, 150);
+    const deliveryId = makeDelivery(saleId, customerId, driver, 150);
+    const app = buildApp('DRIVER', driver);
+
+    const ctx = await request(app).get(`/api/driver/deliveries/${deliveryId}/keg-recon`);
+    expect(ctx.body.holding_before).toBe(120);
+
+    const res = await request(app)
+      .post(`/api/driver/deliveries/${deliveryId}/keg-recon`)
+      .send({ returnedEmpty: 100, fullInStock: 20 });
+    expect(res.status).toBe(201);
+    createdRecons.push(res.body.data.id);
+    expect(res.body.data.holding_before).toBe(120);
+    expect(res.body.data.lost_kegs).toBe(0);
+    expect(res.body.data.status).toBe('OK');
   });
 });

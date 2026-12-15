@@ -647,7 +647,7 @@
         '<div class="dlf" data-kr-box>' +
           '<div class="dlf__head">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Vỏ' +
-            '<span class="dlf__head-meta">Khách đang giữ ' + window.Drv.num(N) + '</span>' +
+            '<span class="dlf__head-meta">Khách đang giữ ' + window.Drv.num(N) + ' (trước giao)</span>' +
           '</div>' +
 
           // Cần điền: Giao đi
@@ -847,11 +847,12 @@
           el.classList.toggle('is-empty', el.value === '');
         });
         var hint = '';
+        var maxHolding = N + G;
         if (!tFilled) {
           hint = 'Chưa đếm tồn kho khách — chưa tính thất lạc.';
         } else if (calc.status === 'ANOMALY') hint = 'Số liệu bất thường — kiểm tra lại số đếm.';
-        else if (R > N) hint = 'Thu về nhiều hơn số khách đang giữ.';
-        else if (T > N) hint = 'Tồn kho khách nhiều hơn số khách đang giữ.';
+        else if (R > maxHolding) hint = 'Thu về nhiều hơn số khách đang giữ.';
+        else if (T > maxHolding) hint = 'Tồn kho khách nhiều hơn số khách đang giữ.';
         else if (calc.status === 'LOST') {
           hint = 'Còn thất lạc ' + window.Drv.num(calc.lost) +
             ' vỏ — đếm lại tồn kho khách trước khi xác nhận.';
@@ -1020,7 +1021,9 @@
             await reloadDeliveries();
 
             // Mở hóa đơn của đơn vừa giao (giống nút "Xem" ở Bán hàng).
-            if (saleId) openInvoiceForSale(saleId);
+            if (saleId) {
+              openInvoiceForSale(saleId);
+            }
             return;
           }
         } catch (err) {

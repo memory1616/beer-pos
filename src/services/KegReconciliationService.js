@@ -105,6 +105,27 @@ function getDeliveredKegs(saleId) {
 }
 
 /**
+ * Số vỏ khách đang chịu trách nhiệm TRƯỚC chuyến giao (N).
+ *
+ * ⚠️ `customers.keg_balance` là số dư HIỆN TẠI, đã phản ánh cả vỏ giao đi
+ * (cộng lúc tạo đơn) lẫn vỏ thu về (trừ lúc thu). Nếu lấy thẳng nó làm N thì
+ * công thức N − R − T sẽ báo thất lạc đúng bằng số vỏ vừa giao → phải hoàn lại:
+ *
+ * N_trước = holdingHiệnTại − giaoĐiĐãGhi + thuVềĐãGhi
+ *
+ * @param {number} customerId
+ * @param {number} deliveredKegs - G: vỏ giao đi theo hóa đơn của phiếu này
+ * @param {number} [returnedKegs] - R đã ghi nhận (sales.return_kegs / phiếu giao)
+ * @returns {number}
+ */
+function getHoldingBeforeDelivery(customerId, deliveredKegs, returnedKegs) {
+  const current = getCustomerHolding(customerId);
+  const g = Number(deliveredKegs) || 0;
+  const r = Number(returnedKegs) || 0;
+  return Math.max(0, current - g + r);
+}
+
+/**
  * Lấy số liệu đầu vào tự động cho phiếu giao (để hiển thị trước khi nhập).
  *
  * @param {number} deliveryId
@@ -124,8 +145,13 @@ function getContext(deliveryId, driverUsername) {
     .get(...(driverUsername ? [parseInt(deliveryId), driverUsername] : [parseInt(deliveryId)]));
   if (!delivery) return null;
 
-  const holdingBefore = delivery.customer_keg_balance || 0;
   const deliveredKegs = getDeliveredKegs(delivery.sale_id);
+  const returnedKegs = db.prepare('SELECT return_kegs FROM sales WHERE id = ?').get(delivery.sale_id);
+  const holdingBefore = getHoldingBeforeDelivery(
+    delivery.customer_id,
+    deliveredKegs,
+    returnedKegs ? returnedKegs.return_kegs : delivery.collected_kegs
+  );
   const existing = db
     .prepare('SELECT * FROM keg_reconciliations WHERE delivery_id = ?')
     .get(delivery.id);
@@ -230,21 +256,32 @@ function createReconciliation(opts = {}) {
       }
 
       // ── 3. Số liệu tự động ──────────────────────────────────────────────
-      const N = Number(delivery.customer_keg_balance) || 0;
+      // N = số vỏ khách giữ TRƯỚC chuyến giao (đã hoàn lại phần giao/thu của
+      // đơn này khỏi số dư hiện tại).
       const G = getDeliveredKegs(delivery.sale_id);
+      const saleRow = delivery.sale_id
+        ? db.prepare('SELECT return_kegs FROM sales WHERE id = ?').get(delivery.sale_id)
+        : null;
+      const N = getHoldingBeforeDelivery(
+        delivery.customer_id,
+        G,
+        saleRow ? saleRow.return_kegs : delivery.collected_kegs
+      );
 
       // ── 4. Validation nghiệp vụ ─────────────────────────────────────────
-      if (R > N) {
+      // N là số vỏ TRƯỚC chuyến giao → tối đa có thể thu/tồn = N + G.
+      const maxHolding = N + G;
+      if (R > maxHolding) {
         const err = new Error(
-          `Không thể thu ${R} vỏ rỗng — khách đang chịu trách nhiệm tối đa ${N} vỏ`
+          `Không thể thu ${R} vỏ rỗng — khách đang chịu trách nhiệm tối đa ${maxHolding} vỏ`
         );
         err.code = 'RETURN_EXCEEDS_HOLDING';
         throw err;
       }
       // T bỏ trống (null) → không xét ràng buộc tồn kho, không tính thất lạc.
-      if (T !== null && T > N) {
+      if (T !== null && T > maxHolding) {
         const err = new Error(
-          `Tồn vỏ nguyên (${T}) không thể vượt tổng vỏ khách đang chịu trách nhiệm (${N})`
+          `Tồn vỏ nguyên (${T}) không thể vượt tổng vỏ khách đang chịu trách nhiệm (${maxHolding})`
         );
         err.code = 'FULL_EXCEEDS_HOLDING';
         throw err;
@@ -444,6 +481,7 @@ module.exports = {
   STATUS_LABELS,
   computeReconciliation,
   getCustomerHolding,
+  getHoldingBeforeDelivery,
   getDeliveredKegs,
   getContext,
   isFullInStockRequired,
