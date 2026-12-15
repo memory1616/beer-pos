@@ -131,7 +131,11 @@ class CustomerGroupCatalogService {
   }
 
   /**
-   * Dong mirror cua khach hang.
+   * Dong mirror dang co hieu luc cua khach hang.
+   *
+   * Khach co the con mot dong da gỡ từ lúc dùng mã nhóm cũ. Lấy dòng đó
+   * trước sẽ báo "chưa đồng bộ" dù dòng active phía sau đã có mapping_id.
+   * Ưu tiên dòng active, rồi dòng đã có mapping_id, rồi dòng mới nhất.
    *
    * @param {number} customerId
    * @returns {object|null}
@@ -146,7 +150,11 @@ class CustomerGroupCatalogService {
               created_at AS createdAt, updated_at AS updatedAt
              FROM debt_customer_groups
              WHERE customer_id = ? AND platform = ?
-             ORDER BY id ASC LIMIT 1`
+             ORDER BY
+               CASE WHEN status = 'active' THEN 0 ELSE 1 END,
+               CASE WHEN mapping_id IS NOT NULL AND mapping_id != '' THEN 0 ELSE 1 END,
+               id DESC
+             LIMIT 1`
           )
           .get(customerId, this.platform) || null
       );

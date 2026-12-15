@@ -615,4 +615,33 @@ describe('CustomerGroupCatalogService — mirror mat mapping_id nhung hub van gu
     expect(client.calls.disable[0].mappingId).toBe('map-repair-3');
     expect(rowOf(customerId).status).toBe('inactive');
   });
+
+  test('dòng cũ đã gỡ không che liên kết đang active', async () => {
+    const customerId = makeCustomer('REPAIR4');
+    db.exec('DROP INDEX IF EXISTS idx_debt_groups_platform_customer');
+    db.prepare(
+      `INSERT INTO debt_customer_groups
+         (customer_id, platform, group_id, group_name, status, mapping_id)
+       VALUES (?, 'zalo_personal', 'old-group-repair4', 'Nhóm cũ', 'inactive', NULL)`
+    ).run(customerId);
+    db.prepare(
+      `INSERT INTO debt_customer_groups
+         (customer_id, platform, group_id, group_name, status, mapping_id)
+       VALUES (?, 'zalo_personal', 'active-group-repair4', 'A Công - Gò Chai', 'active', 'map-repair-4')`
+    ).run(customerId);
+    let asked = false;
+    const client = fakeClient();
+    client.getCurrentMapping = async () => {
+      asked = true;
+      return { ok: true, data: {} };
+    };
+    const svc = new CustomerGroupCatalogService({ client });
+
+    const state = await svc.reconcileLink(customerId);
+    expect(asked).toBe(false);
+    expect(state.synced).toBe(true);
+    expect(state.maySend).toBe(true);
+    expect(state.drift).toBe(false);
+    expect(state.groupId).toBe('active-group-repair4');
+  });
 });
