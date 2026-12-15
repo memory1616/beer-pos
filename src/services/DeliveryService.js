@@ -379,10 +379,26 @@ class DeliveryService {
 
     // Kèm `product_type` để UI hiển thị đúng đơn vị đếm (vỏ / thùng / chai)
     // thay vì gộp chung thành "lít".
+    //
+    // Kèm `sale_price` = giá THỰC TẾ của dòng trong đơn bán. Tài xế sửa số lượng
+    // ngay trên panel rồi gửi PUT /api/sales/:id → nếu client không gửi giá,
+    // server rơi về giá niêm yết `products.sell_price` và MẤT giá riêng của
+    // khách (bảng `prices`). `delivery_record_items` không có cột giá nên phải
+    // lấy từ `sale_items`.
+    //
+    // ⚠️ Dùng SUBQUERY thay vì LEFT JOIN: một sản phẩm có thể có nhiều dòng
+    //    trong `sale_items` (dòng bán + dòng thưởng) → JOIN sẽ nhân đôi dòng
+    //    ở đây, panel hiện trùng món và payload xác nhận bị ghi đè.
+    //    MAX(price) bỏ qua dòng thưởng có giá 0.
     const items = db
       .prepare(
-        `SELECT dri.*, p.type AS product_type
+        `SELECT dri.*, p.type AS product_type,
+                (SELECT MAX(si.price)
+                   FROM sale_items si
+                  WHERE si.sale_id = dr.sale_id
+                    AND si.product_id = dri.product_id) AS sale_price
            FROM delivery_record_items dri
+           JOIN delivery_records dr ON dr.id = dri.delivery_id
            LEFT JOIN products p ON p.id = dri.product_id
           WHERE dri.delivery_id = ?
           ORDER BY dri.id`
@@ -1196,6 +1212,52 @@ class DeliveryService {
     const items = payload.items || [];
     const collectedKegs = payload.collectedKegs !== undefined ? parseInt(payload.collectedKegs) : 0;
     const note = payload.note || null;
+
+    // ── CHẶN THU VỎ VƯỢT TRÁCH NHIỆM (N + G) ─────────────────────────────
+    // `syncCollectedKegs` kẹp số dư khách về 0 (Math.max) → thu quá tay thì
+    // phần vượt "biến mất" khỏi sổ mà không ai biết. Chặn trước khi ghi.
+    // N ở đây là số vỏ khách chịu TRƯỚC chuyến (không gồm vỏ vừa giao).
+    //
+    // ⚠️ CHỈ áp dụng cho lần xác nhận ĐẦU TIÊN. Phiếu đã xác nhận
+    //    (`confirmed_by`) vẫn được sửa trong ngày giao theo quy tắc
+    //    2026-12-09 — đó là đường sửa sai có chủ đích và đã có audit log,
+    //    không phải thu quá tay do gõ nhầm.
+    if (!record.confirmed_by && record.customer_id && collectedKegs > 0) {
+      try {
+        const KegReconciliationService = require('./KegReconciliationService');
+        const saleKegs = record.sale_id
+          ? db.prepare('SELECT deliver_kegs FROM sales WHERE id = ?').get(record.sale_id)
+          : null;
+        const deliveredKegs = saleKegs ? Number(saleKegs.deliver_kegs) || 0 : 0;
+        const holdingBefore = KegReconciliationService.getHoldingBeforeDelivery(
+          record.customer_id,
+          deliveredKegs,
+          record.collected_kegs || 0
+        );
+        const maxHolding = holdingBefore + deliveredKegs;
+        // ⚠️ Chỉ chặn khi số dư vỏ của khách THỰC SỰ CÓ (keg_balance > 0 hoặc có
+        // vỏ giao đi). Khách chưa từng được ghi số dư (dữ liệu cũ, khách test
+        // keg_balance = 0) mà chặn thu vỏ sẽ khoá luôn việc giao hàng bình
+        // thường. Hệ thống không cho thu nhiều hơn số đang có, nhưng số đang
+        // có = 0 thì đây là lần đầu ghi, không phải thu quá tay.
+        const tracked = holdingBefore > 0 || deliveredKegs > 0;
+        if (tracked && collectedKegs > maxHolding) {
+          return {
+            success: false,
+            code: 'RETURN_EXCEEDS_HOLDING',
+            error:
+              `Không thể thu ${collectedKegs} vỏ — khách đang chịu trách nhiệm tối đa ` +
+              `${maxHolding} vỏ (${holdingBefore} trước giao + ${deliveredKegs} giao đi)`,
+          };
+        }
+      } catch (e) {
+        // Fail-open: lỗi đọc số dư KHÔNG được chặn giao hàng, nhưng phải log.
+        logger.warn('[DeliveryService] bỏ qua kiểm tra thu vỏ vượt trách nhiệm', {
+          deliveryId,
+          error: e.message,
+        });
+      }
+    }
 
     // ── SỬA LẠI SỐ LIỆU ĐÃ XÁC NHẬN TRONG NGÀY GIAO (2026-12-09) ────────────
     // Phiếu đã bấm "Xác nhận giao" → đường confirm không chạy lại (nó là

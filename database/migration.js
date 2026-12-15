@@ -1170,6 +1170,22 @@ function runKegReconciliationMigration(db) {
   }
 }
 
+// ── Gia cố bảng đối soát vỏ (080) ───────────────────────────────────────────
+//  - FK tới delivery_records / sales (dọn dữ liệu mồ côi)
+//  - Trigger chặn ghi đè số liệu gốc (bản ghi bất biến ở mức DB)
+//  - Index theo id cho danh sách mới nhất trước
+function runKegReconciliationHardeningMigration(db) {
+  try {
+    const migration = require('./migrations/080_keg_reconciliation_hardening');
+    migration.up(db);
+    log('[KEG_RECON] Migration 080 applied');
+    return { success: true };
+  } catch (e) {
+    log('[KEG_RECON] Migration hardening error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1223,6 +1239,7 @@ module.exports = {
   runBackfillPhase2kNotificationJobEventDataMigration,
   runStaffBankPayoutMigration,
   runKegReconciliationMigration,
+  runKegReconciliationHardeningMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,
