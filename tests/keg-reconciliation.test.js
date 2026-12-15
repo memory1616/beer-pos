@@ -119,6 +119,24 @@ describe('computeReconciliation — công thức nghiệp vụ', () => {
     expect(r.lostKegs).toBe(11);
   });
 
+  test('đếm đủ tồn kho: N=120, G=150, R=100, T=20 → không thất lạc', () => {
+    const r = KegRecon.computeReconciliation({
+      holdingBefore: 120, deliveredKegs: 150, returnedEmpty: 100, fullInStock: 20,
+    });
+    expect(r.totalAfter).toBe(170);
+    expect(r.fullAfter).toBe(170);
+    expect(r.lostKegs).toBe(0);
+    expect(r.status).toBe('OK');
+  });
+
+  test('BỎ TRỐNG tồn kho (T=0) với cùng số liệu → báo thất lạc oan 20 vỏ', () => {
+    const r = KegRecon.computeReconciliation({
+      holdingBefore: 120, deliveredKegs: 150, returnedEmpty: 100, fullInStock: 0,
+    });
+    expect(r.lostKegs).toBe(20);
+    expect(r.status).toBe('LOST');
+  });
+
   test('G triệt tiêu: LOST không phụ thuộc số vỏ giao thêm', () => {
     const a = KegRecon.computeReconciliation({
       holdingBefore: 200, deliveredKegs: 0, returnedEmpty: 89, fullInStock: 10,
