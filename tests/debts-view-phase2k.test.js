@@ -117,9 +117,10 @@ describe('views/debts.html — hiển thị trạng thái đồng bộ', () => {
     expect(html).toContain("'Chưa đồng bộ'");
   });
 
-  test('có cột "Có thể gửi" dựa trên maySend', () => {
+  test('có cột "Có thể gửi" theo mapping trên BeerZaloHub', () => {
     expect(html).toContain('<th>Có thể gửi</th>');
-    expect(html).toMatch(/maySend \? 'Có' : 'Không'/);
+    expect(html).toContain("maySend ? (drift ? 'Có (lệch nhóm)' : 'Có')");
+    expect(html).toContain("unknown ? 'Chưa rõ' : 'Không'");
   });
 
   test('nạp trạng thái link state cho từng khách', () => {

@@ -245,7 +245,7 @@ router.post('/catalog/sync', requireAuth, requireAdmin, async (req, res) => {
  * `maySend` = TRUE chỉ khi dòng mirror ACTIVE **và** đã có `mapping_id`
  * (tức là đã đồng bộ xong với BeerZaloHub).
  */
-router.get('/mapping/:customerId', requireAuth, (req, res) => {
+router.get('/mapping/:customerId', requireAuth, async (req, res) => {
   try {
     const custId = parseInt(req.params.customerId, 10);
     if (!custId || Number.isNaN(custId)) {
@@ -257,16 +257,14 @@ router.get('/mapping/:customerId', requireAuth, (req, res) => {
     }
 
     const service = buildCatalogService(req);
-    const state = service.getLinkState(custId);
+    const state = await service.reconcileLink(custId);
 
     res.json({
       success: true,
       data: {
         ...state,
-        // Đồng bộ = đã có mapping_id (đã đồng bộ với phía nhận).
         synced: state.mappingId !== null,
-        // Có thể gửi = ACTIVE + đã đồng bộ.
-        maySend: state.maySend,
+        maySend: state.maySend || state.hubSendable === true,
       },
     });
   } catch (e) {

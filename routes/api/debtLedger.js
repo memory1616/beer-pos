@@ -53,6 +53,7 @@ const ProviderFactory = require('../../src/services/notify/provider');
 const ProviderNotifyService = require('../../src/services/notify/ProviderNotifyService');
 const GatewayClient = require('../../src/services/notify/GatewayClient');
 const BeerZaloHubClient = require('../../src/services/notify/provider/BeerZaloHubClient');
+const MappingClient = require('../../src/services/notify/provider/BeerZaloHubMappingClient');
 const KegLossNotifyService = require('../../src/services/keg/KegLossNotifyService');
 const { PLATFORMS, GROUP_STATUS, SOURCES } = require('../../src/services/debt/constants');
 
@@ -968,6 +969,60 @@ router.post('/notify/keg-lost', requireAuth, requireAdmin, (req, res) => {
     });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] keg-lost toggle error', { error: e.message });
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+function kegTemplateHttpStatus(result) {
+  const code = result && result.code;
+  if (code === 'MAPPING_NOT_CONFIGURED' || code === 'NOT_CONFIGURED') return 503;
+  if (code === 'TEMPLATE_NOT_FOUND' || code === 'NOT_FOUND') return 404;
+  if (code === 'VALIDATION_ERROR') return 400;
+  return 502;
+}
+
+/**
+ * GET /notify/keg-lost-template — Nội dung mẫu "CẢNH BÁO VỎ THIẾU".
+ * Mẫu nằm ở BeerZaloHub (`KEG_LOST_NOTICE`). BeerPOS chỉ đọc để chủ quán sửa.
+ */
+router.get('/notify/keg-lost-template', requireAuth, async (req, res) => {
+  try {
+    const result = await MappingClient.getKegLostNotice();
+    if (!result.ok) {
+      return res.status(kegTemplateHttpStatus(result)).json({
+        success: false,
+        error: result.error || 'Không đọc được mẫu tin cảnh báo vỏ',
+        code: result.code,
+      });
+    }
+    res.json({ success: true, data: result.data });
+  } catch (e) {
+    logger.error('[DEBT_NOTIFY_API] keg template read error', { error: e.message });
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+/**
+ * PUT /notify/keg-lost-template — Lưu nội dung mẫu "CẢNH BÁO VỎ THIẾU".
+ * Body: { body: string }
+ */
+router.put('/notify/keg-lost-template', requireAuth, requireAdmin, async (req, res) => {
+  try {
+    const body = req.body && req.body.body;
+    const result = await MappingClient.updateKegLostNotice(body);
+    if (!result.ok) {
+      return res.status(kegTemplateHttpStatus(result)).json({
+        success: false,
+        error: result.error || 'Không lưu được mẫu tin cảnh báo vỏ',
+        code: result.code,
+      });
+    }
+    logger.info('[DEBT_NOTIFY_API] Đã sửa mẫu cảnh báo vỏ thiếu', {
+      user: req.user && req.user.username,
+    });
+    res.json({ success: true, data: result.data });
+  } catch (e) {
+    logger.error('[DEBT_NOTIFY_API] keg template write error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });
   }
 });

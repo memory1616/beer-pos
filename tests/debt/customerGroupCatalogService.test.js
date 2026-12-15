@@ -534,3 +534,85 @@ describe('CustomerGroupCatalogService — chan gui khi mapping chua dong bo', ()
     expect(state.maySend).toBe(true);
   });
 });
+
+describe('CustomerGroupCatalogService — mirror mat mapping_id nhung hub van gui', () => {
+  function insertActiveMirror(customerId, groupId) {
+    db.prepare(
+      `INSERT INTO debt_customer_groups
+         (customer_id, platform, group_id, group_name, status, mapping_id)
+       VALUES (?, 'zalo_personal', ?, 'Nhóm cũ', 'active', NULL)`
+    ).run(customerId, groupId);
+  }
+
+  test('nhóm khớp → gắn lại mapping_id và maySend thành true', async () => {
+    const customerId = makeCustomer('REPAIR1');
+    insertActiveMirror(customerId, '5266799748602391176');
+    const client = fakeClient();
+    client.getCurrentMapping = async () => ({
+      ok: true,
+      data: {
+        mappingId: 'map-repair-1',
+        status: 'active',
+        nativeGroupId: '5266799748602391176',
+        hasCurrentMapping: true,
+        sendable: true
+      }
+    });
+    const svc = new CustomerGroupCatalogService({ client });
+
+    const state = await svc.reconcileLink(customerId);
+    expect(state.repaired).toBe(true);
+    expect(state.synced).toBe(true);
+    expect(state.maySend).toBe(true);
+    expect(rowOf(customerId).mappingId).toBe('map-repair-1');
+  });
+
+  test('nhóm lệch → không gắn id, nhưng báo hub vẫn gửi', async () => {
+    const customerId = makeCustomer('REPAIR2');
+    insertActiveMirror(customerId, '111');
+    const client = fakeClient();
+    client.getCurrentMapping = async () => ({
+      ok: true,
+      data: {
+        mappingId: 'map-other',
+        status: 'active',
+        nativeGroupId: '999',
+        hasCurrentMapping: true,
+        sendable: true
+      }
+    });
+    const svc = new CustomerGroupCatalogService({ client });
+
+    const state = await svc.reconcileLink(customerId);
+    expect(state.repaired).toBe(false);
+    expect(state.drift).toBe(true);
+    expect(state.hubSendable).toBe(true);
+    expect(state.synced).toBe(false);
+    expect(rowOf(customerId).mappingId).toBeNull();
+  });
+
+  test('gỡ liên kết khi thiếu mapping_id vẫn disable đúng mapping trên hub', async () => {
+    const customerId = makeCustomer('REPAIR3');
+    insertActiveMirror(customerId, '5987945822057660038');
+    const client = fakeClient({
+      disable: { ok: true, status: 200, data: { id: 'map-repair-3', status: 'disabled' } }
+    });
+    client.getCurrentMapping = async () => ({
+      ok: true,
+      data: {
+        mappingId: 'map-repair-3',
+        status: 'active',
+        nativeGroupId: '5987945822057660038',
+        hasCurrentMapping: true,
+        sendable: true
+      }
+    });
+    const svc = new CustomerGroupCatalogService({ client });
+
+    const res = await svc.unlink({ customerId, reason: 'thu-ngon-dung' });
+    expect(res.success).toBe(true);
+    expect(res.localOnly).toBeUndefined();
+    expect(client.calls.disable[0].mappingId).toBe('map-repair-3');
+    expect(rowOf(customerId).status).toBe('inactive');
+  });
+});

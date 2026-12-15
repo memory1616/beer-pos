@@ -328,6 +328,48 @@ async function disableMapping(mappingId, params = {}, opts = {}) {
   });
 }
 
+/**
+ * Mapping hiện hành của một khách trên BeerZaloHub.
+ *
+ * Dùng để gắn lại `mapping_id` khi mirror BeerPOS còn group nhưng mất id,
+ * và để gỡ đúng mapping đang gửi tin.
+ *
+ * @param {string|number} customerId
+ * @param {object} [opts]
+ */
+async function getCurrentMapping(customerId, opts = {}) {
+  const id = encodeURIComponent(String(customerId ?? '').trim());
+  return request({
+    method: 'GET',
+    path: `${MAPPINGS_PATH}/customer/${id}`,
+    ...opts
+  });
+}
+
+/**
+ * Đọc mẫu tin cảnh báo vỏ thiếu (`KEG_LOST_NOTICE`).
+ *
+ * @param {object} [opts]
+ */
+async function getKegLostNotice(opts = {}) {
+  return request({ method: 'GET', path: '/api/v1/notices/keg-lost', ...opts });
+}
+
+/**
+ * Lưu nội dung mẫu tin cảnh báo vỏ thiếu.
+ *
+ * @param {string} body
+ * @param {object} [opts]
+ */
+async function updateKegLostNotice(body, opts = {}) {
+  return request({
+    method: 'PUT',
+    path: '/api/v1/notices/keg-lost',
+    body: { body: String(body ?? '') },
+    ...opts
+  });
+}
+
 module.exports = {
   DEFAULT_URL,
   DEFAULT_TIMEOUT_MS,
@@ -337,5 +379,8 @@ module.exports = {
   getConfig,
   getPublicConfig,
   createMapping,
-  disableMapping
+  disableMapping,
+  getCurrentMapping,
+  getKegLostNotice,
+  updateKegLostNotice
 };

@@ -1967,14 +1967,17 @@
           var st = state.p2kLinkStates[String(g.customer_id)] || null;
           var synced = st ? !!st.synced : !!g.mapping_id;
           var maySend = st ? !!st.maySend : (synced && g.status === 'active');
+          var unknown = st && st.hubSendable === null && !synced;
+          var drift = st && st.drift;
+          var sendText = maySend ? (drift ? 'Có (lệch nhóm)' : 'Có') : (unknown ? 'Chưa rõ' : 'Không');
+          var sendClass = maySend ? 'dbt-badge-ok' : (unknown || drift ? 'dbt-badge-warn' : 'dbt-badge-info');
           return '<tr>' +
             '<td class="dbt-name">' + esc(g.customer_name || ('#' + g.customer_id)) + '</td>' +
             '<td>' + esc(g.group_name || '—') + '</td>' +
             '<td class="dbt-muted" style="font-size:11px">' + esc(g.group_id || '—') + '</td>' +
             '<td><span class="dbt-badge ' + (synced ? 'dbt-badge-ok' : 'dbt-badge-warn') + '">' +
               (synced ? 'Đã đồng bộ' : 'Chưa đồng bộ') + '</span></td>' +
-            '<td><span class="dbt-badge ' + (maySend ? 'dbt-badge-ok' : 'dbt-badge-info') + '">' +
-              (maySend ? 'Có' : 'Không') + '</span></td>' +
+            '<td><span class="dbt-badge ' + sendClass + '">' + sendText + '</span></td>' +
             (state.isAdmin
               ? '<td style="text-align:right;white-space:nowrap">' +
                   '<button class="dbt-btn dbt-btn-sm dbt-btn-danger" onclick="p2kUnlink(' + g.customer_id + ')">Gỡ</button>' +
@@ -2038,8 +2041,10 @@
 
     return '<div class="dbt-section">' +
       '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg> BeerZaloHub — Danh mục & liên kết</div>' +
-      '<div class="dbt-section-desc">BeerZaloHub là <b>nguồn sự thật</b> về liên kết khách ↔ nhóm Zalo. BeerPOS chỉ giữ bản sao (mirror). ' +
-        'Chỉ liên kết <b>đã đồng bộ</b> mới được gửi tin thông báo công nợ.</div>' +
+      '<div class="dbt-section-desc">BeerZaloHub là <b>nguồn sự thật</b> về việc có gửi tin hay không. ' +
+        'Cột <b>Đồng bộ</b> chỉ nói mirror BeerPOS đã lưu <code>mapping_id</code> hay chưa. ' +
+        'Khi mở trang, hệ thống gắn lại id nếu nhóm Zalo trên hub trùng Group ID cục bộ. ' +
+        'Cột <b>Có thể gửi</b> theo mapping đang có hiệu lực trên BeerZaloHub.</div>' +
       configBanner +
       notConfigured +
       '<div class="dbt-section-title" style="margin-top:16px">Liên kết hiện tại</div>' +
@@ -2307,6 +2312,17 @@
           '<div class="dbt-sepay-row">' +
             '<span class="dbt-sepay-row-label">Cảnh báo vỏ thất lạc qua Zalo (KEG_LOST)</span>' +
             '<button class="dbt-sepay-toggle' + (n.kegLostNotifyEnabled !== false ? ' on' : '') + '" id="omiKegLost" onclick="toggleNotifyKegLost()"></button>' +
+          '</div>' +
+          '<div class="dbt-field" style="margin-top:12px">' +
+            '<label class="dbt-label" for="kegLostBody">Nội dung cảnh báo vỏ thiếu</label>' +
+            '<div class="dbt-hint" style="margin:4px 0 8px">Đây là toàn bộ câu chữ khách đọc trên Zalo. Sửa rồi bấm Lưu. Biến được thay bằng số thật khi gửi: ' +
+              '<code>{{lost_kegs}}</code> <code>{{customer_name}}</code> <code>{{holding_before}}</code> <code>{{delivered_kegs}}</code> <code>{{returned_empty}}</code> <code>{{full_in_stock}}</code> <code>{{delivery_id}}</code> <code>{{driver_username}}</code>.' +
+            '</div>' +
+            (state.kegLostTemplateError
+              ? '<div class="dbt-hint" style="color:var(--color-danger-text)">' + esc(state.kegLostTemplateError) + '</div>'
+              : '<textarea id="kegLostBody" class="dbt-input" rows="12" style="width:100%;font-family:inherit;line-height:1.45;resize:vertical">' +
+                  esc((state.kegLostTemplate && state.kegLostTemplate.body) || '') +
+                '</textarea>') +
           '</div>' +
           '<div class="dbt-action-bar">' +
             '<button class="dbt-btn" onclick="saveNotifySettings()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình</button>' +
@@ -3948,9 +3964,9 @@
       api(API + '/notify/jobs?limit=100' + (state.notifyJobFilter ? '&status=' + encodeURIComponent(state.notifyJobFilter) : '')),
       api(API + '/notify/summary'),
       api(API + '/notify/provider-status'),
-      // ⚠️ CP11 — chuỗi dự phòng đã bị gỡ. Endpoint `/notify/fallback/status`
-      //    trả 410 (Gone) nên KHÔNG gọi ở đây: một lời gọi luôn lỗi sẽ làm
-      //    hỏng cả `Promise.all` → mất luôn dữ liệu notify hợp lệ.
+      api(API + '/notify/keg-lost-template').catch(function (e) {
+        return { success: false, error: e && e.message ? e.message : 'Không đọc được mẫu tin' };
+      }),
     ]).then(function (res) {
       state.notify = res[0].data;
       state.notifyHistory = res[1].data;
@@ -3960,6 +3976,13 @@
       state.notifyJobSummary = (res[5].data && res[5].data.jobs) || null;
       state.notifyProviderStatus = res[6].data || null;
       state.notifyFallbackStatus = null;
+      if (res[7] && res[7].success && res[7].data) {
+        state.kegLostTemplate = res[7].data;
+        state.kegLostTemplateError = null;
+      } else {
+        state.kegLostTemplate = state.kegLostTemplate || null;
+        state.kegLostTemplateError = (res[7] && res[7].error) || 'Không đọc được mẫu cảnh báo vỏ thiếu';
+      }
       render();
     }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
@@ -4036,10 +4059,21 @@
     if (mdEl) patch.notifyManualDebt = mdEl.classList.contains('on');
     if (klEl) patch.kegLostNotifyEnabled = klEl.classList.contains('on');
 
-    api(API + '/notify/settings', {
-      method: 'POST',
-      body: JSON.stringify(patch),
-    }).then(function () {
+    var bodyEl = document.getElementById('kegLostBody');
+    var templateSave = bodyEl
+      ? api(API + '/notify/keg-lost-template', {
+          method: 'PUT',
+          body: JSON.stringify({ body: bodyEl.value }),
+        })
+      : Promise.resolve(null);
+
+    Promise.all([
+      api(API + '/notify/settings', {
+        method: 'POST',
+        body: JSON.stringify(patch),
+      }),
+      templateSave,
+    ]).then(function () {
       toast(' Đã lưu cấu hình thông báo', 'ok');
       loadNotify();
     }).catch(function (e) { toast(' ' + e.message, 'err'); });

@@ -269,6 +269,151 @@ class CustomerGroupCatalogService {
     };
   }
 
+  /**
+   * Client mapping có đọc được mapping hiện hành không.
+   *
+   * Fake client trong test không có `getConfig` — coi là sẵn sàng khi đã
+   * có `getCurrentMapping`. Client thật chỉ gọi khi secret đã cấu hình.
+   */
+  canReadRemoteMapping() {
+    if (!this.client || typeof this.client.getCurrentMapping !== 'function') return false;
+    if (typeof this.client.getConfig === 'function' && !this.client.getConfig().configured) {
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * Gắn lại `mapping_id` từ BeerZaloHub khi mirror còn nhóm nhưng mất id.
+   *
+   * Chỉ ghi khi nhóm Zalo trên hub TRÙNG group_id cục bộ. Nhóm khác là lệch
+   * dữ liệu — không gắn id của nhóm khác vào dòng này.
+   *
+   * @param {number} customerId
+   */
+  async reconcileLink(customerId) {
+    const local = this.getLinkState(customerId);
+    const base = {
+      ...local,
+      hubChecked: false,
+      repaired: false,
+      hubSendable: local.mappingId ? local.maySend : null,
+      drift: false
+    };
+    if (!local.exists || local.mappingId || !this.canReadRemoteMapping()) return base;
+
+    let remote;
+    try {
+      remote = await this.client.getCurrentMapping(customerId);
+    } catch (e) {
+      logger.warn('[CATALOG_SERVICE] Khong doc duoc mapping hien hanh', { error: e.message });
+      return { ...base, hubError: 'UNAVAILABLE' };
+    }
+
+    if (!remote || remote.ok !== true) {
+      return { ...base, hubError: (remote && remote.code) || 'UNAVAILABLE' };
+    }
+
+    const data = remote.data || {};
+    const mappingId = trimmedOrNull(data.mappingId);
+    const nativeGroupId = trimmedOrNull(data.nativeGroupId);
+    const hubSendable = data.sendable === true;
+    const checked = {
+      ...base,
+      hubChecked: true,
+      hubSendable,
+      hubMappingId: mappingId,
+      hubGroupId: nativeGroupId,
+      drift: !!(
+        mappingId &&
+        nativeGroupId &&
+        local.groupId &&
+        nativeGroupId !== String(local.groupId)
+      )
+    };
+
+    if (!mappingId || data.status !== 'active' || !nativeGroupId) return checked;
+    if (!local.groupId || nativeGroupId !== String(local.groupId)) return checked;
+
+    const mirror = this.findMirror(customerId);
+    if (!mirror) return checked;
+
+    try {
+      const info = db
+        .prepare(
+          `UPDATE debt_customer_groups
+              SET mapping_id = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND (mapping_id IS NULL OR mapping_id = '')`
+        )
+        .run(mappingId, mirror.id);
+      if (info.changes === 0) return checked;
+    } catch (e) {
+      logger.error('[CATALOG_SERVICE] Khong gan lai duoc mapping_id', { error: e.message });
+      return { ...checked, hubError: 'REPAIR_FAILED' };
+    }
+
+    this.audit(
+      AUDIT_ACTIONS.GROUP_LINK,
+      customerId,
+      { status: mirror.status, mappingId: null, groupId: mirror.groupId },
+      { status: mirror.status, mappingId, groupId: mirror.groupId, stage: 'mapping_id_repaired' }
+    );
+
+    const repaired = this.getLinkState(customerId);
+    return {
+      ...repaired,
+      hubChecked: true,
+      repaired: true,
+      hubSendable: true,
+      hubMappingId: mappingId,
+      hubGroupId: nativeGroupId,
+      drift: false
+    };
+  }
+
+  /**
+   * Khi mirror không có mapping_id, hỏi hub xem khách này đang có mapping
+   * nào đang gửi tin. Có thì lưu id đó để disable đúng dòng.
+   *
+   * @param {object} existing
+   * @returns {Promise<{mappingId:string|null, unreachable?:boolean, skipped?:boolean}>}
+   */
+  async adoptRemoteMapping(existing) {
+    const owned = trimmedOrNull(existing.mappingId);
+    if (owned) return { mappingId: owned };
+    if (!this.canReadRemoteMapping()) return { mappingId: null, skipped: true };
+
+    let remote;
+    try {
+      remote = await this.client.getCurrentMapping(existing.customerId);
+    } catch (e) {
+      return { mappingId: null, unreachable: true, error: e.message };
+    }
+    if (!remote || remote.ok !== true) {
+      return {
+        mappingId: null,
+        unreachable: true,
+        error: (remote && remote.error) || 'Khong doc duoc mapping hien hanh'
+      };
+    }
+
+    const data = remote.data || {};
+    const mappingId = trimmedOrNull(data.mappingId);
+    if (!mappingId || data.hasCurrentMapping === false) return { mappingId: null };
+
+    try {
+      db.prepare(
+        `UPDATE debt_customer_groups
+            SET mapping_id = ?, updated_at = CURRENT_TIMESTAMP
+          WHERE id = ? AND (mapping_id IS NULL OR mapping_id = '')`
+      ).run(mappingId, existing.id);
+    } catch (e) {
+      return { mappingId: null, unreachable: true, error: e.message };
+    }
+
+    return { mappingId, adopted: true };
+  }
+
   // ── LINK ───────────────────────────────────────────────────────────────────
 
   /**
@@ -545,7 +690,15 @@ class CustomerGroupCatalogService {
       return this.fail(ERROR_CODES.MAPPING_NOT_FOUND, 'Khong tim thay lien ket');
     }
 
-    const mappingId = trimmedOrNull(existing.mappingId);
+    const adopted = await this.adoptRemoteMapping(existing);
+    if (adopted.unreachable) {
+      return this.fail(
+        ERROR_CODES.UNLINK_FAILED,
+        adopted.error || 'Khong xac nhan duoc mapping dang gui tin tren BeerZaloHub — chua go lien ket',
+        { data: { rowId: existing.id } }
+      );
+    }
+    const mappingId = trimmedOrNull(adopted.mappingId);
 
     /**
      * DONG COLD: `mapping_id` NULL.
