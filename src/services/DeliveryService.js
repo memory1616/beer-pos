@@ -377,8 +377,16 @@ class DeliveryService {
 
     if (!record) return null;
 
+    // Kèm `product_type` để UI hiển thị đúng đơn vị đếm (vỏ / thùng / chai)
+    // thay vì gộp chung thành "lít".
     const items = db
-      .prepare('SELECT * FROM delivery_record_items WHERE delivery_id = ? ORDER BY id')
+      .prepare(
+        `SELECT dri.*, p.type AS product_type
+           FROM delivery_record_items dri
+           LEFT JOIN products p ON p.id = dri.product_id
+          WHERE dri.delivery_id = ?
+          ORDER BY dri.id`
+      )
       .all(deliveryId);
 
     const events = db

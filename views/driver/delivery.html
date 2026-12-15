@@ -143,6 +143,31 @@
     .dlf__more > summary::after { content: '⌄'; margin-left: 6px; }
     .dlf__more[open] > summary::after { content: '⌃'; }
 
+    /* Danh sách hàng cần giao: chỉ đọc, số lượng nổi bật. */
+    .dlf__items { display: block; }
+    .dlf__item {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; min-height: 52px; padding: 8px 0;
+      border-top: 1px solid rgba(255, 255, 255, .06);
+    }
+    .dlf__item:first-child { border-top: 0; }
+    .dlf__item-text { min-width: 0; }
+    .dlf__item-name {
+      font-size: var(--dlf-f-body); font-weight: 500;
+      color: var(--ds-text-1);
+    }
+    .dlf__item-sub { margin-top: 2px; font-size: var(--dlf-f-meta); color: var(--ds-text-2); }
+    .dlf__item-qty {
+      flex: 0 0 auto;
+      font-size: var(--dlf-f-input); font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ds-text-1);
+    }
+    .dlf__item-unit {
+      font-size: var(--dlf-f-meta); font-weight: 500;
+      color: var(--ds-text-2);
+    }
+
     /* Thanh xác nhận dính đáy (vùng ngón cái). */
     .dlf__bar {
       position: sticky;
@@ -570,10 +595,11 @@
      * Panel giao hàng — mobile-first.
      * Thứ tự trên màn hình:
      *   1. Cảnh báo (nếu phiếu khoá / đã xác nhận)
-    2. Vỏ: số hệ thống đã có (khách đang giữ) → 3 ô cần điền → thất lạc
-     *   3. Tiền mặt nhận
-     *   4. Nút Xác nhận giao (dính đáy)
-     *   5. Chi tiết theo món + lịch sử (thu gọn)
+     *   2. Hàng cần giao (số lượng rõ ràng theo từng món)
+     *   3. Vỏ: số hệ thống đã có → 3 ô cần điền → thất lạc
+     *   4. Tiền mặt nhận
+     *   5. Nút Xác nhận giao (dính đáy)
+     *   6. Ghi chú + lịch sử (thu gọn)
      */
     function buildPanel(detail, recon) {
       var items = detail.items || [];
@@ -684,22 +710,44 @@
           '</div>' +
         '</div>';
 
-      // ── Chi tiết theo món (thu gọn) ────────────────────────────────
+      // ── Hàng cần giao (mở sẵn, đặt TRƯỚC khối vỏ) ─────────────────
+      // Chỉ để ĐỌC: mỗi món hiện tên, số lượng cần giao kèm đơn vị đếm thật
+      // (vỏ / thùng / chai). Không cộng gộp các đơn vị khác nhau thành "lít".
+      var productUnit = function (type) {
+        if (type === 'keg') return 'vỏ';
+        if (type === 'box') return 'thùng';
+        if (type === 'pet') return 'chai';
+        return '';
+      };
+
       var itemsHtml = items.length
-        ? '<div class="ds-dl-list">' + items.map(function (it) {
-            return '<div class="ds-dl-item">' +
-              '<div class="ds-dl-item__body">' +
-                '<div class="ds-dl-item__name">' + esc(it.product_name || '—') +
-                  (it.is_reward ? ' <span class="ds-badge ds-badge--brand">THƯỞNG</span>' : '') + '</div>' +
-                '<div class="ds-dl-item__expected">Cần giao: ' +
-                  window.Drv.num(it.expected_quantity) + '</div>' +
+        ? '<div class="dlf__items">' + items.map(function (it) {
+            var expected = Number(it.expected_quantity) || 0;
+            var actual = it.delivered_quantity > 0 ? it.delivered_quantity : expected;
+            var unit = productUnit(it.product_type);
+            return '<div class="dlf__item" data-item-id="' + it.id +
+                '" data-item-actual="' + actual + '">' +
+              '<div class="dlf__item-text">' +
+                '<div class="dlf__item-name">' + esc(it.product_name || '—') +
+                  (it.is_reward ? ' <span class="ds-badge ds-badge--brand">THƯỞNG</span>' : '') +
+                '</div>' +
+                '<div class="dlf__item-sub">Cần giao</div>' +
               '</div>' +
-              '<input class="ds-dl-item__qty" type="number" inputmode="numeric" min="0" ' +
-                'data-item-id="' + it.id + '" value="' +
-                (it.delivered_quantity > 0 ? it.delivered_quantity : it.expected_quantity) + '">' +
+              '<div class="dlf__item-qty">' + window.Drv.num(expected) +
+                (unit ? ' <span class="dlf__item-unit">' + unit + '</span>' : '') +
+              '</div>' +
             '</div>';
           }).join('') + '</div>'
         : '<div class="ds-muted">Không có chi tiết sản phẩm</div>';
+
+      var itemsBlock =
+        '<div class="dlf dlf--items" data-items-box>' +
+          '<div class="dlf__head">' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-beer"></use></svg> Hàng cần giao' +
+            '<span class="dlf__head-meta">' + window.Drv.num(items.length) + ' món</span>' +
+          '</div>' +
+          itemsHtml +
+        '</div>';
 
       var historyHtml = events.length
         ? '<div class="ds-section__title">Lịch sử</div>' +
@@ -713,6 +761,7 @@
         : '';
 
       return lockNotice +
+        itemsBlock +
         kegHtml +
         cashHtml +
         '<div class="dlf__bar">' +
@@ -721,14 +770,12 @@
           '>' + (isConfirmedBy && !isLocked ? 'Lưu chỉnh sửa' : 'Xác nhận giao') + '</button>' +
         '</div>' +
         '<details class="dlf__more">' +
-          '<summary>Chi tiết giao hàng</summary>' +
+          '<summary>Ghi chú & lịch sử</summary>' +
           '<div class="ds-field ds-mt-2">' +
             '<label class="ds-label" for="dl-note">Ghi chú</label>' +
             '<input class="ds-input" id="dl-note" type="text" placeholder="Không bắt buộc" value="' +
               esc(detail.note || '') + '">' +
           '</div>' +
-          '<div class="ds-section__title">Số lượng theo món</div>' +
-          itemsHtml +
           historyHtml +
         '</details>';
     }
@@ -871,10 +918,10 @@
           // xác nhận giao. Mỗi bước lỗi KHÔNG chặn bước xác nhận chính.
           if (act === 'confirm') {
             var payloadItems = [];
-            panel.querySelectorAll('[data-item-id]').forEach(function (el) {
+            panel.querySelectorAll('[data-item-id][data-item-actual]').forEach(function (el) {
               payloadItems.push({
                 itemId: parseInt(el.getAttribute('data-item-id')),
-                deliveredQuantity: parseFloat(el.value) || 0
+                deliveredQuantity: parseFloat(el.getAttribute('data-item-actual')) || 0
               });
             });
             var deliverEl = panel.querySelector('#kr-deliver');
