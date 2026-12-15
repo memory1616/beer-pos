@@ -106,6 +106,7 @@ function errorStatus(code) {
 function buildCatalogService(req) {
   return new CustomerGroupCatalogService({
     client: MappingClient,
+    catalog: CatalogClient,
     actorId: req.user?.username || null,
   });
 }

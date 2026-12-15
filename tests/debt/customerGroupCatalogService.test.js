@@ -644,4 +644,56 @@ describe('CustomerGroupCatalogService — mirror mat mapping_id nhung hub van gu
     expect(state.drift).toBe(false);
     expect(state.groupId).toBe('active-group-repair4');
   });
+
+  test('hub chưa có mapping nhưng catalog có đúng nhóm → tạo mapping và ghi id', async () => {
+    const customerId = makeCustomer('REPAIR5');
+    insertActiveMirror(customerId, 'group-repair5');
+    const client = fakeClient();
+    client.getCurrentMapping = async () => ({
+      ok: true,
+      data: { hasCurrentMapping: false, mappingId: null, nativeGroupId: null, sendable: false }
+    });
+    const catalog = {
+      async findGroupByNativeId(nativeGroupId) {
+        return {
+          ok: true,
+          group: { catalogId: 'conv-repair5', nativeGroupId, isActive: true }
+        };
+      }
+    };
+    const svc = new CustomerGroupCatalogService({ client, catalog });
+
+    const state = await svc.reconcileLink(customerId);
+    expect(state.repaired).toBe(true);
+    expect(state.synced).toBe(true);
+    expect(state.maySend).toBe(true);
+    expect(state.mappingId).toBe('map-created');
+    expect(client.calls.create[0].conversationId).toBe('conv-repair5');
+    expect(client.calls.create[0].customerId).toBe(String(customerId));
+    expect(rowOf(customerId).status).toBe('active');
+    expect(rowOf(customerId).mappingId).toBe('map-created');
+  });
+
+  test('catalog không có nhóm hoặc nhóm đã tắt → không tạo mapping', async () => {
+    const customerId = makeCustomer('REPAIR6');
+    insertActiveMirror(customerId, 'group-repair6');
+    const client = fakeClient();
+    client.getCurrentMapping = async () => ({
+      ok: true,
+      data: { hasCurrentMapping: false, mappingId: null, sendable: false }
+    });
+    const catalog = {
+      async findGroupByNativeId() {
+        return { ok: true, group: { catalogId: 'conv-off', nativeGroupId: 'group-repair6', isActive: false } };
+      }
+    };
+    const svc = new CustomerGroupCatalogService({ client, catalog });
+
+    const state = await svc.reconcileLink(customerId);
+    expect(state.repaired).toBe(false);
+    expect(state.synced).toBe(false);
+    expect(client.calls.create).toHaveLength(0);
+    expect(rowOf(customerId).status).toBe('active');
+    expect(rowOf(customerId).mappingId).toBeNull();
+  });
 });

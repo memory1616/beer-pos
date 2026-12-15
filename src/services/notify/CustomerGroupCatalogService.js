@@ -108,8 +108,14 @@ class CustomerGroupCatalogService {
    * @param {string} [params.actorId] who is performing the change
    * @param {string} [params.platform] the platform of the mirror rows
    */
-  constructor({ client = null, actorId = null, platform = PLATFORMS.ZALO_PERSONAL } = {}) {
+  constructor({
+    client = null,
+    catalog = null,
+    actorId = null,
+    platform = PLATFORMS.ZALO_PERSONAL
+  } = {}) {
     this.client = client;
+    this.catalog = catalog;
     this.actorId = actorId;
     this.platform = platform;
   }
@@ -292,6 +298,17 @@ class CustomerGroupCatalogService {
   }
 
   /**
+   * Catalog có tra được nhóm theo mã Zalo không.
+   */
+  canReadCatalog() {
+    if (!this.catalog || typeof this.catalog.findGroupByNativeId !== 'function') return false;
+    if (typeof this.catalog.getConfig === 'function' && !this.catalog.getConfig().configured) {
+      return false;
+    }
+    return true;
+  }
+
+  /**
    * Gắn lại `mapping_id` từ BeerZaloHub khi mirror còn nhóm nhưng mất id.
    *
    * Chỉ ghi khi nhóm Zalo trên hub TRÙNG group_id cục bộ. Nhóm khác là lệch
@@ -340,7 +357,13 @@ class CustomerGroupCatalogService {
       )
     };
 
-    if (!mappingId || data.status !== 'active' || !nativeGroupId) return checked;
+    if (!mappingId) {
+      if (local.status === GROUP_STATUS.ACTIVE && local.groupId) {
+        return this.ensureMappingFromCatalog(customerId, local, checked);
+      }
+      return checked;
+    }
+    if (data.status !== 'active' || !nativeGroupId) return checked;
     if (!local.groupId || nativeGroupId !== String(local.groupId)) return checked;
 
     const mirror = this.findMirror(customerId);
@@ -365,6 +388,109 @@ class CustomerGroupCatalogService {
       customerId,
       { status: mirror.status, mappingId: null, groupId: mirror.groupId },
       { status: mirror.status, mappingId, groupId: mirror.groupId, stage: 'mapping_id_repaired' }
+    );
+
+    const repaired = this.getLinkState(customerId);
+    return {
+      ...repaired,
+      hubChecked: true,
+      repaired: true,
+      hubSendable: true,
+      hubMappingId: mappingId,
+      hubGroupId: nativeGroupId,
+      drift: false
+    };
+  }
+
+  /**
+   * Hub chưa có mapping, nhưng sổ công nợ đang gắn một nhóm và catalog
+   * có đúng nhóm đó đang dùng được. Tạo mapping rồi ghi `mapping_id`.
+   *
+   * Không đổi `status`. Tạo mapping thất bại thì dòng local giữ nguyên,
+   * để lần mở trang sau thử lại. Không gắn nhóm khác, và không gắn nhóm
+   * đã ngừng hoạt động.
+   *
+   * @param {number} customerId
+   * @param {object} local
+   * @param {object} checked
+   */
+  async ensureMappingFromCatalog(customerId, local, checked) {
+    if (!this.canReadCatalog() || !this.client || typeof this.client.createMapping !== 'function') {
+      return checked;
+    }
+
+    let found;
+    try {
+      found = await this.catalog.findGroupByNativeId(local.groupId);
+    } catch (e) {
+      logger.warn('[CATALOG_SERVICE] Khong tra cuu duoc nhom trong catalog', { error: e.message });
+      return { ...checked, hubError: 'UNAVAILABLE' };
+    }
+
+    if (!found || found.ok !== true) {
+      return { ...checked, hubError: (found && found.code) || 'UNAVAILABLE' };
+    }
+
+    const group = found.group;
+    const nativeGroupId = group && trimmedOrNull(group.nativeGroupId);
+    const conversationId = group && trimmedOrNull(group.catalogId);
+    if (!group || nativeGroupId !== String(local.groupId) || group.isActive !== true || !conversationId) {
+      return checked;
+    }
+
+    const customer = this.customerExists(customerId);
+    let remote;
+    try {
+      remote = await this.client.createMapping({
+        customerId: String(customerId),
+        customerName: (customer && customer.name) || null,
+        conversationId
+      });
+    } catch (e) {
+      logger.error('[CATALOG_SERVICE] Khong tao duoc mapping cho lien ket cu', { error: e.message });
+      return { ...checked, hubError: 'LINK_FAILED' };
+    }
+
+    if (!remote || remote.ok !== true) {
+      return { ...checked, hubError: (remote && remote.code) || 'LINK_FAILED' };
+    }
+
+    const mappingId = trimmedOrNull(remote.data && (remote.data.id || remote.data.mappingId));
+    if (!mappingId) return { ...checked, hubError: 'LINK_FAILED' };
+
+    const mirror = this.findMirror(customerId);
+    if (!mirror) return { ...checked, hubMappingId: mappingId, hubError: 'REPAIR_FAILED' };
+
+    try {
+      const info = db
+        .prepare(
+          `UPDATE debt_customer_groups
+              SET mapping_id = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+              AND status = 'active'
+              AND group_id = ?
+              AND (mapping_id IS NULL OR mapping_id = '')`
+        )
+        .run(mappingId, mirror.id, local.groupId);
+      if (info.changes === 0) {
+        return { ...checked, hubMappingId: mappingId, hubError: 'REPAIR_FAILED' };
+      }
+    } catch (e) {
+      logger.error('[CATALOG_SERVICE] Khong luu duoc mapping vua tao', { error: e.message });
+      return { ...checked, hubMappingId: mappingId, hubError: 'REPAIR_FAILED' };
+    }
+
+    this.audit(
+      AUDIT_ACTIONS.GROUP_LINK,
+      customerId,
+      { status: mirror.status, mappingId: null, groupId: mirror.groupId },
+      {
+        status: mirror.status,
+        mappingId,
+        groupId: mirror.groupId,
+        conversationId,
+        stage: 'mapping_created_from_catalog'
+      }
     );
 
     const repaired = this.getLinkState(customerId);
