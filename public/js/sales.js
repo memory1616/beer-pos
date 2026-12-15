@@ -1827,6 +1827,10 @@ async function saveEditSaleModal() {
     var editedCustomerId = st.customerId;
     closeEditSaleModal();
     showToast('Cập nhật đơn thành công', 'success');
+    // ⚠️ Số liệu khuyến mãi (sản lượng tích luỹ, thưởng dự kiến) của đơn vừa
+    //    sửa đã đổi ở server → PHẢI xoá cache, nếu không mở lại hoá đơn sẽ
+    //    hiển thị số CŨ (snapshot cache theo saleId không có TTL).
+    invalidateVolumePromoCache();
     if (typeof refreshCustomerKegBalance === 'function') {
       refreshCustomerKegBalance(editedCustomerId);
     }
@@ -3366,11 +3370,7 @@ function cancelEdit() {
 
 function updateSale() {
   // Clear volume promo cache so it refetches fresh data after edit
-  _volumePromoCache = {};
-  _volumePromoCacheTime = 0;
-  // Clear new-shop summary cache (tích luỹ + dự kiến thưởng) too
-  _newShopSummaryCache = {};
-  _newShopSummaryCacheTime = 0;
+  invalidateVolumePromoCache();
   submitSale();
 }
 
@@ -3464,6 +3464,21 @@ var _volumePromoCacheTTL = 60000; // 1 phút
 // Key = saleId. Giu lai ngay (khong TTL ngan) vi snapshot la BAT BIEN
 // theo don (mo lai don cu → cung so lieu).
 var _volumeSnapshotCache = {};
+
+/**
+ * Xoá toàn bộ cache số liệu khuyến mãi (sản lượng, thưởng, snapshot).
+ * Gọi SAU khi đơn thay đổi (sửa/xoá/tạo) để lần mở hoá đơn kế tiếp lấy số mới.
+ * ⚠️ `_volumeSnapshotCache` KHÔNG có TTL → nếu không xoá, hoá đơn vừa sửa
+ *    vẫn hiển thị sản lượng/tích luỹ khuyến mãi CŨ.
+ */
+function invalidateVolumePromoCache() {
+  _volumePromoCache = {};
+  _volumePromoCacheTime = 0;
+  _newShopSummaryCache = {};
+  _newShopSummaryCacheTime = 0;
+  _volumeSnapshotCache = {};
+}
+window.invalidateVolumePromoCache = invalidateVolumePromoCache;
 
 /**
  * Fetch so lieu KM sản lượng POINT-IN-TIME cho 1 don.

@@ -467,11 +467,16 @@ class DeliveryService {
 
     // Số lượng mới theo product_id (gộp cả hàng thưởng vào sản phẩm gốc)
     // ⚠️ `sale_items` KHÔNG có cột `product_name` — tên lấy từ `products.name`.
+    // ⚠️ Dùng `delivered_quantity` (số THỰC GIAO = gồm bia thưởng vượt số đặt),
+    //    KHÔNG dùng `quantity` (số đặt): nếu không, đơn có thưởng sẽ hiện
+    //    "Cần giao" thiếu trên trang Giao hàng của tài xế.
     const newItems = db
       .prepare(
         `SELECT si.product_id, si.product_slug,
                 COALESCE(p.name, si.product_slug, '') AS product_name,
-                COALESCE(si.quantity, 0) AS quantity,
+                CASE WHEN COALESCE(si.delivered_quantity, 0) > 0
+                     THEN si.delivered_quantity
+                     ELSE COALESCE(si.quantity, 0) END AS quantity,
                 COALESCE(p.type, '') AS product_type
            FROM sale_items si
            LEFT JOIN products p ON p.id = si.product_id

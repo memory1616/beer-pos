@@ -2011,10 +2011,22 @@ router.put('/:id', (req, res) => {
 
     const oldItems = db.prepare('SELECT * FROM sale_items WHERE sale_id = ?').all(saleId);
 
+    // ⚠️ Khách HIỆU LỰC của đơn: ưu tiên `customerId` trong body, nếu không có
+    //    thì dùng khách HIỆN TẠI của đơn. Client cũ / một số màn (tài xế) có thể
+    //    không gửi `customerId` → trước đây đơn bị ghi customer_id = NULL, bỏ
+    //    qua điều chỉnh sản lượng tháng và không áp thưởng.
+    const effectiveCustomerId = customerId || currentSale.customer_id || null;
+
     // ⚠️ Sản lượng mua CŨ (theo `paid_quantity`) — PHẢI tính TRƯỚC khi xóa
     //    `sale_items` cũ (dùng để hoàn lại sản lượng tháng khi sửa đơn).
+    //
+    //    Cùng quy tắc với `saleDelete.js` / `PAID_QUANTITY_SQL` (SSOT):
+    //      - Dòng CÓ thưởng → CHỈ `paid_quantity` (có thể = 0 khi thưởng trọn).
+    //        Nếu fallback `quantity` sẽ TRỪ THỪA sản lượng chưa từng được cộng.
+    //      - Dòng thường → `paid_quantity`, fallback `quantity` (dữ liệu legacy).
     const oldPaidRows = db.prepare(`
-      SELECT si.paid_quantity, si.quantity, p.name AS product_name, p.type
+      SELECT si.paid_quantity, si.reward_quantity, si.reward_source,
+             si.quantity, p.name AS product_name, p.type
       FROM sale_items si
       LEFT JOIN products p ON p.id = si.product_id
       WHERE si.sale_id = ? AND si.price > 0
@@ -2024,7 +2036,11 @@ router.put('/:id', (req, res) => {
     let oldBlack = 0;
     for (const it of oldPaidRows) {
       if (it.type && it.type !== 'keg') continue;
-      const q = Number(it.paid_quantity) || Number(it.quantity) || 0;
+      const hasReward = it.reward_source !== null && it.reward_source !== undefined
+        || (Number(it.reward_quantity) || 0) > 0;
+      const q = hasReward
+        ? (Number(it.paid_quantity) || 0)
+        : ((Number(it.paid_quantity) || 0) || (Number(it.quantity) || 0));
       if (q <= 0) continue;
       oldPaid += q;
       if (PromotionService.classifyBeer(it.product_name) === 'black') oldBlack += q;
@@ -2116,8 +2132,11 @@ router.put('/:id', (req, res) => {
     // ⚠️ Sửa đơn phải cập nhật lại sản lượng tháng theo `paid_quantity`
     //    (phần TÍNH TIỀN), giống lúc tạo đơn. Nếu không, sản lượng tháng
     //    sẽ lệch với đơn → tính thưởng sai tier.
+    //
+    // ⚠️ Khách của đơn: ưu tiên `customerId` trong body, nếu không có thì
+    //    dùng khách HIỆN TẠI của đơn.
     let statsDelta = null;
-    if (customerId && currentSale.type === 'sale') {
+    if (effectiveCustomerId && currentSale.type === 'sale') {
       // ⚠️ Phải dùng THÁNG NGHIỆP VỤ CỦA ĐƠN (`sales.date`), KHÔNG phải tháng
       //    hiện tại: sửa đơn của tháng cũ mà trừ vào tháng hiện tại thì số liệu
       //    tháng hiện tại bị sai và không bao giờ trả lại được (MAX(0, ...)).
@@ -2125,9 +2144,18 @@ router.put('/:id', (req, res) => {
       const saleParts = String(currentSale.date || '').split('-');
       const bizYear = Number(saleParts[0]);
       const bizMonth = Number(saleParts[1]);
+      // ⚠️ Bộ đếm `customers.monthly_purchased_liters` là của THÁNG NGHIỆP VỤ
+      //    hiện tại (lúc tạo đơn dùng `getBusinessDateStr`), không phải tháng
+      //    lịch → so sánh cùng nguồn để không lệch quanh mốc 19:00.
+      const nowParts = db.getBusinessDateStr().split('-');
       const isCurrentMonth =
-        bizYear === Number(db.getVietnamDateStr().split('-')[0]) &&
-        bizMonth === Number(db.getVietnamDateStr().split('-')[1]);
+        bizYear === Number(nowParts[0]) &&
+        bizMonth === Number(nowParts[1]);
+
+      // ⚠️ Đơn đặt trước CHƯA release: lúc tạo KHÔNG cộng sản lượng (chỉ cộng
+      //    khi PreOrderService release). Sửa đơn lúc này cũng KHÔNG được đụng
+      //    vào sản lượng, nếu không sẽ cộng đôi khi release.
+      const isPendingPreorder = currentSale.preorder_status === 'SCHEDULED';
 
       let newPaid = 0;
       let newYellow = 0;
@@ -2140,7 +2168,16 @@ router.put('/:id', (req, res) => {
         if (PromotionService.classifyBeer(it.productName) === 'black') newBlack += q;
         else newYellow += q;
       }
-      statsDelta = { bizYear, bizMonth, newPaid, newYellow, newBlack, isCurrentMonth };
+      if (!isPendingPreorder) {
+        statsDelta = {
+          customerId: effectiveCustomerId,
+          // Đơn cũ thuộc khách CŨ → hoàn sản lượng vào đúng khách đó.
+          oldCustomerId: currentSale.customer_id || effectiveCustomerId,
+          bizYear, bizMonth, newPaid, newYellow, newBlack, isCurrentMonth,
+        };
+      } else {
+        logger.info('[SALE UPDATE] pre-order chưa release — không điều chỉnh sản lượng tháng', { saleId });
+      }
     }
 
     /**
@@ -2227,19 +2264,19 @@ router.put('/:id', (req, res) => {
         if (deltaDeliver !== 0) {
           // Tồn vỏ hiện tại của khách (đơn khách lẻ không theo dõi balance → 0)
           let currentKegBalance = 0;
-          if (customerId) {
-            const customer = db.prepare('SELECT keg_balance FROM customers WHERE id = ?').get(customerId);
+          if (effectiveCustomerId) {
+            const customer = db.prepare('SELECT keg_balance FROM customers WHERE id = ?').get(effectiveCustomerId);
             currentKegBalance = customer ? (customer.keg_balance || 0) : 0;
           }
-          const newKegBalance = customerId ? (currentKegBalance + deltaDeliver) : 0;
+          const newKegBalance = effectiveCustomerId ? (currentKegBalance + deltaDeliver) : 0;
 
           // 1. Cập nhật đơn hàng với số vỏ mới
           db.prepare('UPDATE sales SET deliver_kegs = ?, return_kegs = ?, keg_balance_after = ? WHERE id = ?')
             .run(newKegQty, oldReturnKegs, newKegBalance, saleId);
 
           // 2. Cập nhật balance khách
-          if (customerId) {
-            updateCustomerKegBalance(customerId, deltaDeliver, 0);
+          if (effectiveCustomerId) {
+            updateCustomerKegBalance(effectiveCustomerId, deltaDeliver, 0);
           }
 
           // 3. Cập nhật keg_stats.inventory = inventory - delta (vỏ giao thêm → kho giảm)
@@ -2254,36 +2291,40 @@ router.put('/:id', (req, res) => {
         }
 
         // Ghi nhận first_order_date nếu đây là đơn đầu tiên của khách
-        if (customerId) {
-          PromotionService.setFirstOrderDate(customerId);
+        if (effectiveCustomerId) {
+          PromotionService.setFirstOrderDate(effectiveCustomerId);
         }
       }
 
       // ── CẬP NHẬT hóa đơn ──
+      // ⚠️ `customer_id` = khách HIỆU LỰC (body hoặc khách hiện tại của đơn) —
+      //    không được ghi NULL chỉ vì client cũ không gửi `customerId`.
       db.prepare('UPDATE sales SET customer_id = ?, total = ?, profit = ?, promo_type = ?, promo_free_liters = ? WHERE id = ?')
-        .run(customerId, newTotal, newProfit, promoInfo ? promoInfo.promoType : null, promoInfo ? promoInfo.totalFree : 0, saleId);
+        .run(effectiveCustomerId, newTotal, newProfit, promoInfo ? promoInfo.promoType : null, promoInfo ? promoInfo.totalFree : 0, saleId);
 
       // ── CẬP NHẬT sản lượng tháng (SSOT) ──
       if (statsDelta) {
         try {
+          const statsCustomerId = statsDelta.customerId;
+          const oldCustomerId = statsDelta.oldCustomerId || statsCustomerId;
           // 1. Hoàn lại phần sản lượng cũ (theo `paid_quantity` của dòng CŨ)
           if (oldPaid > 0) {
             // Bộ đếm `customers.monthly_purchased_liters` chỉ đại diện THÁNG
             // HIỆN TẠI → chỉ trừ khi đơn thuộc tháng hiện tại.
             if (statsDelta.isCurrentMonth) {
               db.prepare('UPDATE customers SET monthly_purchased_liters = MAX(0, monthly_purchased_liters - ?) WHERE id = ?')
-                .run(oldPaid, customerId);
+                .run(oldPaid, oldCustomerId);
             }
-            PromotionService.updateCustomerMonthlyStats(customerId, -oldPaid, statsDelta.bizYear, statsDelta.bizMonth, -oldYellow, -oldBlack);
+            PromotionService.updateCustomerMonthlyStats(oldCustomerId, -oldPaid, statsDelta.bizYear, statsDelta.bizMonth, -oldYellow, -oldBlack);
           }
 
           // 2. Cộng lại phần sản lượng MỚI
           if (statsDelta.newPaid > 0) {
             if (statsDelta.isCurrentMonth) {
               db.prepare('UPDATE customers SET monthly_purchased_liters = monthly_purchased_liters + ? WHERE id = ?')
-                .run(statsDelta.newPaid, customerId);
+                .run(statsDelta.newPaid, statsCustomerId);
             }
-            PromotionService.updateCustomerMonthlyStats(customerId, statsDelta.newPaid, statsDelta.bizYear, statsDelta.bizMonth, statsDelta.newYellow, statsDelta.newBlack);
+            PromotionService.updateCustomerMonthlyStats(statsCustomerId, statsDelta.newPaid, statsDelta.bizYear, statsDelta.bizMonth, statsDelta.newYellow, statsDelta.newBlack);
           }
         } catch (statsErr) {
           logger.error('[SALE UPDATE] Monthly stats error', { error: statsErr.message, saleId });
@@ -2295,7 +2336,7 @@ router.put('/:id', (req, res) => {
 
     // ⚠️ Side-effect ngoài DB (không rollback được) → đặt SAU transaction.
     if (kegUpdate) {
-      logger.info(`[SALE UPDATE] Keg balance: customer=${customerId}, delta=${kegUpdate.deltaDeliver}, newBalance=${kegUpdate.newKegBalance}`);
+      logger.info(`[SALE UPDATE] Keg balance: customer=${effectiveCustomerId}, delta=${kegUpdate.deltaDeliver}, newBalance=${kegUpdate.newKegBalance}`);
       const io = req.app.get('io');
       if (io) io.to('admin').emit('keg:updated', {});
     }
@@ -2305,12 +2346,12 @@ router.put('/:id', (req, res) => {
     //    áp thưởng vào `sale_items` thì PHẢI ghi `reward_history`, nếu không
     //    khách sẽ bị trả thưởng lần 2 ở đơn tiếp theo (query chống trùng dựa
     //    trên `reward_history`).
-    if (customerId && rewardEntitlements.totalReward > 0) {
+    if (effectiveCustomerId && rewardEntitlements.totalReward > 0) {
       const rewardAppliedToItems = planned.some((it) => (Number(it.rewardQuantity) || 0) > 0);
       if (rewardAppliedToItems) {
-        const rewardInfo = PromotionService.getRewardForPrevMonth(customerId);
+        const rewardInfo = PromotionService.getRewardForPrevMonth(effectiveCustomerId);
         if (rewardInfo && rewardInfo.eligible && rewardInfo.rewardLiters > 0) {
-          const claim = RewardEngine.recordClaim(customerId, saleId, {
+          const claim = RewardEngine.recordClaim(effectiveCustomerId, saleId, {
             yellowReward: rewardInfo.yellowReward,
             blackReward: rewardInfo.blackReward,
             tier: rewardInfo.tier,
@@ -2346,7 +2387,7 @@ router.put('/:id', (req, res) => {
     // Dùng SỔ CÔNG NỢ (ledger): tạo bút toán ADJUSTMENT gắn với đơn,
     // KHÔNG sửa/xoá bút toán gốc. Chỉ áp dụng khi đơn đã ghi công nợ
     // (tức đã DELIVERED và đã có bút toán ORDER_DEBT).
-    if (customerId && newTotal !== currentSale.total) {
+    if (effectiveCustomerId && newTotal !== currentSale.total) {
       try {
         const debtAdjust = require('../../src/services/debt/DebtOrderIntegration').adjustOrderDebtAfterChange(
           saleId,
@@ -2360,7 +2401,7 @@ router.put('/:id', (req, res) => {
           const io = req.app.get('io');
           if (io) {
             io.to('admin').emit('debt:updated', {
-              customerId,
+              customerId: effectiveCustomerId,
               newDebt: debtAdjust.balanceAfter,
               action: 'adjusted',
               saleId: parseInt(saleId),
