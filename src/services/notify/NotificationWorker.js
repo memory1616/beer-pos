@@ -39,6 +39,10 @@ let _instance = null;
  * - Không có transaction_id → key theo thời điểm + khách (mỗi lần gọi là 1 job).
  */
 function buildGatewayIdempotencyKey(job = {}) {
+  if (job.event_type === 'keg_lost' || job.phase2k_event_type === 'KEG_LOST') {
+    const reconId = job.keg_reconciliation_id ?? job.id;
+    return `keg-lost-notification:${reconId}`;
+  }
   const txId = job.transaction_id;
   if (txId !== null && txId !== undefined && txId !== '' && !Number.isNaN(Number(txId))) {
     return `payment-notification:${Number(txId)}`;
@@ -344,13 +348,41 @@ class NotificationWorker {
   }
 
   /**
-   * Ghi 1 dòng lịch sử vào `debt_notifications` (bảng lịch sử CŨ — giữ tương thích).
-   * Không ghi trùng (kiểm tra theo job_id).
+   * Ghi hoặc cập nhật dòng lịch sử trong `debt_notifications` theo `job_id`.
+   *
+   * - Không tạo dòng trùng: mỗi `job_id` tối đa 1 dòng lịch sử.
+   * - Nếu lần thử trước đã ghi `failed` (do đang retry) và lần retry sau gửi
+   *   thành công (`sent`), cập nhật lại dòng lịch sử đó thay vì bỏ qua, để
+   *   bảng Lịch sử gửi phản ánh đúng kết quả thực tế.
    */
   _writeHistory(job, opts = {}) {
-    if (NotificationJobService.hasHistoryRow(job.id)) return null;
     try {
       const db = require('../../../database');
+      const status = opts.status || 'failed';
+      const sentAt = status === 'sent' ? new Date().toISOString() : null;
+      const resolvedGroupId = opts.groupId !== undefined ? opts.groupId : job.group_id || null;
+
+      if (NotificationJobService.hasHistoryRow(job.id)) {
+        db.prepare(
+          `UPDATE debt_notifications
+              SET status          = ?,
+                  error           = ?,
+                  group_id        = COALESCE(?, group_id),
+                  sent_at         = COALESCE(?, sent_at),
+                  delivery_status = COALESCE(?, delivery_status)
+            WHERE job_id = ?`
+        ).run(
+          status,
+          status === 'sent' ? null : (opts.error || null),
+          resolvedGroupId,
+          sentAt,
+          opts.deliveryStatus || null,
+          job.id
+        );
+        return null;
+      }
+
+      const isKegLost = job.event_type === 'keg_lost' || job.phase2k_event_type === 'KEG_LOST';
       const info = db
         .prepare(
           `INSERT INTO debt_notifications
@@ -364,19 +396,19 @@ class NotificationWorker {
           job.customer_id,
           job.customer_name || null,
           job.provider || 'mock',
-          opts.groupId !== undefined ? opts.groupId : job.group_id || null,
+          resolvedGroupId,
           job.event_type || 'payment',
           job.amount || 0,
           job.applied_amount || 0,
           job.credit_amount || 0,
-          job.balance_before || 0,
-          job.balance_after || 0,
+          isKegLost ? null : (job.balance_before ?? 0),
+          isKegLost ? null : (job.balance_after ?? 0),
           job.content_snapshot || null,
-          opts.status || 'failed',
+          status,
           opts.error || null,
           job.source || null,
           job.transaction_id ?? null,
-          opts.status === 'sent' ? new Date().toISOString() : null,
+          sentAt,
           job.id,
           job.provider || null,
           opts.deliveryStatus || null

@@ -107,12 +107,22 @@ function roundMoney(n) {
 function buildIdempotencyKey(opts = {}) {
   const eventType = opts.eventType || JOB_EVENT_TYPES.PAYMENT;
   const groupId = opts.groupId ? String(opts.groupId).trim() : 'NO_GROUP';
-  const txId = opts.transactionId;
+  // Với sự kiện vỏ thất lạc, danh tính là kegReconciliationId (không dùng
+  // transaction_id để tránh trùng ID với bảng debt_transactions).
+  const entityId =
+    eventType === JOB_EVENT_TYPES.KEG_LOST
+      ? (opts.kegReconciliationId ?? opts.transactionId)
+      : opts.transactionId;
 
-  if (txId !== null && txId !== undefined && txId !== '' && !Number.isNaN(Number(txId))) {
-    return `${eventType}:tx:${Number(txId)}:grp:${groupId}`;
+  if (
+    entityId !== null &&
+    entityId !== undefined &&
+    entityId !== '' &&
+    !Number.isNaN(Number(entityId))
+  ) {
+    return `${eventType}:tx:${Number(entityId)}:grp:${groupId}`;
   }
-  // Không có transaction_id → key theo thời điểm (mỗi lần gọi là 1 job riêng).
+  // Không có transaction_id / kegReconciliationId → key theo thời điểm (mỗi lần gọi là 1 job riêng).
   return `${eventType}:ts:${Date.now()}:cust:${opts.customerId || 0}:grp:${groupId}`;
 }
 
@@ -261,7 +271,10 @@ function enqueueJob(opts = {}) {
       eventType,
       groupId: group.ambiguous ? 'AMBIGUOUS' : 'NO_GROUP',
       transactionId: opts.transactionId,
+      kegReconciliationId: opts.kegReconciliationId,
     });
+
+    const nullableMoney = (v) => (v === null || v === undefined ? null : roundMoney(v));
 
     try {
       const info = db
@@ -284,8 +297,8 @@ function enqueueJob(opts = {}) {
           roundMoney(opts.amount),
           roundMoney(opts.applied),
           roundMoney(opts.credit),
-          roundMoney(opts.balanceBefore),
-          roundMoney(opts.balanceAfter),
+          nullableMoney(opts.balanceBefore),
+          nullableMoney(opts.balanceAfter),
           provider,
           JOB_STATUS.NO_GROUP,
           0,
@@ -330,7 +343,10 @@ function enqueueJob(opts = {}) {
     eventType,
     groupId: groupKey,
     transactionId: opts.transactionId,
+    kegReconciliationId: opts.kegReconciliationId,
   });
+
+  const nullableMoney = (v) => (v === null || v === undefined ? null : roundMoney(v));
 
   try {
     const info = db
@@ -358,8 +374,8 @@ function enqueueJob(opts = {}) {
         roundMoney(opts.amount),
         roundMoney(opts.applied),
         roundMoney(opts.credit),
-        roundMoney(opts.balanceBefore),
-        roundMoney(opts.balanceAfter),
+        nullableMoney(opts.balanceBefore),
+        nullableMoney(opts.balanceAfter),
         provider,
         JOB_STATUS.QUEUED,
         0,

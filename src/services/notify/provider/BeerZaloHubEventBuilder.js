@@ -143,6 +143,39 @@ function isUsableBalance(value) {
 }
 
 /**
+ * Chuẩn hoá `occurredAt` về đúng định dạng ISO 8601 có múi giờ mà BeerZaloHub
+ * chấp nhận (`YYYY-MM-DDTHH:MM:SS[.sss](Z|±HH:MM)`).
+ *
+ * ⚠️ `AuditService.businessTimestamp()` của BeerPOS trả về giờ Việt Nam
+ * dạng `YYYY-MM-DD HH:MM:SS` (dấu cách, không múi giờ). Gửi thẳng chuỗi này
+ * sẽ bị BeerZaloHub từ chối HTTP 400 (`VALIDATION_ERROR`). Phải gắn đúng
+ * `T` và offset `+07:00` (KHÔNG gắn `Z` vì chuỗi nguồn là giờ VN).
+ *
+ * @param {string|null|undefined} raw
+ * @returns {string}
+ */
+function normalizeOccurredAt(raw) {
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed) {
+      if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?(?:Z|[+-]\d{2}:\d{2})$/.test(trimmed)) {
+        return trimmed;
+      }
+      const vnMatch = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})(?:\.(\d{3}))?$/.exec(trimmed);
+      if (vnMatch) {
+        const ms = vnMatch[3] ? `.${vnMatch[3]}` : '';
+        return `${vnMatch[1]}T${vnMatch[2]}${ms}+07:00`;
+      }
+      const parsed = Date.parse(trimmed);
+      if (Number.isFinite(parsed)) {
+        return new Date(parsed).toISOString();
+      }
+    }
+  }
+  return new Date().toISOString();
+}
+
+/**
  * Dựng event id THEO QUY TẮC (deterministic).
  *
  * ```text
@@ -205,6 +238,8 @@ function buildEvent({
   title = null
 } = {}) {
   if (!Object.values(EVENT_TYPES).includes(eventType)) return null;
+  // KEG_LOST không phải sự kiện công nợ — bắt buộc dựng bằng buildKegLostEvent().
+  if (eventType === EVENT_TYPES.KEG_LOST) return null;
 
   const custId = String(customerId ?? '').trim();
   if (!custId) return null;
@@ -602,6 +637,9 @@ function buildKegLostEvent({
   const reconId = String(reconciliationId ?? '').trim();
   if (!reconId) return null;
 
+  const delId = String(deliveryId ?? '').trim();
+  if (!delId) return null;
+
   const lost = Number(lostKegs);
   if (!Number.isInteger(lost) || lost <= 0) return null;
 
@@ -618,7 +656,7 @@ function buildKegLostEvent({
     eventId: buildEventId(EVENT_TYPES.KEG_LOST, reconId),
     eventType: EVENT_TYPES.KEG_LOST,
     source: SOURCE,
-    occurredAt: occurredAt || new Date().toISOString(),
+    occurredAt: normalizeOccurredAt(occurredAt),
     customer: {
       customerId: custId,
       customerName: customerName ? truncate(customerName, 200) : null
@@ -631,7 +669,7 @@ function buildKegLostEvent({
       fullInStock: Number.isInteger(fullInStock) ? fullInStock : null
     },
     reference: {
-      deliveryId: String(deliveryId ?? '').trim(),
+      deliveryId: delId,
       driverUsername: driverUsername ? truncate(driverUsername, 100) : null
     },
     metadata
@@ -645,6 +683,7 @@ module.exports = {
   EVENT_TYPE_BY_TRANSACTION_TYPE,
   PAYMENT_METHOD_BY_SOURCE,
   BALANCE_DIRECTION_BY_EVENT_TYPE,
+  normalizeOccurredAt,
   buildEventId,
   buildEvent,
   buildKegLostEvent,

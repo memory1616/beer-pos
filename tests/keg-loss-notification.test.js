@@ -14,6 +14,9 @@ process.env.NODE_ENV = 'test';
 const db = require('../database');
 const KegLossNotifyService = require('../src/services/keg/KegLossNotifyService');
 const { BeerZaloHubAdapter } = require('../src/services/notify/provider/BeerZaloHubAdapter');
+const EventBuilder = require('../src/services/notify/provider/BeerZaloHubEventBuilder');
+const { NotificationWorker } = require('../src/services/notify/NotificationWorker');
+const migration076 = require('../database/migrations/076_backfill_phase2k_notification_job_event_data');
 
 jest.setTimeout(20000);
 
@@ -79,6 +82,7 @@ afterAll(() => {
   });
   for (const id of createdJobs) {
     try {
+      db.prepare('DELETE FROM debt_notifications WHERE job_id = ?').run(id);
       db.prepare('DELETE FROM debt_notification_jobs WHERE id = ?').run(id);
     } catch (_) {
       /* ignore */
@@ -107,8 +111,24 @@ describe('KegLossNotifyService', () => {
     expect(job.keg_delivery_id).toBe(1024);
     expect(job.keg_reconciliation_id).toBe(row.id);
     expect(job.keg_driver_username).toBe('taixe01');
-    // transaction_id là id đối soát → khoá danh tính của sự kiện.
-    expect(job.transaction_id).toBe(row.id);
+    // KHÔNG lưu reconId vào transaction_id (tránh đụng ID với debt_transactions).
+    expect(job.transaction_id).toBeNull();
+    // Không có số dư công nợ cho job vỏ → phải là NULL (không ép về 0).
+    expect(job.balance_before).toBeNull();
+    expect(job.balance_after).toBeNull();
+    // occurred_at chuẩn ISO 8601 kèm múi giờ VN (+07:00) theo hợp đồng BeerZaloHub.
+    expect(job.occurred_at).toBe('2026-12-15T13:15:00+07:00');
+  });
+
+  test('setEnabled bật/tắt cờ keg_lost_notify_enabled đúng', () => {
+    try {
+      expect(KegLossNotifyService.setEnabled(false)).toBe(false);
+      expect(KegLossNotifyService.isEnabled()).toBe(false);
+      expect(KegLossNotifyService.setEnabled(true)).toBe(true);
+      expect(KegLossNotifyService.isEnabled()).toBe(true);
+    } finally {
+      KegLossNotifyService.setEnabled(true);
+    }
   });
 
   test('không thất lạc → KHÔNG tạo job', () => {
@@ -192,6 +212,59 @@ describe('Adapter BeerZaloHub dựng sự kiện KEG_LOST', () => {
     expect(event.reference.deliveryId).toBe('1024');
     // eventId deterministic theo id đối soát.
     expect(event.eventId).toBe(`beerpos:KEG_LOST:tx:822001`);
+    // occurredAt đạt chuẩn ISO 8601 có múi giờ (khớp validator BeerZaloHub).
+    expect(event.occurredAt).toBe('2026-12-15T13:15:00+07:00');
+  });
+
+  test('buildKegLostEvent tự chuẩn hoá occurredAt dạng VN cũ (không timezone) trong DB', () => {
+    const event = EventBuilder.buildKegLostEvent({
+      customerId: '9',
+      customerName: 'Quán Bảy Mập',
+      reconciliationId: 822099,
+      deliveryId: 1024,
+      lostKegs: 3,
+      holdingBefore: 10,
+      deliveredKegs: 5,
+      returnedEmpty: 2,
+      fullInStock: 10,
+      occurredAt: '2026-12-15 13:15:00'
+    });
+    expect(event).toBeTruthy();
+    expect(event.occurredAt).toBe('2026-12-15T13:15:00+07:00');
+  });
+
+  test('buildKegLostEvent từ chối deliveryId rỗng (tránh gửi payload 400 sang BeerZaloHub)', () => {
+    const event = EventBuilder.buildKegLostEvent({
+      customerId: '9',
+      reconciliationId: 822100,
+      deliveryId: '',
+      lostKegs: 3
+    });
+    expect(event).toBeNull();
+  });
+
+  test('buildEvent() từ chối eventType KEG_LOST (không được dựng thành sự kiện công nợ)', () => {
+    const event = EventBuilder.buildEvent({
+      eventType: 'KEG_LOST',
+      customerId: '9',
+      transactionId: 123,
+      amount: 0
+    });
+    expect(event).toBeNull();
+  });
+
+  test('job keg_lost lỗi dữ liệu (thiếu deliveryId/lostKegs) KHÔNG được rơi xuống đường công nợ', () => {
+    const event = adapter.buildEventFromJob({
+      customerId: '9',
+      eventType: 'keg_lost',
+      phase2kEventType: 'KEG_LOST',
+      transactionId: 777,
+      kegReconciliationId: 822101,
+      kegDeliveryId: null,
+      kegLostKegs: 5,
+      amount: 0
+    });
+    expect(event).toBeNull();
   });
 
   test('job công nợ thường KHÔNG bị hiểu thành vỏ', () => {
@@ -202,5 +275,62 @@ describe('Adapter BeerZaloHub dựng sự kiện KEG_LOST', () => {
       amount: 100000
     });
     expect(event).toBeNull();
+  });
+});
+
+describe('Migration 076 & NotificationWorker an toàn cho job KEG_LOST', () => {
+  test('Migration 076 KHÔNG ghi đè job keg_lost kể cả khi có dòng debt_transactions trùng ID', () => {
+    const anyTx = db.prepare('SELECT id, description FROM debt_transactions LIMIT 1').get();
+    const row = reconciliationRow({ id: 833901, note: null });
+    const res = KegLossNotifyService.notifyLostKegs(row);
+    expect(res.success).toBe(true);
+    createdJobs.push(res.jobId);
+
+    // Giả lập job cũ (tạo trước khi sửa) từng bị gán transaction_id trùng với 1 bút toán thật.
+    if (anyTx) {
+      db.prepare('UPDATE debt_notification_jobs SET transaction_id = ? WHERE id = ?').run(
+        anyTx.id,
+        res.jobId
+      );
+    }
+
+    migration076.up(db);
+
+    const after = readJob(res.jobId);
+    expect(after.transaction_type).toBeNull();
+    expect(after.payment_method).toBeNull();
+    expect(after.business_date).toBeNull();
+    expect(after.note).toBeNull();
+    expect(after.phase2k_event_type).toBe('KEG_LOST');
+  });
+
+  test('NotificationWorker._writeHistory cập nhật dòng lịch sử từ failed sang sent khi retry thành công', () => {
+    const row = reconciliationRow({ id: 833902 });
+    const res = KegLossNotifyService.notifyLostKegs(row);
+    expect(res.success).toBe(true);
+    createdJobs.push(res.jobId);
+    const job = readJob(res.jobId);
+
+    const worker = new NotificationWorker();
+    worker._writeHistory(job, {
+      status: 'failed',
+      error: 'Timeout tạm thời',
+      deliveryStatus: 'failed'
+    });
+    let hist = db.prepare('SELECT * FROM debt_notifications WHERE job_id = ?').get(job.id);
+    expect(hist.status).toBe('failed');
+    expect(hist.error).toBe('Timeout tạm thời');
+
+    // Lần retry sau gửi thành công → phải cập nhật lại dòng lịch sử thay vì giữ 'failed'.
+    worker._writeHistory(job, {
+      status: 'sent',
+      deliveryStatus: 'sent'
+    });
+    hist = db.prepare('SELECT * FROM debt_notifications WHERE job_id = ?').get(job.id);
+    expect(hist.status).toBe('sent');
+    expect(hist.error).toBeNull();
+    expect(hist.sent_at).toBeTruthy();
+    expect(hist.balance_before).toBeNull();
+    expect(hist.balance_after).toBeNull();
   });
 });

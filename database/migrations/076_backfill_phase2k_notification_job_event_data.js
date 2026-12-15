@@ -127,9 +127,13 @@ const migration = {
                 t.created_at          AS tx_created_at
            FROM debt_notification_jobs j
            JOIN debt_transactions t ON t.id = j.transaction_id
-          WHERE j.transaction_type IS NULL
-             OR j.phase2k_event_type IS NULL
-             OR j.payment_method IS NULL`
+          WHERE (j.event_type IS NULL OR j.event_type != 'keg_lost')
+            AND (j.phase2k_event_type IS NULL OR j.phase2k_event_type != 'KEG_LOST')
+            AND (
+              j.transaction_type IS NULL
+              OR j.phase2k_event_type IS NULL
+              OR j.payment_method IS NULL
+            )`
       )
       .all();
 

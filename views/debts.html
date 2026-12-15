@@ -2304,6 +2304,10 @@
             '<span class="dbt-sepay-row-label">Gửi cả khi ghi nợ tay (lệnh −)</span>' +
             '<button class="dbt-sepay-toggle' + (n.notifyManualDebt ? ' on' : '') + '" id="omiManualDebt" onclick="toggleNotifyManualDebt()"></button>' +
           '</div>' +
+          '<div class="dbt-sepay-row">' +
+            '<span class="dbt-sepay-row-label">Cảnh báo vỏ thất lạc qua Zalo (KEG_LOST)</span>' +
+            '<button class="dbt-sepay-toggle' + (n.kegLostNotifyEnabled !== false ? ' on' : '') + '" id="omiKegLost" onclick="toggleNotifyKegLost()"></button>' +
+          '</div>' +
           '<div class="dbt-action-bar">' +
             '<button class="dbt-btn" onclick="saveNotifySettings()"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu cấu hình</button>' +
             '<button class="dbt-btn dbt-btn-secondary" onclick="openNotifyTestSendModal()"><svg class="ico" aria-hidden="true"><use href="#i-mail"></use></svg> Gửi tin thử</button>' +
@@ -2438,17 +2442,21 @@
             '<th>Trạng thái</th><th>Ghi chú</th>' +
             '</tr></thead><tbody>' +
             items.map(function (x) {
+              var isKegLost = x.event_type === 'keg_lost';
               var badge = x.status === 'sent'
                 ? '<span class="dbt-badge dbt-badge-ok">Đã gửi</span>'
                 : (x.status === 'failed'
                   ? '<span class="dbt-badge dbt-badge-crit">Lỗi</span>'
                   : '<span class="dbt-badge dbt-badge-warn">Bỏ qua</span>');
+              var eventLabel = isKegLost
+                ? '<span class="dbt-badge dbt-badge-warn">Vỏ thất lạc</span>'
+                : esc(x.event_type || '');
               return '<tr>' +
                 '<td style="font-size:11.5px;white-space:nowrap">' + esc(fmtDateTime(x.created_at)) + '</td>' +
                 '<td class="dbt-name">' + esc(x.customer_name || x.customer_ref_name || '—') + '</td>' +
-                '<td class="dbt-muted">' + esc(x.event_type || '') + '</td>' +
-                '<td class="dbt-mono" style="text-align:right">' + money(x.amount) + '</td>' +
-                '<td class="dbt-mono" style="text-align:right">' + money(x.balance_after) + '</td>' +
+                '<td class="dbt-muted">' + eventLabel + '</td>' +
+                '<td class="dbt-mono" style="text-align:right">' + (isKegLost ? '—' : money(x.amount)) + '</td>' +
+                '<td class="dbt-mono" style="text-align:right">' + (isKegLost ? '—' : money(x.balance_after)) + '</td>' +
                 '<td>' + badge + '</td>' +
                 '<td class="dbt-muted" style="font-size:11px">' + esc(x.error || '') + '</td>' +
               '</tr>';
@@ -2528,11 +2536,12 @@
     var items = (data && data.items) || [];
     var rowsHtml = items.length
       ? '<div class="dbt-table-wrap" style="margin-top:12px"><table class="dbt-table dbt-table--wide"><thead><tr>' +
-        '<th>Thời gian</th><th>Khách</th><th>Group ID</th>' +
-        '<th style="text-align:right">Số tiền</th><th>Provider</th>' +
+        '<th>Thời gian</th><th>Khách</th><th>Loại</th><th>Group ID</th>' +
+        '<th style="text-align:right">Giá trị</th><th>Provider</th>' +
         '<th>Trạng thái</th><th style="text-align:right">Lần thử</th><th></th>' +
         '</tr></thead><tbody>' +
         items.map(function (j) {
+          var isKegLost = j.event_type === 'keg_lost' || j.phase2k_event_type === 'KEG_LOST';
           var canRetry = j.status !== 'sent' && j.status !== 'cancelled';
           var retryBtn = '';
           if (canRetry) {
@@ -2543,11 +2552,18 @@
           var err = j.last_error
             ? '<div class="dbt-hint" style="margin:2px 0 0;font-size:10.5px;color:var(--color-danger-text)">' + esc(j.last_error) + '</div>'
             : '';
+          var typeCell = isKegLost
+            ? '<span class="dbt-badge dbt-badge-warn">Vỏ thất lạc</span>'
+            : '<span class="dbt-muted" style="font-size:11px">' + esc(j.event_type || 'payment') + '</span>';
+          var valueCell = isKegLost
+            ? (j.keg_lost_kegs ? ('−' + j.keg_lost_kegs + ' vỏ') : '—')
+            : money(j.amount);
           return '<tr>' +
             '<td style="font-size:11.5px;white-space:nowrap">' + esc(fmtDateTime(j.created_at)) + '</td>' +
             '<td class="dbt-name">' + esc(j.customer_name || j.customer_ref_name || ('#' + j.customer_id)) + '</td>' +
+            '<td>' + typeCell + '</td>' +
             '<td class="dbt-muted" style="font-size:11px">' + esc(j.group_id || '—') + '</td>' +
-            '<td class="dbt-mono" style="text-align:right">' + money(j.amount) + '</td>' +
+            '<td class="dbt-mono" style="text-align:right">' + valueCell + '</td>' +
             '<td class="dbt-muted" style="font-size:11px">' + esc(j.provider || '—') + '</td>' +
             '<td>' + jobBadge(j.status) + err + '</td>' +
             '<td class="dbt-mono" style="text-align:right">' + (j.attempts || 0) + '/' + (j.max_attempts || 5) + '</td>' +
@@ -3989,11 +4005,20 @@
       .catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
-  function toggleNotifyManualDebt() {    var btn = document.getElementById('omiManualDebt');
+  function toggleNotifyManualDebt() {
+    var btn = document.getElementById('omiManualDebt');
     if (!btn) return;
     var on = !btn.classList.contains('on');
     btn.classList.toggle('on', on);
     if (state.notify) state.notify.notifyManualDebt = on;
+  }
+
+  function toggleNotifyKegLost() {
+    var btn = document.getElementById('omiKegLost');
+    if (!btn) return;
+    var on = !btn.classList.contains('on');
+    btn.classList.toggle('on', on);
+    if (state.notify) state.notify.kegLostNotifyEnabled = on;
   }
 
   function saveNotifySettings() {
@@ -4003,11 +4028,13 @@
     var titleEl = document.getElementById('omiTitle');
     var enEl = document.getElementById('omiEnabled');
     var mdEl = document.getElementById('omiManualDebt');
+    var klEl = document.getElementById('omiKegLost');
 
     var patch = {};
     if (titleEl && titleEl.value.trim()) patch.title = titleEl.value.trim();
     if (enEl) patch.enabled = enEl.classList.contains('on');
     if (mdEl) patch.notifyManualDebt = mdEl.classList.contains('on');
+    if (klEl) patch.kegLostNotifyEnabled = klEl.classList.contains('on');
 
     api(API + '/notify/settings', {
       method: 'POST',
@@ -4360,6 +4387,7 @@
   window.loadNotify = loadNotify;
   window.toggleNotifyEnabled = toggleNotifyEnabled;
   window.toggleNotifyManualDebt = toggleNotifyManualDebt;
+  window.toggleNotifyKegLost = toggleNotifyKegLost;
   window.saveNotifySettings = saveNotifySettings;
   // CP11 — testOmiCallConnection đã bị gỡ (OmniCall không còn tồn tại)
   window.openNotifyTestSendModal = openNotifyTestSendModal;

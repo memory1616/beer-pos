@@ -28,7 +28,8 @@
 
 const db = require('../../../database');
 const logger = require('../../utils/logger');
-const { getSettingString, getSettingRaw } = require('../../utils/settings');
+const { getSettingString, setSetting } = require('../../utils/settings');
+const { normalizeOccurredAt } = require('../notify/provider/BeerZaloHubEventBuilder');
 
 /** Loại event của job — trùng tên với sự kiện phía BeerZaloHub. */
 const JOB_EVENT_TYPE = 'keg_lost';
@@ -45,6 +46,19 @@ const JOB_EVENT_TYPE = 'keg_lost';
 function isEnabled() {
   const v = getSettingString('keg_lost_notify_enabled', '1');
   return v === '1' || v === 'true';
+}
+
+/**
+ * Bật/tắt thông báo vỏ thất lạc (lưu trong bảng `settings`).
+ * Rollback nhanh: `setEnabled(false)` → đặt `keg_lost_notify_enabled = '0'`.
+ *
+ * @param {boolean} enabled
+ * @returns {boolean} trạng thái mới
+ */
+function setEnabled(enabled) {
+  const val = enabled ? '1' : '0';
+  setSetting('keg_lost_notify_enabled', val);
+  return val === '1';
 }
 
 /**
@@ -115,11 +129,11 @@ function enqueueForReconciliation(row = {}) {
     const result = NotificationJobService.enqueueJob({
       customerId,
       customerName: row.customer_name || getCustomerName(customerId),
-      // ⚠️ Dùng id đối soát làm transaction_id: nó là khoá danh tính của sự
-      // kiện và là phần đầu của idempotency key. Không dùng delivery_id vì
-      // một phiếu giao chỉ đối soát một lần nhưng id đối soát là duy nhất
-      // tuyệt đối trên toàn hệ thống.
-      transactionId: reconId,
+      // ⚠️ KHÔNG gán reconId vào `transaction_id` — cột này là khoá ngoại ngữ
+      // nghĩa tới `debt_transactions.id` (nếu gán chung sẽ đụng ID với bảng
+      // công nợ khi có truy vấn/migration JOIN theo transaction_id). Danh tính
+      // của sự kiện KEG_LOST nằm ở `kegReconciliationId`.
+      transactionId: null,
       eventType: JOB_EVENT_TYPE,
       // Nội dung cho Zalo do BeerZaloHub render từ template của nó.
       content: null,
@@ -131,7 +145,8 @@ function enqueueForReconciliation(row = {}) {
       source: 'KEG_RECONCILIATION',
       provider: ProviderFactory.getProviderName(),
       phase2kEventType: 'KEG_LOST',
-      occurredAt: row.created_at || null,
+      // Chuẩn hoá sang ISO 8601 có múi giờ (+07:00) theo hợp đồng BeerZaloHub.
+      occurredAt: normalizeOccurredAt(row.created_at),
       note: row.note || null,
 
       // ── Số liệu vỏ (cột riêng, nullable) ────────────────────────────────
@@ -197,6 +212,7 @@ function notifyLostKegs(row = {}) {
 module.exports = {
   JOB_EVENT_TYPE,
   isEnabled,
+  setEnabled,
   enqueueForReconciliation,
   notifyLostKegs,
 };

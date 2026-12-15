@@ -239,9 +239,16 @@ class BeerZaloHubAdapter extends BaseNotificationProvider {
     /**
      * Đường VỎ THẤT LẠC đi trước: job loại này KHÔNG có bút toán, KHÔNG có
      * số tiền, nên mọi đường dựng event công nợ bên dưới đều sai với nó.
+     *
+     * ⚠️ Khi job là `keg_lost` / `KEG_LOST`, PHẢI trả về trực tiếp kết quả
+     * của `buildKegLostEventFromJob` (kể cả khi `null` do thiếu dữ liệu) —
+     * tuyệt đối KHÔNG rơi xuống nhánh dựng sự kiện công nợ.
      */
-    const kegEvent = this.buildKegLostEventFromJob(msg);
-    if (kegEvent) return kegEvent;
+    const isKegJob =
+      msg.eventType === 'keg_lost' || msg.phase2kEventType === this.builder.EVENT_TYPES.KEG_LOST;
+    if (isKegJob) {
+      return this.buildKegLostEventFromJob(msg);
+    }
 
     /**
      * Đường ưu tiên: dùng wiring chung của module nghiệp vụ (`Phase2KWiring`),

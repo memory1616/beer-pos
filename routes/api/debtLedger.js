@@ -53,6 +53,7 @@ const ProviderFactory = require('../../src/services/notify/provider');
 const ProviderNotifyService = require('../../src/services/notify/ProviderNotifyService');
 const GatewayClient = require('../../src/services/notify/GatewayClient');
 const BeerZaloHubClient = require('../../src/services/notify/provider/BeerZaloHubClient');
+const KegLossNotifyService = require('../../src/services/keg/KegLossNotifyService');
 const { PLATFORMS, GROUP_STATUS, SOURCES } = require('../../src/services/debt/constants');
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -897,6 +898,8 @@ router.get('/notify/settings', requireAuth, (req, res) => {
          */
         beerzalohub: BeerZaloHubClient.getPublicConfig(),
         beerzalohubEventsEnabled: Phase2KWiring.isPhase2kEventsEnabled(),
+        /** Cờ bật/tắt thông báo vỏ thất lạc qua Zalo (`KEG_LOST`). */
+        kegLostNotifyEnabled: KegLossNotifyService.isEnabled(),
         /**
          * CHUỖI FALLBACK — KHÔNG CÒN TỒN TẠI (CP11).
          *
@@ -930,13 +933,41 @@ router.post('/notify/settings', requireAuth, requireAdmin, (req, res) => {
     if (!result.success) {
       return res.status(400).json({ success: false, error: result.error });
     }
+    if (typeof body.kegLostNotifyEnabled === 'boolean') {
+      KegLossNotifyService.setEnabled(body.kegLostNotifyEnabled);
+    }
     res.json({
       success: true,
-      data: NotificationSettings.getPublicConfig(),
+      data: {
+        ...NotificationSettings.getPublicConfig(),
+        kegLostNotifyEnabled: KegLossNotifyService.isEnabled(),
+      },
       ignored: result.ignored,
     });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] save settings error', { error: e.message });
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+/**
+ * POST /notify/keg-lost — Bật/tắt riêng tính năng thông báo vỏ thất lạc (KEG_LOST).
+ * Body: { enabled: boolean }
+ */
+router.post('/notify/keg-lost', requireAuth, requireAdmin, (req, res) => {
+  try {
+    const enabled = !!(req.body && req.body.enabled);
+    const updated = KegLossNotifyService.setEnabled(enabled);
+    logger.info('[DEBT_NOTIFY_API] Cập nhật cờ thông báo vỏ thất lạc', {
+      enabled: updated,
+      user: req.user && req.user.username,
+    });
+    res.json({
+      success: true,
+      data: { kegLostNotifyEnabled: updated },
+    });
+  } catch (e) {
+    logger.error('[DEBT_NOTIFY_API] keg-lost toggle error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });
   }
 });
