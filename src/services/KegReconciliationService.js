@@ -27,6 +27,7 @@ const db = require('../../database');
 const logger = require('../utils/logger');
 const AuditService = require('./AuditService');
 const AuditLogService = require('./AuditLogService');
+const KegLossNotifyService = require('./keg/KegLossNotifyService');
 
 const STATUS = Object.freeze({
   OK: 'OK',
@@ -366,6 +367,22 @@ function createReconciliation(opts = {}) {
         req: opts.req,
         status: 'success',
       });
+    } catch (_) {
+      /* fail-open */
+    }
+
+    /**
+     * Thông báo vỏ thất lạc qua Zalo (FAIL-OPEN, sau khi đã commit).
+     *
+     * ⚠️ Chạy SAU transaction: bản ghi đối soát là sự thật nghiệp vụ, còn
+     * thông báo là việc phụ. Một lỗi mạng / cấu hình KHÔNG được làm hỏng
+     * lần kiểm đếm đã ghi.
+     *
+     * ⚠️ Không `await`: worker gửi tin chạy nền, không chặn phản hồi cho
+     * tài xế. Job đã nằm bền trong DB nên không mất khi tiến trình dừng.
+     */
+    try {
+      KegLossNotifyService.notifyLostKegs(result.row);
     } catch (_) {
       /* fail-open */
     }

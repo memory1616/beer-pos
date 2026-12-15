@@ -47,7 +47,13 @@ const EVENT_TYPES = {
   PAYMENT_RECORDED_MANUALLY: 'PAYMENT_RECORDED_MANUALLY',
   DEBT_CREATED: 'DEBT_CREATED',
   DEBT_ADJUSTED: 'DEBT_ADJUSTED',
-  PAYMENT_REVERSED: 'PAYMENT_REVERSED'
+  PAYMENT_REVERSED: 'PAYMENT_REVERSED',
+  /**
+   * Vỏ thất lạc tại khách. KHÔNG phải sự kiện công nợ: không có `amount`,
+   * không có số dư, không có bút toán. Nó đi cùng hàng đợi thông báo để
+   * tới được nhóm Zalo của khách.
+   */
+  KEG_LOST: 'KEG_LOST'
 };
 
 /**
@@ -548,6 +554,90 @@ function buildEventForTransaction({
   return null;
 }
 
+/**
+ * Dựng event VỎ THẤT LẠC (KEG_LOST).
+ *
+ * ⚠️ Đây KHÔNG phải sự kiện công nợ: không `transaction`, không `amount`,
+ * không số dư. Hợp đồng phía nhận có block `keg` và `reference` riêng.
+ *
+ * ⚠️ `eventId` phải DETERMINISTIC theo bản ghi đối soát: worker có thể gửi
+ * lại cùng job sau khi mất mạng, và phía nhận chống trùng bằng `eventId`.
+ * Dùng `reconciliationId` (khoá duy nhất của lần kiểm đếm), không dùng thời
+ * điểm.
+ *
+ * @param {object} params
+ * @param {number} params.customerId
+ * @param {string} [params.customerName]
+ * @param {number} params.reconciliationId - id bản ghi `keg_reconciliations`
+ * @param {number} params.deliveryId - phiếu giao
+ * @param {string} [params.driverUsername]
+ * @param {number} params.lostKegs - LOST = N - R - T (> 0)
+ * @param {number} params.holdingBefore - N
+ * @param {number} params.deliveredKegs - G
+ * @param {number} params.returnedEmpty - R
+ * @param {number|null} [params.fullInStock] - T (null = tài xế bỏ trống)
+ * @param {string} [params.occurredAt]
+ * @param {string} [params.title]
+ * @param {string} [params.note]
+ * @returns {object|null}
+ */
+function buildKegLostEvent({
+  customerId,
+  customerName = null,
+  reconciliationId,
+  deliveryId,
+  driverUsername = null,
+  lostKegs,
+  holdingBefore = 0,
+  deliveredKegs = 0,
+  returnedEmpty = 0,
+  fullInStock = null,
+  occurredAt = null,
+  title = null,
+  note = null
+} = {}) {
+  const custId = String(customerId ?? '').trim();
+  if (!custId) return null;
+
+  const reconId = String(reconciliationId ?? '').trim();
+  if (!reconId) return null;
+
+  const lost = Number(lostKegs);
+  if (!Number.isInteger(lost) || lost <= 0) return null;
+
+  const count = (value) => {
+    const n = Number(value);
+    return Number.isInteger(n) && n >= 0 ? n : 0;
+  };
+
+  const metadata = {};
+  if (title) metadata.title = truncate(title, 200);
+  if (note) metadata.note = truncate(note, 300);
+
+  return {
+    eventId: buildEventId(EVENT_TYPES.KEG_LOST, reconId),
+    eventType: EVENT_TYPES.KEG_LOST,
+    source: SOURCE,
+    occurredAt: occurredAt || new Date().toISOString(),
+    customer: {
+      customerId: custId,
+      customerName: customerName ? truncate(customerName, 200) : null
+    },
+    keg: {
+      lostKegs: lost,
+      holdingBefore: count(holdingBefore),
+      deliveredKegs: count(deliveredKegs),
+      returnedEmpty: count(returnedEmpty),
+      fullInStock: Number.isInteger(fullInStock) ? fullInStock : null
+    },
+    reference: {
+      deliveryId: String(deliveryId ?? '').trim(),
+      driverUsername: driverUsername ? truncate(driverUsername, 100) : null
+    },
+    metadata
+  };
+}
+
 module.exports = {
   SOURCE,
   CURRENCY,
@@ -557,6 +647,7 @@ module.exports = {
   BALANCE_DIRECTION_BY_EVENT_TYPE,
   buildEventId,
   buildEvent,
+  buildKegLostEvent,
   buildSepayPaymentEvent,
   buildManualPaymentEvent,
   buildDebtCreatedEvent,

@@ -271,6 +271,16 @@ class NotificationWorker {
         businessDate: job.business_date || null,
         occurredAt: job.occurred_at || null,
         note: job.note || null,
+        // ── Số liệu vỏ cho event KEG_LOST (null với job công nợ) ────────
+        eventType: job.event_type || null,
+        kegLostKegs: job.keg_lost_kegs ?? null,
+        kegHoldingBefore: job.keg_holding_before ?? null,
+        kegDeliveredKegs: job.keg_delivered_kegs ?? null,
+        kegReturnedEmpty: job.keg_returned_empty ?? null,
+        kegFullInStock: job.keg_full_in_stock ?? null,
+        kegDeliveryId: job.keg_delivery_id ?? null,
+        kegReconciliationId: job.keg_reconciliation_id ?? null,
+        driverUsername: job.keg_driver_username ?? null,
       });
     } catch (e) {
       logger.error('[NOTIFY_WORKER] Provider ném exception', {

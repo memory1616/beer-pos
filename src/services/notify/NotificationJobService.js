@@ -52,6 +52,14 @@ const TERMINAL_STATUSES = [JOB_STATUS.SENT, JOB_STATUS.FAILED, JOB_STATUS.CANCEL
 const JOB_EVENT_TYPES = {
   PAYMENT: 'payment',
   MANUAL_DEBT: 'manual_debt',
+  /**
+   * Vỏ thất lạc tại khách khi đối soát.
+   *
+   * ⚠️ KHÔNG phải sự kiện công nợ: job KHÔNG mang `amount`/số dư theo nghĩa
+   * bút toán, mà mang số liệu vỏ ở các cột `keg_*`. Adapter BeerZaloHub dựng
+   * sự kiện `KEG_LOST` từ đó.
+   */
+  KEG_LOST: 'keg_lost',
 };
 
 /**
@@ -204,6 +212,14 @@ function findCustomerGroup(customerId) {
  * @param {string} [opts.occurredAt] - thời điểm nghiệp vụ (ISO 8601)
  * @param {string} [opts.businessDate] - ngày nghiệp vụ (YYYY-MM-DD)
  * @param {string} [opts.note] - ghi chú của bút toán
+ * @param {number} [opts.kegLostKegs] - số vỏ thất lạc (event KEG_LOST)
+ * @param {number} [opts.kegHoldingBefore] - N: vỏ khách đang chịu trước chuyến giao
+ * @param {number} [opts.kegDeliveredKegs] - G: vỏ giao thêm theo hoá đơn
+ * @param {number} [opts.kegReturnedEmpty] - R: vỏ rỗng thu hồi
+ * @param {number|null} [opts.kegFullInStock] - T: vỏ nguyên tồn kho khách
+ * @param {number} [opts.kegDeliveryId] - phiếu giao nguồn
+ * @param {number} [opts.kegReconciliationId] - bản ghi đối soát nguồn
+ * @param {string} [opts.kegDriverUsername] - tài xế đã kiểm đếm
  * @returns {{success:boolean, jobId?:number, status?:string, error?:string, duplicate?:boolean, groupId?:string|null}}
  */
 function enqueueJob(opts = {}) {
@@ -325,8 +341,11 @@ function enqueueJob(opts = {}) {
             amount, applied_amount, credit_amount, balance_before, balance_after,
             provider, status, attempts, max_attempts, source, idempotency_key,
             transaction_type, phase2k_event_type, payment_method,
-            occurred_at, business_date, note)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            occurred_at, business_date, note,
+            keg_lost_kegs, keg_holding_before, keg_delivered_kegs,
+            keg_returned_empty, keg_full_in_stock, keg_delivery_id,
+            keg_reconciliation_id, keg_driver_username)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         customerId,
@@ -354,7 +373,16 @@ function enqueueJob(opts = {}) {
         opts.paymentMethod || null,
         opts.occurredAt || null,
         opts.businessDate || null,
-        opts.note || null
+        opts.note || null,
+        // ── Số liệu vỏ (nullable, chỉ dùng cho event KEG_LOST) ────────────
+        opts.kegLostKegs ?? null,
+        opts.kegHoldingBefore ?? null,
+        opts.kegDeliveredKegs ?? null,
+        opts.kegReturnedEmpty ?? null,
+        opts.kegFullInStock ?? null,
+        opts.kegDeliveryId ?? null,
+        opts.kegReconciliationId ?? null,
+        opts.kegDriverUsername ?? null
       );
 
     // INSERT OR IGNORE → nếu key đã tồn tại thì KHÔNG có dòng mới được tạo.

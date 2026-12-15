@@ -237,6 +237,13 @@ class BeerZaloHubAdapter extends BaseNotificationProvider {
    */
   buildEventFromJob(msg = {}) {
     /**
+     * Đường VỎ THẤT LẠC đi trước: job loại này KHÔNG có bút toán, KHÔNG có
+     * số tiền, nên mọi đường dựng event công nợ bên dưới đều sai với nó.
+     */
+    const kegEvent = this.buildKegLostEventFromJob(msg);
+    if (kegEvent) return kegEvent;
+
+    /**
      * Đường ưu tiên: dùng wiring chung của module nghiệp vụ (`Phase2KWiring`),
      * vì đó là nơi quy tắc ánh xạ bút toán → event được định nghĩa MỘT LẦN.
      */
@@ -283,6 +290,39 @@ class BeerZaloHubAdapter extends BaseNotificationProvider {
     }
 
     return null;
+  }
+
+  /**
+   * Dựng sự kiện VỎ THẤT LẠC từ job.
+   *
+   * ⚠️ Chỉ dựng khi job THỰC SỰ là loại `keg_lost` (hoặc mang
+   * `phase2kEventType = KEG_LOST`) VÀ có số vỏ thất lạc > 0. Job công nợ
+   * thường không có các cột này → trả null, không ảnh hưởng luồng cũ.
+   *
+   * @param {object} msg
+   * @returns {object|null}
+   */
+  buildKegLostEventFromJob(msg = {}) {
+    const isKegJob =
+      msg.eventType === 'keg_lost' || msg.phase2kEventType === this.builder.EVENT_TYPES.KEG_LOST;
+    if (!isKegJob) return null;
+
+    return this.builder.buildKegLostEvent({
+      customerId: msg.customerId,
+      customerName: msg.customerName || null,
+      // Khoá danh tính: id đối soát (transaction_id của job), dự phòng delivery.
+      reconciliationId: msg.kegReconciliationId ?? msg.transactionId ?? null,
+      deliveryId: msg.kegDeliveryId ?? null,
+      driverUsername: msg.driverUsername || null,
+      lostKegs: msg.kegLostKegs,
+      holdingBefore: msg.kegHoldingBefore,
+      deliveredKegs: msg.kegDeliveredKegs,
+      returnedEmpty: msg.kegReturnedEmpty,
+      fullInStock: msg.kegFullInStock ?? null,
+      occurredAt: msg.occurredAt || null,
+      title: Phase2KWiring.readNotifyTitle(),
+      note: msg.note || null
+    });
   }
 
   /** Kiểm tra BeerZaloHub còn sống không. */
