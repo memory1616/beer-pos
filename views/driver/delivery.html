@@ -19,100 +19,148 @@
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
   <style>
-    /* ── Kiểm đếm vỏ (đối soát thất lạc) ────────────────────────────────
-       Chrome kín đáo: nền trung tính của design system, 1 accent duy nhất
-       (vàng bia) cho con số chính. Màu ngữ nghĩa chỉ nằm ở chấm trạng thái. */
-    .kf { margin-top: var(--ds-s-3); }
-    .kf__head {
+    /* ── Panel giao hàng mobile-first ───────────────────────────────────
+       Nguyên tắc: tài xế đứng ngoài trời, 1 tay. Mỗi mục CẦN ĐIỀN là một
+       hàng lớn có nhãn rõ + ô nhập to; số hệ thống tự có hiển thị dạng
+       "đã có sẵn" (không phải ô nhập). Nút xác nhận dính đáy màn hình. */
+    .dlf { margin-top: var(--ds-s-3); }
+
+    /* Tiêu đề khối: nhỏ, trung tính, có icon 16px. */
+    .dlf__head {
       display: flex; align-items: center; gap: 8px;
       margin-bottom: 8px;
       font-size: var(--ds-f-xs); font-weight: 600;
       color: var(--ds-text-2);
     }
-    .kf__head .ico { width: 16px; height: 16px; }
-
-    /* Dòng số: nhãn trái, số phải, chữ số đều cột. */
-    .kf__row {
-      display: flex; align-items: baseline; justify-content: space-between;
-      gap: 8px; padding: 6px 0;
-      font-size: var(--ds-f-sm);
-    }
-    .kf__row + .kf__row { border-top: 1px solid rgba(255, 255, 255, .05); }
-    .kf__label { color: var(--ds-text-2); }
-    .kf__value {
+    .dlf__head .ico { width: 16px; height: 16px; }
+    .dlf__head-meta {
+      margin-left: auto;
       font-variant-numeric: tabular-nums;
       font-weight: 500; color: var(--ds-text-1);
     }
-    .kf__value--in { color: var(--ds-text-1); }
 
-    /* Đường vỏ: Giao đi → Thu về → Tồn khách (dấu hiệu riêng của sản phẩm). */
-    .kf__flow {
-      display: flex; align-items: center; gap: 4px;
-      margin: 4px 0 8px;
-      font-size: var(--ds-f-xs); color: var(--ds-text-3);
+    /* Dòng "hệ thống đã có": không phải ô nhập. */
+    .dlf__given {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 8px; padding: 4px 0 8px;
+      font-size: var(--dlf-f-meta); color: var(--ds-text-2);
     }
-    .kf__flow-arrow { opacity: .5; }
+    .dlf__given strong {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600; color: var(--ds-text-1);
+    }
 
-    /* Hai ô nhập cùng kích thước, nhãn thường (không viết hoa). */
-    .kf__inputs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-s-2); }
-    .kf__field { margin: 0; }
-    .kf__field-label {
-      display: block; margin-bottom: 4px;
-      font-size: var(--ds-f-xs); font-weight: 500;
-      color: var(--ds-text-2);
+    /* Hàng cần điền: nhãn trái, ô nhập phải, cao ≥ 48px. */
+    .dlf__row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      min-height: 56px;
+      padding: 8px 0;
+      border-top: 1px solid rgba(255, 255, 255, .06);
     }
-    .kf__opt { color: var(--ds-text-3); font-weight: 400; }
-    .kf__input {
-      width: 100%; min-height: var(--ds-touch);
+    .dlf__row:first-of-type { border-top: 0; }
+    .dlf__row-text { min-width: 0; }
+    .dlf__row-label {
+      display: flex; align-items: center; gap: 6px;
+      font-size: var(--dlf-f-body); font-weight: 500;
+      color: var(--ds-text-1);
+    }
+    .dlf__row-sub {
+      margin-top: 2px;
+      font-size: var(--dlf-f-meta); color: var(--ds-text-2);
+    }
+    .dlf__req {
+      font-size: var(--dlf-f-meta); font-weight: 400;
+      color: var(--ds-text-3);
+    }
+
+    /* Ô nhập: to, chữ số đều cột, chạm dễ. */
+    .dlf__input {
+      width: 104px; min-height: 48px;
       padding: 8px 12px;
       text-align: center;
-      font-size: var(--ds-f-md); font-weight: 600;
+      font-size: var(--dlf-f-input); font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: var(--ds-text-1);
-      background: var(--ds-surface-1);
+      background: var(--ds-surface-2);
       border: 1px solid var(--ds-line-strong);
       border-radius: var(--ds-r-sm);
     }
-    .kf__input:focus {
+    .dlf__input:focus {
       outline: none;
       border-color: var(--ds-brand-500);
       box-shadow: 0 0 0 3px rgba(252, 213, 53, .16);
     }
+    .dlf__input.is-money { width: 148px; text-align: right; }
+    .dlf__input.is-empty { border-color: rgba(255, 255, 255, .28); }
 
-    /* Kết quả: con số được chăm sóc nhất màn hình. */
-    .kf__result {
+    /* Kết quả thất lạc: 1 con số được chăm nhất. */
+    .dlf__result {
       display: flex; align-items: baseline; justify-content: space-between;
       gap: 8px;
-      margin-top: 12px; padding: 12px 0 0;
+      margin-top: 4px; padding: 12px 0 0;
       border-top: 1px solid var(--ds-line);
     }
-    .kf__result-label { font-size: var(--ds-f-sm); color: var(--ds-text-2); }
-    .kf__result-figure {
+    .dlf__result-label { font-size: var(--dlf-f-body); color: var(--ds-text-2); }
+    .dlf__result-figure {
       display: inline-flex; align-items: baseline; gap: 6px;
       font-variant-numeric: tabular-nums;
     }
-    .kf__result-value {
-      font-size: var(--ds-f-lg); font-weight: 600;
+    .dlf__result-value {
+      font-size: var(--dlf-f-result); font-weight: 600;
       color: var(--ds-brand-500);
     }
-    .kf__result-unit { font-size: var(--ds-f-xs); color: var(--ds-text-3); }
-    .kf__dot {
+    .dlf__result-unit { font-size: var(--dlf-f-meta); color: var(--ds-text-3); }
+    .dlf__dot {
       display: inline-block; width: 8px; height: 8px; border-radius: 50%;
       background: var(--ds-text-3);
     }
-    .kf__dot--ok      { background: var(--ds-ok); }
-    .kf__dot--lost    { background: var(--ds-danger); }
-    .kf__dot--anomaly { background: var(--ds-warn); }
-    .kf__hint {
+    .dlf__dot--ok      { background: var(--ds-ok); }
+    .dlf__dot--lost    { background: var(--ds-danger); }
+    .dlf__dot--anomaly { background: var(--ds-warn); }
+    .dlf__hint {
       margin-top: 4px;
-      font-size: var(--ds-f-xs); color: var(--ds-text-2);
+      font-size: var(--dlf-f-meta); color: var(--ds-text-2);
     }
-    .kf__hint:empty { display: none; }
-    .kf__locked { font-size: var(--ds-f-xs); color: var(--ds-text-3); }
+    .dlf__hint:empty { display: none; }
+    .dlf__locked { font-size: var(--dlf-f-meta); color: var(--ds-text-3); }
 
-    /* Panel gọn: ẩn phần không cần trên màn hình giao hàng thường. */
-    .dl-extra { display: none; }
-    .dl-extra.is-open { display: block; }
+    /* Chi tiết theo món: thu gọn, chỉ mở khi cần. */
+    .dlf__more {
+      margin-top: var(--ds-s-3);
+      border-top: 1px solid var(--ds-line);
+      padding-top: var(--ds-s-2);
+    }
+    .dlf__more > summary {
+      cursor: pointer;
+      padding: 8px 0;
+      font-size: var(--dlf-f-body); color: var(--ds-text-2);
+      list-style: none;
+    }
+    .dlf__more > summary::-webkit-details-marker { display: none; }
+    .dlf__more > summary::after { content: '⌄'; margin-left: 6px; }
+    .dlf__more[open] > summary::after { content: '⌃'; }
+
+    /* Thanh xác nhận dính đáy (vùng ngón cái). */
+    .dlf__bar {
+      position: sticky;
+      bottom: calc(var(--ds-nav-h, 64px) + 8px);
+      z-index: 5;
+      margin-top: var(--ds-s-3);
+      padding-top: 8px;
+      background: linear-gradient(to top, var(--ds-bg) 70%, transparent);
+    }
+    .dlf__bar .ds-btn { width: 100%; }
+
+    /* Token chữ riêng cho panel: đọc ngoài trời, không quá nhỏ. */
+    .ds-delivery__panel {
+      --dlf-f-meta: 12.5px;
+      --dlf-f-body: 15px;
+      --dlf-f-input: 20px;
+      --dlf-f-result: 26px;
+    }
   </style>
 </head>
 <body class="ds-app">
@@ -518,12 +566,21 @@
     /* ═══════════════════════════════════════════════════════════════════
      * Panel giao hàng nội tuyến
      * ═══════════════════════════════════════════════════════════════════ */
+    /**
+     * Panel giao hàng — mobile-first.
+     * Thứ tự trên màn hình:
+     *   1. Cảnh báo (nếu phiếu khoá / đã xác nhận)
+    2. Vỏ: số hệ thống đã có (khách đang giữ) → 3 ô cần điền → thất lạc
+     *   3. Tiền mặt nhận
+     *   4. Nút Xác nhận giao (dính đáy)
+     *   5. Chi tiết theo món + lịch sử (thu gọn)
+     */
     function buildPanel(detail, recon) {
       var items = detail.items || [];
       var events = detail.events || [];
       recon = recon || {};
 
-      // ── PHIẾU ĐÃ KHOÁ (sang ngày mới) ────────────────────────────────
+      // ── Cảnh báo trạng thái ─────────────────────────────────────────
       var isReconciled = !!(detail.reconciled_at && String(detail.reconciled_at).trim());
       var isConfirmedBy = !!(detail.confirmed_by && String(detail.confirmed_by).trim());
       var isLocked = detail.is_locked === undefined
@@ -544,7 +601,7 @@
             '</div>'
           : '');
 
-      // ── Số liệu tự động ─────────────────────────────────────────────
+      // ── Số liệu hệ thống đã có ─────────────────────────────────────
       var N = parseInt(
         recon.holding_before !== undefined ? recon.holding_before : (detail.customer_keg_balance || 0),
         10
@@ -556,126 +613,124 @@
       var R = parseInt(detail.collected_kegs || detail.sale_return_kegs || 0, 10);
       var existing = recon.already_reconciled ? recon.existing : null;
       var T = existing ? parseInt(existing.full_in_stock || 0, 10) : '';
+      var ro = existing ? ' disabled' : '';
+      var fullRequired = !!(recon.full_in_stock_required);
 
-      // ── Khối vỏ: 3 số (giao đi / thu về / tồn khách) + kết quả ───────
+      // ── Khối vỏ ────────────────────────────────────────────────────
       var kegHtml =
-        '<div class="kf" data-kr-box>' +
-          '<div class="kf__head"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Vỏ</div>' +
-          '<div class="kf__row">' +
-            '<span class="kf__label">Vỏ khách đang giữ</span>' +
-            '<span class="kf__value" data-kr="N">' + window.Drv.num(N) + '</span>' +
+        '<div class="dlf" data-kr-box>' +
+          '<div class="dlf__head">' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Vỏ' +
+            '<span class="dlf__head-meta">Khách đang giữ ' + window.Drv.num(N) + '</span>' +
           '</div>' +
-          '<div class="kf__flow">' +
-            '<span>Giao đi</span><span class="kf__flow-arrow">→</span>' +
-            '<span>Thu về</span><span class="kf__flow-arrow">→</span>' +
-            '<span>Tồn khách</span>' +
+
+          // Cần điền: Giao đi
+          '<div class="dlf__row">' +
+            '<div class="dlf__row-text">' +
+              '<div class="dlf__row-label">Giao đi</div>' +
+              '<div class="dlf__row-sub">Số vỏ giao theo hóa đơn</div>' +
+            '</div>' +
+            '<input class="dlf__input" id="kr-deliver" type="number" inputmode="numeric" min="0" step="1" value="' + G + '"' + ro + '>' +
           '</div>' +
-          '<div class="kf__inputs">' +
-            '<div class="kf__field">' +
-              '<label class="kf__field-label" for="kr-deliver">Giao đi</label>' +
-              '<input class="kf__input" id="kr-deliver" type="number" inputmode="numeric" min="0" step="1" value="' + G + '"' +
-                (existing ? ' disabled' : '') + '>' +
+
+          // Cần điền: Thu về
+          '<div class="dlf__row">' +
+            '<div class="dlf__row-text">' +
+              '<div class="dlf__row-label">Thu về</div>' +
+              '<div class="dlf__row-sub">Số vỏ rỗng thu hồi</div>' +
             '</div>' +
-            '<div class="kf__field">' +
-              '<label class="kf__field-label" for="kr-returned">Thu về</label>' +
-              '<input class="kf__input" id="kr-returned" type="number" inputmode="numeric" min="0" step="1" value="' + R + '"' +
-                (existing ? ' disabled' : '') + '>' +
-            '</div>' +
-            '<div class="kf__field">' +
-              '<label class="kf__field-label" for="kr-full">Tồn kho khách' +
-                (existing || recon.full_in_stock_required ? '' : ' <span class="kf__opt">(tuỳ chọn)</span>') +
-              '</label>' +
-              '<input class="kf__input" id="kr-full" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="' + T + '"' +
-                (existing ? ' disabled' : '') + '>' +
-            '</div>' +
+            '<input class="dlf__input" id="kr-returned" type="number" inputmode="numeric" min="0" step="1" value="' + R + '"' + ro + '>' +
           '</div>' +
-          '<div class="kf__result" data-kr-result>' +
-            '<span class="kf__result-label">Thất lạc</span>' +
-            '<span class="kf__result-figure">' +
-              '<span class="kf__dot" data-kr-dot></span>' +
-              '<span class="kf__result-value" data-kr-lost>0</span>' +
-              '<span class="kf__result-unit">vỏ</span>' +
+
+          // Cần điền: Tồn kho khách
+          '<div class="dlf__row">' +
+            '<div class="dlf__row-text">' +
+              '<div class="dlf__row-label">Tồn kho khách' +
+                '<span class="dlf__req">' + (fullRequired ? 'bắt buộc' : 'tuỳ chọn') + '</span>' +
+              '</div>' +
+              '<div class="dlf__row-sub">Vỏ nguyên còn trong kho khách</div>' +
+            '</div>' +
+            '<input class="dlf__input" id="kr-full" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="' + T + '"' + ro + '>' +
+          '</div>' +
+
+          '<div class="dlf__result">' +
+            '<span class="dlf__result-label">Thất lạc</span>' +
+            '<span class="dlf__result-figure">' +
+              '<span class="dlf__dot" data-kr-dot></span>' +
+              '<span class="dlf__result-value" data-kr-lost>0</span>' +
+              '<span class="dlf__result-unit">vỏ</span>' +
             '</span>' +
           '</div>' +
-          '<div class="kf__hint" data-kr-hint></div>' +
+          '<div class="dlf__hint" data-kr-hint></div>' +
           (existing
-            ? '<div class="kf__locked">Đã kiểm đếm lúc ' + esc(existing.created_at || '') + ' — không nhập lại</div>'
+            ? '<div class="dlf__locked">Đã kiểm đếm lúc ' + esc(existing.created_at || '') + ' — không nhập lại</div>'
             : '') +
         '</div>';
 
-      // ── Tiền mặt nhận tại điểm giao ─────────────────────────────────
+      // ── Khối tiền mặt ─────────────────────────────────────────────
       var cashHtml =
-        '<div class="kf" data-cash-box>' +
-          '<div class="kf__head"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Tiền mặt</div>' +
-          '<div class="kf__row">' +
-            '<span class="kf__label">Công nợ khách</span>' +
-            '<span class="kf__value">' + window.Drv.num(detail.debt_balance || 0) + 'đ</span>' +
+        '<div class="dlf" data-cash-box>' +
+          '<div class="dlf__head">' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Tiền mặt' +
+            '<span class="dlf__head-meta">Nợ ' + window.Drv.num(detail.debt_balance || 0) + 'đ</span>' +
           '</div>' +
-          '<div class="kf__field">' +
-            '<label class="kf__field-label" for="dl-cash-amount">Số tiền mặt nhận</label>' +
-            '<input class="kf__input" id="dl-cash-amount" type="text" inputmode="numeric" ' +
+          '<div class="dlf__row">' +
+            '<div class="dlf__row-text">' +
+              '<div class="dlf__row-label">Số tiền nhận</div>' +
+              '<div class="dlf__row-sub">Bỏ trống nếu khách chưa trả</div>' +
+            '</div>' +
+            '<input class="dlf__input is-money" id="dl-cash-amount" type="text" inputmode="numeric" ' +
               'data-cash-amount placeholder="0">' +
           '</div>' +
         '</div>';
 
-      // ── Chi tiết hiếm dùng (mở khi cần) ─────────────────────────────
-      var itemsHtml = '<div class="ds-section__title">Số lượng giao</div>' +
-        (items.length
-          ? '<div class="ds-dl-list">' + items.map(function (it) {
-              return '<div class="ds-dl-item">' +
-                '<div class="ds-dl-item__body">' +
-                  '<div class="ds-dl-item__name">' + esc(it.product_name || '—') +
-                    (it.is_reward ? ' <span class="ds-badge ds-badge--brand">THƯỞNG</span>' : '') + '</div>' +
-                  '<div class="ds-dl-item__expected">Cần giao: ' +
-                    window.Drv.num(it.expected_quantity) + '</div>' +
-                '</div>' +
-                '<input class="ds-dl-item__qty" type="number" inputmode="numeric" min="0" ' +
-                  'data-item-id="' + it.id + '" value="' +
-                  (it.delivered_quantity > 0 ? it.delivered_quantity : it.expected_quantity) + '">' +
-              '</div>';
-            }).join('') + '</div>'
-          : '<div class="ds-muted" style="font-size:var(--ds-f-sm)">Không có chi tiết sản phẩm</div>');
+      // ── Chi tiết theo món (thu gọn) ────────────────────────────────
+      var itemsHtml = items.length
+        ? '<div class="ds-dl-list">' + items.map(function (it) {
+            return '<div class="ds-dl-item">' +
+              '<div class="ds-dl-item__body">' +
+                '<div class="ds-dl-item__name">' + esc(it.product_name || '—') +
+                  (it.is_reward ? ' <span class="ds-badge ds-badge--brand">THƯỞNG</span>' : '') + '</div>' +
+                '<div class="ds-dl-item__expected">Cần giao: ' +
+                  window.Drv.num(it.expected_quantity) + '</div>' +
+              '</div>' +
+              '<input class="ds-dl-item__qty" type="number" inputmode="numeric" min="0" ' +
+                'data-item-id="' + it.id + '" value="' +
+                (it.delivered_quantity > 0 ? it.delivered_quantity : it.expected_quantity) + '">' +
+            '</div>';
+          }).join('') + '</div>'
+        : '<div class="ds-muted">Không có chi tiết sản phẩm</div>';
 
-      var extrasHtml =
-        '<div class="dl-extra" data-extras>' +
-          itemsHtml +
-          '<div class="ds-field ds-mt-3">' +
-            '<label class="ds-label" for="dl-note">Ghi chú</label>' +
-            '<input class="ds-input" id="dl-note" type="text" placeholder="Không bắt buộc" value="' +
-              esc(detail.note || '') + '">' +
-          '</div>' +
-          '<div class="ds-disc">' +
-            '<div class="ds-field"><label class="ds-label">Thiếu (lít)</label>' +
-              '<input class="ds-input" data-disc="missing" type="number" inputmode="numeric" min="0" value="0"></div>' +
-            '<div class="ds-field"><label class="ds-label">Thừa (lít)</label>' +
-              '<input class="ds-input" data-disc="excess" type="number" inputmode="numeric" min="0" value="0"></div>' +
-            '<div class="ds-field"><label class="ds-label">Hư hỏng (lít)</label>' +
-              '<input class="ds-input" data-disc="damaged" type="number" inputmode="numeric" min="0" value="0"></div>' +
-            '<button class="ds-btn ds-btn--sm" data-act="save-disc" type="button">Lưu sai lệch</button>' +
-          '</div>' +
-          (events.length
-            ? '<div class="ds-section__title">Lịch sử</div>' +
-              '<div class="ds-dl-list">' + events.slice(0, 5).map(function (e) {
-                return '<div class="ds-history">' +
-                  '<span>' + esc(eventLabel(e.event_type)) +
-                    (e.to_status ? ' → ' + esc(statusLabel(e.to_status)) : '') + '</span>' +
-                  '<span>' + esc(e.actor_username || '') + '</span>' +
-                '</div>';
-              }).join('') + '</div>'
-            : '') +
-        '</div>';
+      var historyHtml = events.length
+        ? '<div class="ds-section__title">Lịch sử</div>' +
+          '<div class="ds-dl-list">' + events.slice(0, 5).map(function (e) {
+            return '<div class="ds-history">' +
+              '<span>' + esc(eventLabel(e.event_type)) +
+                (e.to_status ? ' → ' + esc(statusLabel(e.to_status)) : '') + '</span>' +
+              '<span>' + esc(e.actor_username || '') + '</span>' +
+            '</div>';
+          }).join('') + '</div>'
+        : '';
 
       return lockNotice +
         kegHtml +
         cashHtml +
-        '<button class="ds-btn ds-btn--primary ds-btn--block ds-mt-3" data-act="confirm" type="button"' +
-          (isLocked ? ' disabled title="Phiếu đã khoá (sang ngày mới)"' : '') +
-        '>' + (isConfirmedBy && !isLocked ? 'Lưu chỉnh sửa' : 'Xác nhận giao') + '</button>' +
-        '<div class="ds-btn-row ds-mt-2">' +
-          '<button class="ds-btn ds-btn--ghost ds-btn--sm" data-act="toggle-extra" type="button">Ghi chú / sai lệch</button>' +
-          '<button class="ds-btn ds-btn--ghost ds-btn--sm" data-act="fail" type="button">Giao thất bại</button>' +
+        '<div class="dlf__bar">' +
+          '<button class="ds-btn ds-btn--primary" data-act="confirm" type="button"' +
+            (isLocked ? ' disabled title="Phiếu đã khoá (sang ngày mới)"' : '') +
+          '>' + (isConfirmedBy && !isLocked ? 'Lưu chỉnh sửa' : 'Xác nhận giao') + '</button>' +
         '</div>' +
-        extrasHtml;
+        '<details class="dlf__more">' +
+          '<summary>Chi tiết giao hàng</summary>' +
+          '<div class="ds-field ds-mt-2">' +
+            '<label class="ds-label" for="dl-note">Ghi chú</label>' +
+            '<input class="ds-input" id="dl-note" type="text" placeholder="Không bắt buộc" value="' +
+              esc(detail.note || '') + '">' +
+          '</div>' +
+          '<div class="ds-section__title">Số lượng theo món</div>' +
+          itemsHtml +
+          historyHtml +
+        '</details>';
     }
 
     /* ═══════════════════════════════════════════════════════════════════
@@ -728,12 +783,17 @@
 
         lostEl.textContent = window.Drv.num(calc.lost);
         if (dotEl) {
-          dotEl.className = 'kf__dot ' + (
-            calc.status === 'OK' ? 'kf__dot--ok'
-              : calc.status === 'LOST' ? 'kf__dot--lost'
-              : 'kf__dot--anomaly'
+          dotEl.className = 'dlf__dot ' + (
+            calc.status === 'OK' ? 'dlf__dot--ok'
+              : calc.status === 'LOST' ? 'dlf__dot--lost'
+              : 'dlf__dot--anomaly'
           );
         }
+        // Đánh dấu ô còn trống (viền đậm hơn) để tài xế biết cần điền.
+        [deliverEl, retEl, fullEl].forEach(function (el) {
+          if (!el || el.disabled) return;
+          el.classList.toggle('is-empty', el.value === '');
+        });
         var hint = '';
         if (calc.status === 'ANOMALY') hint = 'Số liệu bất thường — kiểm tra lại số đếm.';
         else if (R > N) hint = 'Thu về nhiều hơn số khách đang giữ.';
@@ -806,12 +866,6 @@
         var cashEl = panel.querySelector('#dl-cash-amount');
 
         try {
-          if (act === 'toggle-extra') {
-            var extras = panel.querySelector('[data-extras]');
-            if (extras) extras.classList.toggle('is-open');
-            return;
-          }
-
           // ── XÁC NHẬN GIAO (1 nút gộp) ──────────────────────────────
           // Lưu vỏ giao/thu → nhận tiền mặt (nếu có) → ghi kiểm đếm vỏ →
           // xác nhận giao. Mỗi bước lỗi KHÔNG chặn bước xác nhận chính.
@@ -907,40 +961,6 @@
 
             // Mở hóa đơn của đơn vừa giao (giống nút "Xem" ở Bán hàng).
             if (saleId) openInvoiceForSale(saleId);
-            return;
-          }
-
-          if (act === 'fail') {
-            if (!noteEl) return;
-            var reason = noteEl.value.trim();
-            if (!reason) {
-              window.Drv.toast('Vui lòng nhập lý do thất bại ở ô ghi chú', 'warning');
-              noteEl.focus();
-              return;
-            }
-            await window.Drv.api.patch('/api/driver/deliveries/' + deliveryId + '/status', {
-              status: 'FAILED', failureReason: reason, note: reason
-            });
-            window.Drv.toast('Đã ghi nhận giao thất bại', 'warning');
-            closePanel();
-            await reloadDeliveries();
-            return;
-          }
-
-          if (act === 'save-disc') {
-            var dMissing = panel.querySelector('[data-disc="missing"]');
-            var dExcess = panel.querySelector('[data-disc="excess"]');
-            var dDamaged = panel.querySelector('[data-disc="damaged"]');
-            if (!dMissing || !dExcess || !dDamaged) return;
-            await window.Drv.api.post('/api/driver/deliveries/' + deliveryId + '/discrepancy', {
-              missingLiters: parseFloat(dMissing.value) || 0,
-              excessLiters: parseFloat(dExcess.value) || 0,
-              damagedLiters: parseFloat(dDamaged.value) || 0,
-              note: noteEl ? noteEl.value.trim() : ''
-            });
-            window.Drv.toast('Đã ghi nhận sai lệch', 'warning');
-            closePanel();
-            await reloadDeliveries();
             return;
           }
         } catch (err) {
