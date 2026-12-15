@@ -15,6 +15,7 @@ const db = require('../../database');
 const logger = require('../../src/utils/logger');
 const DeliveryService = require('../../src/services/DeliveryService');
 const KegReceiptService = require('../../src/services/KegReceiptService');
+const KegReconciliationService = require('../../src/services/KegReconciliationService');
 const DriverSalaryCalculator = require('../../src/services/DriverSalaryCalculator');
 const DriverStaffService = require('../../src/services/DriverStaffService');
 const DriverAttendanceService = require('../../src/services/DriverAttendanceService');
@@ -1418,6 +1419,84 @@ router.post('/deliveries/:id/kegs', requireDriver, (req, res) => {
   } catch (err) {
     logger.error('[driver] update kegs error', { error: err.message });
     res.status(500).json({ error: 'Lỗi khi cập nhật số vỏ: ' + err.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// KIỂM ĐẾM VỎ TẠI KHÁCH (đối soát thất lạc) — 2026-12-15
+// ═══════════════════════════════════════════════════════════════════════════
+
+// GET /api/driver/deliveries/:id/keg-recon
+// Số liệu tự động (N = vỏ khách đang chịu, G = vỏ giao theo hóa đơn) để
+// hiển thị trước khi tài xế nhập T (tồn nguyên) và R (vỏ rỗng thu hồi).
+router.get('/deliveries/:id/keg-recon', requireDriver, (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID đơn giao không hợp lệ' });
+
+    const ctx = KegReconciliationService.getContext(id, req.user.username);
+    if (!ctx) return res.status(404).json({ error: 'Không tìm thấy đơn giao' });
+    res.json(ctx);
+  } catch (err) {
+    logger.error('[driver] keg recon context error', { error: err.message });
+    res.status(500).json({ error: 'Lỗi khi tải dữ liệu kiểm đếm vỏ' });
+  }
+});
+
+// POST /api/driver/deliveries/:id/keg-recon
+// Tài xế ghi kiểm đếm vỏ: { returnedEmpty, fullInStock, note, clientToken }
+router.post('/deliveries/:id/keg-recon', requireDriver, (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    if (!id) return res.status(400).json({ error: 'ID đơn giao không hợp lệ' });
+
+    const body = req.body || {};
+    const result = KegReconciliationService.createReconciliation({
+      deliveryId: id,
+      returnedEmpty: body.returnedEmpty,
+      fullInStock: body.fullInStock,
+      note: body.note,
+      clientToken: body.clientToken,
+      driverUsername: req.user.username,
+      req,
+    });
+
+    if (!result.success) {
+      const status =
+        result.code === 'ALREADY_RECONCILED' ? 409 :
+        result.code === 'NOT_FOUND' ? 404 : 400;
+      return res.status(status).json({ error: result.error, code: result.code });
+    }
+
+    if (!result.duplicate) {
+      try {
+        const socketServer = require('../../src/socket/socketServer');
+        socketServer.emitCustomerUpdated({ id: result.data.customer_id });
+      } catch (_) {
+        /* socket fail-open */
+      }
+    }
+
+    res.status(result.duplicate ? 200 : 201).json(result);
+  } catch (err) {
+    logger.error('[driver] keg recon create error', { error: err.message });
+    res.status(500).json({ error: 'Lỗi khi lưu kiểm đếm vỏ: ' + err.message });
+  }
+});
+
+// GET /api/driver/keg-reconciliations?customerId=... | (mặc định: của tài xế)
+// Lịch sử kiểm đếm vỏ để đối chiếu với khách (KHÔNG cộng dồn lũy kế).
+router.get('/keg-reconciliations', requireDriver, (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 50;
+    const customerId = parseInt(req.query.customerId);
+    const rows = customerId
+      ? KegReconciliationService.listByCustomer(customerId, limit)
+      : KegReconciliationService.listByDriver(req.user.username, limit);
+    res.json({ reconciliations: rows });
+  } catch (err) {
+    logger.error('[driver] keg reconciliations list error', { error: err.message });
+    res.status(500).json({ error: 'Lỗi khi tải lịch sử kiểm đếm vỏ' });
   }
 });
 

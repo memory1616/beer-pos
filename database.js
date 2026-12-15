@@ -145,7 +145,7 @@ try {
   }
 
   // Run driver portal migration (idempotent, chạy độc lập version gate)
-  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration, runPurgeOrphanNotificationJobsMigration, runBackfillRewardDeductionMigration, runPhase2kNotificationJobColumnsMigration, runAddMappingIdToCustomerGroupsMigration, runBackfillPhase2kNotificationJobEventDataMigration, runStaffBankPayoutMigration } = require('./database/migration');
+  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration, runPurgeOrphanNotificationJobsMigration, runBackfillRewardDeductionMigration, runPhase2kNotificationJobColumnsMigration, runAddMappingIdToCustomerGroupsMigration, runBackfillPhase2kNotificationJobEventDataMigration, runStaffBankPayoutMigration, runKegReconciliationMigration } = require('./database/migration');
   const driverResult = runDriverPortalMigration(db);
   if (driverResult.success) {
     logger.log('[MIGRATION] Driver portal schema ready');
@@ -391,6 +391,14 @@ try {
     logger.log('[MIGRATION] purchase_items indexes ready');
   } catch (e) {
     logger.error('[MIGRATION] purchase_items indexes error:', e.message);
+  }
+
+  // Run keg reconciliation migration (079) — kiểm đếm vỏ tại khách khi giao
+  // - Bảng `keg_reconciliations` (1 phiếu/hóa đơn đối soát 1 lần, bất biến)
+  // - LOST = N - R - T; KHÔNG cộng dồn lũy kế; chống double-submit bằng token
+  const kegReconResult = runKegReconciliationMigration(db);
+  if (kegReconResult.success) {
+    logger.log('[MIGRATION] Keg reconciliation schema ready');
   }
 } catch (error) {
   logger.error('[MIGRATION] Migration error:', error.message);

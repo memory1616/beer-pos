@@ -18,6 +18,102 @@
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
+  <style>
+    /* ── Kiểm đếm vỏ (đối soát thất lạc) ────────────────────────────────
+       Chrome kín đáo: nền trung tính của design system, 1 accent duy nhất
+       (vàng bia) cho con số chính. Màu ngữ nghĩa chỉ nằm ở chấm trạng thái. */
+    .kf { margin-top: var(--ds-s-3); }
+    .kf__head {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 8px;
+      font-size: var(--ds-f-xs); font-weight: 600;
+      color: var(--ds-text-2);
+    }
+    .kf__head .ico { width: 16px; height: 16px; }
+
+    /* Dòng số: nhãn trái, số phải, chữ số đều cột. */
+    .kf__row {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 8px; padding: 6px 0;
+      font-size: var(--ds-f-sm);
+    }
+    .kf__row + .kf__row { border-top: 1px solid rgba(255, 255, 255, .05); }
+    .kf__label { color: var(--ds-text-2); }
+    .kf__value {
+      font-variant-numeric: tabular-nums;
+      font-weight: 500; color: var(--ds-text-1);
+    }
+    .kf__value--in { color: var(--ds-text-1); }
+
+    /* Đường vỏ: Giao đi → Thu về → Tồn khách (dấu hiệu riêng của sản phẩm). */
+    .kf__flow {
+      display: flex; align-items: center; gap: 4px;
+      margin: 4px 0 8px;
+      font-size: var(--ds-f-xs); color: var(--ds-text-3);
+    }
+    .kf__flow-arrow { opacity: .5; }
+
+    /* Hai ô nhập cùng kích thước, nhãn thường (không viết hoa). */
+    .kf__inputs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-s-2); }
+    .kf__field { margin: 0; }
+    .kf__field-label {
+      display: block; margin-bottom: 4px;
+      font-size: var(--ds-f-xs); font-weight: 500;
+      color: var(--ds-text-2);
+    }
+    .kf__opt { color: var(--ds-text-3); font-weight: 400; }
+    .kf__input {
+      width: 100%; min-height: var(--ds-touch);
+      padding: 8px 12px;
+      text-align: center;
+      font-size: var(--ds-f-md); font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ds-text-1);
+      background: var(--ds-surface-1);
+      border: 1px solid var(--ds-line-strong);
+      border-radius: var(--ds-r-sm);
+    }
+    .kf__input:focus {
+      outline: none;
+      border-color: var(--ds-brand-500);
+      box-shadow: 0 0 0 3px rgba(252, 213, 53, .16);
+    }
+
+    /* Kết quả: con số được chăm sóc nhất màn hình. */
+    .kf__result {
+      display: flex; align-items: baseline; justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px; padding: 12px 0 0;
+      border-top: 1px solid var(--ds-line);
+    }
+    .kf__result-label { font-size: var(--ds-f-sm); color: var(--ds-text-2); }
+    .kf__result-figure {
+      display: inline-flex; align-items: baseline; gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kf__result-value {
+      font-size: var(--ds-f-lg); font-weight: 600;
+      color: var(--ds-brand-500);
+    }
+    .kf__result-unit { font-size: var(--ds-f-xs); color: var(--ds-text-3); }
+    .kf__dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--ds-text-3);
+    }
+    .kf__dot--ok      { background: var(--ds-ok); }
+    .kf__dot--lost    { background: var(--ds-danger); }
+    .kf__dot--anomaly { background: var(--ds-warn); }
+    .kf__hint {
+      margin-top: 4px;
+      font-size: var(--ds-f-xs); color: var(--ds-text-2);
+    }
+    .kf__hint:empty { display: none; }
+    .kf__locked { font-size: var(--ds-f-xs); color: var(--ds-text-3); }
+
+    /* Panel gọn: ẩn phần không cần trên màn hình giao hàng thường. */
+    .dl-extra { display: none; }
+    .dl-extra.is-open { display: block; }
+  </style>
 </head>
 <body class="ds-app">
 
@@ -422,42 +518,107 @@
     /* ═══════════════════════════════════════════════════════════════════
      * Panel giao hàng nội tuyến
      * ═══════════════════════════════════════════════════════════════════ */
-    function buildPanel(detail) {
+    function buildPanel(detail, recon) {
       var items = detail.items || [];
       var events = detail.events || [];
+      recon = recon || {};
 
       // ── PHIẾU ĐÃ KHOÁ (sang ngày mới) ────────────────────────────────
-      // ĐỔI QUY TẮC 2026-12-03: KHÔNG khoá mỗi khi bấm "Xác nhận giao".
-      // Phiếu chỉ bị khoá khi SANG NGÀY MỚI (đã đóng dấu đối soát) →
-      // tài xế vẫn chỉnh được số liệu trong ngày giao.
-      // `detail.is_locked` do API tính (SSOT: DeliveryService.getLockState).
       var isReconciled = !!(detail.reconciled_at && String(detail.reconciled_at).trim());
       var isConfirmedBy = !!(detail.confirmed_by && String(detail.confirmed_by).trim());
       var isLocked = detail.is_locked === undefined
         ? (isReconciled || isConfirmedBy)
         : !!detail.is_locked;
       var lockNotice = isLocked
-        ? '<div class="ds-keg-note" style="margin-bottom:10px">' +
+        ? '<div class="ds-keg-note">' +
             '<svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> <strong>Phiếu đã khoá</strong>' +
             (detail.lock_reason === 'DAY_ROLLOVER' && detail.lock_delivery_date
               ? ' · Ngày giao ' + esc(detail.lock_delivery_date) + ' đã sang ngày mới'
               : '') +
-            (detail.reconciled_at
-              ? ' · Đã đối soát lúc ' + esc(detail.reconciled_at)
-              : '') +
-            (detail.confirmed_by
-              ? ' · Người xác nhận: ' + esc(detail.confirmed_by)
-              : '') +
-            ' — không thể sửa. Liên hệ quản lý nếu cần điều chỉnh.' +
+            ' — liên hệ quản lý nếu cần điều chỉnh.' +
           '</div>'
         : (isConfirmedBy
-          ? '<div class="ds-keg-note" style="margin-bottom:10px">' +
+          ? '<div class="ds-keg-note">' +
               '<svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> ' +
-              '<strong>Đã xác nhận giao</strong> · Người xác nhận: ' + esc(detail.confirmed_by) +
-              ' — vẫn chỉnh được trong ngày giao. Sang ngày mới số liệu sẽ khoá.' +
+              'Đã xác nhận giao bởi ' + esc(detail.confirmed_by) + ' · vẫn sửa được trong ngày' +
             '</div>'
           : '');
 
+      // ── Số liệu tự động ─────────────────────────────────────────────
+      var N = parseInt(
+        recon.holding_before !== undefined ? recon.holding_before : (detail.customer_keg_balance || 0),
+        10
+      );
+      var G = parseInt(
+        recon.delivered_kegs !== undefined ? recon.delivered_kegs : (detail.sale_deliver_kegs || 0),
+        10
+      );
+      var R = parseInt(detail.collected_kegs || detail.sale_return_kegs || 0, 10);
+      var existing = recon.already_reconciled ? recon.existing : null;
+      var T = existing ? parseInt(existing.full_in_stock || 0, 10) : '';
+
+      // ── Khối vỏ: 3 số (giao đi / thu về / tồn khách) + kết quả ───────
+      var kegHtml =
+        '<div class="kf" data-kr-box>' +
+          '<div class="kf__head"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Vỏ</div>' +
+          '<div class="kf__row">' +
+            '<span class="kf__label">Vỏ khách đang giữ</span>' +
+            '<span class="kf__value" data-kr="N">' + window.Drv.num(N) + '</span>' +
+          '</div>' +
+          '<div class="kf__flow">' +
+            '<span>Giao đi</span><span class="kf__flow-arrow">→</span>' +
+            '<span>Thu về</span><span class="kf__flow-arrow">→</span>' +
+            '<span>Tồn khách</span>' +
+          '</div>' +
+          '<div class="kf__inputs">' +
+            '<div class="kf__field">' +
+              '<label class="kf__field-label" for="kr-deliver">Giao đi</label>' +
+              '<input class="kf__input" id="kr-deliver" type="number" inputmode="numeric" min="0" step="1" value="' + G + '"' +
+                (existing ? ' disabled' : '') + '>' +
+            '</div>' +
+            '<div class="kf__field">' +
+              '<label class="kf__field-label" for="kr-returned">Thu về</label>' +
+              '<input class="kf__input" id="kr-returned" type="number" inputmode="numeric" min="0" step="1" value="' + R + '"' +
+                (existing ? ' disabled' : '') + '>' +
+            '</div>' +
+            '<div class="kf__field">' +
+              '<label class="kf__field-label" for="kr-full">Tồn kho khách' +
+                (existing || recon.full_in_stock_required ? '' : ' <span class="kf__opt">(tuỳ chọn)</span>') +
+              '</label>' +
+              '<input class="kf__input" id="kr-full" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="' + T + '"' +
+                (existing ? ' disabled' : '') + '>' +
+            '</div>' +
+          '</div>' +
+          '<div class="kf__result" data-kr-result>' +
+            '<span class="kf__result-label">Thất lạc</span>' +
+            '<span class="kf__result-figure">' +
+              '<span class="kf__dot" data-kr-dot></span>' +
+              '<span class="kf__result-value" data-kr-lost>0</span>' +
+              '<span class="kf__result-unit">vỏ</span>' +
+            '</span>' +
+          '</div>' +
+          '<div class="kf__hint" data-kr-hint></div>' +
+          (existing
+            ? '<div class="kf__locked">Đã kiểm đếm lúc ' + esc(existing.created_at || '') + ' — không nhập lại</div>'
+            : '') +
+        '</div>';
+
+      // ── Tiền mặt nhận tại điểm giao ─────────────────────────────────
+      var cashHtml =
+        '<div class="kf" data-cash-box>' +
+          '<div class="kf__head"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Tiền mặt</div>' +
+          '<div class="kf__row">' +
+            '<span class="kf__label">Công nợ khách</span>' +
+            '<span class="kf__value">' + window.Drv.num(detail.debt_balance || 0) + 'đ</span>' +
+          '</div>' +
+          '<div class="kf__field">' +
+            '<label class="kf__field-label" for="dl-cash-amount">Số tiền mặt nhận</label>' +
+            '<input class="kf__input" id="dl-cash-amount" type="text" inputmode="numeric" ' +
+              'data-cash-amount placeholder="0">' +
+          '</div>' +
+        '</div>';
+
+      // ── Chi tiết hiếm dùng (mở khi cần) ─────────────────────────────
       var itemsHtml = '<div class="ds-section__title">Số lượng giao</div>' +
         (items.length
           ? '<div class="ds-dl-list">' + items.map(function (it) {
@@ -475,88 +636,117 @@
             }).join('') + '</div>'
           : '<div class="ds-muted" style="font-size:var(--ds-f-sm)">Không có chi tiết sản phẩm</div>');
 
-      // ── Thu tiền mặt tại điểm giao ───────────────────────────────────────
-      // Khách trả tiền mặt → tài xế nhận & xác nhận → ghi vào sổ công nợ.
-      // Số tiền nhận được tính vào "tiền mặt cần nộp cuối ngày".
-      var cashHtml =
-        '<div class="ds-kegs ds-mt-3" data-cash-box>' +
-          '<div class="ds-section__title"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Thu tiền mặt</div>' +
-          '<div class="ds-keg-note">Công nợ hiện tại của khách: <strong>' +
-            window.Drv.num(detail.debt_balance || 0) + 'đ</strong></div>' +
-          '<div class="ds-field ds-mt-2">' +
-            '<label class="ds-label" for="dl-cash-amount">Số tiền mặt nhận (đ)</label>' +
-            // type="text" + format dấu chấm khi gõ (1.000.000) → tài xế đọc
-            // khỏi nhầm số tiền. Giá trị gửi API đã parse lại bằng Drv.parseAmount.
-            '<input class="ds-input" id="dl-cash-amount" type="text" inputmode="numeric" ' +
-              'data-cash-amount placeholder="0">' +
+      var extrasHtml =
+        '<div class="dl-extra" data-extras>' +
+          itemsHtml +
+          '<div class="ds-field ds-mt-3">' +
+            '<label class="ds-label" for="dl-note">Ghi chú</label>' +
+            '<input class="ds-input" id="dl-note" type="text" placeholder="Không bắt buộc" value="' +
+              esc(detail.note || '') + '">' +
           '</div>' +
-          '<button class="ds-btn ds-btn--primary ds-btn--sm ds-mt-2" data-act="cash" type="button"' +
-            (detail.customer_id ? '' : ' disabled title="Đơn không có khách hàng"') +
-          '>Nhận tiền mặt & ghi công nợ</button>' +
+          '<div class="ds-disc">' +
+            '<div class="ds-field"><label class="ds-label">Thiếu (lít)</label>' +
+              '<input class="ds-input" data-disc="missing" type="number" inputmode="numeric" min="0" value="0"></div>' +
+            '<div class="ds-field"><label class="ds-label">Thừa (lít)</label>' +
+              '<input class="ds-input" data-disc="excess" type="number" inputmode="numeric" min="0" value="0"></div>' +
+            '<div class="ds-field"><label class="ds-label">Hư hỏng (lít)</label>' +
+              '<input class="ds-input" data-disc="damaged" type="number" inputmode="numeric" min="0" value="0"></div>' +
+            '<button class="ds-btn ds-btn--sm" data-act="save-disc" type="button">Lưu sai lệch</button>' +
+          '</div>' +
+          (events.length
+            ? '<div class="ds-section__title">Lịch sử</div>' +
+              '<div class="ds-dl-list">' + events.slice(0, 5).map(function (e) {
+                return '<div class="ds-history">' +
+                  '<span>' + esc(eventLabel(e.event_type)) +
+                    (e.to_status ? ' → ' + esc(statusLabel(e.to_status)) : '') + '</span>' +
+                  '<span>' + esc(e.actor_username || '') + '</span>' +
+                '</div>';
+              }).join('') + '</div>'
+            : '') +
         '</div>';
 
-      var historyHtml = events.length
-        ? '<div class="ds-section__title">Lịch sử</div>' +
-          '<div class="ds-dl-list">' + events.slice(0, 5).map(function (e) {
-            return '<div class="ds-history">' +
-              '<span>' + esc(eventLabel(e.event_type)) +
-                (e.to_status ? ' → ' + esc(statusLabel(e.to_status)) : '') + '</span>' +
-              '<span>' + esc(e.actor_username || '') + '</span>' +
-            '</div>';
-          }).join('') + '</div>'
-        : '';
-
       return lockNotice +
-        itemsHtml +
-        '<div class="ds-kegs ds-mt-3">' +
-          '<div class="ds-field">' +
-            '<label class="ds-label" for="dl-keg-deliver"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Vỏ giao đi</label>' +
-            '<input class="ds-input" id="dl-keg-deliver" type="number" inputmode="numeric" min="0" value="' +
-              (detail.sale_deliver_kegs || 0) + '">' +
-          '</div>' +
-          '<div class="ds-field">' +
-            '<label class="ds-label" for="dl-kegs"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Vỏ thu về</label>' +
-            '<input class="ds-input" id="dl-kegs" type="number" inputmode="numeric" min="0" value="' +
-              (detail.collected_kegs || detail.sale_return_kegs || 0) + '">' +
-          '</div>' +
-        '</div>' +
-        '<div class="ds-keg-note">Tồn vỏ khách hiện có: <strong>' +
-          window.Drv.num(detail.customer_keg_balance || 0) + '</strong> vỏ' +
-          (detail.sale_deliver_kegs
-            ? ' · Đơn này giao đi <strong>' + window.Drv.num(detail.sale_deliver_kegs) + '</strong> vỏ'
-            : '') +
-        '</div>' +
-        '<div class="ds-field ds-mt-3">' +
-          '<label class="ds-label" for="dl-note">Ghi chú / lý do thất bại</label>' +
-          '<input class="ds-input" id="dl-note" type="text" placeholder="Không bắt buộc" value="' +
-            esc(detail.note || '') + '">' +
-        '</div>' +
-        '<div class="ds-disc">' +
-          '<div class="ds-field"><label class="ds-label">Thiếu (lít)</label>' +
-            '<input class="ds-input" data-disc="missing" type="number" inputmode="numeric" min="0" value="0"></div>' +
-          '<div class="ds-field"><label class="ds-label">Thừa (lít)</label>' +
-            '<input class="ds-input" data-disc="excess" type="number" inputmode="numeric" min="0" value="0"></div>' +
-          '<div class="ds-field"><label class="ds-label">Hư hỏng (lít)</label>' +
-            '<input class="ds-input" data-disc="damaged" type="number" inputmode="numeric" min="0" value="0"></div>' +
-          '<button class="ds-btn ds-btn--danger ds-btn--sm" data-act="save-disc" type="button">Lưu sai lệch</button>' +
-        '</div>' +
+        kegHtml +
         cashHtml +
-        '<div class="ds-btn-row ds-mt-3">' +
-          '<button class="ds-btn ds-btn--ghost" data-act="start" type="button">Bắt đầu giao</button>' +
-          '<button class="ds-btn ds-btn--success" data-act="confirm" type="button"' +
-            (isLocked ? ' disabled title="Phiếu đã khoá (sang ngày mới) — chỉ quản lý mới sửa được"' : '') +
-          '>' + (isConfirmedBy && !isLocked ? 'Lưu chỉnh sửa' : 'Xác nhận giao') + '</button>' +
-        '</div>' +
+        '<button class="ds-btn ds-btn--primary ds-btn--block ds-mt-3" data-act="confirm" type="button"' +
+          (isLocked ? ' disabled title="Phiếu đã khoá (sang ngày mới)"' : '') +
+        '>' + (isConfirmedBy && !isLocked ? 'Lưu chỉnh sửa' : 'Xác nhận giao') + '</button>' +
         '<div class="ds-btn-row ds-mt-2">' +
-          '<button class="ds-btn ds-btn--warn" data-act="fail" type="button">Giao thất bại</button>' +
-          '<button class="ds-btn ds-btn--danger" data-act="disc" type="button"' +
-            (isLocked ? ' disabled title="Phiếu đã khoá (sang ngày mới) — chỉ quản lý mới sửa được"' : '') +
-          '>Có sai lệch</button>' +
+          '<button class="ds-btn ds-btn--ghost ds-btn--sm" data-act="toggle-extra" type="button">Ghi chú / sai lệch</button>' +
+          '<button class="ds-btn ds-btn--ghost ds-btn--sm" data-act="fail" type="button">Giao thất bại</button>' +
         '</div>' +
-        historyHtml;
+        extrasHtml;
     }
 
-    function bindPanel(panel, deliveryId, card, saleId, detail) {
+    /* ═══════════════════════════════════════════════════════════════════
+     * VỎ TẠI KHÁCH — tính thất lạc ngay khi tài xế gõ
+     * ─────────────────────────────────────────────────────────────────
+     * Vỏ khách đang giữ (N) · Giao đi (G) · Thu về (R) · Tồn kho khách (T)
+     * Thất lạc = (N + G - R) - (T + G) = N - R - T
+     *
+     * KHÔNG cộng dồn lũy kế: mỗi chuyến là một phép tính độc lập.
+     * ═══════════════════════════════════════════════════════════════════ */
+    function kegReconToken() {
+      try {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      } catch (_) {}
+      return 'kr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10);
+    }
+
+    /** Kết quả tạm tính ngay khi tài xế gõ (giống công thức backend). */
+    function kegReconCalc(N, G, R, T) {
+      var totalAfter = N + G - R;
+      var fullAfter = T + G;
+      var lost = totalAfter - fullAfter;
+      var status = lost < 0 ? 'ANOMALY' : (lost > 0 ? 'LOST' : 'OK');
+      return { totalAfter: totalAfter, fullAfter: fullAfter, lost: lost, status: status };
+    }
+
+    function bindKegRecon(panel, deliveryId, recon) {
+      if (!recon) return;
+      // Cờ bắt buộc nhập tồn kho khách (hiện tại 0 = tuỳ chọn).
+      panel.dataset.fullRequired = recon.full_in_stock_required ? '1' : '0';
+      var N = parseInt(recon.holding_before || 0, 10);
+      var fullEl = panel.querySelector('#kr-full');
+      var retEl = panel.querySelector('#kr-returned');
+      var deliverEl = panel.querySelector('#kr-deliver');
+      var lostEl = panel.querySelector('[data-kr-lost]');
+      var dotEl = panel.querySelector('[data-kr-dot]');
+      var hintEl = panel.querySelector('[data-kr-hint]');
+      if (!fullEl || !retEl || !lostEl) return;
+
+      function read(el) {
+        var v = el ? parseInt(el.value, 10) : 0;
+        return isNaN(v) || v < 0 ? 0 : v;
+      }
+
+      function recompute() {
+        var G = read(deliverEl);
+        var R = read(retEl);
+        var T = read(fullEl);
+        var calc = kegReconCalc(N, G, R, T);
+
+        lostEl.textContent = window.Drv.num(calc.lost);
+        if (dotEl) {
+          dotEl.className = 'kf__dot ' + (
+            calc.status === 'OK' ? 'kf__dot--ok'
+              : calc.status === 'LOST' ? 'kf__dot--lost'
+              : 'kf__dot--anomaly'
+          );
+        }
+        var hint = '';
+        if (calc.status === 'ANOMALY') hint = 'Số liệu bất thường — kiểm tra lại số đếm.';
+        else if (R > N) hint = 'Thu về nhiều hơn số khách đang giữ.';
+        else if (T > N) hint = 'Tồn kho khách nhiều hơn số khách đang giữ.';
+        if (hintEl) hintEl.textContent = hint;
+      }
+      [fullEl, retEl, deliverEl].forEach(function (el) {
+        if (el) el.addEventListener('input', recompute);
+      });
+      recompute();
+    }
+
+    function bindPanel(panel, deliveryId, card, saleId, detail, recon) {
       detail = detail || {};
       // panel là element CỐ ĐỊNH của card (chỉ innerHTML bị xoá khi đóng).
       // → Mỗi lần mở lại sẽ chồng thêm listener 'click', khiến bấm
@@ -612,54 +802,19 @@
         btn.disabled = true;
 
         // Query lại element: innerHTML của panel đã bị xoá khi đóng.
-        var kegsEl = panel.querySelector('#dl-kegs');
-        var kegDeliverEl = panel.querySelector('#dl-keg-deliver');
         var noteEl = panel.querySelector('#dl-note');
-        var discBox = panel.querySelector('.ds-disc');
         var cashEl = panel.querySelector('#dl-cash-amount');
 
         try {
-          if (act === 'disc') {
-            if (discBox) discBox.classList.add('is-open');
+          if (act === 'toggle-extra') {
+            var extras = panel.querySelector('[data-extras]');
+            if (extras) extras.classList.toggle('is-open');
             return;
           }
 
-          // ── Nhận tiền mặt tại điểm giao ───────────────────────────────────
-          if (act === 'cash') {
-            // Ô nhập đã format dấu chấm ("1.000.000") → phải parse lại,
-            // parseFloat("1.000.000") sẽ ra 1 (dấu chấm bị hiểu là thập phân).
-            var cashValue = cashEl ? window.Drv.parseAmount(cashEl.value) : 0;
-            if (cashValue <= 0) {
-              btn.disabled = false;
-              window.Drv.toast('Vui lòng nhập số tiền mặt', 'warning');
-              return;
-            }
-            var cashRes = await window.Drv.api.post('/api/driver/cash-collections', {
-              customerId: detail.customer_id,
-              amount: cashValue,
-              saleId: saleId,
-              deliveryId: deliveryId,
-              note: 'Thu tiền mặt tại điểm giao'
-            });
-            var appliedAmt = cashRes.appliedAmount || 0;
-            var creditAmt = cashRes.creditAmount || 0;
-            var cashMsg = 'Đã nhận ' + window.Drv.num(cashValue) + 'đ';
-            if (appliedAmt > 0) cashMsg += ' · gạch nợ ' + window.Drv.num(appliedAmt) + 'đ';
-            if (creditAmt > 0) cashMsg += ' · khách nộp trước ' + window.Drv.num(creditAmt) + 'đ';
-            window.Drv.toast(cashMsg, 'success');
-            if (cashEl) cashEl.value = '';
-            await reloadDeliveries();
-            return;
-          }
-
-          if (act === 'start') {
-            await window.Drv.api.patch('/api/driver/deliveries/' + deliveryId + '/status', { status: 'IN_PROGRESS' });
-            window.Drv.toast('Đã bắt đầu giao', 'success');
-            closePanel();
-            await reloadDeliveries();
-            return;
-          }
-
+          // ── XÁC NHẬN GIAO (1 nút gộp) ──────────────────────────────
+          // Lưu vỏ giao/thu → nhận tiền mặt (nếu có) → ghi kiểm đếm vỏ →
+          // xác nhận giao. Mỗi bước lỗi KHÔNG chặn bước xác nhận chính.
           if (act === 'confirm') {
             var payloadItems = [];
             panel.querySelectorAll('[data-item-id]').forEach(function (el) {
@@ -668,12 +823,25 @@
                 deliveredQuantity: parseFloat(el.value) || 0
               });
             });
-            var deliverKegs = kegDeliverEl ? (parseInt(kegDeliverEl.value) || 0) : 0;
-            var returnedKegs = kegsEl ? (parseInt(kegsEl.value) || 0) : 0;
+            var deliverEl = panel.querySelector('#kr-deliver');
+            var returnEl = panel.querySelector('#kr-returned');
+            var fullEl = panel.querySelector('#kr-full');
+            var deliverKegs = deliverEl ? (parseInt(deliverEl.value, 10) || 0) : 0;
+            var returnedKegs = returnEl ? (parseInt(returnEl.value, 10) || 0) : 0;
+            var fullKegs = fullEl ? parseInt(fullEl.value, 10) : NaN;
+            var kegInputsOpen = !!(fullEl && !fullEl.disabled);
 
-            // Đồng bộ vỏ giao đi / vỏ thu về với đơn bán (màn Bán hàng) qua
-            // cùng nghiệp vụ modal giao/thu vỏ → tồn vỏ khách + keg_stats
-            // luôn khớp giữa 2 màn.
+            // Vỏ tồn kho khách: hiện tại TUỲ CHỌN (ô trống = 0), sau này bắt
+            // buộc khi server bật cờ `full_in_stock_required`.
+            if (kegInputsOpen && panel.dataset.fullRequired === '1' && (isNaN(fullKegs) || fullKegs < 0)) {
+              btn.disabled = false;
+              window.Drv.toast('Vui lòng nhập số vỏ tồn kho khách', 'warning');
+              fullEl.focus();
+              return;
+            }
+            if (kegInputsOpen && (isNaN(fullKegs) || fullKegs < 0)) fullKegs = 0;
+
+            // 1) Đồng bộ vỏ giao đi / thu về với đơn bán (màn Bán hàng).
             if (saleId) {
               try {
                 await window.Drv.api.post('/api/driver/sales/' + saleId + '/kegs', {
@@ -685,6 +853,44 @@
               }
             }
 
+            // 2) Nhận tiền mặt (nếu có nhập) → ghi sổ công nợ.
+            var cashValue = cashEl ? window.Drv.parseAmount(cashEl.value) : 0;
+            if (cashValue > 0 && detail.customer_id) {
+              try {
+                var cashRes = await window.Drv.api.post('/api/driver/cash-collections', {
+                  customerId: detail.customer_id,
+                  amount: cashValue,
+                  saleId: saleId,
+                  deliveryId: deliveryId,
+                  note: 'Thu tiền mặt tại điểm giao'
+                });
+                var cashMsg = 'Đã nhận ' + window.Drv.num(cashValue) + 'đ';
+                if (cashRes.appliedAmount > 0) cashMsg += ' · gạch nợ ' + window.Drv.num(cashRes.appliedAmount) + 'đ';
+                if (cashRes.creditAmount > 0) cashMsg += ' · khách nộp trước ' + window.Drv.num(cashRes.creditAmount) + 'đ';
+                window.Drv.toast(cashMsg, 'success');
+              } catch (cashErr) {
+                window.Drv.toast('Cảnh báo: chưa ghi được tiền mặt — ' + cashErr.message, 'error');
+              }
+            }
+
+            // 3) Ghi kiểm đếm vỏ (mỗi hóa đơn 1 lần).
+            if (kegInputsOpen) {
+              try {
+                var krRes = await window.Drv.api.post(
+                  '/api/driver/deliveries/' + deliveryId + '/keg-recon',
+                  { returnedEmpty: returnedKegs, fullInStock: fullKegs, clientToken: kegReconToken() }
+                );
+                var krData = krRes.data || {};
+                window.Drv.toast(
+                  'Thất lạc ' + window.Drv.num(krData.lost_kegs || 0) + ' vỏ',
+                  krData.status === 'ANOMALY' ? 'warning' : 'success'
+                );
+              } catch (krErr) {
+                window.Drv.toast('Cảnh báo: chưa lưu được kiểm đếm vỏ — ' + krErr.message, 'error');
+              }
+            }
+
+            // 4) Xác nhận giao (nguồn sự thật cho vỏ thu về / kho / công nợ đơn).
             var r = await window.Drv.api.post('/api/driver/deliveries/' + deliveryId + '/confirm', {
               items: payloadItems,
               collectedKegs: returnedKegs,
@@ -699,11 +905,8 @@
             closePanel();
             await reloadDeliveries();
 
-            // MỞ HÓA ĐƠN của đơn vừa giao — giống hệt bấm nút " Xem"
-            // ở tab ĐƠN GẦN ĐÂY (trang Bán hàng).
-            if (saleId) {
-              openInvoiceForSale(saleId);
-            }
+            // Mở hóa đơn của đơn vừa giao (giống nút "Xem" ở Bán hàng).
+            if (saleId) openInvoiceForSale(saleId);
             return;
           }
 
@@ -785,11 +988,18 @@
       panel.classList.add('is-loading');
       panel.innerHTML = '<div class="ds-loading">Đang tải…</div>';
 
-      var deliveryId, detail;
+      var deliveryId, detail, recon = null;
       try {
         var res = await window.Drv.api.post('/api/driver/deliveries', { saleId: c.sale_id });
         deliveryId = res.delivery && res.delivery.id;
         detail = await window.Drv.api.get('/api/driver/deliveries/' + deliveryId);
+        try {
+          recon = await window.Drv.api.get('/api/driver/deliveries/' + deliveryId + '/keg-recon');
+        } catch (reconErr) {
+          // Không chặn panel nếu số liệu kiểm đếm lỗi tải
+          console.error('[DELIVERY] keg-recon load error:', reconErr);
+          recon = null;
+        }
       } catch (err) {
         panel.classList.remove('is-loading');
         panel.innerHTML = '';
@@ -800,13 +1010,15 @@
       panel.classList.remove('is-loading');
       panel.classList.add('is-open');
       card.classList.add('is-open');
-      panel.innerHTML = buildPanel(detail);
-      bindPanel(panel, deliveryId, card, detail.sale_id || c.sale_id, detail);
+      panel.innerHTML = buildPanel(detail, recon);
+      bindPanel(panel, deliveryId, card, detail.sale_id || c.sale_id, detail, recon);
 
-      // Cuộn ô "Vỏ thu về" vào giữa khung nhìn khi mở panel.
+      bindKegRecon(panel, deliveryId, recon);
+
+      // Cuộn khối vỏ vào giữa khung nhìn khi mở panel.
       try {
         setTimeout(function () {
-          var kegEl = panel.querySelector('#dl-kegs');
+          var kegEl = panel.querySelector('#kr-returned');
           if (!kegEl) return;
           var navEl = document.querySelector('.ds-nav');
           var navH = navEl ? navEl.getBoundingClientRect().height : 0;

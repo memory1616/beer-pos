@@ -18,6 +18,7 @@ const path = require('path');
 const logger = require('../../src/utils/logger');
 const UserService = require('../../src/services/UserService');
 const DeliveryService = require('../../src/services/DeliveryService');
+const KegReconciliationService = require('../../src/services/KegReconciliationService');
 const { ROLE_ADMIN, ROLE_DRIVER } = require('../../middleware/permissions');
 
 // ── Chỉ ADMIN ──────────────────────────────────────────────────────────────
@@ -361,6 +362,56 @@ router.post('/deliveries/:id/reconcile', requireAdmin, (req, res) => {
   } catch (err) {
     logger.error('[admin/deliveries/reconcile] error', { error: err.message });
     res.status(500).json({ error: 'Lỗi khi đánh dấu đối soát: ' + err.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// KIỂM ĐẾM VỎ TẠI KHÁCH (đối soát thất lạc) — quản lý
+// ═══════════════════════════════════════════════════════════════════════════
+
+// GET /api/admin/keg-reconciliations?customerId=...&driver=...&limit=...
+// Lịch sử kiểm đếm vỏ (mỗi lần là bản ghi độc lập — KHÔNG cộng dồn lũy kế).
+router.get('/keg-reconciliations', requireAdmin, (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 50;
+    const customerId = parseInt(req.query.customerId);
+    const driver = req.query.driver ? String(req.query.driver) : null;
+    let rows;
+    if (customerId) rows = KegReconciliationService.listByCustomer(customerId, limit);
+    else if (driver) rows = KegReconciliationService.listByDriver(driver, limit);
+    else {
+      rows = db
+        .prepare('SELECT * FROM keg_reconciliations ORDER BY id DESC LIMIT ?')
+        .all(Math.min(200, Math.max(1, limit)))
+        .map((r) => ({ ...r }));
+    }
+    res.json({ reconciliations: rows });
+  } catch (err) {
+    logger.error('[admin/keg-recon] list error', { error: err.message });
+    res.status(500).json({ error: 'Lỗi khi tải lịch sử kiểm đếm vỏ' });
+  }
+});
+
+// POST /api/admin/keg-reconciliations/:id/adjust
+// Điều chỉnh chênh lệch (KHÔNG ghi đè số liệu gốc) — bắt buộc lý do.
+router.post('/keg-reconciliations/:id/adjust', requireAdmin, (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    if (!id || Number.isNaN(id)) {
+      return res.status(400).json({ error: 'ID đối soát không hợp lệ' });
+    }
+    const { adjustmentKegs, reason } = req.body || {};
+    const result = KegReconciliationService.adjustReconciliation(id, {
+      adjustmentKegs,
+      reason,
+      actor: req.user.username,
+      req,
+    });
+    if (!result.success) return res.status(400).json({ error: result.error });
+    res.json(result);
+  } catch (err) {
+    logger.error('[admin/keg-recon] adjust error', { error: err.message });
+    res.status(500).json({ error: 'Lỗi khi điều chỉnh: ' + err.message });
   }
 });
 

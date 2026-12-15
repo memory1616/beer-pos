@@ -1154,6 +1154,22 @@ function runStaffBankPayoutMigration(db) {
   }
 }
 
+// ── Đối soát vỏ tại khách khi giao hàng (079) ───────────────────────────────
+// Bảng `keg_reconciliations` — mỗi phiếu giao/hóa đơn đối soát vỏ 1 lần:
+//   LOST = N - R - T  (N: vỏ khách đang chịu, R: vỏ rỗng thu, T: vỏ nguyên tồn)
+// KHÔNG cộng dồn lũy kế; bản ghi bất biến, điều chỉnh bằng cột riêng.
+function runKegReconciliationMigration(db) {
+  try {
+    const migration = require('./migrations/079_keg_reconciliation');
+    migration.up(db);
+    log('[KEG_RECON] Migration 079 applied');
+    return { success: true };
+  } catch (e) {
+    log('[KEG_RECON] Migration error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1206,6 +1222,7 @@ module.exports = {
   runAddMappingIdToCustomerGroupsMigration,
   runBackfillPhase2kNotificationJobEventDataMigration,
   runStaffBankPayoutMigration,
+  runKegReconciliationMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,
