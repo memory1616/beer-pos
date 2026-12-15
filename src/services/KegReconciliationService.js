@@ -173,13 +173,19 @@ function createReconciliation(opts = {}) {
     return { success: false, code: 'NO_DRIVER', error: 'Thiếu thông tin tài xế' };
   }
 
+  // T = null: tài xế BỎ TRỐNG ô tồn kho khách → KHÔNG tính thất lạc
+  // (sẽ bắt buộc nhập ở giai đoạn sau, qua setting `keg_full_in_stock_required`).
   const R = toCount(opts.returnedEmpty);
   const T = toCount(opts.fullInStock);
+  const tBlank = opts.fullInStock === undefined || opts.fullInStock === null || opts.fullInStock === '';
   if (R === null) {
     return { success: false, code: 'INVALID_RETURNED', error: 'Số vỏ rỗng thu hồi phải là số nguyên không âm' };
   }
-  if (T === null) {
+  if (T === null && !tBlank) {
     return { success: false, code: 'INVALID_FULL', error: 'Số vỏ nguyên tồn kho phải là số nguyên không âm' };
+  }
+  if (T === null && isFullInStockRequired()) {
+    return { success: false, code: 'INVALID_FULL', error: 'Vui lòng nhập số vỏ tồn kho khách' };
   }
 
   try {
@@ -235,7 +241,8 @@ function createReconciliation(opts = {}) {
         err.code = 'RETURN_EXCEEDS_HOLDING';
         throw err;
       }
-      if (T > N) {
+      // T bỏ trống (null) → không xét ràng buộc tồn kho, không tính thất lạc.
+      if (T !== null && T > N) {
         const err = new Error(
           `Tồn vỏ nguyên (${T}) không thể vượt tổng vỏ khách đang chịu trách nhiệm (${N})`
         );
@@ -244,12 +251,22 @@ function createReconciliation(opts = {}) {
       }
 
       // ── 5. Tính toán ─────────────────────────────────────────────────────
-      const calc = computeReconciliation({
-        holdingBefore: N,
-        deliveredKegs: G,
-        returnedEmpty: R,
-        fullInStock: T,
-      });
+      // T bỏ trống → không đối soát thất lạc: lưu T=0, LOST=0, status OK nhưng
+      // đánh dấu note để phân biệt với trường hợp đếm được đúng 0 vỏ nguyên.
+      const counted = T !== null;
+      const Tvalue = counted ? T : 0;
+      const calc = counted
+        ? computeReconciliation({
+            holdingBefore: N,
+            deliveredKegs: G,
+            returnedEmpty: R,
+            fullInStock: Tvalue,
+          })
+        : { totalAfter: N + G - R, fullAfter: G, lostKegs: 0, status: STATUS.OK };
+      const noteText = [
+        opts.note ? String(opts.note).trim() : '',
+        counted ? '' : 'Chưa đếm tồn kho khách',
+      ].filter(Boolean).join(' · ');
 
       // ── 6. Ghi bản ghi (bất biến) ─────────────────────────────────────────
       const info = db
@@ -270,12 +287,12 @@ function createReconciliation(opts = {}) {
           N,
           G,
           R,
-          T,
+          Tvalue,
           calc.totalAfter,
           calc.fullAfter,
           calc.lostKegs,
           calc.status,
-          opts.note ? String(opts.note).slice(0, 1000) : null,
+          noteText ? noteText.slice(0, 1000) : null,
           clientToken,
           AuditService.businessTimestamp()
         );

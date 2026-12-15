@@ -827,12 +827,15 @@
       function recompute() {
         var G = read(deliverEl);
         var R = read(retEl);
+        // T bỏ trống → KHÔNG tính thất lạc (chưa đếm tồn kho khách).
+        var tFilled = !!(fullEl && fullEl.value !== '');
         var T = read(fullEl);
         var calc = kegReconCalc(N, G, R, T);
 
-        lostEl.textContent = window.Drv.num(calc.lost);
+        lostEl.textContent = tFilled ? window.Drv.num(calc.lost) : '—';
         if (dotEl) {
           dotEl.className = 'dlf__dot ' + (
+            !tFilled ? '' :
             calc.status === 'OK' ? 'dlf__dot--ok'
               : calc.status === 'LOST' ? 'dlf__dot--lost'
               : 'dlf__dot--anomaly'
@@ -844,12 +847,12 @@
           el.classList.toggle('is-empty', el.value === '');
         });
         var hint = '';
-        if (calc.status === 'ANOMALY') hint = 'Số liệu bất thường — kiểm tra lại số đếm.';
+        if (!tFilled) {
+          hint = 'Chưa đếm tồn kho khách — chưa tính thất lạc.';
+        } else if (calc.status === 'ANOMALY') hint = 'Số liệu bất thường — kiểm tra lại số đếm.';
         else if (R > N) hint = 'Thu về nhiều hơn số khách đang giữ.';
         else if (T > N) hint = 'Tồn kho khách nhiều hơn số khách đang giữ.';
-        else if (calc.status === 'LOST' && fullEl && fullEl.value === '') {
-          // T tuỳ chọn: bỏ trống nghĩa là "khách không còn vỏ nguyên nào".
-          // Nếu đó là lý do gây thất lạc, nhắc tài xế đếm lại kho khách.
+        else if (calc.status === 'LOST') {
           hint = 'Còn thất lạc ' + window.Drv.num(calc.lost) +
             ' vỏ — đếm lại tồn kho khách trước khi xác nhận.';
         }
@@ -940,15 +943,15 @@
             var fullKegs = fullEl ? parseInt(fullEl.value, 10) : NaN;
             var kegInputsOpen = !!(fullEl && !fullEl.disabled);
 
-            // Vỏ tồn kho khách: hiện tại TUỲ CHỌN (ô trống = 0), sau này bắt
-            // buộc khi server bật cờ `full_in_stock_required`.
+            // Vỏ tồn kho khách: hiện tại TUỲ CHỌN. Ô trống → không ghi đối soát,
+            // không tính thất lạc. Sau này bắt buộc khi server bật cờ
+            // `full_in_stock_required`.
             if (kegInputsOpen && panel.dataset.fullRequired === '1' && (isNaN(fullKegs) || fullKegs < 0)) {
               btn.disabled = false;
               window.Drv.toast('Vui lòng nhập số vỏ tồn kho khách', 'warning');
               fullEl.focus();
               return;
             }
-            if (kegInputsOpen && (isNaN(fullKegs) || fullKegs < 0)) fullKegs = 0;
 
             // 1) Đồng bộ vỏ giao đi / thu về với đơn bán (màn Bán hàng).
             if (saleId) {
@@ -983,7 +986,9 @@
             }
 
             // 3) Ghi kiểm đếm vỏ (mỗi hóa đơn 1 lần).
-            if (kegInputsOpen) {
+            //    Ô tồn kho khách bỏ trống → KHÔNG ghi, không tính thất lạc.
+            //    (Sau này bắt buộc nhập thì bật `full_in_stock_required`.)
+            if (kegInputsOpen && !isNaN(fullKegs) && fullKegs >= 0) {
               try {
                 var krRes = await window.Drv.api.post(
                   '/api/driver/deliveries/' + deliveryId + '/keg-recon',

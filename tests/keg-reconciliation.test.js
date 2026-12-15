@@ -214,6 +214,18 @@ describe('POST /api/driver/deliveries/:id/keg-recon', () => {
     expect(res.body.data.status).toBe('LOST');
   });
 
+  it('BỎ TRỐNG tồn kho → không tính thất lạc, ghi chú "Chưa đếm tồn kho khách"', async () => {
+    const { deliveryId, app } = setup(120, 30);
+    const res = await request(app)
+      .post(`/api/driver/deliveries/${deliveryId}/keg-recon`)
+      .send({ returnedEmpty: 100 });
+    expect(res.status).toBe(201);
+    createdRecons.push(res.body.data.id);
+    expect(res.body.data.lost_kegs).toBe(0);
+    expect(res.body.data.status).toBe('OK');
+    expect(res.body.data.note).toContain('Chưa đếm tồn kho khách');
+  });
+
   it('tồn nguyên bằng 0', async () => {
     const { deliveryId, app } = setup(100, 20);
     const res = await request(app)
