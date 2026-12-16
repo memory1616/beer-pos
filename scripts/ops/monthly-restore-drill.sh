@@ -42,12 +42,7 @@ alert() {
             log "WARN: webhook FAILED (kiem tra ALERT_WEBHOOK_URL)"
         fi
     else
-        local ALERT_JS="${APP_DIR:-/var/www/beer-pos}/scripts/ops/send-ops-alert.js"
-        if [ -f "$ALERT_JS" ] && node "$ALERT_JS" "$MSG" >> "$LOG" 2>&1; then
-            log "zalo alert sent OK"
-        else
-            log "chua gui duoc canh bao ra ngoai VPS"
-        fi
+        log "chua co nhom Zalo ca nhan de nhan canh bao (khong dung Zalo OA)"
     fi
 }
 

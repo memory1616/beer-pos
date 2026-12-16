@@ -6,6 +6,7 @@
 #   - Theo doi CA HAI: beer-pos (3000) va beerpos-zalo-gateway (3100)
 #   - Kiem HTTP health that (pm2 "online" van co the treo khong tra loi)
 #   - Canh bao (ALERT_WEBHOOK_URL) khi: restart, chet, health fail
+#   - Khong gui Zalo OA. Zalo dang dung la Zalo ca nhan theo khach.
 #   - Chong spam: chi canh bao lai sau COOLDOWN giay cho cung 1 su co
 #
 # Cron: */5 * * * *
@@ -54,16 +55,7 @@ alert() {
             log "  WARN: webhook FAILED"
         fi
     else
-        local ALERT_JS="${APP_DIR:-/var/www/beer-pos}/scripts/ops/send-ops-alert.js"
-        if [ -f "$ALERT_JS" ]; then
-            if node "$ALERT_JS" "$MSG" >> "$LOG" 2>&1; then
-                log "  zalo alert sent OK"
-            else
-                log "  WARN: zalo alert FAILED"
-            fi
-        else
-            log "  chua co kenh canh bao"
-        fi
+        log "  chua co nhom Zalo ca nhan de nhan canh bao (khong dung Zalo OA)"
     fi
 }
 
