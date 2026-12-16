@@ -121,3 +121,23 @@ describe('promotionCalc.getNextTierProgress', () => {
     expect(p.isSeparate).toBe(true);
   });
 });
+
+describe('promotionCalc ngưỡng tùy chỉnh', () => {
+  const stock = { lowThreshold: 300, lowReward: 20, highThreshold: 500, highReward: 40 };
+
+  test('350 vàng + 200 đen vẫn 40 vàng khi đọc đúng bốn số đang chạy', () => {
+    const calc = calculatePromotion(350, 200, stock);
+    expect(calc.yellowReward).toBe(40);
+    expect(calc.blackReward).toBe(0);
+  });
+
+  test('đổi ngưỡng thì 200 lít vàng ăn mốc cao', () => {
+    const calc = calculatePromotion(200, 0, {
+      lowThreshold: 100,
+      lowReward: 5,
+      highThreshold: 200,
+      highReward: 9,
+    });
+    expect(calc.yellowReward).toBe(9);
+  });
+});

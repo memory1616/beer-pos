@@ -45,8 +45,27 @@
 // CONSTANTS
 // ────────────────────────────────────────────────────────────
 
-const TIER_THRESHOLDS = [300, 500];
-const TIER_REWARDS = { 300: 20, 500: 40 };
+const DEFAULT_THRESHOLDS = {
+  lowThreshold: 300,
+  lowReward: 20,
+  highThreshold: 500,
+  highReward: 40,
+};
+const TIER_THRESHOLDS = [DEFAULT_THRESHOLDS.lowThreshold, DEFAULT_THRESHOLDS.highThreshold];
+const TIER_REWARDS = {
+  [DEFAULT_THRESHOLDS.lowThreshold]: DEFAULT_THRESHOLDS.lowReward,
+  [DEFAULT_THRESHOLDS.highThreshold]: DEFAULT_THRESHOLDS.highReward,
+};
+
+function resolveThresholds(input) {
+  const src = input || {};
+  return {
+    lowThreshold: src.lowThreshold == null ? DEFAULT_THRESHOLDS.lowThreshold : Number(src.lowThreshold),
+    lowReward: src.lowReward == null ? DEFAULT_THRESHOLDS.lowReward : Number(src.lowReward),
+    highThreshold: src.highThreshold == null ? DEFAULT_THRESHOLDS.highThreshold : Number(src.highThreshold),
+    highReward: src.highReward == null ? DEFAULT_THRESHOLDS.highReward : Number(src.highReward),
+  };
+}
 
 const REWARD_MODES = {
   NONE: 'NONE',
@@ -61,9 +80,10 @@ const REWARD_MODES = {
  * @param {number} volume - Sản lượng (yellow hoặc black)
  * @returns {number} 0, 20, hoặc 40
  */
-function tierReward(volume) {
-  if (volume >= 500) return TIER_REWARDS[500];
-  if (volume >= 300) return TIER_REWARDS[300];
+function tierReward(volume, thresholds) {
+  const t = resolveThresholds(thresholds);
+  if (volume >= t.highThreshold) return t.highReward;
+  if (volume >= t.lowThreshold) return t.lowReward;
   return 0;
 }
 
@@ -79,7 +99,8 @@ function tierReward(volume) {
  *   totalReward: number
  * }}
  */
-function calculatePromotion(yellowVolume, blackVolume) {
+function calculatePromotion(yellowVolume, blackVolume, thresholds) {
+  const t = resolveThresholds(thresholds);
   const y = Math.max(0, Number(yellowVolume) || 0);
   const b = Math.max(0, Number(blackVolume) || 0);
   const total = y + b;
@@ -91,7 +112,7 @@ function calculatePromotion(yellowVolume, blackVolume) {
 
   // TRƯỜNG HỢP A — Chỉ bia vàng
   if (y > 0 && b <= 0) {
-    const yReward = tierReward(y);
+    const yReward = tierReward(y, t);
     return {
       mode: REWARD_MODES.YELLOW_ONLY,
       yellowReward: yReward,
@@ -102,7 +123,7 @@ function calculatePromotion(yellowVolume, blackVolume) {
 
   // TRƯỜNG HỢP B — Chỉ bia đen
   if (b > 0 && y <= 0) {
-    const bReward = tierReward(b);
+    const bReward = tierReward(b, t);
     return {
       mode: REWARD_MODES.BLACK_ONLY,
       yellowReward: 0,
@@ -113,9 +134,9 @@ function calculatePromotion(yellowVolume, blackVolume) {
 
   // CÓ MUA CẢ HAI (y > 0 && b > 0)
   // C1 — Cả 2 đều ≥ 300L → tách riêng từng loại
-  if (y >= 300 && b >= 300) {
-    const yReward = tierReward(y);
-    const bReward = tierReward(b);
+  if (y >= t.lowThreshold && b >= t.lowThreshold) {
+    const yReward = tierReward(y, t);
+    const bReward = tierReward(b, t);
     return {
       mode: REWARD_MODES.SEPARATE,
       yellowReward: yReward,
@@ -130,15 +151,11 @@ function calculatePromotion(yellowVolume, blackVolume) {
   //         - Nếu tổng ≥ 500 và CHỈ 1 loại đạt → thưởng 40L VÀNG (tiết kiệm hơn)
   //         - Nếu tổng 300-500 → giữ nguyên 20L theo loại đạt
   // Bước 3: Nếu cả 2 đều < 300L → dùng tổng hỗn hợp, thưởng bia vàng
-  let yReward = tierReward(y);
-  let bReward = tierReward(b);
+  let yReward = tierReward(y, t);
+  let bReward = tierReward(b, t);
   if (yReward > 0 || bReward > 0) {
-    // Có ít nhất 1 loại đạt 300L. Kiểm tra tổng để quyết định tier.
-    if (total >= 500) {
-      // Tổng đạt mốc 500 → thưởng 40L VÀNG (chỉ 1 loại đạt, loại kia < 300)
-      // Vì chỉ tách riêng khi cả 2 đều ≥ 300 (đã loại ở SEPARATE), nên ở đây
-      // chỉ có nhiều nhất 1 loại đạt mốc. Thưởng 40L vàng tiết kiệm hơn 40L đen.
-      yReward = TIER_REWARDS[500];
+    if (total >= t.highThreshold) {
+      yReward = t.highReward;
       bReward = 0;
     }
     return {
@@ -149,7 +166,7 @@ function calculatePromotion(yellowVolume, blackVolume) {
     };
   }
   // Cả 2 đều < 300L → tính tổng, thưởng vàng
-  const totalReward = tierReward(total);
+  const totalReward = tierReward(total, t);
   return {
     mode: REWARD_MODES.MIXED,
     yellowReward: totalReward,
@@ -165,37 +182,32 @@ function calculatePromotion(yellowVolume, blackVolume) {
  * @param {number} blackVolume
  * @returns {{ nextThreshold: number|null, litersToNext: number, isSeparate: boolean, isMixed: boolean }}
  */
-function getNextTierProgress(yellowVolume, blackVolume) {
+function getNextTierProgress(yellowVolume, blackVolume, thresholds) {
+  const t = resolveThresholds(thresholds);
   const y = Math.max(0, Number(yellowVolume) || 0);
   const b = Math.max(0, Number(blackVolume) || 0);
   const total = y + b;
 
-  // Nếu cả 2 ≥ 300 (SEPARATE branch đã active), tier tiếp theo là 500 (nếu chưa đạt)
-  if (y > 0 && b > 0 && y >= 300 && b >= 300) {
-    const yTier = tierReward(y);
-    const bTier = tierReward(b);
-    // Nếu cả 2 đều đạt 40L rồi → next = null
-    if (yTier >= 40 && bTier >= 40) {
+  if (y > 0 && b > 0 && y >= t.lowThreshold && b >= t.lowThreshold) {
+    const yTier = tierReward(y, t);
+    const bTier = tierReward(b, t);
+    if (yTier >= t.highReward && bTier >= t.highReward) {
       return { nextThreshold: null, litersToNext: 0, isSeparate: true, isMixed: false };
     }
-    // Nếu vàng < 500 → next 500 vàng
-    if (yTier < 40) {
-      return { nextThreshold: 500, litersToNext: Math.max(0, 500 - y), isSeparate: true, isMixed: false };
+    if (yTier < t.highReward) {
+      return { nextThreshold: t.highThreshold, litersToNext: Math.max(0, t.highThreshold - y), isSeparate: true, isMixed: false };
     }
-    // Nếu đen < 500 → next 500 đen
-    if (bTier < 40) {
-      return { nextThreshold: 500, litersToNext: Math.max(0, 500 - b), isSeparate: true, isMixed: false };
+    if (bTier < t.highReward) {
+      return { nextThreshold: t.highThreshold, litersToNext: Math.max(0, t.highThreshold - b), isSeparate: true, isMixed: false };
     }
     return { nextThreshold: null, litersToNext: 0, isSeparate: true, isMixed: false };
   }
 
-  // Nếu SEPARATE chưa active (chỉ 1 loại ≥ 300, hoặc cả 2 nhỏ hơn 300)
-  // → tier tiếp theo dựa trên tổng (MIXED/YELLOW_ONLY/BLACK_ONLY)
-  if (total < 300) {
-    return { nextThreshold: 300, litersToNext: 300 - total, isSeparate: false, isMixed: total > 0 };
+  if (total < t.lowThreshold) {
+    return { nextThreshold: t.lowThreshold, litersToNext: t.lowThreshold - total, isSeparate: false, isMixed: total > 0 };
   }
-  if (total < 500) {
-    return { nextThreshold: 500, litersToNext: 500 - total, isSeparate: false, isMixed: true };
+  if (total < t.highThreshold) {
+    return { nextThreshold: t.highThreshold, litersToNext: t.highThreshold - total, isSeparate: false, isMixed: true };
   }
   return { nextThreshold: null, litersToNext: 0, isSeparate: false, isMixed: true };
 }
