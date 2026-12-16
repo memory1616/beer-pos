@@ -1,5 +1,5 @@
 const PromoProgramStore = require('./PromoProgramStore');
-const { evaluateRepeat, programApplies } = require('./promotionRules');
+const { evaluateRepeat, evaluateHighestTier, programApplies } = require('./promotionRules');
 
 function paidOf(item) {
   if (item.paidQuantity == null) return Math.max(0, Number(item.quantity) || 0);
@@ -11,7 +11,8 @@ function quoteImmediateGifts(db, { customer, orderDate, items }) {
   try {
     programs = PromoProgramStore.listPrograms(db);
   } catch (e) {
-    return [];
+    if (/no such table/i.test(e.message)) return [];
+    throw e;
   }
   const context = {
     isCreationMonth: false,
@@ -40,9 +41,10 @@ function quoteImmediateGifts(db, { customer, orderDate, items }) {
       endsOn: program.ends_on,
     };
     if (!programApplies(view, buyer, context)) continue;
-    const tier = (program.tiers || [])[0];
-    if (!tier) continue;
-    for (const gift of evaluateRepeat(tier, measures).gifts) {
+    const result = program.kind === 'tier'
+      ? evaluateHighestTier(program.tiers, measures)
+      : evaluateRepeat((program.tiers || [])[0], measures);
+    for (const gift of result.gifts) {
       if (!gift.productId || gift.quantity <= 0) continue;
       totals.set(gift.productId, (totals.get(gift.productId) || 0) + gift.quantity);
     }

@@ -134,3 +134,31 @@ test('hai chương trình tặng liền cộng quà', () => {
   const gifts = quoteImmediateGifts(db, { customer, orderDate, items: [line(20)] });
   expect(gifts).toEqual([{ productId: 8, quantity: 2 }]);
 });
+
+test('mốc cao nhất mua 40 chỉ tặng 1, không tặng 2', () => {
+  const db = dbWithG8();
+  const g8 = store.listPrograms(db).find((p) => p.code === 'bia_lon_g8');
+  store.updateProgram(db, g8.id, {
+    ...g8,
+    enabled: 1,
+    kind: 'tier',
+    tiers: [
+      { rank: 1, buys: [{ measure: 'product', product_id: 8, quantity: 20 }], gifts: [{ product_id: 8, beer_color: null, quantity: 1 }] },
+      { rank: 2, buys: [{ measure: 'product', product_id: 8, quantity: 40 }], gifts: [{ product_id: 8, beer_color: null, quantity: 1 }] },
+    ],
+  });
+  const gifts = quoteImmediateGifts(db, { customer, orderDate, items: [line(40)] });
+  expect(gifts).toEqual([{ productId: 8, quantity: 1 }]);
+});
+
+test('quà tặng liền có ngày thì chỉ tặng trong khoảng', () => {
+  const db = dbWithG8();
+  const g8 = store.listPrograms(db).find((p) => p.code === 'bia_lon_g8');
+  store.updateProgram(db, g8.id, { ...g8, enabled: 1, starts_on: '2026-12-01', ends_on: '2026-12-31' });
+  const inside = quoteImmediateGifts(db, { customer, orderDate: '2026-12-16', items: [line(20)] });
+  const outside = quoteImmediateGifts(db, { customer, orderDate: '2027-02-01', items: [line(20)] });
+  const missing = quoteImmediateGifts(db, { customer, orderDate: null, items: [line(20)] });
+  expect(inside).toEqual([{ productId: 8, quantity: 1 }]);
+  expect(outside).toEqual([]);
+  expect(missing).toEqual([]);
+});

@@ -2483,7 +2483,7 @@ function refreshImmediateGiftNote() {
     body: JSON.stringify({ customerId: saleState.customerId || null, items: items })
   }).then(function(res) { return res.json(); }).then(function(data) {
     if (token !== _giftQuoteToken || !data) return;
-    var gifts = data.immediateGifts || [];
+    var gifts = (data.immediateGifts || []).concat(data.deferredProductGifts || []);
     note.textContent = gifts.map(function(gift) {
       var product = getProduct(gift.productId);
       var name = product ? product.name : '';

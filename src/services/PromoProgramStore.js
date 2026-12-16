@@ -1,11 +1,29 @@
+function assertLines(tiers) {
+  for (const tier of tiers || []) {
+    for (const buy of tier.buys || []) {
+      if (!(Number(buy.quantity) > 0)) throw new Error('số mua phải lớn hơn 0');
+      if (buy.measure === 'product' && !buy.product_id) throw new Error('dòng mua sản phẩm phải chọn sản phẩm');
+    }
+    for (const gift of tier.gifts || []) {
+      if (!(Number(gift.quantity) > 0)) throw new Error('số tặng phải lớn hơn 0');
+      if (!gift.beer_color && !gift.product_id) throw new Error('dòng tặng phải chọn sản phẩm hoặc màu bia');
+    }
+  }
+}
+
 function assertShape(input) {
   const tiers = input.tiers || [];
   const colors = input.colorThresholds || [];
   if (input.kind === 'keg_color') {
     if (tiers.length > 0) throw new Error('keg_color không có mốc mua');
     if (colors.length !== 2) throw new Error('keg_color cần đúng hai ngưỡng');
+    const low = Number(colors[0].threshold);
+    const high = Number(colors[1].threshold);
+    if (!(low > 0) || !(high > low)) throw new Error('mốc sau phải lớn hơn mốc trước và cả hai phải dương');
+    if (Number(colors[0].reward) < 0 || Number(colors[1].reward) < 0) throw new Error('số tặng không được âm');
     return;
   }
+  assertLines(tiers);
   if (input.kind === 'repeat') {
     if (tiers.length !== 1) throw new Error('repeat cần đúng một mốc');
     return;
@@ -106,6 +124,8 @@ function createProgram(db, input) {
 
 function updateProgram(db, id, input) {
   assertShape(input);
+  const existing = db.prepare('SELECT id FROM promo_programs WHERE id = ?').get(id);
+  if (!existing) throw new Error('không thấy chương trình');
   db.transaction(() => writeProgram(db, id, input))();
   return hydrate(db, db.prepare('SELECT * FROM promo_programs WHERE id = ?').get(id));
 }

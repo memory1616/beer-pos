@@ -31,7 +31,7 @@ class RewardEngine {
    * Tra ve { eligible, yellowReward, blackReward, totalReward, tier, month, year }.
    * Khong tu gan thuong vao don — chi tra quyen loi.
    */
-  static resolveEntitlements(customerId) {
+  static resolveEntitlements(customerId, options) {
     if (!customerId) {
       return { eligible: false, yellowReward: 0, blackReward: 0, totalReward: 0, tier: null, month: null, year: null };
     }
@@ -39,7 +39,7 @@ class RewardEngine {
     const { PromotionService } = require('./index');
     let info;
     try {
-      info = PromotionService.getRewardForPrevMonth(customerId);
+      info = PromotionService.getRewardForPrevMonth(customerId, options);
     } catch (e) {
       logger.error('[RewardEngine] resolveEntitlements error:', e.message);
       return { eligible: false, yellowReward: 0, blackReward: 0, totalReward: 0, tier: null, month: null, year: null };

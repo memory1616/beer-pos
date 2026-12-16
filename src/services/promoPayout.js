@@ -46,8 +46,9 @@ function payoutFromPrograms({ programs, customer, isCreationMonth, earningYear, 
     } else if (program.kind === 'repeat' && program.tiers && program.tiers[0]) {
       const result = evaluateRepeat(program.tiers[0], measures);
       for (const gift of result.gifts) {
+        if (gift.productId) continue;
         if (gift.beerColor === 'black') blackReward += gift.quantity;
-        else yellowReward += gift.quantity;
+        else if (gift.beerColor === 'gold') yellowReward += gift.quantity;
       }
       if (program.code === 'new_shop') mode = 'NEW_SHOP';
     }

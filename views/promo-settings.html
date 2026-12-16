@@ -597,7 +597,9 @@
       return '<div data-buy="' + index + '" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">' +
         '<span style="font-size:12px;color:var(--text-muted);">Mua</span>' +
         '<select data-field="measure" onchange="var p=this.parentNode.querySelector(\'[data-field=product_id]\');if(p)p.style.display=this.value===\'product\'?\'\':\'none\'">' +
-          '<option value="keg_total"' + (productMeasure ? '' : ' selected') + '>Lít bình</option>' +
+          '<option value="keg_total"' + (buy.measure === 'keg_total' || !buy.measure ? ' selected' : '') + '>Tổng lít bình</option>' +
+          '<option value="keg_yellow"' + (buy.measure === 'keg_yellow' ? ' selected' : '') + '>Lít vàng</option>' +
+          '<option value="keg_black"' + (buy.measure === 'keg_black' ? ' selected' : '') + '>Lít đen</option>' +
           '<option value="product"' + (productMeasure ? ' selected' : '') + '>Sản phẩm</option></select>' +
         '<input data-field="quantity" type="number" min="1" value="' + (buy.quantity || 0) + '" style="width:70px;">' +
         '<select data-field="product_id" style="display:' + (productMeasure ? '' : 'none') + '">' + productOptions(buy.product_id) + '</select></div>';
@@ -627,8 +629,15 @@
         (program.tiers || []).forEach(function(tier, index) {
           var buys = (tier.buys || []).map(buyEditor).join('');
           var gifts = (tier.gifts || []).map(giftEditor).join('');
-          body += '<div data-tier="' + index + '">' + buys + gifts + '</div>';
+          body += '<div data-tier="' + index + '">' + buys + gifts +
+            '<div style="margin-top:6px;">' +
+              '<button type="button" onclick="addPromoLine(\'' + id + '\',' + index + ',\'buy\')">Thêm dòng mua</button> ' +
+              '<button type="button" onclick="addPromoLine(\'' + id + '\',' + index + ',\'gift\')">Thêm dòng tặng</button>' +
+            '</div></div>';
         });
+      }
+      if (program.kind === 'tier' || id === 'new') {
+        body += '<button type="button" onclick="addPromoTier(\'' + id + '\')" style="margin-top:6px;">Thêm mốc</button>';
       }
       return '<div data-card="' + id + '" style="padding:10px 0;border-top:1px solid var(--border);">' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
@@ -761,6 +770,30 @@
       fetch('/api/promotions/programs/' + id, { method: 'DELETE' })
         .then(function(res) { if (!res.ok) throw new Error('Không xóa được'); programNote('Đã xóa', true); loadPromoPrograms(); })
         .catch(function(e) { programNote(e.message, false); });
+    }
+    function addPromoLine(cardId, tierIndex, kind) {
+      var tier = document.querySelector('[data-card="' + cardId + '"] [data-tier="' + tierIndex + '"]');
+      if (!tier) return;
+      var html = kind === 'buy'
+        ? buyEditor({ measure: 'product', quantity: 1, product_id: null }, tier.querySelectorAll('[data-buy]').length)
+        : giftEditor({ quantity: 1, product_id: null, beer_color: null }, tier.querySelectorAll('[data-gift]').length);
+      var actions = tier.querySelector('div');
+      if (actions) actions.insertAdjacentHTML('beforebegin', html);
+      else tier.insertAdjacentHTML('beforeend', html);
+    }
+    function addPromoTier(cardId) {
+      var card = cardOf(cardId);
+      if (!card) return;
+      var index = card.querySelectorAll('[data-tier]').length;
+      var html = '<div data-tier="' + index + '">' +
+        buyEditor({ measure: 'product', quantity: 1, product_id: null }, 0) +
+        giftEditor({ quantity: 1, product_id: null, beer_color: null }, 0) +
+        '<div style="margin-top:6px;">' +
+          '<button type="button" onclick="addPromoLine(\'' + cardId + '\',' + index + ',\'buy\')">Thêm dòng mua</button> ' +
+          '<button type="button" onclick="addPromoLine(\'' + cardId + '\',' + index + ',\'gift\')">Thêm dòng tặng</button>' +
+        '</div></div>';
+      var button = card.querySelector('button[onclick^="addPromoTier"]');
+      if (button) button.insertAdjacentHTML('beforebegin', html);
     }
     function addPromoProgram() {
       var box = document.getElementById('programList');

@@ -28,6 +28,7 @@
 const express = require('express');
 const PromoProgramStore = require('../../src/services/PromoProgramStore');
 const { quoteImmediateGifts, applyExtraGifts } = require('../../src/services/immediateGift');
+const { quoteDeferredProductGifts, applyDeferredGifts, loadEarningMeasures, claimedProgramIds, previousEarningMonth } = require('../../src/services/deferredProductGift');
 const RewardEngine = require('../../src/services/RewardEngine');
 const { PAID_QUANTITY_SQL } = require('../../src/services/rewardDeduction');
 const router = express.Router();
@@ -213,13 +214,20 @@ router.put('/programs/:id', (req, res) => {
     const data = PromoProgramStore.updateProgram(db, Number(req.params.id), req.body || {});
     res.json({ success: true, data });
   } catch (e) {
-    res.status(400).json({ success: false, error: e.message });
+    const status = /không thấy chương trình/.test(e.message) ? 404 : 400;
+    res.status(status).json({ success: false, error: e.message });
   }
 });
 
 router.delete('/programs/:id', (req, res) => {
   try {
+    const existing = PromoProgramStore.listPrograms(db).find((p) => p.id === Number(req.params.id));
     PromoProgramStore.deleteProgram(db, Number(req.params.id));
+    if (existing && existing.code === 'monthly_volume') {
+      db.prepare("DELETE FROM pending_rewards WHERE mode IS NULL OR mode != 'NEW_SHOP'").run();
+    } else if (existing && existing.code === 'new_shop') {
+      db.prepare("DELETE FROM pending_rewards WHERE mode = 'NEW_SHOP'").run();
+    }
     res.json({ success: true });
   } catch (e) {
     res.status(400).json({ success: false, error: e.message });
@@ -234,12 +242,30 @@ router.post('/quote', (req, res) => {
       : { promotion_enabled: 1, new_shop_enabled: 1, reward_enabled: 1 };
     const items = (req.body && req.body.items) || [];
     const deferred = customerId
-      ? RewardEngine.resolveEntitlements(customerId)
+      ? RewardEngine.resolveEntitlements(customerId, { write: false })
       : { yellowReward: 0, blackReward: 0, totalReward: 0 };
     const planned = RewardEngine.applyToOrderItems(items, deferred);
-    const immediateGifts = quoteImmediateGifts(db, { customer, orderDate: null, items: planned.items });
-    const merged = applyExtraGifts(planned.items, immediateGifts);
-    res.json({ success: true, items: merged, immediateGifts, deferred });
+    const orderDate = (req.body && req.body.orderDate) || db.getBusinessDateStr();
+    const immediateGifts = quoteImmediateGifts(db, { customer, orderDate, items: planned.items });
+    let merged = applyExtraGifts(planned.items, immediateGifts);
+    let deferredProductGifts = [];
+    if (customerId) {
+      const earning = previousEarningMonth();
+      const start = new Date(earning.year, earning.month - 1, 1);
+      const end = new Date(earning.year, earning.month, 0, 23, 59, 59, 999);
+      if (PromotionService._isMonthInPromotionPeriod(start, end)) {
+        deferredProductGifts = quoteDeferredProductGifts(db, {
+          customer,
+          earningYear: earning.year,
+          earningMonth: earning.month,
+          measures: loadEarningMeasures(db, customerId, earning.year, earning.month),
+          claimedProgramIds: claimedProgramIds(db, customerId, earning.month, earning.year),
+          isCreationMonth: PromotionService.determinePromotionProgram(customerId, earning.year, earning.month) === 'NEW_CUSTOMER',
+        });
+        merged = applyDeferredGifts(merged, deferredProductGifts);
+      }
+    }
+    res.json({ success: true, items: merged, immediateGifts, deferred, deferredProductGifts });
   } catch (e) {
     res.status(500).json({ success: false, error: e.message });
   }

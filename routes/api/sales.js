@@ -16,14 +16,40 @@ const RegionService = require('../../src/services/RegionService');
 const PreOrderSQL = require('../../src/services/PreOrderSQL');
 const RewardEngine = require('../../src/services/RewardEngine');
 const { quoteImmediateGifts, applyExtraGifts } = require('../../src/services/immediateGift');
+const deferredGift = require('../../src/services/deferredProductGift');
 
 // ========== HELPER: Resolve product by id (numeric) or slug ==========
-function mergeImmediateGifts(items, customerId) {
+function deferredGiftsFor(customerId, saleId) {
+  if (!customerId) return [];
+  const earning = deferredGift.previousEarningMonth();
+  const start = new Date(earning.year, earning.month - 1, 1);
+  const end = new Date(earning.year, earning.month, 0, 23, 59, 59, 999);
+  if (!PromotionService._isMonthInPromotionPeriod(start, end)) return [];
+  const customer = db.prepare('SELECT promotion_enabled, new_shop_enabled, reward_enabled FROM customers WHERE id = ?').get(customerId);
+  return deferredGift.quoteDeferredProductGifts(db, {
+    customer,
+    earningYear: earning.year,
+    earningMonth: earning.month,
+    measures: deferredGift.loadEarningMeasures(db, customerId, earning.year, earning.month),
+    claimedProgramIds: deferredGift.claimedProgramIds(db, customerId, earning.month, earning.year, saleId),
+    isCreationMonth: PromotionService.determinePromotionProgram(customerId, earning.year, earning.month) === 'NEW_CUSTOMER',
+  });
+}
+
+function recordDeferredFor(customerId, saleId) {
+  if (!customerId || !saleId) return;
+  const gifts = deferredGiftsFor(customerId, saleId);
+  const earning = deferredGift.previousEarningMonth();
+  deferredGift.recordDeferredClaims(db, customerId, earning.month, earning.year, saleId, gifts.map((gift) => gift.programId));
+}
+
+function mergeImmediateGifts(items, customerId, orderDate, saleId) {
   const customer = customerId
     ? db.prepare('SELECT promotion_enabled, new_shop_enabled, reward_enabled FROM customers WHERE id = ?').get(customerId)
     : { promotion_enabled: 1, new_shop_enabled: 1, reward_enabled: 1 };
-  const gifts = quoteImmediateGifts(db, { customer, orderDate: null, items });
-  return applyExtraGifts(items, gifts).map((item) => {
+  const gifts = quoteImmediateGifts(db, { customer, orderDate: orderDate || db.getBusinessDateStr(), items });
+  const withDeferred = deferredGift.applyDeferredGifts(applyExtraGifts(items, gifts), deferredGiftsFor(customerId, saleId));
+  return withDeferred.map((item) => {
     if (!item.isRewardRow) return item;
     const product = item.productId ? db.prepare('SELECT * FROM products WHERE id = ?').get(item.productId) : null;
     return {
@@ -561,7 +587,7 @@ router.post('/', async (req, res) => {
       });
     }
 
-    saleItems.splice(0, saleItems.length, ...mergeImmediateGifts(saleItems, customerId));
+    saleItems.splice(0, saleItems.length, ...mergeImmediateGifts(saleItems, customerId, preorderDate || db.getBusinessDateStr(), null));
 
     // Tinh tong/doanh thu/loi nhuan tren PHAN TINH TIEN.
     total = 0;
@@ -858,6 +884,7 @@ router.post('/', async (req, res) => {
     }
 
     logger.info('[SALE CREATED]', { saleId, itemsInserted: saleItems.length, total, profit, debt: !!debtResult, promo: promoInfo });
+    recordDeferredFor(customerId, saleId);
 
     // ========== GHI NHẬN ĐÃ TRẢ THƯỞNG VÀO ĐƠN HÀNG ĐẦU TIÊN TRONG THÁNG ==========
     // Mô hình mới (2026-12-01): bia thưởng đã được ÁP DỤNG NGAY TRONG ĐƠN
@@ -2129,7 +2156,7 @@ router.put('/:id', (req, res) => {
       });
     }
 
-    planned.splice(0, planned.length, ...mergeImmediateGifts(planned, effectiveCustomerId || customerId));
+    planned.splice(0, planned.length, ...mergeImmediateGifts(planned, effectiveCustomerId || customerId, currentSale.date, currentSale.id));
 
     // ── TÍNH TỔNG / LỢI NHUẬN (thuần tính toán, ngoài transaction) ──
     let newTotal = 0;
@@ -2392,6 +2419,7 @@ router.put('/:id', (req, res) => {
         }
       }
     }
+    recordDeferredFor(effectiveCustomerId, saleId);
 
     // ── ĐỒNG BỘ PHIẾU GIAO (delivery_records) với đơn vừa sửa ────────────
     // ⚠️ QUAN TRỌNG: Trang Giao hàng của tài xế hiển thị "Cần giao: N"

@@ -90,6 +90,30 @@ test('sửa mốc tháng, thêm chương trình, từ chối lặp hai mốc, v�
   expect(shop.tiers[0].buys[0].quantity).toBe(8);
   expect(afterSettings.body.data.find((p) => p.code === 'monthly_volume').colorThresholds[1].reward).toBe(25);
 
+  const dated = await call('PUT', '/api/promotions/programs/' + created.body.data.id, {
+    ...created.body.data,
+    starts_on: '2026-12-01',
+    ends_on: '2026-12-31',
+  });
+  expect(dated.status).toBe(200);
+  const inside = await call('POST', '/api/promotions/quote', {
+    orderDate: '2026-12-16',
+    items: [{ productId: 8, quantity: 20, price: 10000, type: 'box', productName: 'Bia Lon G8' }],
+  });
+  expect(inside.body.immediateGifts[0].quantity).toBe(1);
+  const outside = await call('POST', '/api/promotions/quote', {
+    orderDate: '2027-02-01',
+    items: [{ productId: 8, quantity: 20, price: 10000, type: 'box', productName: 'Bia Lon G8' }],
+  });
+  expect(outside.body.immediateGifts).toEqual([]);
+
+  const zero = await call('PUT', '/api/promotions/programs/' + monthly.id, {
+    ...monthly,
+    colorThresholds: [{ threshold: 0, reward: 20, sort_order: 1 }, { threshold: 500, reward: 40, sort_order: 2 }],
+    tiers: [],
+  });
+  expect(zero.status).toBe(400);
+
   await call('DELETE', '/api/promotions/programs/' + created.body.data.id);
   const left = await call('GET', '/api/promotions/programs');
   expect(left.body.data.find((p) => p.code === 'quote_g8')).toBeUndefined();
