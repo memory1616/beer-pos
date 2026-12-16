@@ -1189,6 +1189,18 @@ function runKegReconciliationHardeningMigration(db) {
 // ── Thông báo vỏ thất lạc (081) ─────────────────────────────────────────────
 //  - Cột số liệu vỏ trên `debt_notification_jobs` (adapter dựng sự kiện KEG_LOST)
 //  - Setting `keg_lost_notify_enabled` (mặc định bật; rollback = '0')
+function runPromoProgramsMigration(db) {
+  try {
+    const migration = require('./migrations/082_promo_programs');
+    migration.up(db);
+    log('[PROMO] Migration 082 applied');
+    return { success: true };
+  } catch (e) {
+    log('[PROMO] Migration 082 error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 function runKegLossNotificationMigration(db) {
   try {
     const migration = require('./migrations/081_keg_loss_notification');
@@ -1256,6 +1268,7 @@ module.exports = {
   runKegReconciliationMigration,
   runKegReconciliationHardeningMigration,
   runKegLossNotificationMigration,
+  runPromoProgramsMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,
