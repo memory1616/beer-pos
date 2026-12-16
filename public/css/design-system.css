@@ -135,7 +135,10 @@ svg.ico {
    Dashboard và POS có thanh nổi riêng, nên loại khỏi rule chung. */
 body.body--app:has(nav.bottomnav):has(.page-content.app-main):not(.page-sale) {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  bottom: calc(var(--safe-area-bottom) * -1);
   width: 100%;
   height: auto;
   min-height: 0;
@@ -147,7 +150,7 @@ body.body--app:has(nav.bottomnav):not(.page-sale) .page-content.app-main {
   top: calc(var(--header-height) + var(--safe-area-top));
   left: 0;
   right: 0;
-  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom) + var(--docked-bar-height, 0px));
+  bottom: calc(var(--bottomnav-height) + var(--docked-bar-height, 0px));
   width: 100%;
   max-width: var(--shell-max, 500px);
   margin: 0 auto;
@@ -161,7 +164,7 @@ body.body--app:has(nav.bottomnav):has(.import-footer):not(.page-sale) .page-cont
   padding-bottom: 0;
 }
 body:has(.import-footer) .fab {
-  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom) + var(--docked-bar-height, 0px) + 16px);
+  bottom: calc(var(--bottomnav-height) + var(--docked-bar-height, 0px) + 16px);
 }
 
 .sc-value,
@@ -187,7 +190,10 @@ body:has(.import-footer) .fab {
 /* Dashboard không dùng body--app. Vùng cuộn kết thúc đúng mép trên quick bar. */
 body.page-dashboard {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  bottom: calc(var(--safe-area-bottom) * -1);
   width: 100%;
   height: auto;
   min-height: 0;
@@ -199,7 +205,7 @@ body.page-dashboard .page-content.app-main {
   top: calc(var(--header-height) + var(--safe-area-top));
   left: 0;
   right: 0;
-  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom) + var(--docked-bar-height, 0px));
+  bottom: calc(var(--bottomnav-height) + var(--docked-bar-height, 0px));
   width: 100%;
   max-width: var(--shell-max, 500px);
   margin: 0 auto;
@@ -214,7 +220,10 @@ body.page-dashboard .page-content.app-main {
    không chui xuống dưới bottom nav. */
 body.page-sale {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  bottom: calc(var(--safe-area-bottom) * -1);
   width: 100%;
   height: auto;
   min-height: 0;
@@ -226,7 +235,7 @@ body.page-sale .page-content.app-main {
   top: calc(var(--header-height) + var(--safe-area-top));
   left: 0;
   right: 0;
-  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom));
+  bottom: var(--bottomnav-height);
   width: 100%;
   max-width: var(--shell-max, 500px);
   margin: 0 auto;
@@ -359,7 +368,7 @@ body.page-sale .sale-checkout-box {
   body.page-sale .page-content.app-main {
     width: min(100%, var(--shell-max-lg, 1120px));
     max-width: var(--shell-max-lg, 1120px);
-    bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom));
+    bottom: var(--bottomnav-height);
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
     column-gap: var(--space-4, 16px);

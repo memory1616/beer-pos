@@ -1157,7 +1157,7 @@ select.cust-input {
    ============================================================ */
 .cust-fab {
   position: fixed;
-  bottom: calc(var(--bottomnav-height) + var(--space-4) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--bottomnav-height) + var(--space-4));
   right: var(--space-4);
   width: 52px;
   height: 52px;

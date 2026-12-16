@@ -22,7 +22,7 @@
 
   height: calc(var(--bn-height) + var(--bn-safe-bottom));
   position: fixed;
-  bottom: 0;
+  bottom: calc(var(--bn-safe-bottom) * -1);
   left: 0;
   right: 0;
   background: var(--bn-bg);
@@ -38,18 +38,8 @@
   padding-bottom: var(--bn-safe-bottom);
 }
 html {
-  height: 100%;
-  height: 100dvh;
-}
-.bottomnav::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: var(--bn-safe-bottom);
-  background: inherit;
-  pointer-events: none;
+  height: auto;
+  min-height: calc(100dvh + env(safe-area-inset-bottom, 0px));
 }
 
 /* Áp dụng token hệ thống khi trang có unified.css/tokens.css */
