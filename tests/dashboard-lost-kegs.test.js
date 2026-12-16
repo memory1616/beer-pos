@@ -89,6 +89,12 @@ test('dashboard lấy lần kiểm đếm mới nhất của từng khách, bỏ
   const after = await request(app).get('/dashboard/data');
   expect(after.status).toBe(200);
   expect(after.body.kegState.lostKegs).toBe(base + 1);
+  const listed = after.body.kegState.lostCustomers || [];
+  expect(listed.find((row) => row.name === 'Khách test thất lạc A')).toEqual({
+    name: 'Khách test thất lạc A',
+    kegs: 1,
+  });
+  expect(listed.find((row) => row.name === 'Khách test thất lạc B')).toBeUndefined();
   expect(after.body.kegState).toHaveProperty('inventory');
   expect(after.body.kegState).toHaveProperty('customerHolding');
   expect(after.body.kegState).toHaveProperty('emptyCollected');

@@ -100,22 +100,29 @@ router.get('/data', (req, res) => {
   // Mỗi lần kiểm đếm là một snapshot riêng, không cộng dồn.
   // Ô Thất lạc = tổng phần thất lạc của lần mới nhất từng khách, sau điều chỉnh.
   let lostKegs = 0;
+  let lostCustomers = [];
   try {
-    const lostRow = db.prepare(`
-      SELECT COALESCE(SUM(CASE WHEN net > 0 THEN net ELSE 0 END), 0) AS total
-      FROM (
-        SELECT (r.lost_kegs + COALESCE(r.adjustment_kegs, 0)) AS net
-        FROM keg_reconciliations r
-        INNER JOIN (
-          SELECT customer_id, MAX(id) AS id
-          FROM keg_reconciliations
-          GROUP BY customer_id
-        ) latest ON latest.id = r.id
-      )
-    `).get();
-    lostKegs = Number(lostRow?.total) || 0;
+    const lostRows = db.prepare(`
+      SELECT COALESCE(c.name, '') AS name,
+             (r.lost_kegs + COALESCE(r.adjustment_kegs, 0)) AS net
+      FROM keg_reconciliations r
+      INNER JOIN (
+        SELECT customer_id, MAX(id) AS id
+        FROM keg_reconciliations
+        GROUP BY customer_id
+      ) latest ON latest.id = r.id
+      LEFT JOIN customers c ON c.id = r.customer_id
+      WHERE (r.lost_kegs + COALESCE(r.adjustment_kegs, 0)) > 0
+      ORDER BY net DESC, name COLLATE NOCASE
+    `).all();
+    lostCustomers = lostRows.map((row) => ({
+      name: String(row.name || '').trim() || 'Khách không tên',
+      kegs: Number(row.net) || 0,
+    }));
+    lostKegs = lostCustomers.reduce((sum, row) => sum + row.kegs, 0);
   } catch (_) {
     lostKegs = 0;
+    lostCustomers = [];
   }
   // Kho: chỉ hiện tồn dương. Tổng vỏ: cộng đại số kho (trừ nợ âm) + khách + rỗng
   const kegState = {
@@ -123,6 +130,7 @@ router.get('/data', (req, res) => {
     emptyCollected,
     customerHolding,
     lostKegs,
+    lostCustomers,
     total: inventoryRaw.total + emptyCollected + customerHolding
   };
   
