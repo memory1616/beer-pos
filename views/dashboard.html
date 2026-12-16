@@ -1187,7 +1187,7 @@
               <div class="text-xs font-semibold uppercase tracking-wider mb-1" style="color:var(--text-muted);">Tổng vỏ bình</div>
               <div class="text-4xl font-extrabold" style="letter-spacing:-0.02em;color:var(--text-main);" id="kegTotal">0</div>
             </div>
-            <div class="grid grid-cols-3 gap-3 mb-4">
+            <div id="kegBreakdown" class="grid grid-cols-2 gap-3 mb-4">
               <div class="kpi-card" style="cursor:pointer;--card-accent:var(--green);--card-accent-dim:var(--green-dim);" onclick="location.href='/kegs'" title="Xem kho vỏ">
                 <div class="kpi-card-value green" id="kegInventory" style="font-size:22px;">0</div>
                 <div class="text-sm font-semibold mt-1" style="color:var(--text-secondary);">Kho</div>
@@ -1199,6 +1199,10 @@
               <div class="kpi-card" style="cursor:pointer;" onclick="location.href='/walkin-kegs'" title="Vỏ rỗng đã thu về, chờ nạp lại. Có thể ÂM = đang tạm ứng vỏ trước nhà máy">
                 <div class="kpi-card-value" style="font-size:22px;" id="kegEmptyCollected">0</div>
                 <div class="text-sm font-semibold mt-1" style="color:var(--text-secondary);">Rỗng</div>
+              </div>
+              <div class="kpi-card" style="--card-accent:var(--red);--card-accent-dim:var(--red-dim);" title="Vỏ thất lạc theo lần kiểm đếm mới nhất của từng khách, sau điều chỉnh. Không cộng các lần trước.">
+                <div class="kpi-card-value" style="font-size:22px;color:var(--red);" id="kegLost">0</div>
+                <div class="text-sm font-semibold mt-1" style="color:var(--text-secondary);">Thất lạc</div>
               </div>
             </div>
 

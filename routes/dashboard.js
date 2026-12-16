@@ -97,11 +97,32 @@ router.get('/data', (req, res) => {
   const kegStats = db.prepare('SELECT empty_collected FROM keg_stats WHERE id = 1').get();
   const emptyCollected = kegStats?.empty_collected || 0;
   const customerHolding = customerResult.total;
+  // Mỗi lần kiểm đếm là một snapshot riêng, không cộng dồn.
+  // Ô Thất lạc = tổng phần thất lạc của lần mới nhất từng khách, sau điều chỉnh.
+  let lostKegs = 0;
+  try {
+    const lostRow = db.prepare(`
+      SELECT COALESCE(SUM(CASE WHEN net > 0 THEN net ELSE 0 END), 0) AS total
+      FROM (
+        SELECT (r.lost_kegs + COALESCE(r.adjustment_kegs, 0)) AS net
+        FROM keg_reconciliations r
+        INNER JOIN (
+          SELECT customer_id, MAX(id) AS id
+          FROM keg_reconciliations
+          GROUP BY customer_id
+        ) latest ON latest.id = r.id
+      )
+    `).get();
+    lostKegs = Number(lostRow?.total) || 0;
+  } catch (_) {
+    lostKegs = 0;
+  }
   // Kho: chỉ hiện tồn dương. Tổng vỏ: cộng đại số kho (trừ nợ âm) + khách + rỗng
   const kegState = {
     inventory: inventoryPositive.total,
     emptyCollected,
     customerHolding,
+    lostKegs,
     total: inventoryRaw.total + emptyCollected + customerHolding
   };
   

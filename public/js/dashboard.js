@@ -145,12 +145,19 @@ function initDashboard(data) {
     const inventory = data.kegState.inventory || 0;
     const emptyCollected = data.kegState.emptyCollected || 0;
     const customerHolding = data.kegState.customerHolding || 0;
+    const lostKegs = data.kegState.lostKegs || 0;
     const total = data.kegState.total || 0;
     
     setText('kegInventory', inventory);
     setText('kegEmptyCollected', emptyCollected);
     setText('kegCustomerHolding', customerHolding);
+    setText('kegLost', lostKegs);
     setText('kegTotal', total);
+
+    const lostEl = document.getElementById('kegLost');
+    if (lostEl) {
+      lostEl.style.color = lostKegs > 0 ? 'var(--red)' : 'var(--text-muted)';
+    }
 
     // Số vỏ rỗng ÂM = đang "tạm ứng" vỏ trước nhà máy (đã lấy vỏ đầy về
     // nhưng chưa thu được vỏ rỗng từ khách) → tô đỏ + tooltip giải thích.
