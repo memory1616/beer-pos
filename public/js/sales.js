@@ -2442,6 +2442,54 @@ function updateTotal() {
     var hasItems = saleState.items.some(function(i) { return i.qty > 0; });
     sellBtn.disabled = !hasItems;
   }
+  refreshImmediateGiftNote();
+}
+
+function giftUnitLabel(type) {
+  if (type === 'box') return 'thùng';
+  if (type === 'pet') return 'chai';
+  return 'vỏ';
+}
+
+var _giftQuoteToken = 0;
+function refreshImmediateGiftNote() {
+  var token = ++_giftQuoteToken;
+  var note = document.getElementById('immediateGiftNote');
+  var totalEl = document.getElementById('totalAmount');
+  if (!note && totalEl && totalEl.parentNode) {
+    note = document.createElement('div');
+    note.id = 'immediateGiftNote';
+    note.style.marginTop = '6px';
+    totalEl.parentNode.appendChild(note);
+  }
+  if (!note) return;
+  var items = saleState.items.filter(function(item) { return item.qty > 0; }).map(function(item) {
+    var product = getProduct(item.productId);
+    return {
+      productId: item.productId,
+      quantity: item.qty,
+      price: item.price,
+      type: product ? product.type : 'keg',
+      productName: product ? product.name : ''
+    };
+  });
+  if (!items.length) {
+    note.textContent = '';
+    return;
+  }
+  fetch('/api/promotions/quote', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: saleState.customerId || null, items: items })
+  }).then(function(res) { return res.json(); }).then(function(data) {
+    if (token !== _giftQuoteToken || !data) return;
+    var gifts = data.immediateGifts || [];
+    note.textContent = gifts.map(function(gift) {
+      var product = getProduct(gift.productId);
+      var name = product ? product.name : '';
+      return 'Tặng ' + gift.quantity + ' ' + giftUnitLabel(product ? product.type : 'box') + (name ? ' ' + name : '');
+    }).join(' · ');
+  }).catch(function() {});
 }
 
 // ============================================================

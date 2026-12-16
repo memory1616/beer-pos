@@ -422,6 +422,7 @@ try {
 // 082 đứng ngoài try phía trên: chuỗi migration cũ dừng khi thiếu auth_sessions,
 // nhưng bảng chương trình vẫn phải có trên DB mới.
 try {
+  const { runPromoProgramsMigration } = require('./database/migration');
   const promoPrograms = runPromoProgramsMigration(db);
   if (promoPrograms.success) {
     logger.log('[MIGRATION] Promo programs ready');

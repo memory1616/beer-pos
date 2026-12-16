@@ -337,12 +337,13 @@
             '<p>&#8226; <strong>Cả Vàng + Đen cùng &ge;300L:</strong> thưởng riêng từng loại (20V+20Đ hoặc 40V+40Đ)</p>',
             '<p>&#8226; <strong>Mua cả 2 nhưng không cùng &ge;300L:</strong> tính theo <em>tổng hỗn hợp</em>, thưởng bằng <strong>Bia Vàng</strong></p>',
             '<p>&#8226; <strong>Mốc 300 + 500 KHÔNG cộng dồn.</strong> 500L chỉ thưởng 40L, không phải 60L.</p>',
-            '<p style="margin-top:8px;"><span style="color:var(--text-secondary);">&#128161; Tier là cố định theo chương trình. Đơn hàng đầu tiên trong tháng (tháng trả thưởng) sẽ tự động trả thưởng nếu đủ điều kiện.</span></p>',
+            '<p style="margin-top:8px;"><span style="color:var(--text-secondary);">Đơn hàng đầu tiên trong tháng trả thưởng nếu đủ điều kiện. Sửa số mốc ở danh sách chương trình bên dưới.</span></p>',
           '</div>',
 
           // Tier cố định (hiển thị read-only)
-          '<div style="font-size:12px;font-weight:600;color:var(--text-muted);margin:10px 0;">Mốc thưởng (cố định)</div>',
+          '<div style="font-size:12px;font-weight:600;color:var(--text-muted);margin:10px 0;">Mốc thưởng</div>',
           '<div id="tierList"></div>',
+          '<div id="programList" style="margin-top:12px;"></div>',
         '</div>',
       '</div>',
 
@@ -636,8 +637,45 @@
     }
 
     // ── Init ───────────────────────────────────────────
+    function loadPromoPrograms() {
+      fetch('/api/promotions/programs').then(function(r) { return r.json(); }).then(function(data) {
+        var box = document.getElementById('programList');
+        if (!box || !data || !data.data) return;
+        box.innerHTML = data.data.map(function(program) {
+          var when = program.pay_timing === 'immediate' ? 'ngay trong đơn' : 'đơn đầu tháng sau';
+          var extra = '';
+          if (program.kind === 'keg_color' && program.colorThresholds) {
+            extra = program.colorThresholds.map(function(tier, index) {
+              return '<label style="display:block;margin-top:6px;">Mốc ' + (index + 1) +
+                ' <input data-program="' + program.id + '" data-index="' + index + '" data-field="threshold" value="' + tier.threshold + '" style="width:70px;"> tặng ' +
+                '<input data-program="' + program.id + '" data-index="' + index + '" data-field="reward" value="' + tier.reward + '" style="width:60px;"></label>';
+            }).join('') + '<button type="button" onclick="saveColorProgram(' + program.id + ')">Lưu mốc</button>';
+          }
+          return '<div style="padding:8px 0;border-top:1px solid var(--border);"><strong>' + program.name + '</strong> — ' + when +
+            (program.enabled ? '' : ' — đang tắt') + extra + '</div>';
+        }).join('');
+      }).catch(function() {});
+    }
+    window.saveColorProgram = function(id) {
+      fetch('/api/promotions/programs').then(function(r) { return r.json(); }).then(function(data) {
+        var program = (data.data || []).find(function(p) { return p.id === id; });
+        if (!program) return;
+        var inputs = document.querySelectorAll('[data-program="' + id + '"]');
+        inputs.forEach(function(input) {
+          var tier = program.colorThresholds[Number(input.getAttribute('data-index'))];
+          tier[input.getAttribute('data-field')] = Number(input.value);
+        });
+        program.tiers = [];
+        return fetch('/api/promotions/programs/' + id, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(program)
+        });
+      }).then(function() { loadPromoPrograms(); });
+    };
     initPage();
     initSocket();
+    loadPromoPrograms();
   </script>
 
   <!-- Performance: non-blocking scripts -->

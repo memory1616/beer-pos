@@ -26,6 +26,9 @@
  */
 
 const express = require('express');
+const PromoProgramStore = require('../../src/services/PromoProgramStore');
+const { quoteImmediateGifts, applyExtraGifts } = require('../../src/services/immediateGift');
+const RewardEngine = require('../../src/services/RewardEngine');
 const { PAID_QUANTITY_SQL } = require('../../src/services/rewardDeduction');
 const router = express.Router();
 const db = require('../../database');
@@ -135,19 +138,19 @@ router.put('/settings', (req, res) => {
       endDate
     } = req.body;
 
-    // BIA INOX V2: tier cố định - không nhận từ client
-    const FIXED_TIERS = [{ threshold: 300, reward: 20 }, { threshold: 500, reward: 40 }];
+    const current = PromotionService.getSystemPromotionSettings();
+    const rewardTiers = Array.isArray(req.body.rewardTiers) ? req.body.rewardTiers : current.rewardTiers;
 
     const settings = PromotionService.saveSystemPromotionSettings({
       newShopEnabled: newShopEnabled !== undefined ? !!newShopEnabled : undefined,
-      // KHONG con newShopDays - chi dung created_day de xac dinh quan moi
       newShopGoldBuy: newShopGoldBuy !== undefined ? parseInt(newShopGoldBuy) || 10 : undefined,
       newShopGoldFree: newShopGoldFree !== undefined ? parseInt(newShopGoldFree) || 1 : undefined,
       rewardEnabled: rewardEnabled !== undefined ? !!rewardEnabled : undefined,
-      rewardTiers: FIXED_TIERS,
+      rewardTiers,
       startDate: startDate || null,
       endDate: endDate || null
     });
+    syncProgramsFromSettings(req.body);
 
     // Emit realtime update to all clients
     try {
@@ -157,13 +160,87 @@ router.put('/settings', (req, res) => {
     logger.info('[PROMOTION] Settings updated', {
       newShopEnabled, newShopGoldBuy, newShopGoldFree,
       rewardEnabled,
-      rewardTiers: FIXED_TIERS,
       startDate, endDate
     });
 
     res.json({ success: true, data: settings, message: 'Đã lưu cài đặt khuyến mãi!' });
   } catch (e) {
     logger.error('save settings error:', e);
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+function syncProgramsFromSettings(body) {
+  const programs = PromoProgramStore.listPrograms(db);
+  const shop = programs.find((p) => p.code === 'new_shop');
+  if (shop && shop.tiers[0]) {
+    const tier = shop.tiers[0];
+    if (body.newShopGoldBuy != null && tier.buys[0]) tier.buys[0].quantity = parseInt(body.newShopGoldBuy, 10);
+    if (body.newShopGoldFree != null && tier.gifts[0]) tier.gifts[0].quantity = parseInt(body.newShopGoldFree, 10);
+    PromoProgramStore.updateProgram(db, shop.id, shop);
+  }
+  const monthly = programs.find((p) => p.code === 'monthly_volume');
+  if (monthly && Array.isArray(body.rewardTiers) && body.rewardTiers.length >= 2) {
+    monthly.colorThresholds = body.rewardTiers.map((tier, index) => ({
+      threshold: tier.threshold,
+      reward: tier.reward,
+      sort_order: index + 1,
+    }));
+    monthly.tiers = [];
+    PromoProgramStore.updateProgram(db, monthly.id, monthly);
+  }
+}
+
+router.get('/programs', (req, res) => {
+  try {
+    res.json({ success: true, data: PromoProgramStore.listPrograms(db) });
+  } catch (e) {
+    res.status(500).json({ success: false, error: e.message });
+  }
+});
+
+router.post('/programs', (req, res) => {
+  try {
+    const id = PromoProgramStore.createProgram(db, req.body || {});
+    res.status(201).json({ success: true, data: PromoProgramStore.listPrograms(db).find((p) => p.id === id) });
+  } catch (e) {
+    res.status(400).json({ success: false, error: e.message });
+  }
+});
+
+router.put('/programs/:id', (req, res) => {
+  try {
+    const data = PromoProgramStore.updateProgram(db, Number(req.params.id), req.body || {});
+    res.json({ success: true, data });
+  } catch (e) {
+    res.status(400).json({ success: false, error: e.message });
+  }
+});
+
+router.delete('/programs/:id', (req, res) => {
+  try {
+    PromoProgramStore.deleteProgram(db, Number(req.params.id));
+    res.json({ success: true });
+  } catch (e) {
+    res.status(400).json({ success: false, error: e.message });
+  }
+});
+
+router.post('/quote', (req, res) => {
+  try {
+    const customerId = req.body && req.body.customerId;
+    const customer = customerId
+      ? db.prepare('SELECT promotion_enabled, new_shop_enabled, reward_enabled FROM customers WHERE id = ?').get(customerId)
+      : { promotion_enabled: 1, new_shop_enabled: 1, reward_enabled: 1 };
+    const items = (req.body && req.body.items) || [];
+    const deferred = customerId
+      ? RewardEngine.resolveEntitlements(customerId)
+      : { yellowReward: 0, blackReward: 0, totalReward: 0 };
+    const planned = RewardEngine.applyToOrderItems(items, deferred);
+    const immediateGifts = quoteImmediateGifts(db, { customer, orderDate: null, items: planned.items });
+    const merged = applyExtraGifts(planned.items, immediateGifts);
+    res.json({ success: true, items: merged, immediateGifts, deferred });
+  } catch (e) {
     res.status(500).json({ success: false, error: e.message });
   }
 });
