@@ -1,0 +1,790 @@
+[
+  {
+    "open": {
+      "name": "after/dashboard-390",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 715,
+        "bottom": 784,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 715,
+        "height": 663,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/dashboard-390-end",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 715,
+        "bottom": 784,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 715,
+        "height": 663,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/dashboard-393",
+      "nav": {
+        "top": 792,
+        "bottom": 852,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 723,
+        "bottom": 792,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 723,
+        "height": 671,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/dashboard-393-end",
+      "nav": {
+        "top": 792,
+        "bottom": 852,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 723,
+        "bottom": 792,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 723,
+        "height": 671,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/dashboard-430",
+      "nav": {
+        "top": 872,
+        "bottom": 932,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 803,
+        "bottom": 872,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 803,
+        "height": 751,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/dashboard-430-end",
+      "nav": {
+        "top": 872,
+        "bottom": 932,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 803,
+        "bottom": 872,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 803,
+        "height": 751,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/dashboard-375",
+      "nav": {
+        "top": 752,
+        "bottom": 812,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 683,
+        "bottom": 752,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 683,
+        "height": 631,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/dashboard-375-end",
+      "nav": {
+        "top": 752,
+        "bottom": 812,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 683,
+        "bottom": 752,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 683,
+        "height": 631,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/dashboard-1440",
+      "nav": {
+        "top": 840,
+        "bottom": 900,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 771,
+        "bottom": 840,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 771,
+        "height": 719,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/dashboard-1440-end",
+      "nav": {
+        "top": 840,
+        "bottom": 900,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 771,
+        "bottom": 840,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 771,
+        "height": 719,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/stock-390",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 676,
+        "bottom": 784,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 676,
+        "height": 624,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/stock-390-end",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 676,
+        "bottom": 784,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 676,
+        "height": 624,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/stock-393",
+      "nav": {
+        "top": 792,
+        "bottom": 852,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 684,
+        "bottom": 792,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 684,
+        "height": 632,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/stock-393-end",
+      "nav": {
+        "top": 792,
+        "bottom": 852,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 684,
+        "bottom": 792,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 684,
+        "height": 632,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/stock-430",
+      "nav": {
+        "top": 872,
+        "bottom": 932,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 764,
+        "bottom": 872,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 764,
+        "height": 712,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/stock-430-end",
+      "nav": {
+        "top": 872,
+        "bottom": 932,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 764,
+        "bottom": 872,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 764,
+        "height": 712,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/stock-375",
+      "nav": {
+        "top": 752,
+        "bottom": 812,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 644,
+        "bottom": 752,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 644,
+        "height": 592,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/stock-375-end",
+      "nav": {
+        "top": 752,
+        "bottom": 812,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 644,
+        "bottom": 752,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 644,
+        "height": 592,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/stock-1440",
+      "nav": {
+        "top": 840,
+        "bottom": 900,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 732,
+        "bottom": 840,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 732,
+        "height": 680,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/stock-1440-end",
+      "nav": {
+        "top": 840,
+        "bottom": 900,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 732,
+        "bottom": 840,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 732,
+        "height": 680,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/customers-390",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": null,
+      "main": {
+        "top": 52,
+        "bottom": 784,
+        "height": 732,
+        "position": "fixed",
+        "padBottom": "16px"
+      },
+      "gap": null,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/customers-390-end",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": null,
+      "main": {
+        "top": 52,
+        "bottom": 784,
+        "height": 732,
+        "position": "fixed",
+        "padBottom": "16px"
+      },
+      "gap": null,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/sale-390",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 669,
+        "bottom": 784,
+        "height": 115,
+        "position": "sticky",
+        "padBottom": "14px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 784,
+        "height": 732,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/sale-390-end",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 669,
+        "bottom": 784,
+        "height": 115,
+        "position": "sticky",
+        "padBottom": "14px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 784,
+        "height": 732,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/sale-1440",
+      "nav": {
+        "top": 840,
+        "bottom": 900,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 76,
+        "bottom": 191,
+        "height": 115,
+        "position": "sticky",
+        "padBottom": "14px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 840,
+        "height": 788,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 649,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/sale-1440-end",
+      "nav": {
+        "top": 840,
+        "bottom": 900,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 76,
+        "bottom": 191,
+        "height": 115,
+        "position": "sticky",
+        "padBottom": "14px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 840,
+        "height": 788,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 649,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "after/report-390",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": null,
+      "main": {
+        "top": 52,
+        "bottom": 784,
+        "height": 732,
+        "position": "fixed",
+        "padBottom": "16px"
+      },
+      "gap": null,
+      "overflowX": false
+    },
+    "end": {
+      "name": "after/report-390-end",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": null,
+      "main": {
+        "top": 52,
+        "bottom": 784,
+        "height": 732,
+        "position": "fixed",
+        "padBottom": "16px"
+      },
+      "gap": null,
+      "overflowX": false
+    }
+  },
+  {
+    "keyboard": {
+      "name": "after/stock-390-keyboard",
+      "nav": {
+        "top": 360,
+        "bottom": 420,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 1572,
+        "bottom": 1680,
+        "height": 108,
+        "position": "static",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 360,
+        "height": 308,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": -1320,
+      "overflowX": false
+    }
+  },
+  {
+    "modal": {
+      "name": "after/stock-390-modal",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 676,
+        "bottom": 784,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 676,
+        "height": 624,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  }
+]

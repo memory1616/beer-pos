@@ -1,0 +1,110 @@
+[
+  {
+    "open": {
+      "name": "before/dashboard-390",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 715,
+        "bottom": 784,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 708,
+        "height": 656,
+        "position": "fixed",
+        "padBottom": "16px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "before/dashboard-390-end",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 715,
+        "bottom": 784,
+        "height": 69,
+        "position": "fixed",
+        "padBottom": "8px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 708,
+        "height": 656,
+        "position": "fixed",
+        "padBottom": "16px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  },
+  {
+    "open": {
+      "name": "before/stock-390",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 676,
+        "bottom": 784,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 656,
+        "height": 604,
+        "position": "fixed",
+        "padBottom": "16px"
+      },
+      "gap": 0,
+      "overflowX": false
+    },
+    "end": {
+      "name": "before/stock-390-end",
+      "nav": {
+        "top": 784,
+        "bottom": 844,
+        "height": 60,
+        "position": "fixed",
+        "padBottom": "0px"
+      },
+      "bar": {
+        "top": 676,
+        "bottom": 784,
+        "height": 108,
+        "position": "fixed",
+        "padBottom": "12px"
+      },
+      "main": {
+        "top": 52,
+        "bottom": 656,
+        "height": 604,
+        "position": "fixed",
+        "padBottom": "16px"
+      },
+      "gap": 0,
+      "overflowX": false
+    }
+  }
+]

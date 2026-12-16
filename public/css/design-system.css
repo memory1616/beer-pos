@@ -143,22 +143,21 @@ body.body--app:has(nav.bottomnav):not(.page-sale) .page-content.app-main {
   top: calc(var(--header-height) + var(--safe-area-top));
   left: 0;
   right: 0;
-  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom));
+  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom) + var(--docked-bar-height, 0px));
   width: 100%;
   max-width: var(--shell-max, 500px);
   margin: 0 auto;
   overflow-x: hidden;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   padding-top: var(--space-3, 12px);
   padding-bottom: var(--space-4, 16px);
   box-sizing: border-box;
 }
 body.body--app:has(nav.bottomnav):has(.import-footer):not(.page-sale) .page-content.app-main {
-  bottom: calc(var(--bottomnav-height) + 128px + var(--safe-area-bottom));
+  padding-bottom: 0;
 }
 body:has(.import-footer) .fab {
-  bottom: calc(var(--bottomnav-height) + 144px + var(--safe-area-bottom));
+  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom) + var(--docked-bar-height, 0px) + 16px);
 }
 
 .sc-value,
@@ -181,9 +180,7 @@ body:has(.import-footer) .fab {
   }
 }
 
-/* Dashboard không dùng body--app. Thanh đáy và quick-bar cố định,
-   nên vùng nội dung phải kết thúc phía trên chúng — padding cuối trang
-   không chặn phần đang nhìn thấy. */
+/* Dashboard không dùng body--app. Vùng cuộn kết thúc đúng mép trên quick bar. */
 body.page-dashboard {
   overflow: hidden;
   height: 100dvh;
@@ -194,15 +191,14 @@ body.page-dashboard .page-content.app-main {
   top: calc(var(--header-height) + var(--safe-area-top));
   left: 0;
   right: 0;
-  bottom: calc(var(--bottomnav-height) + var(--quickbar-height, 76px) + var(--safe-area-bottom));
+  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom) + var(--docked-bar-height, 0px));
   width: 100%;
   max-width: var(--shell-max, 500px);
   margin: 0 auto;
   overflow-x: hidden;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   padding-top: var(--space-3, 12px);
-  padding-bottom: var(--space-4, 16px);
+  padding-bottom: 0;
   box-sizing: border-box;
 }
 
@@ -218,24 +214,29 @@ body.page-sale .page-content.app-main {
   top: calc(var(--header-height) + var(--safe-area-top));
   left: 0;
   right: 0;
-  bottom: calc(var(--bottomnav-height) + 128px + var(--safe-area-bottom));
+  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom));
   width: 100%;
   max-width: var(--shell-max, 500px);
   margin: 0 auto;
+  display: flex;
+  flex-direction: column;
   overflow-x: hidden;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   padding-top: var(--space-3, 12px);
+  padding-bottom: 0;
   box-sizing: border-box;
 }
 body.page-sale .sale-checkout-box {
-  position: fixed;
+  order: 2;
+  margin-top: auto;
+  margin-bottom: 0;
+  position: sticky;
   z-index: 20;
-  left: 50%;
-  transform: translateX(-50%);
-  width: calc(100% - 24px);
-  max-width: calc(var(--shell-max, 500px) - 24px);
-  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom) + 8px);
+  left: auto;
+  transform: none;
+  width: 100%;
+  max-width: none;
+  bottom: 0;
 }
 
 .dsh-section-title {
@@ -304,14 +305,13 @@ body.page-sale .sale-checkout-box {
   body.page-dashboard .page-content.app-main,
   body.body--app:has(nav.bottomnav):not(.page-sale) .page-content.app-main,
   body.body--app:has(nav.bottomnav) nav.bottomnav,
-  body.body--app:has(nav.bottomnav) .import-footer,
   body.page-dashboard .bottomnav,
-  body.page-dashboard .quick-bar,
   body.page-sale .bottomnav {
     width: min(100%, var(--shell-max-lg, 1120px));
     max-width: var(--shell-max-lg, 1120px);
   }
   .page-content {
+    --dock-out: var(--space-6, 24px);
     padding-left: var(--space-6, 24px);
     padding-right: var(--space-6, 24px);
   }
@@ -338,8 +338,10 @@ body.page-sale .sale-checkout-box {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   body.page-dashboard .bottomnav,
-  body.page-dashboard .quick-bar,
-  body.page-sale .bottomnav {
+  body.page-sale .bottomnav,
+  .quick-bar,
+  .import-footer {
+    width: min(100%, var(--shell-max-lg, 1120px));
     max-width: var(--shell-max-lg, 1120px);
   }
   body.page-sale .page-content.app-main {
@@ -357,6 +359,8 @@ body.page-sale .sale-checkout-box {
   body.page-sale .sale-checkout-box {
     grid-column: 2;
     grid-row: 1 / span 3;
+    order: 0;
+    margin-top: 0;
     position: sticky;
     left: auto;
     transform: none;
@@ -396,6 +400,22 @@ body.page-sale .sale-checkout-box {
   font-weight: var(--font-semibold, 600);
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+}
+
+/* Bàn phím điện thoại: thanh nhập kho trở lại trong nội dung,
+   không đè lên ô nhập. Rule này đứng sau breakpoint rộng. */
+@media (max-height: 600px) {
+  .import-footer {
+    position: static;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    max-width: none;
+    margin: 12px 0 0;
+    box-shadow: none;
+    border-radius: var(--radius-lg, 12px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -206,15 +206,60 @@ function installBottomNavHomeNavigationFix() {
   }, true);
 }
 
+/* Chiều cao thật của quick bar / thanh nhập kho.
+   Vùng cuộn lùi đúng bằng số này, nên không còn khe giữa thanh và menu. */
+function syncDockedBar() {
+  var bar = document.querySelector('.quick-bar, .import-footer');
+  var height = 0;
+  if (bar && window.getComputedStyle(bar).position === 'fixed') {
+    height = bar.offsetHeight;
+  }
+  document.documentElement.style.setProperty('--docked-bar-height', height + 'px');
+}
+
+function installDockedBarSync() {
+  var schedule = function () {
+    syncDockedBar();
+    requestAnimationFrame(syncDockedBar);
+  };
+  var resizeObserver = null;
+  var sectionObserver = null;
+  var watch = function () {
+    schedule();
+    if (typeof ResizeObserver !== 'undefined') {
+      if (resizeObserver) resizeObserver.disconnect();
+      resizeObserver = new ResizeObserver(schedule);
+      document.querySelectorAll('.quick-bar, .import-footer, #contentSection').forEach(function (el) {
+        resizeObserver.observe(el);
+      });
+    }
+    var section = document.getElementById('contentSection');
+    if (typeof MutationObserver !== 'undefined' && section) {
+      if (sectionObserver) sectionObserver.disconnect();
+      sectionObserver = new MutationObserver(schedule);
+      sectionObserver.observe(section, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+  };
+  watch();
+  if (document.body && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(watch).observe(document.body, { childList: true, subtree: true });
+  }
+  window.addEventListener('app:ready', watch);
+  window.addEventListener('resize', watch);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', watch);
+}
+
 if (typeof document !== 'undefined') {
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       installBottomNavHomeNavigationFix();
       autoInjectBottomNav();
+      installDockedBarSync();
     });
   } else {
     installBottomNavHomeNavigationFix();
     autoInjectBottomNav();
+    installDockedBarSync();
   }
 }
 
