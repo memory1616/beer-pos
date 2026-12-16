@@ -4485,6 +4485,19 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 
 .kpi-card:active { opacity: 0.85; }
 
+button.kpi-card {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+}
+
 [data-theme="dark"] .kpi-card {
   background: var(--card);
   border-color: var(--border);

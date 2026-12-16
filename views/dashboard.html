@@ -1271,10 +1271,10 @@
                     <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-cup"></use></svg> Vỏ thu</div>
                     <div class="kpi-card-value green" id="driverReportTotalKegs" style="font-size:20px;">0</div>
                   </div>
-                  <div class="kpi-card" style="--card-accent:var(--primary);--card-accent-dim:var(--primary-dim);">
+                  <button type="button" class="kpi-card" id="driverReportCashCard" aria-label="Xem khách đã nộp tiền mặt" style="--card-accent:var(--primary);--card-accent-dim:var(--primary-dim);">
                     <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Tiền mặt thu</div>
                     <div class="kpi-card-value" id="driverReportTotalCash" style="font-size:20px;">0</div>
-                  </div>
+                  </button>
                   <div class="kpi-card" style="--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);">
                     <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Lít cần giao</div>
                     <div class="kpi-card-value" id="driverReportTotalLiters" style="font-size:20px;">0</div>
@@ -1771,6 +1771,19 @@
 
   </script>
 
+
+<div id="driverCashModal" class="modal-overlay-v2 hidden center" role="dialog" aria-modal="true" aria-labelledby="driverCashModalTitle">
+  <div class="modal-sheet-v2 bn-modal--tall">
+    <div class="modal-sheet-v2-header">
+      <div class="modal-sheet-v2-title" id="driverCashModalTitle">Tiền mặt đã thu</div>
+      <button type="button" id="driverCashModalClose" class="modal-sheet-v2-close" aria-label="Đóng" style="width:44px;height:44px;">×</button>
+    </div>
+    <div class="modal-sheet-v2-body overflow-y-auto" style="max-height:60vh;">
+      <div id="driverCashModalDate" class="text-xs" style="color:var(--text-muted);margin-bottom:12px;"></div>
+      <div id="driverCashModalBody"></div>
+    </div>
+  </div>
+</div>
 
 <!-- Bottom Navigation --></body>
 </html>

@@ -101,15 +101,17 @@ function makeCashCollection(opts = {}) {
       `INSERT INTO driver_cash_collections
          (collection_no, driver_username, customer_id, customer_name, amount,
           applied_amount, credit_amount, business_date, status)
-       VALUES (?, ?, ?, 'KHÁCH TEST', ?, ?, 0, ?, 'recorded')`
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)`
     )
     .run(
       opts.collectionNo,
       opts.driver || DRIVER_A,
       custId,
+      opts.customerName == null ? 'KHÁCH TEST' : opts.customerName,
       opts.amount || 0,
       opts.amount || 0,
-      opts.date || TEST_DATE
+      opts.date || TEST_DATE,
+      opts.status || 'recorded'
     );
   return r.lastInsertRowid;
 }
@@ -121,6 +123,7 @@ function cleanup() {
       DRIVER_B,
       LOCKED_DRIVER
     );
+    db.prepare("DELETE FROM driver_cash_collections WHERE collection_no LIKE 'TT-MODAL-%'").run();
     db.prepare('DELETE FROM driver_keg_receipts WHERE driver_username IN (?, ?, ?)').run(
       DRIVER_A,
       DRIVER_B,
@@ -271,6 +274,44 @@ describe('A. Báo cáo vỏ thu - tiền mặt thu của từng tài xế', () =
     const row = report.drivers.find((d) => d.username === DRIVER_A);
     expect(row.cashCollected).toBe(150000);
     expect(row.cashCount).toBe(2);
+  });
+
+  it('liệt kê khách đã nộp tiền mặt theo tài xế, bỏ phiếu đảo và ngày khác', () => {
+    makeCashCollection({
+      driver: DRIVER_A, amount: 1200000, collectionNo: 'TT-MODAL-A-1',
+      customerName: 'Quán Một',
+    });
+    makeCashCollection({
+      driver: DRIVER_A, amount: 800000, collectionNo: 'TT-MODAL-A-2',
+      customerName: 'Quán Một',
+    });
+    makeCashCollection({
+      driver: DRIVER_A, amount: 50000, collectionNo: 'TT-MODAL-A-REV',
+      customerName: 'Quán Ẩn', status: 'reversed',
+    });
+    makeCashCollection({
+      driver: DRIVER_A, amount: 90000, collectionNo: 'TT-MODAL-A-OTHER',
+      customerName: 'Quán Ngày Khác', date: '2026-11-28',
+    });
+    makeCashCollection({
+      driver: DRIVER_B, amount: 300000, collectionNo: 'TT-MODAL-B-1',
+      customerName: '   ',
+    });
+
+    const report = DriverCollectionReportService.getReport({ date: TEST_DATE });
+    const groups = report.cashFromCustomers;
+
+    expect(groups.map((g) => g.username)).toEqual([DRIVER_A, DRIVER_B]);
+    expect(groups[0].lines).toEqual([
+      { customerName: 'Quán Một', amount: 1200000 },
+      { customerName: 'Quán Một', amount: 800000 },
+    ]);
+    expect(groups[0].total).toBe(2000000);
+    expect(groups[0].total).toBe(report.drivers.find((d) => d.username === DRIVER_A).cashCollected);
+    expect(groups[1].lines).toEqual([{ customerName: 'Khách không tên', amount: 300000 }]);
+    expect(groups[1].fullName).toBe('Tài xế B');
+    const modalSum = groups.reduce((sum, g) => sum + g.total, 0);
+    expect(modalSum).toBe(report.totals.cashCollected);
   });
 
   test('phiếu thu vỏ độc lập (driver_keg_receipts) được tính vào vỏ thu', () => {
@@ -637,5 +678,19 @@ describe('C. Giao diện dashboard', () => {
       if (!new RegExp('(^|[\\s,{])' + fn + '\\s*:').test(exportBlock[1])) missing.push(fn);
     });
     expect(missing).toEqual([]);
+  });
+
+  it('dashboard có nút Tiền mặt thu và modal khách đã nộp', () => {
+    const html = fs.readFileSync(path.join(ROOT, 'views/dashboard.html'), 'utf8');
+    const js = fs.readFileSync(path.join(ROOT, 'public/js/dashboard.js'), 'utf8');
+    expect(html).toContain('id="driverReportCashCard"');
+    expect(html).toContain('<button');
+    expect(html).toContain('id="driverCashModal"');
+    expect(html).toContain('modal-overlay-v2');
+    expect(js).toContain('function renderDriverCashModal');
+    expect(js).toContain('cashFromCustomers');
+    expect(js).toContain('Escape');
+    expect(js).toContain('min-width:0');
+    expect(js).toContain('flex-shrink:0');
   });
 });
