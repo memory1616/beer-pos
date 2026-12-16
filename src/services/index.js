@@ -14,6 +14,8 @@
 const db = require('../../database');
 const logger = require('../utils/logger');
 const promotionCalc = require('./promotionCalc');
+const { payoutFromPrograms, thresholdsOf } = require('./promoPayout');
+const PromoProgramStore = require('./PromoProgramStore');
 const AuditService = require('./AuditService');
 const PreOrderSQL = require('./PreOrderSQL');
 
@@ -726,7 +728,19 @@ class PromotionService {
 
     // QUY TẮC 2026-11-22: gộp vàng + đen, chỉ tặng bia vàng
     const totalLiters = yellowVolume + blackVolume;
-    const yellowReward = Math.floor(totalLiters / settings.newShopGoldBuy) * settings.newShopGoldFree;
+    const shopProgram = this._promoPrograms().find((p) => p.code === 'new_shop');
+    const fromProgram = shopProgram
+      ? payoutFromPrograms({
+        programs: [shopProgram],
+        customer: cust,
+        isCreationMonth: true,
+        earningYear: year,
+        earningMonth: month,
+        kegYellow: yellowVolume,
+        kegBlack: blackVolume,
+      }).yellowReward
+      : Math.floor(totalLiters / settings.newShopGoldBuy) * settings.newShopGoldFree;
+    const yellowReward = fromProgram;
     const blackReward = 0;
 
     return {
@@ -993,7 +1007,7 @@ class PromotionService {
     const purchase = this.calculatePurchasedLitersInPeriod(customerId, year, month, cutoff);
     const { yellow: yellowVolume, black: blackVolume, total: totalVolume } = purchase;
 
-    const calc = promotionCalc.calculatePromotion(yellowVolume, blackVolume);
+    const calc = promotionCalc.calculatePromotion(yellowVolume, blackVolume, this._promoColorThresholds());
 
     // Đã nhận thưởng tháng này chưa (giữ logic cũ cho backward compat)
     const claimedLiters = this._getHighestRewardClaimed(customerId, year, month);
@@ -1523,7 +1537,7 @@ class PromotionService {
       else yellowVolume += q;
     }
 
-    const calc = promotionCalc.calculatePromotion(yellowVolume, blackVolume);
+    const calc = promotionCalc.calculatePromotion(yellowVolume, blackVolume, this._promoColorThresholds());
     if (calc.totalReward <= 0) return null;
 
     // Đã nhận thưởng tháng này chưa
@@ -1764,11 +1778,24 @@ class PromotionService {
    *   hoặc 2 loại riêng (SEPARATE), dựa trên sản lượng tháng trước.
    * @returns {{ eligible, rewardLiters, yellowReward, blackReward, mode, tier, alreadyClaimed, rewardMonth, rewardYear }}
    */
+  _promoPrograms() {
+    try {
+      return PromoProgramStore.listPrograms(db);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  _promoColorThresholds() {
+    const monthly = this._promoPrograms().find((p) => p.code === 'monthly_volume');
+    if (!monthly) return undefined;
+    return thresholdsOf(monthly) || undefined;
+  }
+
   getRewardForPrevMonth(customerId) {
     const settings = this.getSystemPromotionSettings();
-    if (!settings.rewardEnabled) return { eligible: false, rewardLiters: 0, yellowReward: 0, blackReward: 0, mode: null, tier: null, alreadyClaimed: false };
 
-    const customer = db.prepare('SELECT promotion_enabled FROM customers WHERE id = ?').get(customerId);
+    const customer = db.prepare('SELECT promotion_enabled, reward_enabled, new_shop_enabled FROM customers WHERE id = ?').get(customerId);
     if (customer && customer.promotion_enabled === 0) return { eligible: false, rewardLiters: 0, yellowReward: 0, blackReward: 0, mode: null, tier: null, alreadyClaimed: false };
 
     const now = new Date();
@@ -1810,6 +1837,7 @@ class PromotionService {
       if (!nsClaimed) {
         const nsProductId = (newShopCalc.yellowReward > 0 ? this._findRewardProduct('gold')?.id : null)
           || (newShopCalc.blackReward > 0 ? this._findRewardProduct('black')?.id : null);
+        if (newShopCalc.yellowReward > 0) PromoProgramStore.rememberGiftProduct(db, 'new_shop', 'gold', nsProductId);
         db.prepare(`
           INSERT OR REPLACE INTO pending_rewards
             (customer_id, reward_month, reward_year, reward_liters, reward_yellow_liters, reward_black_liters, mode, reward_tier, product_id)
@@ -1832,6 +1860,10 @@ class PromotionService {
         rewardMonth: rewardMonthNum,
         rewardYear
       };
+    }
+
+    if (!settings.rewardEnabled || (customer && customer.reward_enabled === 0)) {
+      return { eligible: false, rewardLiters: 0, yellowReward: 0, blackReward: 0, mode: null, tier: null, alreadyClaimed: false, rewardMonth: rewardMonthNum, rewardYear };
     }
 
     // ƯU TIÊN 1: Kiểm tra pending_rewards table
@@ -1885,7 +1917,7 @@ class PromotionService {
       else yellowVolume += q;
     }
 
-    const calc = promotionCalc.calculatePromotion(yellowVolume, blackVolume);
+    const calc = promotionCalc.calculatePromotion(yellowVolume, blackVolume, this._promoColorThresholds());
     if (calc.totalReward <= 0) return { eligible: false, rewardLiters: 0, yellowReward: 0, blackReward: 0, mode: null, tier: null, alreadyClaimed: false, rewardMonth: rewardMonthNum, rewardYear };
 
     // Kiểm tra đã nhận thưởng tháng trước chưa
@@ -1901,8 +1933,11 @@ class PromotionService {
 
     // Lưu vào pending_rewards để đơn hàng sau có thể sử dụng
     if (!claimed) {
-      const productId = (calc.yellowReward > 0 ? this._findRewardProduct('gold')?.id : null)
-        || (calc.blackReward > 0 ? this._findRewardProduct('black')?.id : null);
+      const goldId = calc.yellowReward > 0 ? this._findRewardProduct('gold')?.id : null;
+      const blackId = calc.blackReward > 0 ? this._findRewardProduct('black')?.id : null;
+      PromoProgramStore.rememberGiftProduct(db, 'monthly_volume', 'gold', goldId);
+      PromoProgramStore.rememberGiftProduct(db, 'monthly_volume', 'black', blackId);
+      const productId = goldId || blackId;
 
       db.prepare(`
         INSERT OR REPLACE INTO pending_rewards

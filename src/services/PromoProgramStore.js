@@ -117,9 +117,23 @@ function deleteProgram(db, id) {
   })();
 }
 
+function rememberGiftProduct(db, programCode, beerColor, productId) {
+  if (!productId) return;
+  const table = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='promo_programs'").get();
+  if (!table) return;
+  const cols = db.prepare('PRAGMA table_info(promo_programs)').all().map((col) => col.name);
+  if (!cols.includes('gold_product_id')) db.exec('ALTER TABLE promo_programs ADD COLUMN gold_product_id INTEGER');
+  if (!cols.includes('black_product_id')) db.exec('ALTER TABLE promo_programs ADD COLUMN black_product_id INTEGER');
+  const column = beerColor === 'black' ? 'black_product_id' : 'gold_product_id';
+  db.prepare(
+    `UPDATE promo_programs SET ${column} = ? WHERE code = ? AND ${column} IS NULL`
+  ).run(productId, programCode);
+}
+
 module.exports = {
   listPrograms,
   createProgram,
   updateProgram,
   deleteProgram,
+  rememberGiftProduct,
 };

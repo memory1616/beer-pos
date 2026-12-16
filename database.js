@@ -415,13 +415,19 @@ try {
   if (kegLossNotify.success) {
     logger.log('[MIGRATION] Keg loss notification ready');
   }
+} catch (error) {
+  logger.error('[MIGRATION] Migration error:', error.message);
+}
 
+// 082 đứng ngoài try phía trên: chuỗi migration cũ dừng khi thiếu auth_sessions,
+// nhưng bảng chương trình vẫn phải có trên DB mới.
+try {
   const promoPrograms = runPromoProgramsMigration(db);
   if (promoPrograms.success) {
     logger.log('[MIGRATION] Promo programs ready');
   }
 } catch (error) {
-  logger.error('[MIGRATION] Migration error:', error.message);
+  logger.error('[MIGRATION] Promo programs error:', error.message);
 }
 
 // Helper: get current Vietnam date string (YYYY-MM-DD) in Asia/Ho_Chi_Minh timezone
@@ -1819,6 +1825,21 @@ try {
   db.exec(`ALTER TABLE pending_rewards ADD COLUMN mode TEXT DEFAULT 'MIXED'`);
 } catch (e) { /* already exists */ }
 
+// Cột khấu trừ thưởng. Migration 073 cũng thêm chúng, nhưng chuỗi migration
+// dừng sớm trên DB mới (thiếu auth_sessions) nên thêm tại đây để truy vấn sản lượng chạy được.
+try {
+  const saleItemCols = db.prepare('PRAGMA table_info(sale_items)').all().map((col) => col.name);
+  const ensureSaleItemColumn = (name, ddl) => {
+    if (!saleItemCols.includes(name)) db.exec(ddl);
+  };
+  ensureSaleItemColumn('paid_quantity', 'ALTER TABLE sale_items ADD COLUMN paid_quantity REAL DEFAULT 0');
+  ensureSaleItemColumn('reward_quantity', 'ALTER TABLE sale_items ADD COLUMN reward_quantity REAL DEFAULT 0');
+  ensureSaleItemColumn('reward_source', 'ALTER TABLE sale_items ADD COLUMN reward_source TEXT DEFAULT NULL');
+  ensureSaleItemColumn('reward_month', 'ALTER TABLE sale_items ADD COLUMN reward_month INTEGER DEFAULT NULL');
+  ensureSaleItemColumn('reward_year', 'ALTER TABLE sale_items ADD COLUMN reward_year INTEGER DEFAULT NULL');
+  ensureSaleItemColumn('delivered_quantity', 'ALTER TABLE sale_items ADD COLUMN delivered_quantity REAL DEFAULT 0');
+} catch (e) { /* sale_items chưa có */ }
+
 // Seed customer_monthly_stats cho các tháng trước (backfill)
 try {
   // Get all customers and their monthly purchased liters
@@ -1876,6 +1897,9 @@ db.exec(`
 try {
   db.exec(`CREATE INDEX IF NOT EXISTS idx_pending_rewards_customer ON pending_rewards(customer_id)`);
 } catch (e) { /* index may exist */ }
+try { db.exec(`ALTER TABLE pending_rewards ADD COLUMN reward_yellow_liters REAL DEFAULT 0`); } catch (e) { /* already exists */ }
+try { db.exec(`ALTER TABLE pending_rewards ADD COLUMN reward_black_liters REAL DEFAULT 0`); } catch (e) { /* already exists */ }
+try { db.exec(`ALTER TABLE pending_rewards ADD COLUMN mode TEXT DEFAULT 'MIXED'`); } catch (e) { /* already exists */ }
 
 // Backfill promotionEnabled for existing customers (default to 1 = enabled)
 try {
