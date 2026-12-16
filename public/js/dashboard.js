@@ -186,10 +186,7 @@ function initDashboard(data) {
     }
   }
 
-  renderDashboardActivity(data.topCustomers || []);
-  renderProductBars(data.topProducts || []);
   loadDashboardDebt();
-  loadDashboardDaily();
 
   // Set keg stats - from keg state API
   if (data.kegState) {
@@ -412,95 +409,6 @@ function renderDriverGoods(goods) {
     return '<div style="font-size:12px;line-height:1.5;">' +
       '<span style="font-weight:600;color:var(--text-secondary);">' + escapeHtml(g.name) + '</span> ' +
       '<span style="color:var(--warning);font-weight:700;">' + Format.number(g.qty || 0) + 'l</span>' +
-    '</div>';
-  }).join('');
-}
-
-function renderDashboardActivity(customers) {
-  const list = document.getElementById('dashboardActivityList');
-  if (!list) return;
-  if (!customers.length) {
-    list.innerHTML = '<p class="dsh-empty">Chưa có khách mua trong tháng này.</p>';
-    return;
-  }
-  list.innerHTML = customers.map(function (c) {
-    const name = escapeHtml(c.name || 'Khách');
-    const total = (typeof Format !== 'undefined') ? Format.number(c.total || 0) : String(c.total || 0);
-    const qty = (typeof Format !== 'undefined') ? Format.number(c.qty || 0) : String(c.qty || 0);
-    return '<div class="dsh-activity__row">' +
-      '<span>' + name + '</span>' +
-      '<span>' + qty + ' · ' + total + 'đ</span>' +
-    '</div>';
-  }).join('');
-}
-
-function renderProductBars(products) {
-  const list = document.getElementById('dashboardProductBars');
-  if (!list) return;
-  if (!products.length) {
-    list.innerHTML = '<p class="dsh-empty">Chưa có sản phẩm bán trong tháng này. Biểu đồ doanh thu theo ngày nằm ở trang Báo cáo.</p>';
-    return;
-  }
-  const max = products.reduce(function (m, p) {
-    return Math.max(m, Number(p.total_qty) || 0);
-  }, 0) || 1;
-  list.innerHTML = products.map(function (p) {
-    const qty = Number(p.total_qty) || 0;
-    const pct = Math.max(4, Math.round((qty / max) * 100));
-    const label = (typeof Format !== 'undefined') ? Format.number(qty) : String(qty);
-    return '<div class="dsh-bar">' +
-      '<span>' + escapeHtml(p.name || 'Sản phẩm') + '</span>' +
-      '<span class="dsh-bar__track" aria-hidden="true"><span class="dsh-bar__fill" style="width:' + pct + '%"></span></span>' +
-      '<span>' + label + '</span>' +
-    '</div>';
-  }).join('');
-}
-
-function loadDashboardDaily() {
-  const list = document.getElementById('dashboardDailyBars');
-  if (!list) return;
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  const start = y + '-' + m + '-01';
-  const end = y + '-' + m + '-' + d;
-  const run = (typeof authFetch === 'function') ? authFetch : fetch;
-  run('/report/data?type=custom&startDate=' + start + '&endDate=' + end, { cache: 'no-store' })
-    .then(function (res) {
-      if (!res.ok) throw new Error('report');
-      return res.json();
-    })
-    .then(function (data) {
-      renderDailyBars((data && data.daily) || []);
-    })
-    .catch(function () {
-      renderDailyBars([]);
-    });
-}
-
-function renderDailyBars(rows) {
-  const list = document.getElementById('dashboardDailyBars');
-  if (!list) return;
-  const items = (rows || []).filter(function (row) { return Number(row.revenue) > 0; });
-  if (!items.length) {
-    list.innerHTML = '<p class="dsh-empty">Chưa có doanh thu theo ngày trong tháng này.</p>';
-    return;
-  }
-  const shown = items.slice().reverse().slice(-14);
-  const max = shown.reduce(function (peak, row) {
-    return Math.max(peak, Number(row.revenue) || 0);
-  }, 0) || 1;
-  list.innerHTML = shown.map(function (row) {
-    const rev = Number(row.revenue) || 0;
-    const pct = Math.max(4, Math.round((rev / max) * 100));
-    const label = (typeof Format !== 'undefined') ? Format.number(rev) : String(Math.round(rev));
-    const raw = String(row.date || '');
-    const day = escapeHtml(raw.slice(8, 10) + '/' + raw.slice(5, 7));
-    return '<div class="dsh-bar">' +
-      '<span>' + day + '</span>' +
-      '<span class="dsh-bar__track" aria-hidden="true"><span class="dsh-bar__fill" style="width:' + pct + '%"></span></span>' +
-      '<span class="ds-num">' + label + '</span>' +
     '</div>';
   }).join('');
 }
