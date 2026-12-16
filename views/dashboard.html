@@ -1229,10 +1229,10 @@
                 <div class="kpi-card-value" style="font-size:22px;" id="kegEmptyCollected">0</div>
                 <div class="text-sm font-semibold mt-1" style="color:var(--text-secondary);">Rỗng</div>
               </div>
-              <div class="kpi-card" style="--card-accent:var(--red);--card-accent-dim:var(--red-dim);" title="Vỏ thất lạc theo lần kiểm đếm mới nhất của từng khách, sau điều chỉnh. Không cộng các lần trước.">
+              <button type="button" class="kpi-card" id="kegLostCard" aria-label="Xem khách thất lạc vỏ" style="--card-accent:var(--red);--card-accent-dim:var(--red-dim);" title="Vỏ thất lạc theo lần kiểm đếm mới nhất của từng khách, sau điều chỉnh. Không cộng các lần trước.">
                 <div class="kpi-card-value" style="font-size:22px;color:var(--red);" id="kegLost">0</div>
                 <div class="text-sm font-semibold mt-1" style="color:var(--text-secondary);">Thất lạc</div>
-              </div>
+              </button>
             </div>
 
             <!-- Hàng sắp hết -->
@@ -1771,6 +1771,18 @@
 
   </script>
 
+
+<div id="kegLostModal" class="modal-overlay-v2 hidden center" role="dialog" aria-modal="true" aria-labelledby="kegLostModalTitle">
+  <div class="modal-sheet-v2 bn-modal--tall">
+    <div class="modal-sheet-v2-header">
+      <div class="modal-sheet-v2-title" id="kegLostModalTitle">Vỏ thất lạc</div>
+      <button type="button" id="kegLostModalClose" class="modal-sheet-v2-close" aria-label="Đóng" style="width:44px;height:44px;">×</button>
+    </div>
+    <div class="modal-sheet-v2-body" style="max-height:60vh;overflow-y:auto;">
+      <div id="kegLostModalBody"></div>
+    </div>
+  </div>
+</div>
 
 <div id="driverCashModal" class="modal-overlay-v2 hidden center" role="dialog" aria-modal="true" aria-labelledby="driverCashModalTitle">
   <div class="modal-sheet-v2 bn-modal--tall">

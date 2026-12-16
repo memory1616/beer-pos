@@ -34,6 +34,8 @@ describe('Trang giao hàng — định dạng số tiền mặt', () => {
   });
 
   test('ô tiền mặt dùng type="text" (type="number" không hiện dấu phân cách)', () => {
+    expect(deliveryHtml).toContain('Đếm vỏ nguyên còn trong kho khách trước khi giao.');
+    expect(deliveryHtml).not.toContain('>tuỳ chọn<');
     expect(deliveryHtml).toContain('id="dl-cash-amount" type="text"');
     expect(deliveryHtml).not.toContain('id="dl-cash-amount" type="number"');
   });

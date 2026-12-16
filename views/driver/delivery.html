@@ -658,7 +658,6 @@
       var existing = recon.already_reconciled ? recon.existing : null;
       var T = existing ? parseInt(existing.full_in_stock || 0, 10) : '';
       var ro = existing ? ' disabled' : '';
-      var fullRequired = !!(recon.full_in_stock_required);
 
       // ── Khối vỏ ────────────────────────────────────────────────────
       // "Giao đi" CHỈ ĐỌC: suy ra từ số lượng hàng cần giao ở khối trên
@@ -688,15 +687,12 @@
             '<input class="dlf__input" id="kr-returned" type="number" inputmode="numeric" min="0" step="1" value="' + R + '"' + ro + '>' +
           '</div>' +
 
-          // Cần điền: Tồn kho khách (đếm ĐẦU TIÊN khi tới cửa hàng)
-          // Đây là số vỏ nguyên còn trong kho khách. Nếu bỏ trống (=0) thì mọi
-          // vỏ nguyên đang nằm đó sẽ bị tính là thất lạc.
+          // Đếm vỏ nguyên còn trong kho khách trước khi giao.
+          // Ô trống = chưa đếm, không tính thất lạc. Không hiện nhãn tuỳ chọn.
           '<div class="dlf__row">' +
             '<div class="dlf__row-text">' +
-              '<div class="dlf__row-label">Tồn kho khách' +
-                '<span class="dlf__req">' + (fullRequired ? 'bắt buộc' : 'tuỳ chọn') + '</span>' +
-              '</div>' +
-              '<div class="dlf__row-sub">Đếm vỏ nguyên còn trong kho khách</div>' +
+              '<div class="dlf__row-label">Tồn kho khách</div>' +
+              '<div class="dlf__row-sub">Đếm vỏ nguyên còn trong kho khách trước khi giao.</div>' +
             '</div>' +
             '<input class="dlf__input" id="kr-full" type="number" inputmode="numeric" min="0" step="1" placeholder="0" value="' + T + '"' + ro + '>' +
           '</div>' +

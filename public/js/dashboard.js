@@ -201,6 +201,7 @@ function initDashboard(data) {
     setText('kegCustomerHolding', customerHolding);
     setText('kegLost', lostKegs);
     setText('kegTotal', total);
+    _lostKegCustomers = data.kegState.lostCustomers || [];
 
     const lostEl = document.getElementById('kegLost');
     if (lostEl) {
@@ -327,6 +328,56 @@ function initDashboard(data) {
  * @param {object} report - data.driverCollectionReport từ /dashboard/data
  */
 var _driverCollectionReport = null;
+var _lostKegCustomers = [];
+
+function renderLostKegModal() {
+  var body = document.getElementById('kegLostModalBody');
+  if (!body) return;
+  var rows = _lostKegCustomers || [];
+  if (!rows.length) {
+    body.innerHTML = '<p style="color:var(--text-muted);text-align:center;margin:0;">Không có vỏ thất lạc</p>';
+    return;
+  }
+  body.innerHTML = rows.map(function (row) {
+    return '<div class="flex items-center justify-between gap-2" style="padding:8px 0;border-bottom:1px solid var(--border);">' +
+      '<span style="min-width:0;overflow-wrap:anywhere;">' + escapeHtml(row.name) + '</span>' +
+      '<span class="ds-num" style="flex-shrink:0;">' + Format.number(row.kegs || 0) + ' vỏ</span>' +
+    '</div>';
+  }).join('');
+}
+
+function closeLostKegModal() {
+  var modal = document.getElementById('kegLostModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function openLostKegModal() {
+  renderLostKegModal();
+  var modal = document.getElementById('kegLostModal');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function bindLostKegModal() {
+  var card = document.getElementById('kegLostCard');
+  if (card && card.dataset.bound !== '1') {
+    card.dataset.bound = '1';
+    card.addEventListener('click', function (event) {
+      event.preventDefault();
+      openLostKegModal();
+    });
+  }
+  var modal = document.getElementById('kegLostModal');
+  if (!modal || modal.dataset.bound === '1') return;
+  modal.dataset.bound = '1';
+  modal.addEventListener('click', function (event) {
+    if (event.target === modal) closeLostKegModal();
+  });
+  var closeBtn = document.getElementById('kegLostModalClose');
+  if (closeBtn) closeBtn.addEventListener('click', closeLostKegModal);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeLostKegModal();
+  });
+}
 
 function renderDriverCashModal(report) {
   var data = report || {};
@@ -634,7 +685,11 @@ if ('serviceWorker' in navigator) {
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', bindDriverCashModal);
+  document.addEventListener('DOMContentLoaded', function () {
+    bindDriverCashModal();
+    bindLostKegModal();
+  });
 } else {
   bindDriverCashModal();
+  bindLostKegModal();
 }
