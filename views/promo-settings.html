@@ -35,11 +35,26 @@
   <script>requireAuth();</script>
   <style>
     .promo-section {
-      background: var(--card);
-      border: 1px solid var(--border);
+      background: var(--card, #fff);
+      border: 1px solid var(--border, #D6D3CD);
       border-radius: 16px;
       padding: 18px;
       margin-bottom: 16px;
+      color: var(--text-primary, #1F1D1A);
+    }
+    #programList label,
+    #programList span {
+      color: var(--text-secondary, #57534C);
+    }
+    #programList input,
+    #programList select,
+    #programList button {
+      background: var(--bg-secondary, #fff);
+      color: var(--text-primary, #1F1D1A);
+      border: 1px solid var(--border, #D6D3CD);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
     }
     .promo-section-title {
       font-size: 15px;
