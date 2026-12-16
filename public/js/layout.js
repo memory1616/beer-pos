@@ -226,13 +226,44 @@ function placeDockedBar(bar) {
   return false;
 }
 
+function syncKeyboardInset() {
+  var vv = window.visualViewport;
+  var covered = 0;
+  if (vv) {
+    covered = window.innerHeight - vv.height - vv.offsetTop;
+    if (covered < 80) covered = 0;
+  }
+  covered = Math.max(0, Math.round(covered));
+  document.documentElement.style.setProperty('--keyboard-inset', covered + 'px');
+  document.documentElement.classList.toggle('keyboard-open', covered > 0);
+}
+
+function scrollFocusedFieldIntoView() {
+  var el = document.activeElement;
+  if (!el || !el.closest) return;
+  if (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && el.tagName !== 'SELECT') return;
+  if (el.closest('.modal-overlay-v2')) return;
+  var scroller = el.closest('.page-content.app-main');
+  if (!scroller) return;
+  var field = el.getBoundingClientRect();
+  var frame = scroller.getBoundingClientRect();
+  var pad = 12;
+  if (field.bottom > frame.bottom - pad) {
+    scroller.scrollTop += field.bottom - (frame.bottom - pad);
+  } else if (field.top < frame.top + pad) {
+    scroller.scrollTop -= (frame.top + pad) - field.top;
+  }
+}
+
 function syncDockedBar() {
+  syncKeyboardInset();
   var bars = document.querySelectorAll('.quick-bar, .import-footer');
   var height = 0;
   for (var i = 0; i < bars.length; i++) {
     if (placeDockedBar(bars[i])) height = Math.max(height, bars[i].offsetHeight);
   }
   document.documentElement.style.setProperty('--docked-bar-height', height + 'px');
+  scrollFocusedFieldIntoView();
 }
 
 function installDockedBarSync() {
@@ -265,6 +296,10 @@ function installDockedBarSync() {
   window.addEventListener('app:ready', watch);
   window.addEventListener('resize', watch);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', watch);
+  document.addEventListener('focusin', function () {
+    setTimeout(watch, 50);
+    setTimeout(watch, 350);
+  });
 }
 
 if (typeof document !== 'undefined') {

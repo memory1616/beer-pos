@@ -150,12 +150,13 @@ body.body--app:has(nav.bottomnav):not(.page-sale) .page-content.app-main {
   top: calc(var(--header-height) + var(--safe-area-top));
   left: 0;
   right: 0;
-  bottom: calc(var(--bottomnav-height) + var(--docked-bar-height, 0px));
+  bottom: max(calc(var(--bottomnav-height) + var(--docked-bar-height, 0px)), var(--keyboard-inset, 0px));
   width: 100%;
   max-width: var(--shell-max, 500px);
   margin: 0 auto;
   overflow-x: hidden;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding-top: var(--space-3, 12px);
   padding-bottom: var(--space-4, 16px);
   box-sizing: border-box;
@@ -423,8 +424,28 @@ body.page-sale .sale-checkout-box {
   color: var(--text-primary);
 }
 
+/* Danh sách nhập kho cuộn cùng trang. Ô cuộn lồng (max-height) khiến
+   iPhone không kéo được các sản phẩm phía dưới khi đang gõ số lượng. */
+#importProducts {
+  max-height: none;
+  overflow: visible;
+}
+
 /* Bàn phím điện thoại: thanh nhập kho trở lại trong nội dung,
-   không đè lên ô nhập. Rule này đứng sau breakpoint rộng. */
+   không đè lên ô nhập. Rule này đứng sau breakpoint rộng.
+   iPhone không thu layout viewport khi bàn phím mở, nên class
+   keyboard-open do layout.js gắn theo visualViewport. */
+html.keyboard-open .import-footer {
+  position: static;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: auto;
+  max-width: none;
+  margin: 12px 0 0;
+  box-shadow: none;
+  border-radius: var(--radius-lg, 12px);
+}
 @media (max-height: 600px) {
   .import-footer {
     position: static;
