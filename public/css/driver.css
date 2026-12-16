@@ -585,7 +585,16 @@ body.body--app .app-main {
   background: rgba(22, 26, 30, .92);
   border-top: 1px solid var(--drv-border);
   box-shadow: 0 -6px 24px rgba(0, 0, 0, .32);
-  will-change: transform;
+}
+.drv-nav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: env(safe-area-inset-bottom, 0px);
+  background: inherit;
+  pointer-events: none;
 }
 
 .drv-nav__item {

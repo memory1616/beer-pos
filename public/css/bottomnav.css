@@ -36,8 +36,20 @@
   margin: 0 auto;
   z-index: 60;
   padding-bottom: var(--bn-safe-bottom);
-  will-change: transform;
-  transform: translateZ(0);
+}
+html {
+  height: 100%;
+  height: 100dvh;
+}
+.bottomnav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--bn-safe-bottom);
+  background: inherit;
+  pointer-events: none;
 }
 
 /* Áp dụng token hệ thống khi trang có unified.css/tokens.css */

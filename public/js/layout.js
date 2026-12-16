@@ -208,11 +208,29 @@ function installBottomNavHomeNavigationFix() {
 
 /* Chiều cao thật của quick bar / thanh nhập kho.
    Vùng cuộn lùi đúng bằng số này, nên không còn khe giữa thanh và menu. */
+/* iOS cắt position:fixed nếu nó nằm trong main đang overflow.
+   Đưa thanh ra body khi đang cố định; bàn phím hiện thì trả về form. */
+function placeDockedBar(bar) {
+  if (!bar._dockHome && bar.parentElement && bar.parentElement !== document.body) {
+    bar._dockHome = { parent: bar.parentElement, next: bar.nextSibling };
+  }
+  var fixed = window.getComputedStyle(bar).position === 'fixed';
+  if (fixed) {
+    if (bar.parentElement !== document.body) document.body.appendChild(bar);
+    return true;
+  }
+  var home = bar._dockHome;
+  if (home && home.parent && bar.parentElement === document.body) {
+    home.parent.insertBefore(bar, home.next && home.next.parentElement === home.parent ? home.next : null);
+  }
+  return false;
+}
+
 function syncDockedBar() {
-  var bar = document.querySelector('.quick-bar, .import-footer');
+  var bars = document.querySelectorAll('.quick-bar, .import-footer');
   var height = 0;
-  if (bar && window.getComputedStyle(bar).position === 'fixed') {
-    height = bar.offsetHeight;
+  for (var i = 0; i < bars.length; i++) {
+    if (placeDockedBar(bars[i])) height = Math.max(height, bars[i].offsetHeight);
   }
   document.documentElement.style.setProperty('--docked-bar-height', height + 'px');
 }

@@ -19,7 +19,11 @@
   box-sizing: border-box;
 }
 
-html { overflow-x: clip; height: 100%; }
+html {
+  overflow-x: clip;
+  height: 100%;
+  height: 100dvh;
+}
 
 body {
   background: var(--bg);
@@ -185,6 +189,17 @@ body .pt-14, .pt-14 {
   margin: 0 auto;
   z-index: var(--z-bottomnav);
   padding-bottom: var(--safe-area-bottom);
+}
+/* Nếu body/html ngắn hơn vùng home indicator, kéo nền menu xuống sát kính. */
+.bottomnav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: var(--safe-area-bottom);
+  background: inherit;
+  pointer-events: none;
 }
 
 /* =========================   IMPORT FOOTER (Nhập hàng)   ========================= */
@@ -2834,15 +2849,22 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 /* Toast */
 .toast-container {
   position: fixed;
-  bottom: calc(var(--bottomnav-height) + 16px);
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom) + var(--docked-bar-height, 0px) + 16px);
+  left: 16px;
+  right: 16px;
   z-index: 9999;
   display: flex;
   flex-direction: column;
   gap: 8px;
   align-items: center;
   pointer-events: none;
+}
+.toast-container .toast {
+  position: static;
+  bottom: auto;
+  left: auto;
+  transform: none;
+  max-width: min(420px, 100%);
 }
 
 .toast {
@@ -4285,7 +4307,6 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   display: flex;
   flex-direction: column;
   max-height: 85dvh;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 .date-range-modal-sheet .modal-sheet-v2-header {

@@ -133,9 +133,13 @@ svg.ico {
 
 /* Admin có bottom nav: cuộn trong khoảng giữa header và nav.
    Dashboard và POS có thanh nổi riêng, nên loại khỏi rule chung. */
-body.body--app:has(nav.bottomnav):not(.page-sale) {
+body.body--app:has(nav.bottomnav):has(.page-content.app-main):not(.page-sale) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
   overflow: hidden;
-  height: 100dvh;
 }
 body.body--app:has(nav.bottomnav):not(.page-sale) .page-content.app-main {
   position: fixed;
@@ -182,8 +186,12 @@ body:has(.import-footer) .fab {
 
 /* Dashboard không dùng body--app. Vùng cuộn kết thúc đúng mép trên quick bar. */
 body.page-dashboard {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
   overflow: hidden;
-  height: 100dvh;
 }
 body.page-dashboard .page-content.app-main {
   position: fixed;
@@ -205,8 +213,12 @@ body.page-dashboard .page-content.app-main {
 /* POS: cùng kiểu vùng cuộn. Ô tổng tiền sticky bên trong vùng này,
    không chui xuống dưới bottom nav. */
 body.page-sale {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
   overflow: hidden;
-  height: 100dvh;
 }
 body.page-sale .page-content.app-main {
   position: fixed;

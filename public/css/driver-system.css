@@ -321,6 +321,16 @@ body.ds-app > .app {
   border-top: 1px solid var(--ds-line);
   box-shadow: 0 -6px 24px rgba(0, 0, 0, .34);
 }
+.ds-nav::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: env(safe-area-inset-bottom, 0px);
+  background: inherit;
+  pointer-events: none;
+}
 
 .ds-nav__item {
   position: relative;

@@ -20,6 +20,9 @@
   max-width: 560px;
   margin: 0 auto;
 }
+body:has(nav.bottomnav) #installPromptBar {
+  bottom: calc(var(--bottomnav-height, 60px) + var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) + var(--docked-bar-height, 0px) + 12px);
+}
 
 #installPromptBar.ipb-hide {
   opacity: 0;
