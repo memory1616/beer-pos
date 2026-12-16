@@ -229,6 +229,59 @@ function getGoodsToDeliverByDriver(date) {
  * @param {string} date - YYYY-MM-DD
  * @returns {Map<string, {amount:number, count:number}>}
  */
+function roundMoney(value) {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+/**
+ * Các lần thu tiền mặt trong ngày, gom theo tài xế.
+ * Cùng khách thu hai lần thì hai dòng. Phiếu đảo và số tiền 0 không vào danh sách.
+ * @param {string} date - YYYY-MM-DD
+ * @returns {Array<{username:string, fullName:string, total:number, lines:Array<{customerName:string, amount:number}>}>}
+ */
+function listCashCollectedFromCustomers(date) {
+  const businessDate = normalizeDate(date) || getBusinessDate();
+  const rows = db
+    .prepare(
+      `SELECT id, driver_username, customer_name, amount
+         FROM driver_cash_collections
+        WHERE business_date = ? AND status != 'reversed'
+        ORDER BY id ASC`
+    )
+    .all(businessDate);
+
+  const nameByUser = new Map();
+  listDrivers().forEach((d) => {
+    nameByUser.set(d.username, d.fullName || d.username);
+  });
+
+  const groups = new Map();
+  rows.forEach((row) => {
+    const amount = Number(row.amount) || 0;
+    if (!row.driver_username || amount === 0) return;
+    if (!groups.has(row.driver_username)) {
+      groups.set(row.driver_username, {
+        username: row.driver_username,
+        fullName: nameByUser.get(row.driver_username) || row.driver_username,
+        total: 0,
+        lines: [],
+      });
+    }
+    const group = groups.get(row.driver_username);
+    const customerName = String(row.customer_name == null ? '' : row.customer_name).trim();
+    group.lines.push({
+      customerName: customerName || 'Khách không tên',
+      amount: roundMoney(amount),
+    });
+    group.total = roundMoney(group.total + amount);
+  });
+
+  return Array.from(groups.values()).sort((a, b) => {
+    if (a.total !== b.total) return b.total - a.total;
+    return String(a.fullName).localeCompare(String(b.fullName), 'vi');
+  });
+}
+
 function getCashByDriver(date) {
   const rows = db
     .prepare(
@@ -370,10 +423,23 @@ function getReport(opts = {}) {
       }
     );
 
-    return { success: true, date, drivers: rows, totals };
+    return {
+      success: true,
+      date,
+      drivers: rows,
+      totals,
+      cashFromCustomers: listCashCollectedFromCustomers(date),
+    };
   } catch (err) {
     logger.error('[DriverCollectionReport] getReport error', { error: err.message });
-    return { success: false, error: err.message, date, drivers: [], totals: {} };
+    return {
+      success: false,
+      error: err.message,
+      date,
+      drivers: [],
+      totals: {},
+      cashFromCustomers: [],
+    };
   }
 }
 
@@ -384,6 +450,7 @@ module.exports = {
   getCollectedKegsByDriver,
   getKegReceiptsByDriver,
   getCashByDriver,
+  listCashCollectedFromCustomers,
   getGoodsToDeliverByDriver,
   getDeliveriesByDriver,
   getReport,

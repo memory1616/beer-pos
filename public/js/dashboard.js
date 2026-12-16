@@ -326,11 +326,83 @@ function initDashboard(data) {
  *
  * @param {object} report - data.driverCollectionReport từ /dashboard/data
  */
-function renderDriverCollectionReport(report) {
-  var body = document.getElementById('driverReportBody');
+var _driverCollectionReport = null;
+
+function renderDriverCashModal(report) {
+  var data = report || {};
+  var dateEl = document.getElementById('driverCashModalDate');
+  var body = document.getElementById('driverCashModalBody');
+  if (dateEl) dateEl.textContent = data.date ? ('Ngày ' + data.date) : '';
   if (!body) return;
 
+  var groups = data.cashFromCustomers || [];
+  if (!groups.length) {
+    body.innerHTML = '<p style="color:var(--text-muted);text-align:center;margin:0;">Chưa thu tiền mặt trong ngày này</p>';
+    return;
+  }
+
+  body.innerHTML = groups.map(function (group) {
+    var lines = (group.lines || []).map(function (line) {
+      return '<div class="flex items-center justify-between gap-2" style="padding:8px 0;border-bottom:1px solid var(--border);">' +
+        '<span style="min-width:0;overflow-wrap:anywhere;">' + escapeHtml(line.customerName) + '</span>' +
+        '<span class="ds-num" style="flex-shrink:0;">' + Format.number(line.amount || 0) + 'đ</span>' +
+      '</div>';
+    }).join('');
+    return '<section style="margin-bottom:16px;">' +
+      '<div style="font-weight:700;color:var(--text-primary);">' + escapeHtml(group.fullName || group.username) + '</div>' +
+      lines +
+      '<div class="flex items-center justify-between gap-2" style="padding-top:8px;font-weight:700;">' +
+        '<span style="min-width:0;">Cộng</span>' +
+        '<span class="ds-num" style="flex-shrink:0;">' + Format.number(group.total || 0) + 'đ</span>' +
+      '</div>' +
+    '</section>';
+  }).join('');
+}
+
+function closeDriverCashModal() {
+  var modal = document.getElementById('driverCashModal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function openDriverCashModal() {
+  renderDriverCashModal(_driverCollectionReport);
+  var modal = document.getElementById('driverCashModal');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function bindDriverCashModal() {
+  var card = document.getElementById('driverReportCashCard');
+  if (card && card.dataset.bound !== '1') {
+    card.dataset.bound = '1';
+    card.addEventListener('click', function (event) {
+      event.preventDefault();
+      openDriverCashModal();
+    });
+  }
+
+  var modal = document.getElementById('driverCashModal');
+  if (!modal || modal.dataset.bound === '1') return;
+  modal.dataset.bound = '1';
+  modal.addEventListener('click', function (event) {
+    if (event.target === modal) closeDriverCashModal();
+  });
+  var closeBtn = document.getElementById('driverCashModalClose');
+  if (closeBtn) closeBtn.addEventListener('click', closeDriverCashModal);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !modal.classList.contains('hidden')) closeDriverCashModal();
+  });
+}
+
+function renderDriverCollectionReport(report) {
   var data = report || {};
+  _driverCollectionReport = data;
+  bindDriverCashModal();
+
+  var openModal = document.getElementById('driverCashModal');
+  if (openModal && !openModal.classList.contains('hidden')) renderDriverCashModal(data);
+
+  var body = document.getElementById('driverReportBody');
+  if (!body) return;
   var drivers = data.drivers || [];
   var totals = data.totals || {};
 
@@ -559,4 +631,10 @@ if ('serviceWorker' in navigator) {
     if (!shouldRefreshDashboardPath(data.path || '')) return;
     queueDashboardRefresh('sw:' + (data.path || 'unknown'));
   });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bindDriverCashModal);
+} else {
+  bindDriverCashModal();
 }
