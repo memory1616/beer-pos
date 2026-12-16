@@ -15,8 +15,29 @@ const KegBalanceService = require('../../src/services/KegBalanceService');
 const RegionService = require('../../src/services/RegionService');
 const PreOrderSQL = require('../../src/services/PreOrderSQL');
 const RewardEngine = require('../../src/services/RewardEngine');
+const { quoteImmediateGifts, applyExtraGifts } = require('../../src/services/immediateGift');
 
 // ========== HELPER: Resolve product by id (numeric) or slug ==========
+function mergeImmediateGifts(items, customerId) {
+  const customer = customerId
+    ? db.prepare('SELECT promotion_enabled, new_shop_enabled, reward_enabled FROM customers WHERE id = ?').get(customerId)
+    : { promotion_enabled: 1, new_shop_enabled: 1, reward_enabled: 1 };
+  const gifts = quoteImmediateGifts(db, { customer, orderDate: null, items });
+  return applyExtraGifts(items, gifts).map((item) => {
+    if (!item.isRewardRow) return item;
+    const product = item.productId ? db.prepare('SELECT * FROM products WHERE id = ?').get(item.productId) : null;
+    return {
+      ...item,
+      productSlug: product ? (product.slug || '') : '',
+      productName: product ? product.name : '',
+      cost_price: product ? (product.cost_price || 0) : 0,
+      profit: 0,
+      type: product ? (product.type || 'box') : 'box',
+      isRewardOnly: true,
+    };
+  });
+}
+
 function resolveProduct(query) {
   if (!query) return null;
   const numId = parseInt(query);
@@ -540,6 +561,8 @@ router.post('/', async (req, res) => {
       });
     }
 
+    saleItems.splice(0, saleItems.length, ...mergeImmediateGifts(saleItems, customerId));
+
     // Tinh tong/doanh thu/loi nhuan tren PHAN TINH TIEN.
     total = 0;
     profit = 0;
@@ -617,7 +640,7 @@ router.post('/', async (req, res) => {
     //    → KHÔNG cộng dồn `promoFreeTotal` (như cũ) vì sẽ giao thừa.
     const promoFreeTotal = promoInfo ? promoInfo.totalFree : 0;
     const kegQuantity = saleItems
-      .filter(item => item.type !== 'pet')
+      .filter(item => item.type === 'keg')
       .reduce((sum, item) => sum + (Number(item.deliveredQuantity) || 0), 0);
     // Ưu tiên số lượng giao thực tế đã tính (đã bao gồm phần thưởng vượt số đặt).
     const finalDeliverKegs = kegQuantity > 0
@@ -737,7 +760,7 @@ router.post('/', async (req, res) => {
             item.cost_price, item.profit, item.price,
             item.paidQuantity || 0,
             item.rewardQuantity || 0,
-            item.rewardQuantity > 0 ? 'MONTHLY_BONUS' : null,
+            item.rewardSource || (item.rewardQuantity > 0 ? 'MONTHLY_BONUS' : null),
             rewardEntitlements.month || null,
             rewardEntitlements.year || null,
             Number(item.deliveredQuantity) || 0
@@ -2106,6 +2129,8 @@ router.put('/:id', (req, res) => {
       });
     }
 
+    planned.splice(0, planned.length, ...mergeImmediateGifts(planned, effectiveCustomerId || customerId));
+
     // ── TÍNH TỔNG / LỢI NHUẬN (thuần tính toán, ngoài transaction) ──
     let newTotal = 0;
     let newProfit = 0;
@@ -2236,7 +2261,7 @@ router.put('/:id', (req, res) => {
         stmtInsertItem.run(
             saleId, product.id, product.slug, item.quantity, item.price, costPrice, itemProfit, item.price,
             item.paidQuantity, item.rewardQuantity,
-            item.rewardQuantity > 0 ? 'MONTHLY_BONUS' : null,
+            item.rewardSource || (item.rewardQuantity > 0 ? 'MONTHLY_BONUS' : null),
             item.deliveredQuantity
           );
       }
@@ -2254,7 +2279,7 @@ router.put('/:id', (req, res) => {
           SELECT COALESCE(SUM(COALESCE(si.delivered_quantity, si.quantity)), 0) AS qty
           FROM sale_items si
           LEFT JOIN products p ON p.id = si.product_id
-          WHERE si.sale_id = ? AND (p.type IS NULL OR p.type <> 'pet')
+          WHERE si.sale_id = ? AND p.type = 'keg'
         `).get(saleId).qty;
 
         const oldDeliverKegs = currentSale.deliver_kegs || 0;

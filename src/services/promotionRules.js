@@ -1,7 +1,12 @@
+function idOf(line) {
+  if (!line) return null;
+  return line.productId != null ? line.productId : line.product_id;
+}
+
 function measureOf(line, measures) {
   const bag = measures || {};
   if (line.measure === 'product') {
-    const qty = bag.productQty && bag.productQty[line.productId];
+    const qty = bag.productQty && bag.productQty[idOf(line)];
     return Math.max(0, Number(qty) || 0);
   }
   if (line.measure === 'keg_yellow') return Math.max(0, Number(bag.kegYellow) || 0);
@@ -13,8 +18,8 @@ function measureOf(line, measures) {
 function scaleGifts(gifts, times) {
   if (!times) return [];
   return (gifts || []).map((gift) => ({
-    productId: gift.productId,
-    beerColor: gift.beerColor,
+    productId: idOf(gift),
+    beerColor: gift.beerColor != null ? gift.beerColor : gift.beer_color,
     quantity: gift.quantity * times,
   }));
 }
