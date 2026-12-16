@@ -1,0 +1,184 @@
+/**
+ * TÂY NINH BIA TƯƠI — BEER POS DESIGN SYSTEM 1.0.0
+ * Nạp SAU unified.css hoặc driver-system.css.
+ * Không đổi logic. Chỉ chuẩn hoá lớp nhìn: nút, số, focus, shell desktop.
+ */
+
+/* ── Bỏ qua menu (bàn phím) ── */
+.ds-skip {
+  position: absolute;
+  left: var(--space-3, 12px);
+  top: -48px;
+  z-index: var(--z-tooltip, 11000);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  background: var(--brand-primary, #123252);
+  color: var(--on-brand-primary, #fff);
+  border-radius: var(--radius-sm, 6px);
+  font-size: var(--text-sm, 13px);
+  text-decoration: none;
+}
+.ds-skip:focus {
+  top: var(--space-2, 8px);
+}
+
+/* ── Nút chính: navy. Vàng giữ cho focus / điểm nhấn (--accent). ── */
+.btn,
+.btn-primary {
+  background: var(--brand-primary);
+  color: var(--on-brand-primary);
+  box-shadow: none;
+}
+.btn:hover,
+.btn-primary:hover {
+  background: var(--brand-primary-hover);
+  box-shadow: none;
+}
+.btn:active,
+.btn-primary:active {
+  background: var(--brand-primary-hover);
+}
+.btn:disabled,
+.btn-primary:disabled {
+  background: var(--btn-disabled-bg);
+  color: var(--btn-disabled-color);
+}
+
+/* Nút vàng — chỉ khi cần điểm nhấn thương hiệu, không phải hành động phá huỷ */
+.btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 8px);
+  width: 100%;
+  min-height: var(--touch-min, 44px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: none;
+  border-radius: var(--radius-md, 8px);
+  background: var(--brand-accent-fill);
+  color: var(--on-brand-accent);
+  font-family: inherit;
+  font-weight: var(--font-semibold, 600);
+  font-size: var(--text-lg, 16px);
+  cursor: pointer;
+}
+
+/* ── Số liệu: canh cột, không lệ thuộc màu ── */
+.text-money,
+.tbl-cell-money,
+.ds-num,
+.kpi-value,
+.stat-value,
+.ob-total-row strong,
+.ob-qty-val {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.ds-num {
+  font-family: var(--font-mono);
+  font-size: var(--type-numeric, 16px);
+  font-weight: var(--font-semibold, 600);
+  letter-spacing: -0.01em;
+}
+
+/* Trạng thái: chấm + chữ. Không chỉ dựa vào màu. */
+.ds-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--type-caption, 12px);
+  font-weight: var(--font-medium, 500);
+  line-height: 1.2;
+}
+.ds-status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full, 999px);
+  background: currentColor;
+  flex-shrink: 0;
+}
+.ds-status--ok { color: var(--status-success); }
+.ds-status--warn { color: var(--status-warning); }
+.ds-status--danger { color: var(--status-danger); }
+.ds-status--info { color: var(--status-info); }
+
+/* ── Focus bàn phím ── */
+:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--brand-accent, var(--accent));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+/* Header: vùng chạm tối thiểu */
+.theme-toggle-btn,
+.header-home-btn,
+.topbar .actions a,
+.topbar .actions button,
+.app-header .header-actions button,
+.app-header .header-actions a {
+  min-width: var(--touch-min, 44px);
+  min-height: var(--touch-min, 44px);
+}
+
+/* ── Shell rộng hơn trên tablet / desktop. Modal giữ cột hẹp. ── */
+@media (min-width: 768px) {
+  body.body--app .app-body,
+  .main-content {
+    max-width: var(--shell-max-md, 720px);
+  }
+}
+
+@media (min-width: 1024px) {
+  body.body--app .app-body,
+  .main-content {
+    max-width: var(--shell-max-lg, 1120px);
+  }
+  .page-content {
+    padding-left: var(--space-6, 24px);
+    padding-right: var(--space-6, 24px);
+  }
+  .sales-cart {
+    width: 320px;
+  }
+}
+
+/* ── Khung KPI dùng được cho màn mới ── */
+.ds-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3, 12px);
+}
+@media (min-width: 1024px) {
+  .ds-kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.ds-kpi {
+  background: var(--surface-secondary, var(--bg-card));
+  border: 1px solid var(--border-default, var(--border));
+  border-radius: var(--radius-lg, 12px);
+  padding: var(--space-4, 16px);
+}
+.ds-kpi__label {
+  margin: 0;
+  font-size: var(--type-caption, 12px);
+  color: var(--text-secondary);
+}
+.ds-kpi__value {
+  margin: var(--space-1, 4px) 0 0;
+  font-size: var(--type-page-title, 20px);
+  font-weight: var(--font-semibold, 600);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

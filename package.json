@@ -32,6 +32,7 @@
     "build:icons": "node scripts/gen-app-icons.js",
     "bump:version": "node scripts/bump-version.js",
     "lint": "eslint .",
+    "lint:ui": "node scripts/lint-ui-tokens.js",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

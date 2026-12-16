@@ -1,0 +1,18 @@
+---
+description: Kiểm tra giao diện sau khi sửa UI
+alwaysApply: true
+---
+
+# Chất lượng hình ảnh
+
+Sau khi đổi giao diện người dùng nhìn thấy:
+
+1. Mở trang local (không dùng dữ liệu khách thật trong ảnh).
+2. Xem ít nhất một cỡ điện thoại (390px) và một cỡ desktop (1440px).
+3. Bật cả sáng và tối nếu màn đó có theme.
+4. Soát chữ bị cắt, tràn ngang, nút đè lên nhau, số tiền khó đọc.
+5. Không chấm điểm giao diện nếu chưa nhìn trang trên trình duyệt.
+
+Ảnh audit để ở `audit/ui-ux/screenshots/`. Không chụp số điện thoại, công nợ, hoặc tên khách thật.
+
+Lệnh màu cấm: `npm run lint:ui`.

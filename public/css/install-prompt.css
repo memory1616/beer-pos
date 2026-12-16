@@ -77,8 +77,8 @@
 
 .ipb-btn-primary {
   padding: 9px 16px;
-  background: var(--accent, #FCD535);
-  color: #0B0E11;
+  background: var(--brand-primary, #123252);
+  color: var(--on-brand-primary, #FFFFFF);
   white-space: nowrap;
 }
 

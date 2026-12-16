@@ -1,0 +1,16 @@
+---
+description: Cách sửa frontend Beer POS mà không phá nghiệp vụ
+alwaysApply: true
+---
+
+# Frontend Beer POS
+
+Stack thật: Express phục vụ HTML trong `views/`, CSS trong `public/css/`, JS thuần trong `public/js/`. Có Dexie (IndexedDB) ở client, SQLite ở server, Socket.IO, service worker `public/sw.v2.js`. Không phải ứng dụng React.
+
+- Sửa giao diện bằng token và class có sẵn. Không thêm framework, Tailwind CDN, hay viết lại màn hình sang React.
+- `localhost` là chế độ admin. Đừng đoán tài khoản production.
+- Trang `/delivery` nhận `{{DELIVERY_DATA}}` từ server. Không xoá placeholder đó.
+- Cache CSS/JS: server tự gắn content-hash. Không tắt service worker để “cho giao diện mới hiện”.
+- Nút và ô nhập tối thiểu 44px. Focus phải thấy được (`:focus-visible`).
+- Shell: điện thoại tối đa 500px, tablet 720px, desktop 1120px (`design-system.css`). Modal không kéo full chiều ngang desktop.
+- File CSS riêng của một màn (`customers.css`, `driver-system.css`) không được khai báo lại token toàn cục.

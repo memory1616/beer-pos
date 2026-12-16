@@ -18,7 +18,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Beer POS Pro</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0B0E11">
+  <meta name="theme-color" content="#0E2A47">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -43,6 +43,7 @@
   <link rel="prefetch" href="/js/stock.js">
 
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
+  <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
 
   <!-- Critical-first: auth, dark-mode (sync, blocks page render) -->
@@ -64,13 +65,13 @@
 
   <!-- CLS Prevention: Inline skeleton for header (matches layout.js getHeader dimensions) -->
   <!-- Splash overlay — auto-hidden when app is ready -->
-  <div id="app-splash" style="position:fixed;inset:0;z-index:9999;background:#0B0E11;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.4s ease">
+  <div id="app-splash" style="position:fixed;inset:0;z-index:9999;background:#0E2A47;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity 0.4s ease">
     <img src="/icons/icon-192.png" style="width:80px;height:80px;border-radius:18px;object-fit:contain" alt="">
-    <div style="margin-top:14px;font-size:18px;font-weight:800;color:#fff;letter-spacing:1px">BEER POS</div>
+    <div style="margin-top:14px;font-size:16px;font-weight:600;color:#fff;letter-spacing:0.04em">TÂY NINH BIA TƯƠI</div>
     <div style="display:flex;gap:5px;margin-top:24px">
-      <div style="width:7px;height:7px;border-radius:50%;background:#FCD535;animation:dotBounce 1.2s ease-in-out infinite"></div>
-      <div style="width:7px;height:7px;border-radius:50%;background:#FCD535;animation:dotBounce 1.2s ease-in-out infinite 0.2s"></div>
-      <div style="width:7px;height:7px;border-radius:50%;background:#FCD535;animation:dotBounce 1.2s ease-in-out infinite 0.4s"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:#E2A33A;animation:dotBounce 1.2s ease-in-out infinite"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:#E2A33A;animation:dotBounce 1.2s ease-in-out infinite 0.2s"></div>
+      <div style="width:7px;height:7px;border-radius:50%;background:#E2A33A;animation:dotBounce 1.2s ease-in-out infinite 0.4s"></div>
     </div>
   </div>
   <style>
@@ -258,7 +259,7 @@
       width: 34px;
       height: 34px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #FCD535, #F0B90B);
+      background: var(--brand-accent-fill);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -357,7 +358,7 @@
       width: 38px;
       height: 38px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #FCD535, #F0B90B);
+      background: var(--brand-accent-fill);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -557,7 +558,7 @@
       margin-left: auto;
     }
     .dsh-hub-picker-item.is-on .dsh-hub-picker-toggle {
-      background: linear-gradient(135deg, #FCD535, #F0B90B);
+      background: var(--brand-accent-fill);
     }
     .dsh-hub-picker-toggle::after {
       content: '';
@@ -581,7 +582,7 @@
       width: 36px;
       height: 36px;
       border-radius: 10px;
-      background: linear-gradient(135deg, #FCD535, #F0B90B);
+      background: var(--brand-accent-fill);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1400,7 +1401,7 @@
           style="padding:10px 0;background:var(--bg-hover);border:1px solid var(--border);color:var(--text-secondary);">Đóng</button>
         <button type="button" onclick="saveHubCustomize()"
           class="flex-1 rounded-xl text-sm font-bold"
-          style="padding:10px 0;background:linear-gradient(135deg,#FCD535,#F0B90B);color:#1a1a1a;border:none;"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu</button>
+          style="padding:10px 0;background:var(--brand-primary);color:var(--on-brand-primary);border:none;"><svg class="ico" aria-hidden="true"><use href="#i-save"></use></svg> Lưu</button>
       </div>
     </div>
   </div>

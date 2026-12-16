@@ -16,7 +16,7 @@
   --bn-bg: #161a20;
   --bn-border: rgba(255, 255, 255, 0.08);
   --bn-muted: #8b95a5;
-  --bn-active: #fcd535;
+  --bn-active: #F2A93B;
   --bn-space-1: 4px;
   --bn-space-2: 8px;
 
@@ -46,7 +46,7 @@ html[data-theme="dark"] .bottomnav,
   --bn-bg: #161a20;
   --bn-border: rgba(255, 255, 255, 0.08);
   --bn-muted: #8b95a5;
-  --bn-active: #fcd535;
+  --bn-active: #F2A93B;
 }
 
 html[data-theme="light"] .bottomnav,

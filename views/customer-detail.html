@@ -18,7 +18,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Chi tiết khách hàng</title>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#0B0E11">
+  <meta name="theme-color" content="#0E2A47">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="BeerPOS">
@@ -26,6 +26,7 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icon-192.png">
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
+  <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
@@ -90,7 +91,7 @@
       width: 52px;
       height: 52px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #FCD535 0%, #F0B90B 100%);
+      background: var(--brand-accent-fill);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -159,7 +160,7 @@
       width: fit-content;
     }
     .cd-hero-id:hover {
-      border-color: var(--primary, #fcd535);
+      border-color: var(--brand-accent, #8A5A10);
       color: var(--text-primary);
     }
     .cd-hero-id::before {
@@ -228,8 +229,8 @@
       letter-spacing: 0.02em;
     }
     .cd-hero-badge-vip {
-      background: linear-gradient(135deg, #FCD535, #F0B90B);
-      color: #1E2329;
+      background: var(--brand-accent-fill);
+      color: var(--on-brand-accent);
     }
     .cd-hero-badge-new {
       background: var(--info-dim);

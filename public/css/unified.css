@@ -17,11 +17,6 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   box-sizing: border-box;
-  transition:
-    background-color var(--transition-normal),
-    border-color var(--transition-normal),
-    box-shadow var(--transition-normal),
-    color var(--transition-normal);
 }
 
 html { overflow-x: clip; height: 100%; }
@@ -332,7 +327,7 @@ body .pt-14, .pt-14 {
 .card.active {
   background: var(--primary-dim) !important;
   box-shadow:
-    0 0 0 1px rgba(252, 213, 53, 0.3),
+    0 0 0 1px rgba(242, 169, 59, 0.3),
     var(--shadow-sm) !important;
 }
 
@@ -368,7 +363,7 @@ body .pt-14, .pt-14 {
 /* Active states */
 .ob-row.ob-active-buy  { background: var(--success-dim); }
 .ob-row.ob-active-sell { background: var(--danger-dim); }
-.ob-row.ob-active { background: rgba(252, 213, 53, 0.10); }
+.ob-row.ob-active { background: rgba(242, 169, 59, 0.10); }
 
 /* Price + amount columns */
 .ob-col { flex: 1; min-width: 0; }
@@ -515,13 +510,13 @@ body .pt-14, .pt-14 {
 
 .btn-primary:hover {
   background: var(--primary-hover);
-  box-shadow: 0 6px 20px rgba(240, 185, 11, 0.35);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:active {
   background: var(--primary-hover);
   transform: scale(0.96);
-  box-shadow: 0 2px 8px rgba(240, 185, 11, 0.2);
+  box-shadow: none;
 }
 
 /* Secondary */
@@ -1180,7 +1175,7 @@ input, select {
 
 input:focus, select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-dim), 0 0 12px rgba(252,213,53,0.15);
+  box-shadow: 0 0 0 3px var(--primary-dim), 0 0 12px rgba(242, 169, 59,0.15);
   outline: none;
 }
 
@@ -1301,11 +1296,11 @@ input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 
 /* =========================   STAT CARD   ========================= */
 .stat-card {
-  background: rgba(252, 213, 53, 0.12);
+  background: rgba(242, 169, 59, 0.12);
   color: var(--text-main);
   border-radius: 12px;
   padding: 18px;
-  border: 1px solid rgba(252, 213, 53, 0.15);
+  border: 1px solid rgba(242, 169, 59, 0.15);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
@@ -2127,7 +2122,7 @@ main {
 
 .bn-stat-hero--green { background: var(--success-dim); border-color: rgba(14, 203, 129, 0.2); }
 .bn-stat-hero--red   { background: var(--danger-dim);  border-color: rgba(246, 70, 93, 0.2); }
-.bn-stat-hero--yellow { background: rgba(252, 213, 53, 0.12); border-color: rgba(252, 213, 53, 0.2); }
+.bn-stat-hero--yellow { background: rgba(242, 169, 59, 0.12); border-color: rgba(242, 169, 59, 0.2); }
 
 .bn-stat-hero .bn-stat-label { font-size: 13px; font-weight: 600; opacity: 0.9; margin-bottom: 4px; }
 .bn-stat-hero .bn-stat-value { font-size: 32px; font-weight: 800; }
@@ -2167,7 +2162,7 @@ main {
   z-index: 40;
 }
 
-.bn-fab:hover { filter: brightness(1.1); box-shadow: 0 8px 32px rgba(252,213,53,0.4); }
+.bn-fab:hover { filter: brightness(1.1); box-shadow: 0 8px 32px rgba(242, 169, 59,0.4); }
 .bn-fab:active { transform: scale(0.92); filter: brightness(0.95); }
 
 /* Field Label */
@@ -2219,7 +2214,7 @@ main {
 
 .bn-alert--success { background: var(--green-dim); border: 1px solid rgba(14,203,129,0.2); color: var(--green); }
 .bn-alert--danger { background: var(--red-dim); border: 1px solid rgba(246,70,93,0.2); color: var(--red); }
-.bn-alert--warning { background: var(--primary-dim); border: 1px solid rgba(252,213,53,0.2); color: var(--primary); }
+.bn-alert--warning { background: var(--primary-dim); border: 1px solid rgba(242, 169, 59,0.2); color: var(--primary); }
 .bn-alert--info { background: var(--info-dim); border: 1px solid rgba(59,130,246,0.2); color: var(--info); }
 
 /* Binance Tooltip */
@@ -2482,8 +2477,8 @@ button:active, .btn:active { transition: transform 0.1s ease; }
 [data-theme="light"] .bg-red-100    { background: rgba(246, 70, 93, 0.15) !important; }
 [data-theme="light"] .bg-red-500,
 [data-theme="light"] .bg-red-600    { background: var(--accent-red) !important; }
-[data-theme="light"] .bg-yellow-50  { background: rgba(252, 213, 53, 0.12) !important; }
-[data-theme="light"] .bg-yellow-100 { background: rgba(252, 213, 53, 0.15) !important; }
+[data-theme="light"] .bg-yellow-50  { background: rgba(242, 169, 59, 0.12) !important; }
+[data-theme="light"] .bg-yellow-100 { background: rgba(242, 169, 59, 0.15) !important; }
 [data-theme="light"] .bg-purple-50  { background: rgba(124, 58, 237, 0.12) !important; }
 [data-theme="light"] .bg-purple-100 { background: rgba(124, 58, 237, 0.15) !important; }
 [data-theme="light"] .bg-purple-500 { background: var(--purple) !important; }
@@ -3453,7 +3448,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 :root[data-theme="light"] .action-btn.ab-purple .ab-label { color: var(--purple); }
 .action-btn.ab-purple .ab-label { color: var(--purple); }
 
-.action-btn.ab-amber { border-color: rgba(252,213,53,0.35); background: rgba(252,213,53,0.08); }
+.action-btn.ab-amber { border-color: rgba(242, 169, 59,0.35); background: rgba(242, 169, 59,0.08); }
 .action-btn.ab-amber .ab-label { color: var(--primary-hover); }
 
 .action-btn.ab-default { border-color: var(--border); background: var(--card); }
@@ -4601,7 +4596,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   color: var(--text-secondary);
 }
 
-.top-item-rank.rank-gold   { background: rgba(252,213,53,0.2); color: var(--primary-hover); }
+.top-item-rank.rank-gold   { background: rgba(242, 169, 59,0.2); color: var(--primary-hover); }
 .top-item-rank.rank-silver { background: rgba(180,180,180,0.2); color: var(--text-muted); }
 .top-item-rank.rank-bronze { background: rgba(205,127,50,0.2); color: var(--warning); }
 
@@ -4784,7 +4779,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 
 .field-wrap:focus-within {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(252,213,53,0.15);
+  box-shadow: 0 0 0 3px rgba(242, 169, 59,0.15);
 }
 
 .field-wrap .field-input {
@@ -5731,7 +5726,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 .inv-btn-primary:hover { background: var(--primary-hover); }
 .inv-btn-danger   { background: var(--red);         color: #fff; }
 .inv-btn-danger:hover { background: var(--red-hover); }
-.inv-btn-kegs     { background: var(--primary-dim); color: var(--primary); border: 1px solid rgba(252,213,53,0.3); }
+.inv-btn-kegs     { background: var(--primary-dim); color: var(--primary); border: 1px solid rgba(242, 169, 59,0.3); }
 
    dark/light overrides for old classes */
 
@@ -5823,7 +5818,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 [data-theme="dark"] input:focus,
 [data-theme="dark"] select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(252,213,53,0.15);
+  box-shadow: 0 0 0 3px rgba(242, 169, 59,0.15);
 }
 
 [data-theme="dark"] .white-card,
@@ -6114,7 +6109,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   border-radius: 10px;
   padding: 12px;
   margin: 0 4px;
-  border: 1px solid rgba(252, 213, 53, 0.3);
+  border: 1px solid rgba(242, 169, 59, 0.3);
 }
 
 .sale-edit-aux__inner {
@@ -6407,7 +6402,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   background: var(--primary-dim);
-  border: 1px solid rgba(252,213,53,0.3);
+  border: 1px solid rgba(242, 169, 59,0.3);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
@@ -6465,8 +6460,8 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
 
 /* 价格输入框聚焦状态 - 默认价格 */
 .sale-product-price:focus {
-  border-color: rgba(252, 213, 53, 0.5);
-  background: rgba(252, 213, 53, 0.05);
+  border-color: rgba(242, 169, 59, 0.5);
+  background: rgba(242, 169, 59, 0.05);
 }
 
 /* 价格已修改状态 */
@@ -6519,7 +6514,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   padding: 0 12px;
   transition: border-color 0.12s;
 }
-.sale-qty-input:focus { border-color: var(--primary-hover); box-shadow: 0 0 0 2px rgba(252,213,53,0.15); }
+.sale-qty-input:focus { border-color: var(--primary-hover); box-shadow: 0 0 0 2px rgba(242, 169, 59,0.15); }
 .sale-qty-input::placeholder { color: var(--text-muted); font-weight: 400; font-size: 13px; }
 
 /* ── Footer: total + checkout button ── */
@@ -6691,7 +6686,7 @@ input:invalid:not(:placeholder-shown) { border-color: var(--red) !important; }
   padding: 8px;
   background: var(--primary-dim);
   border-radius: 8px;
-  border: 1px solid rgba(252, 213, 53, 0.2);
+  border: 1px solid rgba(242, 169, 59, 0.2);
 }
 
 .pos-modal-item {

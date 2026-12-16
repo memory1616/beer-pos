@@ -21,19 +21,21 @@
   <meta name="apple-mobile-web-app-title" content="BeerPOS">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/tokens.css?v=20261216a">
+  <meta name="theme-color" content="#0E2A47">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/favicon-32.png">
   <style>
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0f0f1a; color: #fff; }
-    .header { background: #1a1a2e; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
-    .header h1 { margin: 0; font-size: 18px; }
+    body { margin: 0; font-family: var(--font-family, 'Be Vietnam Pro', system-ui, sans-serif); background: var(--bg-primary, #141413); color: var(--text-primary, #EDEAE4); }
+    .header { background: var(--brand-navy, #0E2A47); color: #fff; padding: 15px; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+    .header h1 { margin: 0; font-size: 18px; font-weight: 600; }
     .content { padding: 15px; padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px) + 15px); }
-    #map { height: 250px; width: 100%; border-radius: 10px; background: #1a1a2e; }
+    #map { height: 250px; width: 100%; border-radius: 10px; background: var(--bg-card, #232120); }
 
     /* Nút chuyển lớp bản đồ (Google / Vệ tinh / Tối) */
     .drv-map-layers { display: flex; flex-direction: column; gap: 6px; }
     .drv-map-layer-btn {
-      width: 34px; height: 34px; border-radius: 8px; cursor: pointer;
+      width: 44px; height: 44px; border-radius: 8px; cursor: pointer;
       background: rgba(17, 20, 24, 0.85); border: 1px solid rgba(255, 255, 255, 0.15);
       color: #fff; font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center;
       transition: background .15s, border-color .15s, transform .1s;
@@ -42,26 +44,28 @@
     .drv-map-layer-btn:hover { background: rgba(59, 130, 246, 0.85); }
     .drv-map-layer-btn:active { transform: scale(0.94); }
     .drv-map-layer-btn.is-active {
-      background: #3b82f6; border-color: #93c5fd; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35);
+      background: var(--brand-primary, #3D6AAB); border-color: var(--brand-secondary, #8FB4E8); box-shadow: none;
     }
     .drv-map-layer-ico { pointer-events: none; }
 
     .stats { display: flex; gap: 10px; margin: 15px 0; }
-    .stat-box { flex: 1; background: #1a1a2e; padding: 15px; border-radius: 10px; text-align: center; }
-    .stat-box .val { font-size: 24px; font-weight: bold; color: #3b82f6; }
-    .stat-box .lbl { font-size: 12px; color: #888; }
+    .stat-box { flex: 1; background: var(--bg-card, #232120); border: 1px solid var(--border, #302E2C); padding: 15px; border-radius: 10px; text-align: center; }
+    .stat-box .val { font-size: 24px; font-weight: 600; color: var(--brand-accent, #F2A93B); font-variant-numeric: tabular-nums; }
+    .stat-box .lbl { font-size: 12px; color: var(--text-secondary, #A6A19A); }
     .btn-row { display: flex; gap: 10px; margin-bottom: 15px; }
-    .btn { flex: 1; padding: 12px; border-radius: 8px; border: none; font-size: 14px; cursor: pointer; }
-    .btn-gps { background: #374151; color: #fff; }
-    .btn-route { background: #3b82f6; color: #fff; }
-    .card { background: #1a1a2e; border-radius: 10px; padding: 12px; margin-bottom: 10px; border-left: 3px solid #3b82f6; }
+    .btn { flex: 1; padding: 12px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 44px; }
+    .btn-gps { background: var(--bg-hover, #2C2A28); color: var(--text-primary, #EDEAE4); }
+    .btn-route { background: var(--brand-primary, #3D6AAB); color: var(--on-brand-primary, #fff); }
+    .card { background: var(--bg-card, #232120); border: 1px solid var(--border, #302E2C); border-radius: 10px; padding: 12px; margin-bottom: 10px; border-left: 3px solid var(--brand-accent, #F2A93B); }
     .card .name { font-weight: 600; margin-bottom: 4px; }
-    .card .info { font-size: 13px; color: #888; }
+    .card .info { font-size: 13px; color: var(--text-secondary, #A6A19A); }
     .card .btns { display: flex; gap: 8px; margin-top: 8px; }
-    .card .btn-sm { padding: 8px; border-radius: 6px; border: none; font-size: 12px; cursor: pointer; background: #374151; color: #fff; text-decoration: none; text-align: center; }
-    .card .btn-del { background: #f59e0b; }
+    .card .btn-sm { padding: 8px; border-radius: 6px; border: none; font-size: 12px; cursor: pointer; background: var(--bg-hover, #2C2A28); color: var(--text-primary, #EDEAE4); text-decoration: none; text-align: center; min-height: 44px; }
+    .card .btn-del { background: var(--brand-accent-fill, #E2A33A); color: var(--on-brand-accent, #1A1208); }
+    .settings-card { background: var(--bg-card, #232120); color: var(--text-primary, #EDEAE4); border: 1px solid var(--border, #302E2C); border-radius: 12px; padding: 20px; width: 90%; max-width: 350px; }
+    .settings-card label { font-size: 12px; color: var(--text-secondary, #A6A19A); }
 
-    .leaflet-container { background: #1a1a2e !important; }
+    .leaflet-container { background: var(--bg-card, #232120) !important; }
   </style>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="/css/bottomnav.css?v=20261122a">
@@ -75,7 +79,7 @@
 <body>
   <div class="header">
     <h1><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Giao hàng</h1>
-    <button onclick="showSettings()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#fff;"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+    <button onclick="showSettings()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#fff;min-width:44px;min-height:44px;"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></button>
   </div>
 
   <div class="content">
@@ -87,7 +91,7 @@
         <div class="lbl">Đơn hôm nay</div>
       </div>
       <div class="stat-box">
-        <div class="val" id="km" style="color:#22c55e;">-</div>
+        <div class="val" id="km" style="color:var(--success, #3FB37C);">-</div>
         <div class="lbl">Tổng km</div>
       </div>
     </div>
@@ -97,25 +101,25 @@
       <button class="btn btn-route" onclick="optimize()"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg> Tối ưu</button>
     </div>
 
-    <div class="section-title" style="font-size:14px;font-weight:600;margin-bottom:10px;color:#888;"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Danh sách giao hàng</div>
+    <div class="section-title" style="font-size:14px;font-weight:600;margin-bottom:10px;color:var(--text-secondary, #A6A19A);"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Danh sách giao hàng</div>
     <div id="list"></div>
   </div>
 
 
 
   <div id="settingsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center;">
-    <div style="background:#1a1a2e;border-radius:12px;padding:20px;width:90%;max-width:350px;">
+    <div class="settings-card">
       <h3 style="margin:0 0 15px 0;"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình</h3>
       <div style="margin-bottom:12px;">
-        <label style="font-size:12px;color:#888;">Phí/km (đ)</label>
+        <label>Phí/km (đ)</label>
         <input type="number" id="costPerKm" class="btn btn-gps" style="width:100%;text-align:left;">
       </div>
       <div style="margin-bottom:12px;">
-        <label style="font-size:12px;color:#888;">Vĩ độ kho</label>
+        <label>Vĩ độ kho</label>
         <input type="number" id="lat" class="btn btn-gps" style="width:100%;text-align:left;" step="0.0001">
       </div>
       <div style="margin-bottom:12px;">
-        <label style="font-size:12px;color:#888;">Kinh độ kho</label>
+        <label>Kinh độ kho</label>
         <input type="number" id="lng" class="btn btn-gps" style="width:100%;text-align:left;" step="0.0001">
       </div>
       <div style="display:flex;gap:10px;">

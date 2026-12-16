@@ -14,17 +14,17 @@
 
 /* ── Root Variables (override unified.css for login page) ─── */
 :root {
-  --login-bg:          #0B0E11;
-  --login-card:       #1E2329;
-  --login-input-bg:   #2B3139;
+  --login-bg:          var(--bg-primary, #141413);
+  --login-card:       var(--bg-card, #232120);
+  --login-input-bg:   var(--bg-hover, #2C2A28);
   --login-input-border: transparent;
-  --login-text:       #EAECEF;
-  --login-text-muted: #848E9C;
-  --login-accent:     #FCD535;
-  --login-error:      #F6465D;
-  --login-success:    #0ECB81;
+  --login-text:       var(--text-primary, #EDEAE4);
+  --login-text-muted: var(--text-secondary, #A6A19A);
+  --login-accent:     var(--brand-primary, #3D6AAB);
+  --login-error:      var(--danger, #F2555A);
+  --login-success:    var(--success, #3FB37C);
   --login-radius:     12px;
-  --login-shadow:     0 8px 32px rgba(0, 0, 0, 0.5);
+  --login-shadow:     var(--shadow-lg, 0 8px 32px rgba(0, 0, 0, 0.5));
   --login-transition:  0.2s ease;
 }
 
@@ -96,12 +96,12 @@
   justify-content: center;
   font-size: 32px;
   margin-bottom: 16px;
-  box-shadow: 0 4px 14px rgba(252, 213, 53, 0.28);
+  box-shadow: 0 4px 14px rgba(242, 169, 59, 0.28);
 }
 
 @keyframes logoPulse {
-  0%, 100% { box-shadow: 0 4px 14px rgba(252, 213, 53, 0.28); }
-  50%       { box-shadow: 0 4px 24px rgba(252, 213, 53, 0.45); }
+  0%, 100% { box-shadow: 0 4px 14px rgba(242, 169, 59, 0.28); }
+  50%       { box-shadow: 0 4px 24px rgba(242, 169, 59, 0.45); }
 }
 
 .login-title {
@@ -176,10 +176,10 @@
 .login-input:focus {
   border-color: var(--login-accent);
   box-shadow:
-    0 0 0 3px rgba(252, 213, 53, 0.15),
+    0 0 0 3px rgba(242, 169, 59, 0.15),
     0 0 0 1000px var(--login-input-bg) inset;
   -webkit-box-shadow:
-    0 0 0 3px rgba(252, 213, 53, 0.15),
+    0 0 0 3px rgba(242, 169, 59, 0.15),
     0 0 0 1000px var(--login-input-bg) inset;
   background: var(--login-input-bg);
 }
@@ -235,10 +235,10 @@
   border-radius: var(--login-radius);
   border: none;
   background: var(--login-accent);
-  color: #0B0E11;
+  color: var(--on-brand-primary, #FFFFFF);
   font-size: 15px;
-  font-weight: 700;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-weight: 600;
+  font-family: var(--font-family, 'Be Vietnam Pro', system-ui, sans-serif);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -254,8 +254,8 @@
 }
 
 .login-btn:hover:not(:disabled) {
-  background: #F0B90B;
-  box-shadow: 0 4px 14px rgba(252, 213, 53, 0.28);
+  background: var(--brand-primary-hover, #4E7AB8);
+  box-shadow: var(--shadow-sm);
 }
 
 .login-btn:active:not(:disabled) {
@@ -272,8 +272,8 @@
 .login-spinner {
   width: 18px;
   height: 18px;
-  border: 2.5px solid rgba(11, 14, 17, 0.25);
-  border-top-color: #0B0E11;
+  border: 2.5px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #FFFFFF;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
   flex-shrink: 0;
@@ -326,14 +326,14 @@
 
 /* Checked state */
 .login-remember input:checked + .checkbox-box {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
 }
 
 /* Check icon */
 .login-remember input:checked + .checkbox-box::after {
   content: "\2714";
-  color: #0B0E11;
+  color: var(--on-brand-primary, #FFFFFF);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;

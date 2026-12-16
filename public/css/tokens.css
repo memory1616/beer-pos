@@ -1,6 +1,8 @@
 /**
  * ============================================================
- * Beer POS — Design Tokens  v9 (Beer Warehouse)
+ * TÂY NINH BIA TƯƠI — BEER POS DESIGN SYSTEM 1.0.0
+ * Lớp token v9 (Beer Warehouse) vẫn là nền trung tính + ngữ nghĩa.
+ * Brand 1.0 thêm navy (hành động) và vàng (điểm nhấn).
  * ============================================================
  * Nguồn sự thật DUY NHẤT cho mọi token. Mọi màu/size/gap trong app
  * PHẢI tham chiếu qua biến ở đây — không hardcode.
@@ -19,6 +21,11 @@
 
 :root {
   --dt-version: "9.0.0-beer";
+  --ds-name: "TAY NINH BIA TUOI — BEER POS DESIGN SYSTEM";
+  --ds-version: "1.0.0";
+  /* Navy thương hiệu — không đổi theo theme (chrome PWA, splash) */
+  --brand-navy: #0E2A47;
+  --brand-gold: #C4922E;
 }
 
 /* =====================   TYPE   ===================== */
@@ -48,6 +55,17 @@
   --lh-tight:   1.25;
   --lh-normal:  1.5;
   --lh-relaxed: 1.65;
+
+  /* Vai trò chữ — không thêm cỡ ngoài scale phía trên */
+  --type-display:     var(--text-3xl);
+  --type-page-title:  var(--text-xl);
+  --type-section:     var(--text-lg);
+  --type-subheading:  var(--text-lg);
+  --type-body:        var(--text-base);
+  --type-caption:     var(--text-xs);
+  --type-label:       var(--text-sm);
+  --type-table:       var(--text-sm);
+  --type-numeric:     var(--text-lg);
 }
 
 /* =====================   SPACING (4px grid)   ===================== */
@@ -107,6 +125,21 @@
 
   --touch-min: 44px;
   --tap:       44px;
+
+  --bp-xs: 375px;
+  --bp-sm: 480px;
+  --bp-md: 768px;
+  --bp-lg: 1024px;
+  --bp-xl: 1366px;
+  --bp-2xl: 1440px;
+  --bp-3xl: 1920px;
+
+  --duration-fast: 150ms;
+  --duration-normal: 200ms;
+  --duration-slow: 320ms;
+  --shell-max: 500px;
+  --shell-max-md: 720px;
+  --shell-max-lg: 1120px;
 }
 
 /* ============================================================
@@ -122,6 +155,22 @@
   --accent-shadow:  rgba(242, 169, 59, 0.22);
   --accent-ink:     #1A1208;          /* chữ trên nền accent */
   --text-on-accent: #1A1208;
+
+  /* Brand 1.0 — navy = nút chính (đủ tương phản chữ trắng trên nền tối).
+     Vàng = điểm nhấn, focus, tiền. Không đổi --accent (test tương phản). */
+  --brand-primary:       #3D6AAB;
+  --brand-primary-hover: #4E7AB8;
+  --on-brand-primary:    #FFFFFF;
+  --brand-secondary:     #8FB4E8;
+  --brand-accent:        #F2A93B;
+  --brand-accent-fill:   #E2A33A;
+  --on-brand-accent:     #1A1208;
+  --surface-primary:     var(--bg-primary);
+  --surface-secondary:   var(--bg-secondary);
+  --status-success:      var(--success);
+  --status-warning:      var(--warning);
+  --status-danger:       var(--danger);
+  --status-info:         var(--info);
 
   /* Alias cũ — giữ để code cũ chạy đúng */
   --primary:        var(--accent);
@@ -266,6 +315,22 @@
   --accent-shadow:  rgba(180, 83, 9, 0.18);
   --accent-ink:     #FFFFFF;
   --text-on-accent: #FFFFFF;
+
+  /* Brand 1.0 — navy đậm cho nút (chữ trắng ≥ 4.5:1).
+     Vàng đậm cho chữ/icon trên nền sáng. Không đổi --accent. */
+  --brand-primary:       #123252;
+  --brand-primary-hover: #0C2844;
+  --on-brand-primary:    #FFFFFF;
+  --brand-secondary:     #1E4D7B;
+  --brand-accent:        #8A5A10;
+  --brand-accent-fill:   #C4922E;
+  --on-brand-accent:     #1A1208;
+  --surface-primary:     var(--bg-primary);
+  --surface-secondary:   var(--bg-secondary);
+  --status-success:      var(--success);
+  --status-warning:      var(--warning);
+  --status-danger:       var(--danger);
+  --status-info:         var(--info);
 
   --primary:        var(--accent);
   --primary-hover:  var(--accent-hover);

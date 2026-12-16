@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design System — Tây Ninh Bia Tươi</title>
+  <link rel="stylesheet" href="/css/unified.css?v=0aee4a08fa">
+  <link rel="stylesheet" href="/css/design-system.css?v=ccab33574e">
+  <style>
+    body { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+    .ds-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .ds-swatch { width: 72px; }
+    .ds-swatch i { display: block; height: 48px; border-radius: 8px; border: 1px solid var(--border); }
+    .ds-swatch span { display: block; margin-top: 4px; font-size: 11px; color: var(--text-secondary); }
+    h1 { font-size: var(--type-page-title); font-weight: 600; margin: 0 0 4px; }
+    h2 { font-size: var(--type-section); font-weight: 600; margin: 28px 0 12px; }
+    p.lead { color: var(--text-secondary); margin: 0 0 16px; }
+  </style>
+</head>
+<body>
+  <p class="ds-status ds-status--info">Design System 1.0.0 · #TAYNINHBIATUOI</p>
+  <h1>Tây Ninh Bia Tươi</h1>
+  <p class="lead">Beer POS — mẫu component. Số liệu dưới đây là giả, không phải khách hàng thật.</p>
+  <div class="ds-row">
+    <button type="button" id="themeBtn" class="btn-secondary" style="width:auto">Đổi sáng / tối</button>
+  </div>
+
+  <h2>Màu</h2>
+  <div class="ds-row">
+    <div class="ds-swatch"><i style="background:var(--brand-primary)"></i><span>Primary</span></div>
+    <div class="ds-swatch"><i style="background:var(--brand-accent-fill)"></i><span>Accent</span></div>
+    <div class="ds-swatch"><i style="background:var(--bg-card)"></i><span>Surface</span></div>
+    <div class="ds-swatch"><i style="background:var(--success)"></i><span>Success</span></div>
+    <div class="ds-swatch"><i style="background:var(--warning)"></i><span>Warning</span></div>
+    <div class="ds-swatch"><i style="background:var(--danger)"></i><span>Danger</span></div>
+  </div>
+
+  <h2>Nút</h2>
+  <div class="ds-row">
+    <button type="button" class="btn" style="width:auto;min-width:160px">Lưu đơn</button>
+    <button type="button" class="btn-secondary" style="width:auto;min-width:160px">Huỷ</button>
+    <button type="button" class="btn-accent" style="width:auto;min-width:160px">Thu vỏ</button>
+    <button type="button" class="btn-danger" style="width:auto;min-width:160px">Xoá</button>
+  </div>
+
+  <h2>Số liệu</h2>
+  <div class="ds-kpi-grid">
+    <article class="ds-kpi"><p class="ds-kpi__label">Doanh thu hôm nay</p><p class="ds-kpi__value ds-num">12.450.000</p></article>
+    <article class="ds-kpi"><p class="ds-kpi__label">Lít đã giao</p><p class="ds-kpi__value ds-num">860</p></article>
+    <article class="ds-kpi"><p class="ds-kpi__label">Vỏ tại khách</p><p class="ds-kpi__value ds-num">42</p></article>
+    <article class="ds-kpi"><p class="ds-kpi__label">Công nợ</p><p class="ds-kpi__value ds-num">3.200.000</p></article>
+  </div>
+
+  <h2>Trạng thái</h2>
+  <div class="ds-row">
+    <span class="ds-status ds-status--ok">Đã giao</span>
+    <span class="ds-status ds-status--warn">Chờ thu vỏ</span>
+    <span class="ds-status ds-status--danger">Lệch kho</span>
+    <span class="ds-status ds-status--info">Đang đồng bộ</span>
+  </div>
+
+  <script>
+    document.getElementById('themeBtn').addEventListener('click', function () {
+      var root = document.documentElement;
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      root.classList.remove('light', 'dark');
+      root.classList.add(next);
+    });
+  </script>
+</body>
+</html>

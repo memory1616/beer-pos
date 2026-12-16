@@ -181,7 +181,7 @@
     html.classList.remove('light');
     html.classList.add('dark');
     var metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', '#0B0E11');
+    if (metaTheme) metaTheme.setAttribute('content', '#141413');
 
     var root = document.getElementById('app') || document.querySelector('main') ||
                document.body;

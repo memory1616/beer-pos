@@ -53,6 +53,7 @@ function getHeaderWithActions(title, icons, actions) {
   if (icons === undefined) icons = '';
   if (actions === undefined) actions = '';
   return `
+    <a class="ds-skip" href="#main">Bỏ qua menu</a>
     <header class="topbar app-header" role="banner">
       <div class="header-logo">
         <img class="header-logo-icon" src="/brand/logo-96.png${brandVersion ? '?v=' + brandVersion : ''}" alt="" width="30" height="30" decoding="async">
@@ -77,7 +78,7 @@ function getHeaderWithActions(title, icons, actions) {
 // Generate main content wrapper
 function getContent(content) {
   return `
-    <main class="page-content page-enter app-main">
+    <main id="main" class="page-content page-enter app-main">
       ${content}
     </main>
   `;

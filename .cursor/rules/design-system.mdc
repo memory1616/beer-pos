@@ -1,0 +1,22 @@
+---
+description: Bắt buộc dùng Design System Tây Ninh Bia Tươi khi sửa giao diện
+alwaysApply: true
+---
+
+# Design System — Tây Ninh Bia Tươi
+
+Trước khi tạo hoặc sửa UI, đọc `docs/design-system/README.md` và `public/css/tokens.css`.
+
+- Nguồn màu, cỡ chữ, khoảng cách: `public/css/tokens.css`. Phiên bản giao diện: `--ds-version`.
+- Lớp component dùng chung: `public/css/design-system.css` (nạp sau `unified.css`).
+- Nút chính dùng `class="btn"` / `btn-primary` (navy, `--brand-primary`). Điểm nhấn vàng là `--brand-accent`, không phải màu nút chính.
+- Không thêm màu hex mới trong view, JS hoặc CSS màn hình. Dùng `var(--…)`.
+- Không thêm cỡ chữ hoặc khoảng cách ngoài scale trong tokens.
+- Không tạo nút, modal, thẻ KPI mới nếu class hiện có đã đủ.
+- Giữ Be Vietnam Pro. Số tiền, số lít, số vỏ, công nợ dùng `tabular-nums` (class `ds-num` hoặc `.text-money`).
+- Trạng thái không chỉ dựa vào màu: thêm chữ hoặc class `ds-status`.
+- Driver Portal (`.ds-btn--primary`) giữ nền vàng vì tài xế nhìn ngoài trời. Đừng đổi thành navy nếu chữ tối trên nền tối.
+- Không đổi logic đơn hàng, kho, vỏ, công nợ, khuyến mãi, sync, IndexedDB, service worker khi chỉ sửa giao diện.
+- Sau khi sửa UI, chạy `npm run lint:ui`.
+
+Đổi token thì cập nhật `docs/design-system/CHANGELOG.md` và `tests/design_system.test.js`.
