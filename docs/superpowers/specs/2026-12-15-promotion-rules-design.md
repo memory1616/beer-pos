@@ -2,7 +2,7 @@
 
 **Ngày:** 2026-12-15
 **Phạm vi:** BeerPOS (`D:\Beer`). Trang cấu hình khuyến mãi, máy tính thưởng, đơn bán, kho, công nợ, báo cáo sản lượng.
-**Trạng thái:** chủ quán đã duyệt ngày 2026-12-16. Chưa viết code.
+**Trạng thái:** chủ quán đã duyệt ngày 2026-12-16. Code nằm trên nhánh `feat/promo-rules`, chưa đẩy lên máy thật.
 
 ---
 

@@ -147,8 +147,8 @@ router.put('/settings', (req, res) => {
       newShopGoldFree: newShopGoldFree !== undefined ? parseInt(newShopGoldFree) || 1 : undefined,
       rewardEnabled: rewardEnabled !== undefined ? !!rewardEnabled : undefined,
       rewardTiers,
-      startDate: startDate || null,
-      endDate: endDate || null
+      startDate: startDate !== undefined ? (startDate || null) : current.startDate,
+      endDate: endDate !== undefined ? (endDate || null) : current.endDate
     });
     syncProgramsFromSettings(req.body);
 

@@ -266,85 +266,23 @@
         '<p style="margin-top:8px;"><strong style="color:var(--color-promotion-text);">Quy tắc quan trọng:</strong> <span style="color:var(--text-secondary);">Quán mới = <strong>tháng mở quán</strong> (tháng tạo khách, không quan tâm mở ngày nào). Trong tháng đó áp dụng tỉ lệ "mua X tặng Y" theo <strong>tổng sản lượng cả tháng</strong> (bia vàng + bia đen cộng lại, không cộng dồn qua tháng). <strong style="color:var(--color-warning-text);">Phần thưởng luôn là BIA VÀNG.</strong> Phần thưởng được trả vào <strong>đơn hàng đầu tiên của tháng sau</strong>, giống thưởng doanh số. Từ tháng sau trở đi áp dụng thưởng doanh số như bình thường.</span></p>',
       '</div>',
 
-      // SECTION 1: KHUYẾN MÃI QUÁN MỚI
       '<div class="promo-section">',
-        '<div class="promo-section-title">&#128293; Khuyến mãi quán mới</div>',
-        '<div class="promo-section-desc">Áp dụng cho <strong>tháng mở quán</strong> (tháng tạo khách). Tổng sản lượng trong tháng áp dụng theo tỉ lệ bên dưới; thưởng trả vào đơn đầu tiên tháng sau.</div>',
-
-        // Toggle
-        '<div class="promo-toggle-row">',
-          '<div>',
-            '<div class="promo-toggle-label">Bật khuyến mãi quán mới</div>',
-            '<div class="promo-toggle-desc">Tặng bia theo tổng sản lượng tháng mở quán</div>',
-          '</div>',
-          '<label class="toggle-switch">',
-            '<input type="checkbox" id="toggleNewShop" checked onchange="onSettingsChanged()">',
-            '<span class="toggle-slider"></span>',
-          '</label>',
+        '<div class="promo-section-title">Danh sách chương trình</div>',
+        '<div class="promo-section-desc">Bấm Lưu trên từng dòng. Chương trình khác nhau cộng dồn. Tháng mở quán chỉ nhận chương trình quán mới, không nhận thưởng tháng.</div>',
+        '<div class="info-banner purple">',
+          '<p><strong style="color:var(--color-promotion-text);">Thưởng tháng — bia vàng và bia đen:</strong></p>',
+          '<p style="margin-top:6px;">&#8226; <strong>Chỉ một màu:</strong> đạt mốc thấp tặng số thấp, đạt mốc cao tặng số cao, cùng màu.</p>',
+          '<p>&#8226; <strong>Cả hai màu đều đạt mốc thấp:</strong> thưởng riêng từng màu.</p>',
+          '<p>&#8226; <strong>Có cả hai màu nhưng không cùng đạt mốc thấp:</strong> tính theo tổng, thưởng bia vàng.</p>',
+          '<p>&#8226; <strong>Hai mốc không cộng dồn.</strong> Đạt mốc cao thì chỉ nhận số của mốc cao.</p>',
+          '<p style="margin-top:8px;"><span style="color:var(--text-secondary);">Số lít của hai mốc sửa trên dòng Thưởng tháng. Đơn đầu tháng sau trả thưởng nếu chương trình còn bật.</span></p>',
         '</div>',
-
-        '<div id="newShopFields">',
-          '<div class="promo-divider"></div>',
-          '<div style="font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:4px;">Tỉ lệ "mua X tặng Y"</div>',
-          '<div style="font-size:11px;color:var(--text-muted);margin-bottom:10px;line-height:1.5;">Tính trên <strong>tổng sản lượng cả tháng</strong> (bia vàng + bia đen cộng lại). <strong style="color:var(--color-warning-text);">Phần thưởng luôn là BIA VÀNG.</strong></div>',
-
-          // Mua
-          '<div class="promo-input-row">',
-            '<div class="promo-input-label">Mua</div>',
-            '<div class="promo-input-wrap">',
-              '<input type="number" id="goldBuy" class="promo-input" value="10" min="1" max="100" oninput="onSettingsChanged()">',
-              '<span class="promo-input-suffix">L</span>',
-            '</div>',
-          '</div>',
-          // Tang
-          '<div class="promo-input-row">',
-            '<div class="promo-input-label">Tặng bia vàng</div>',
-            '<div class="promo-input-wrap">',
-              '<input type="number" id="goldFree" class="promo-input" value="1" min="1" max="50" oninput="onSettingsChanged()">',
-              '<span class="promo-input-suffix">L</span>',
-            '</div>',
-          '</div>',
-        '</div>',
-
         '<div class="warning-note">',
-          'Bia tặng: <strong>trừ kho thật</strong>, KHÔNG cộng doanh thu, KHÔNG cộng công nợ, KHÔNG cộng sản lượng xét thưởng.',
+          'Bia tặng: <strong>trừ kho thật</strong>, không cộng doanh thu, không cộng công nợ, không cộng sản lượng xét thưởng.',
         '</div>',
-      '</div>',
-
-      // SECTION 2: THƯỞNG DOANH SỐ THÁNG
-      '<div class="promo-section">',
-        '<div class="promo-section-title">&#127942; Thưởng doanh số tháng</div>',
-        '<div class="promo-section-desc">Khách đạt sản lượng sẽ được thưởng bia. <strong style="color:var(--warning);">Chỉ nhận mức cao nhất.</strong> <span style="color:var(--color-promotion-text);"><strong>Lưu ý:</strong> Khách đang trong thời gian quán mới sẽ không nhận thưởng tháng.</span></div>',
-
-        // Toggle
-        '<div class="promo-toggle-row">',
-          '<div>',
-            '<div class="promo-toggle-label">Bật thưởng doanh số tháng</div>',
-            '<div class="promo-toggle-desc">Tặng bia khi đạt mốc sản lượng</div>',
-          '</div>',
-          '<label class="toggle-switch">',
-            '<input type="checkbox" id="toggleReward" checked onchange="onSettingsChanged()">',
-            '<span class="toggle-slider"></span>',
-          '</label>',
-        '</div>',
-
-        '<div id="rewardFields">',
-          // BIA INOX V2: Quy tắc cố định
-          '<div class="info-banner purple">',
-            '<p><strong style="color:var(--color-promotion-text);">Quy tắc nhận thưởng (Bia Inox V2):</strong></p>',
-            '<p style="margin-top:6px;">&#8226; <strong>Chỉ bia Vàng:</strong> 300L&rarr;20L Vàng, 500L&rarr;40L Vàng</p>',
-            '<p>&#8226; <strong>Chỉ bia Đen:</strong> 300L&rarr;20L Đen, 500L&rarr;40L Đen</p>',
-            '<p>&#8226; <strong>Cả Vàng + Đen cùng &ge;300L:</strong> thưởng riêng từng loại (20V+20Đ hoặc 40V+40Đ)</p>',
-            '<p>&#8226; <strong>Mua cả 2 nhưng không cùng &ge;300L:</strong> tính theo <em>tổng hỗn hợp</em>, thưởng bằng <strong>Bia Vàng</strong></p>',
-            '<p>&#8226; <strong>Mốc 300 + 500 KHÔNG cộng dồn.</strong> 500L chỉ thưởng 40L, không phải 60L.</p>',
-            '<p style="margin-top:8px;"><span style="color:var(--text-secondary);">Đơn hàng đầu tiên trong tháng trả thưởng nếu đủ điều kiện. Sửa số mốc ở danh sách chương trình bên dưới.</span></p>',
-          '</div>',
-
-          // Tier cố định (hiển thị read-only)
-          '<div style="font-size:12px;font-weight:600;color:var(--text-muted);margin:10px 0;">Mốc thưởng</div>',
-          '<div id="tierList"></div>',
-          '<div id="programList" style="margin-top:12px;"></div>',
-        '</div>',
+        '<div id="programList" style="margin-top:8px;"></div>',
+        '<div id="programStatus" class="text-sm mt-2"></div>',
+        '<button type="button" onclick="addPromoProgram()" class="promo-save-btn" style="margin-top:12px;">Thêm chương trình</button>',
       '</div>',
 
       // Save Button
@@ -539,9 +477,12 @@
     // ── Detect changes ─────────────────────────────────
     function onSettingsChanged() {
       hasChanges = true;
-      document.getElementById('saveBtn').disabled = false;
-      toggleNewShopFields(document.getElementById('toggleNewShop').checked);
-      toggleRewardFields(document.getElementById('toggleReward').checked);
+      var btn = document.getElementById('saveBtn');
+      if (btn) btn.disabled = false;
+      var shop = document.getElementById('toggleNewShop');
+      var reward = document.getElementById('toggleReward');
+      if (shop) toggleNewShopFields(shop.checked);
+      if (reward) toggleRewardFields(reward.checked);
     }
 
     // ── Save settings ────────────────────────────────────
@@ -556,11 +497,6 @@
 
       try {
         var payload = {
-          newShopEnabled: document.getElementById('toggleNewShop').checked,
-          newShopGoldBuy: parseInt(document.getElementById('goldBuy').value) || 10,
-          newShopGoldFree: parseInt(document.getElementById('goldFree').value) || 1,
-          rewardEnabled: document.getElementById('toggleReward').checked,
-          // BIA INOX V2: tier cố định 300L→20L, 500L→40L. KHÔNG gửi rewardTiers.
           startDate: document.getElementById('startDate').value || null,
           endDate: document.getElementById('endDate').value || null
         };
@@ -637,42 +573,212 @@
     }
 
     // ── Init ───────────────────────────────────────────
+    var promoPrograms = [];
+    var promoProducts = [];
+
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function productOptions(selected) {
+      var html = '<option value="">Chọn sản phẩm</option>';
+      promoProducts.forEach(function(product) {
+        html += '<option value="' + product.id + '"' + (Number(selected) === product.id ? ' selected' : '') + '>' + esc(product.name) + '</option>';
+      });
+      return html;
+    }
+    function fieldSelect(name, value, options) {
+      return '<select data-field="' + name + '">' + options.map(function(option) {
+        return '<option value="' + option[0] + '"' + (value === option[0] ? ' selected' : '') + '>' + option[1] + '</option>';
+      }).join('') + '</select>';
+    }
+    function buyEditor(buy, index) {
+      var productMeasure = buy.measure === 'product';
+      return '<div data-buy="' + index + '" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">' +
+        '<span style="font-size:12px;color:var(--text-muted);">Mua</span>' +
+        '<select data-field="measure" onchange="var p=this.parentNode.querySelector(\'[data-field=product_id]\');if(p)p.style.display=this.value===\'product\'?\'\':\'none\'">' +
+          '<option value="keg_total"' + (productMeasure ? '' : ' selected') + '>Lít bình</option>' +
+          '<option value="product"' + (productMeasure ? ' selected' : '') + '>Sản phẩm</option></select>' +
+        '<input data-field="quantity" type="number" min="1" value="' + (buy.quantity || 0) + '" style="width:70px;">' +
+        '<select data-field="product_id" style="display:' + (productMeasure ? '' : 'none') + '">' + productOptions(buy.product_id) + '</select></div>';
+    }
+    function giftEditor(gift, index) {
+      var mode = gift.beer_color === 'black' ? 'black' : (gift.beer_color === 'gold' ? 'gold' : 'product');
+      return '<div data-gift="' + index + '" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;">' +
+        '<span style="font-size:12px;color:var(--text-muted);">Tặng</span>' +
+        '<select data-field="mode" onchange="var p=this.parentNode.querySelector(\'[data-field=product_id]\');if(p)p.style.display=this.value===\'product\'?\'\':\'none\'">' +
+          '<option value="product"' + (mode === 'product' ? ' selected' : '') + '>Sản phẩm</option>' +
+          '<option value="gold"' + (mode === 'gold' ? ' selected' : '') + '>Bia vàng</option>' +
+          '<option value="black"' + (mode === 'black' ? ' selected' : '') + '>Bia đen</option></select>' +
+        '<input data-field="quantity" type="number" min="1" value="' + (gift.quantity || 0) + '" style="width:70px;">' +
+        '<select data-field="product_id" style="display:' + (mode === 'product' ? '' : 'none') + '">' + productOptions(gift.product_id) + '</select></div>';
+    }
+    function programCard(program) {
+      var id = program.id == null ? 'new' : program.id;
+      var body = '';
+      if (program.kind === 'keg_color') {
+        var colors = program.colorThresholds || [{ threshold: 300, reward: 20 }, { threshold: 500, reward: 40 }];
+        body = colors.map(function(tier, index) {
+          return '<label style="display:block;margin-top:6px;">Mốc ' + (index + 1) +
+            ' <input data-color="' + index + '" data-field="threshold" type="number" min="1" value="' + tier.threshold + '" style="width:80px;"> lít, tặng ' +
+            '<input data-color="' + index + '" data-field="reward" type="number" min="0" value="' + tier.reward + '" style="width:70px;"> lít</label>';
+        }).join('');
+      } else {
+        (program.tiers || []).forEach(function(tier, index) {
+          var buys = (tier.buys || []).map(buyEditor).join('');
+          var gifts = (tier.gifts || []).map(giftEditor).join('');
+          body += '<div data-tier="' + index + '">' + buys + gifts + '</div>';
+        });
+      }
+      return '<div data-card="' + id + '" style="padding:10px 0;border-top:1px solid var(--border);">' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+          '<input data-field="name" value="' + esc(program.name || '') + '" style="min-width:140px;">' +
+          '<label><input data-field="enabled" type="checkbox"' + (program.enabled ? ' checked' : '') + '> Bật</label>' +
+          '<button type="button" onclick="savePromoProgram(\'' + id + '\')">Lưu</button>' +
+          '<button type="button" onclick="deletePromoProgram(\'' + id + '\')">Xóa</button>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">' +
+          (id === 'new' ? fieldSelect('kind', program.kind || 'repeat', [['repeat', 'Lặp theo số mua'], ['tier', 'Mốc cao nhất']]) : '') +
+          fieldSelect('pay_timing', program.pay_timing, [['immediate', 'Ngay trong đơn'], ['next_month', 'Đơn đầu tháng sau']]) +
+          fieldSelect('delivery', program.delivery, [['extra', 'Tặng thêm'], ['inside', 'Nằm trong số đặt']]) +
+          '<input data-field="starts_on" type="date" value="' + esc(program.starts_on || '') + '">' +
+          '<input data-field="ends_on" type="date" value="' + esc(program.ends_on || '') + '">' +
+        '</div>' + body + '</div>';
+    }
     function loadPromoPrograms() {
-      fetch('/api/promotions/programs').then(function(r) { return r.json(); }).then(function(data) {
+      Promise.all([
+        fetch('/api/promotions/programs').then(function(r) { return r.json(); }),
+        fetch('/api/products').then(function(r) { return r.json(); }).catch(function() { return []; })
+      ]).then(function(results) {
+        var data = results[0];
+        promoProducts = Array.isArray(results[1]) ? results[1] : [];
         var box = document.getElementById('programList');
         if (!box || !data || !data.data) return;
-        box.innerHTML = data.data.map(function(program) {
-          var when = program.pay_timing === 'immediate' ? 'ngay trong đơn' : 'đơn đầu tháng sau';
-          var extra = '';
-          if (program.kind === 'keg_color' && program.colorThresholds) {
-            extra = program.colorThresholds.map(function(tier, index) {
-              return '<label style="display:block;margin-top:6px;">Mốc ' + (index + 1) +
-                ' <input data-program="' + program.id + '" data-index="' + index + '" data-field="threshold" value="' + tier.threshold + '" style="width:70px;"> tặng ' +
-                '<input data-program="' + program.id + '" data-index="' + index + '" data-field="reward" value="' + tier.reward + '" style="width:60px;"></label>';
-            }).join('') + '<button type="button" onclick="saveColorProgram(' + program.id + ')">Lưu mốc</button>';
-          }
-          return '<div style="padding:8px 0;border-top:1px solid var(--border);"><strong>' + program.name + '</strong> — ' + when +
-            (program.enabled ? '' : ' — đang tắt') + extra + '</div>';
-        }).join('');
+        promoPrograms = data.data;
+        box.innerHTML = promoPrograms.map(programCard).join('');
       }).catch(function() {});
     }
-    window.saveColorProgram = function(id) {
-      fetch('/api/promotions/programs').then(function(r) { return r.json(); }).then(function(data) {
-        var program = (data.data || []).find(function(p) { return p.id === id; });
-        if (!program) return;
-        var inputs = document.querySelectorAll('[data-program="' + id + '"]');
-        inputs.forEach(function(input) {
-          var tier = program.colorThresholds[Number(input.getAttribute('data-index'))];
-          tier[input.getAttribute('data-field')] = Number(input.value);
+    function cardOf(id) {
+      return document.querySelector('[data-card="' + id + '"]');
+    }
+    function readLines(card, selector, mapLine) {
+      return Array.prototype.map.call(card.querySelectorAll(selector), mapLine);
+    }
+    function readProgram(id) {
+      var card = cardOf(id);
+      var base = id === 'new' ? { kind: 'repeat', tiers: [{ rank: 1, buys: [{}], gifts: [{}] }], colorThresholds: [] }
+        : JSON.parse(JSON.stringify(promoPrograms.find(function(p) { return String(p.id) === String(id); })));
+      base.name = card.querySelector('[data-field="name"]').value.trim();
+      base.enabled = card.querySelector('[data-field="enabled"]').checked ? 1 : 0;
+      if (id === 'new') {
+        var kindEl = card.querySelector('[data-field="kind"]');
+        base.kind = kindEl ? kindEl.value : 'repeat';
+      }
+      base.pay_timing = card.querySelector('[data-field="pay_timing"]').value;
+      base.delivery = card.querySelector('[data-field="delivery"]').value;
+      base.starts_on = card.querySelector('[data-field="starts_on"]').value || null;
+      base.ends_on = card.querySelector('[data-field="ends_on"]').value || null;
+      if (base.kind === 'keg_color') {
+        base.tiers = [];
+        base.colorThresholds = [0, 1].map(function(index) {
+          var threshold = card.querySelector('[data-color="' + index + '"][data-field="threshold"]');
+          var reward = card.querySelector('[data-color="' + index + '"][data-field="reward"]');
+          return { threshold: Number(threshold.value), reward: Number(reward.value), sort_order: index + 1 };
         });
-        program.tiers = [];
-        return fetch('/api/promotions/programs/' + id, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(program)
-        });
-      }).then(function() { loadPromoPrograms(); });
-    };
+        return base;
+      }
+      base.tiers = Array.prototype.map.call(card.querySelectorAll('[data-tier]'), function(tierEl, index) {
+        return {
+          rank: index + 1,
+          buys: readLines(tierEl, '[data-buy]', function(row) {
+            var measure = row.querySelector('[data-field="measure"]').value;
+            return {
+              measure: measure,
+              quantity: Number(row.querySelector('[data-field="quantity"]').value),
+              product_id: measure === 'product' ? (Number(row.querySelector('[data-field="product_id"]').value) || null) : null
+            };
+          }),
+          gifts: readLines(tierEl, '[data-gift]', function(row) {
+            var mode = row.querySelector('[data-field="mode"]').value;
+            return {
+              quantity: Number(row.querySelector('[data-field="quantity"]').value),
+              product_id: mode === 'product' ? (Number(row.querySelector('[data-field="product_id"]').value) || null) : null,
+              beer_color: mode === 'product' ? null : mode
+            };
+          })
+        };
+      });
+      return base;
+    }
+    function programNote(text, ok) {
+      var el = document.getElementById('programStatus');
+      if (!el) return;
+      el.style.color = ok ? 'var(--success)' : 'var(--danger)';
+      el.textContent = text;
+    }
+    function alignLegacy(program) {
+      var body = null;
+      if (program.code === 'new_shop') {
+        var tier = (program.tiers || [])[0] || {};
+        body = {
+          newShopEnabled: program.enabled === 1,
+          newShopGoldBuy: tier.buys && tier.buys[0] ? tier.buys[0].quantity : undefined,
+          newShopGoldFree: tier.gifts && tier.gifts[0] ? tier.gifts[0].quantity : undefined
+        };
+      } else if (program.code === 'monthly_volume') {
+        body = {
+          rewardEnabled: program.enabled === 1,
+          rewardTiers: (program.colorThresholds || []).map(function(tier) {
+            return { threshold: tier.threshold, reward: tier.reward };
+          })
+        };
+      }
+      if (!body) return Promise.resolve();
+      return fetch('/api/promotions/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    }
+    function savePromoProgram(id) {
+      var program;
+      try { program = readProgram(id); }
+      catch (e) { programNote('Không đọc được dòng này', false); return; }
+      var request = id === 'new'
+        ? fetch('/api/promotions/programs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(program) })
+        : fetch('/api/promotions/programs/' + id, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(program) });
+      request.then(function(res) { return res.json().then(function(data) { return { ok: res.ok, data: data }; }); })
+        .then(function(result) {
+          if (!result.ok) throw new Error((result.data && result.data.error) || 'Không lưu được');
+          return alignLegacy(result.data && result.data.data ? result.data.data : program);
+        })
+        .then(function() { programNote('Đã lưu ' + program.name, true); loadPromoPrograms(); })
+        .catch(function(e) { programNote(e.message || 'Không lưu được', false); });
+    }
+    function deletePromoProgram(id) {
+      if (id === 'new') { loadPromoPrograms(); return; }
+      if (!window.confirm('Xóa chương trình này? Đơn cũ giữ nguyên.')) return;
+      fetch('/api/promotions/programs/' + id, { method: 'DELETE' })
+        .then(function(res) { if (!res.ok) throw new Error('Không xóa được'); programNote('Đã xóa', true); loadPromoPrograms(); })
+        .catch(function(e) { programNote(e.message, false); });
+    }
+    function addPromoProgram() {
+      var box = document.getElementById('programList');
+      if (!box || cardOf('new')) return;
+      box.insertAdjacentHTML('beforeend', programCard({
+        id: null,
+        name: 'Chương trình mới',
+        enabled: 1,
+        kind: 'repeat',
+        pay_timing: 'immediate',
+        delivery: 'extra',
+        tiers: [{
+          rank: 1,
+          buys: [{ measure: 'product', quantity: 20, product_id: null }],
+          gifts: [{ quantity: 1, product_id: null, beer_color: null }]
+        }]
+      }));
+    }
     initPage();
     initSocket();
     loadPromoPrograms();
