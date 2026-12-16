@@ -139,7 +139,58 @@ function initDashboard(data) {
       setMoneyAmount(monthExpenseEl, monthExpenseAmt, 'danger', { size: 'stat' });
     }
   }
-  
+
+  const todayOrders = Number(data.todayStats && data.todayStats.orders) || 0;
+  const todayOrdersEl = document.getElementById('todayOrders');
+  if (todayOrdersEl) {
+    if (todayOrders === 0) {
+      todayOrdersEl.textContent = 'Chưa có đơn hôm nay';
+      todayOrdersEl.className = 'text-base font-medium text-muted italic text-center w-full';
+    } else {
+      todayOrdersEl.textContent = String(todayOrders);
+      todayOrdersEl.className = 'kpi-card-value';
+    }
+  }
+
+  const monthRevenue = (data.monthStats && data.monthStats.revenue) || 0;
+  const monthRevenueEl = document.getElementById('monthRevenue');
+  if (monthRevenueEl) {
+    if (monthRevenue === 0) {
+      monthRevenueEl.textContent = 'Chưa có doanh thu tháng này';
+      monthRevenueEl.className = 'text-base font-medium text-muted italic text-center w-full';
+    } else {
+      setMoneyAmount(monthRevenueEl, monthRevenue, 'success', { size: 'lg' });
+    }
+  }
+
+  const monthUnits = (data.monthUnits && data.monthUnits.units) || (data.monthStats && data.monthStats.units) || 0;
+  const monthUnitsEl = document.getElementById('monthUnits');
+  if (monthUnitsEl) {
+    if (monthUnits === 0) {
+      monthUnitsEl.textContent = 'Chưa có sản lượng tháng này';
+      monthUnitsEl.className = 'text-base font-medium text-muted italic text-center w-full';
+    } else {
+      setMoneyAmount(monthUnitsEl, monthUnits, 'success', { size: 'stat', omitUnit: true });
+    }
+  }
+
+  const lowCount = (data.lowStockProducts && data.lowStockProducts.length) || 0;
+  const lowEl = document.getElementById('dashLowStock');
+  if (lowEl) {
+    if (lowCount === 0) {
+      lowEl.textContent = 'Không có hàng sắp hết';
+      lowEl.className = 'text-base font-medium text-muted italic text-center w-full';
+    } else {
+      lowEl.textContent = String(lowCount);
+      lowEl.className = 'kpi-card-value red';
+    }
+  }
+
+  renderDashboardActivity(data.topCustomers || []);
+  renderProductBars(data.topProducts || []);
+  loadDashboardDebt();
+  loadDashboardDaily();
+
   // Set keg stats - from keg state API
   if (data.kegState) {
     const inventory = data.kegState.inventory || 0;
@@ -363,6 +414,132 @@ function renderDriverGoods(goods) {
       '<span style="color:var(--warning);font-weight:700;">' + Format.number(g.qty || 0) + 'l</span>' +
     '</div>';
   }).join('');
+}
+
+function renderDashboardActivity(customers) {
+  const list = document.getElementById('dashboardActivityList');
+  if (!list) return;
+  if (!customers.length) {
+    list.innerHTML = '<p class="dsh-empty">Chưa có khách mua trong tháng này.</p>';
+    return;
+  }
+  list.innerHTML = customers.map(function (c) {
+    const name = escapeHtml(c.name || 'Khách');
+    const total = (typeof Format !== 'undefined') ? Format.number(c.total || 0) : String(c.total || 0);
+    const qty = (typeof Format !== 'undefined') ? Format.number(c.qty || 0) : String(c.qty || 0);
+    return '<div class="dsh-activity__row">' +
+      '<span>' + name + '</span>' +
+      '<span>' + qty + ' · ' + total + 'đ</span>' +
+    '</div>';
+  }).join('');
+}
+
+function renderProductBars(products) {
+  const list = document.getElementById('dashboardProductBars');
+  if (!list) return;
+  if (!products.length) {
+    list.innerHTML = '<p class="dsh-empty">Chưa có sản phẩm bán trong tháng này. Biểu đồ doanh thu theo ngày nằm ở trang Báo cáo.</p>';
+    return;
+  }
+  const max = products.reduce(function (m, p) {
+    return Math.max(m, Number(p.total_qty) || 0);
+  }, 0) || 1;
+  list.innerHTML = products.map(function (p) {
+    const qty = Number(p.total_qty) || 0;
+    const pct = Math.max(4, Math.round((qty / max) * 100));
+    const label = (typeof Format !== 'undefined') ? Format.number(qty) : String(qty);
+    return '<div class="dsh-bar">' +
+      '<span>' + escapeHtml(p.name || 'Sản phẩm') + '</span>' +
+      '<span class="dsh-bar__track" aria-hidden="true"><span class="dsh-bar__fill" style="width:' + pct + '%"></span></span>' +
+      '<span>' + label + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+function loadDashboardDaily() {
+  const list = document.getElementById('dashboardDailyBars');
+  if (!list) return;
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  const start = y + '-' + m + '-01';
+  const end = y + '-' + m + '-' + d;
+  const run = (typeof authFetch === 'function') ? authFetch : fetch;
+  run('/report/data?type=custom&startDate=' + start + '&endDate=' + end, { cache: 'no-store' })
+    .then(function (res) {
+      if (!res.ok) throw new Error('report');
+      return res.json();
+    })
+    .then(function (data) {
+      renderDailyBars((data && data.daily) || []);
+    })
+    .catch(function () {
+      renderDailyBars([]);
+    });
+}
+
+function renderDailyBars(rows) {
+  const list = document.getElementById('dashboardDailyBars');
+  if (!list) return;
+  const items = (rows || []).filter(function (row) { return Number(row.revenue) > 0; });
+  if (!items.length) {
+    list.innerHTML = '<p class="dsh-empty">Chưa có doanh thu theo ngày trong tháng này.</p>';
+    return;
+  }
+  const shown = items.slice().reverse().slice(-14);
+  const max = shown.reduce(function (peak, row) {
+    return Math.max(peak, Number(row.revenue) || 0);
+  }, 0) || 1;
+  list.innerHTML = shown.map(function (row) {
+    const rev = Number(row.revenue) || 0;
+    const pct = Math.max(4, Math.round((rev / max) * 100));
+    const label = (typeof Format !== 'undefined') ? Format.number(rev) : String(Math.round(rev));
+    const raw = String(row.date || '');
+    const day = escapeHtml(raw.slice(8, 10) + '/' + raw.slice(5, 7));
+    return '<div class="dsh-bar">' +
+      '<span>' + day + '</span>' +
+      '<span class="dsh-bar__track" aria-hidden="true"><span class="dsh-bar__fill" style="width:' + pct + '%"></span></span>' +
+      '<span class="ds-num">' + label + '</span>' +
+    '</div>';
+  }).join('');
+}
+
+function loadDashboardDebt() {
+  const debtEl = document.getElementById('dashTotalDebt');
+  const countEl = document.getElementById('dashDebtCustomers');
+  if (!debtEl && !countEl) return;
+  const run = (typeof authFetch === 'function') ? authFetch : fetch;
+  run('/api/debts/summary', { cache: 'no-store' })
+    .then(function (res) { return res.json(); })
+    .then(function (body) {
+      const d = body && body.data ? body.data : {};
+      const total = Number(d.total_debt) || 0;
+      const count = Number(d.debt_customers) || 0;
+      if (debtEl) {
+        if (total === 0) {
+          debtEl.textContent = 'Không có công nợ';
+          debtEl.className = 'text-base font-medium text-muted italic text-center w-full';
+        } else {
+          setMoneyAmount(debtEl, total, 'danger', { size: 'stat' });
+        }
+      }
+      if (countEl) {
+        if (count === 0) {
+          countEl.textContent = 'Không có khách nợ';
+          countEl.className = 'text-base font-medium text-muted italic text-center w-full';
+        } else {
+          countEl.textContent = String(count);
+          countEl.className = 'kpi-card-value';
+        }
+      }
+    })
+    .catch(function () {
+      if (debtEl) {
+        debtEl.textContent = 'Chưa tải được công nợ';
+        debtEl.className = 'text-base font-medium text-muted italic text-center w-full';
+      }
+    });
 }
 
 /** Escape HTML (tên tài xế / username có thể chứa ký tự lạ). */

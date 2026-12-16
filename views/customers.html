@@ -501,11 +501,11 @@
       document.head.appendChild(s1);
       s1.onload = function() {
         var s2 = document.createElement('script');
-        s2.src = '/js/db.js?v=' + (window.APP_VERSION || 'dev');
+        s2.src = '/db.js?v=' + (window.APP_VERSION || 'dev');
         document.head.appendChild(s2);
         s2.onload = function() {
           var s3 = document.createElement('script');
-          s3.src = '/js/sync.js?v=20260405';
+          s3.src = '/sync.js?v=20260405';
           document.head.appendChild(s3);
         };
       };

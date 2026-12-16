@@ -63,24 +63,23 @@
       padding: 13px 14px;
     }
     .dbt-kpi-label {
-      font-size: 10.5px;
+      font-size: var(--text-xs, 12px);
       font-weight: 600;
       color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
       margin-bottom: 4px;
     }
     .dbt-kpi-value {
-      font-size: 19px;
+      font-size: var(--type-page-title, 20px);
       font-weight: 800;
       color: var(--text-primary);
       line-height: 1.2;
       word-break: break-word;
+      font-variant-numeric: tabular-nums;
     }
     .dbt-kpi-value.red { color: var(--color-danger-text); }
     .dbt-kpi-value.green { color: var(--color-success-text); }
     .dbt-kpi-value.orange { color: var(--color-warning-text); }
-    .dbt-kpi-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+    .dbt-kpi-sub { font-size: var(--text-xs, 12px); color: var(--text-muted); margin-top: 2px; }
 
     /* ── Tabs ────────────────────────────────────────────────────────── */
     /* Nhiều tab (8) → KHÔNG tràn ngang.
@@ -99,18 +98,19 @@
       border: 1px solid var(--border);
       background: var(--card);
       color: var(--text-secondary);
-      font-size: 12px;
+      font-size: var(--text-xs, 12px);
       font-weight: 600;
       cursor: pointer;
       text-align: center;
       line-height: 1.25;
       min-width: 0;
+      min-height: var(--touch-min, 44px);
       transition: color 0.15s, background-color 0.15s, border-color 0.15s, opacity 0.15s;
     }
     .dbt-tab.active {
-      background: var(--primary);
-      color: #000;
-      border-color: var(--primary);
+      background: var(--brand-primary);
+      color: var(--on-brand-primary);
+      border-color: var(--brand-primary);
     }
     .dbt-tab:hover:not(.active) { border-color: var(--primary); }
 

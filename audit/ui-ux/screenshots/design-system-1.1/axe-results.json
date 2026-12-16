@@ -1,0 +1,22 @@
+[
+  {
+    "path": "/dashboard",
+    "violations": []
+  },
+  {
+    "path": "/sale",
+    "violations": []
+  },
+  {
+    "path": "/stock",
+    "violations": []
+  },
+  {
+    "path": "/debts",
+    "violations": []
+  },
+  {
+    "path": "/report",
+    "violations": []
+  }
+]

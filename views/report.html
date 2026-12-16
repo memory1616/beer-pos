@@ -14,7 +14,7 @@
   })();
   </script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Báo cáo</title>
   <meta name="mobile-web-app-capable" content="yes">
@@ -73,17 +73,24 @@
     }
 
     /* ── TAB STRIP ── */
+    .app-filter-bar {
+      flex-wrap: wrap;
+      overflow: visible;
+      row-gap: var(--space-2, 8px);
+    }
+    .app-filter-btn,
+    .report-tab {
+      min-height: var(--touch-min, 44px);
+    }
     .report-tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: var(--space-1);
       padding: 0 var(--space-2);
-      overflow-x: auto;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
+      overflow: visible;
       border-bottom: 1px solid var(--border);
       margin-bottom: 14px;
     }
-    .report-tabs::-webkit-scrollbar { display: none; }
 
     .report-tab {
       flex: 0 0 auto;

@@ -266,3 +266,7 @@ scripts/tmp-*.js
 # Bản inspect tạm (không phải source)
 /.tmp-inspect/
 
+# Playwright (ảnh kiểm tra nằm trong audit/ui-ux/screenshots)
+/test-results/
+/playwright-report/
+

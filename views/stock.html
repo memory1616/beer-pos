@@ -15,7 +15,7 @@
   </script>
   <script>window.BASE_PATH = '/';</script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Kho hàng</title>
   <link rel="manifest" href="/manifest.json">
@@ -41,7 +41,6 @@
   <div id="app"></div>
 
   <!-- Floating Add Button — .fab class from unified.css -->
-  <button onclick="openProductModal()" class="fab">+</button>
 
   <!-- Product Modal -->
   <div id="productModal" class="modal-overlay-v2 hidden center">
@@ -154,7 +153,7 @@
     (async () => {
       await loadVersion();
       document.getElementById('app').innerHTML =
-        getHeader('Kho hàng', '') +
+        getHeaderWithActions('Kho hàng', '', '<button type="button" class="bn-icon-btn" onclick="openProductModal()" title="Thêm sản phẩm" aria-label="Thêm sản phẩm"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg></button>') +
       getContent(`
         <!-- Loading -->
         <div id="loading" class="text-center py-8">

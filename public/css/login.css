@@ -35,7 +35,7 @@
   --login-input-bg:    #FFFFFF;
   --login-input-border: #E4E7EC;
   --login-text:        #1E2329;
-  --login-text-muted:  #707A8A;
+  --login-text-muted:  var(--text-secondary);
   --login-shadow:      0 8px 32px rgba(0, 0, 0, 0.12);
 }
 
@@ -345,7 +345,6 @@
   margin-top: 24px;
   font-size: 12px;
   color: var(--login-text-muted);
-  opacity: 0.6;
 }
 
 /* ── POS Tablet Optimizations ───────────────────────────── */

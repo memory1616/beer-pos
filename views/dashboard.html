@@ -691,7 +691,7 @@
   </style>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
 </head>
-<body class="bg-main text-primary min-h-screen">
+<body class="bg-main text-primary min-h-screen page-dashboard">
   <!-- CLS Prevention: Skeleton rendered immediately on HTML parse -->
   <div id="skeleton" style="display:block;">
     <header class="skeleton-header-fixed">
@@ -720,7 +720,7 @@
 
     const headerActions = `
       <div class="dsh-hdr-settings-wrap">
-        <button id="dshSettingsBtn" class="dsh-hdr-settings-btn" title="Cài đặt"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+        <button id="dshSettingsBtn" class="dsh-hdr-settings-btn" title="Cài đặt" aria-label="Cài đặt"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></button>
         <div class="dsh-hdr-overlay" id="dshSettingsOverlay"></div>
         <div class="dsh-hdr-dropdown" id="dshSettingsDropdown">
           <div class="dsh-hdr-drop-header">
@@ -769,7 +769,7 @@
           </div>
         </div>
       </div>
-      <button onclick="logout()" class="text-danger hover:bg-danger/10 px-2 rounded" style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:background 0.2s;"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg></button>
+      <button onclick="logout()" class="text-danger hover:bg-danger/10 px-2 rounded" style="width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;transition:background 0.2s;" aria-label="Đăng xuất"><svg class="ico" aria-hidden="true"><use href="#i-logout"></use></svg></button>
     `;
   </script>
   <script>
@@ -1007,14 +1007,14 @@
             <div class="spinner mx-auto"></div>
             <div class="text-muted mt-2">Đang tải...</div>
           </div>
-          <div id="contentSection" class="hidden" style="padding-bottom:100px;display:none">
+          <div id="contentSection" class="hidden" style="padding-bottom:16px;display:none">
             <!-- Header: date -->
             <div class="flex items-center justify-between mb-4 px-1">
               <div class="text-xs text-muted font-medium" id="dashboardDate"></div>
             </div>
 
-            <!-- Hôm nay -->
-            <div class="kpi-grid mb-3">
+            <h2 class="dsh-section-title">Hôm nay</h2>
+            <div class="kpi-grid kpi-grid--today mb-3">
               <div class="kpi-card">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Doanh thu</div>
                 <div class="kpi-card-value green" id="todayRevenue">—</div>
@@ -1035,8 +1035,16 @@
               </div>
             </div>
 
-            <!-- Tháng này -->
-            <div class="kpi-grid mb-4">
+            <h2 class="dsh-section-title">Trong tháng</h2>
+            <div class="kpi-grid mb-3" id="dshMonthGrid">
+              <div class="kpi-card">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Doanh thu</div>
+                <div class="kpi-card-value green" id="monthRevenue">—</div>
+              </div>
+              <div class="kpi-card">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Sản lượng</div>
+                <div class="kpi-card-value" id="monthUnits">—</div>
+              </div>
               <div class="kpi-card" style="cursor:pointer" onclick="location.href='/report'" title="Xem chi tiết lợi nhuận tháng">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận tháng</div>
                 <div class="kpi-card-value green" id="monthProfit">—</div>
@@ -1046,6 +1054,45 @@
                 <div class="kpi-card-value red" id="monthExpense">—</div>
               </div>
             </div>
+
+            <h2 class="dsh-section-title">Vận hành</h2>
+            <div class="kpi-grid mb-4" id="dshOpsGrid">
+              <div class="kpi-card">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-receipt"></use></svg> Đơn hàng</div>
+                <div class="kpi-card-value" id="todayOrders">—</div>
+              </div>
+              <div class="kpi-card" style="cursor:pointer" onclick="location.href='/debts'" title="Mở sổ công nợ">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-ledger"></use></svg> Công nợ</div>
+                <div class="kpi-card-value" id="dashTotalDebt">—</div>
+              </div>
+              <div class="kpi-card" style="cursor:pointer" onclick="location.href='/debts'" title="Khách đang có số dư nợ">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg> Khách đang nợ</div>
+                <div class="kpi-card-value" id="dashDebtCustomers">—</div>
+              </div>
+              <div class="kpi-card" style="cursor:pointer" onclick="location.href='/stock'" title="Hàng dưới ngưỡng tồn">
+                <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Sắp hết hàng</div>
+                <div class="kpi-card-value" id="dashLowStock">—</div>
+              </div>
+            </div>
+
+            <section class="mb-4" id="dashboardActivity" aria-labelledby="dashboardActivityTitle">
+              <h2 class="dsh-section-title" id="dashboardActivityTitle">Khách mua nhiều trong tháng</h2>
+              <div id="dashboardActivityList"></div>
+            </section>
+            <section class="mb-4" id="dashboardDaily" aria-labelledby="dashboardDailyTitle">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="dsh-section-title" id="dashboardDailyTitle">Doanh thu theo ngày</h2>
+                <a class="dsh-report-link" href="/report">Báo cáo</a>
+              </div>
+              <div id="dashboardDailyBars"></div>
+            </section>
+            <section class="mb-4" id="dashboardProducts" aria-labelledby="dashboardProductsTitle">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="dsh-section-title" id="dashboardProductsTitle">Sản phẩm bán chạy trong tháng</h2>
+                <a class="dsh-report-link" href="/report">Biểu đồ doanh thu</a>
+              </div>
+              <div id="dashboardProductBars"></div>
+            </section>
 
             <!-- CÀI ĐẶT HỆ THỐNG — Hub gom các trang cấu hình
                  Thứ tự: theo mức độ dùng hằng ngày (nghiệp vụ chính trước) -->
@@ -1231,7 +1278,7 @@
               <div class="section-title">Báo cáo vỏ thu - tiền mặt thu - hàng cần giao của từng tài xế</div>
               <div class="card">
                 <div class="flex items-center justify-between gap-2 mb-3" style="flex-wrap:wrap;">
-                  <input type="date" id="driverReportDate"
+                  <input type="date" id="driverReportDate" aria-label="Ngày báo cáo tài xế"
                          class="text-sm"
                          style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:6px 10px;color:var(--text-primary);">
                   <div class="text-xs" style="color:var(--text-muted);" id="driverReportLabel"></div>

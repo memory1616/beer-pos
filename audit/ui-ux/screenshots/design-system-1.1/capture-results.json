@@ -1,0 +1,2198 @@
+{
+  "shots": [
+    {
+      "name": "dashboard-390",
+      "path": "/dashboard",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\dashboard-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "",
+      "mainWidth": 390,
+      "mainBottom": 708,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "dashboard-1440",
+      "path": "/dashboard",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\dashboard-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "",
+      "mainWidth": 1120,
+      "mainBottom": 764,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "sale-1440",
+      "path": "/sale",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\sale-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "none",
+      "mainWidth": 1120,
+      "mainBottom": 840,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "sale-390",
+      "path": "/sale",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\sale-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "none",
+      "mainWidth": 390,
+      "mainBottom": 656,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "stock-390",
+      "path": "/stock",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\stock-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "repeat(auto-fill, minmax(158px, 1fr))",
+      "mainWidth": 390,
+      "mainBottom": 656,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "stock-1440",
+      "path": "/stock",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\stock-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "repeat(3, minmax(0px, 1fr))",
+      "mainWidth": 1120,
+      "mainBottom": 712,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "kegs-390",
+      "path": "/kegs",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\kegs-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "",
+      "mainWidth": 390,
+      "mainBottom": 784,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "kegs-1440",
+      "path": "/kegs",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\kegs-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "",
+      "mainWidth": 1120,
+      "mainBottom": 840,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "debts-390",
+      "path": "/debts",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\debts-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 20,
+        "h": 20
+      },
+      "gridCols": "",
+      "mainWidth": 390,
+      "mainBottom": 784,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "debts-1440",
+      "path": "/debts",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\debts-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 20,
+        "h": 20
+      },
+      "gridCols": "",
+      "mainWidth": 1120,
+      "mainBottom": 840,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "report-390",
+      "path": "/report",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\report-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 20,
+        "h": 20
+      },
+      "gridCols": "",
+      "mainWidth": 390,
+      "mainBottom": 784,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "report-1440",
+      "path": "/report",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\report-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 20,
+        "h": 20
+      },
+      "gridCols": "",
+      "mainWidth": 1120,
+      "mainBottom": 840,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "customers-390",
+      "path": "/customers",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\customers-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 20,
+        "h": 20
+      },
+      "gridCols": "",
+      "mainWidth": 390,
+      "mainBottom": 784,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "customers-1440",
+      "path": "/customers",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\customers-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 20,
+        "h": 20
+      },
+      "gridCols": "",
+      "mainWidth": 1120,
+      "mainBottom": 840,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "purchases-390",
+      "path": "/purchases",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\purchases-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "none",
+      "mainWidth": 390,
+      "mainBottom": 784,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": [
+        {
+          "url": "http://127.0.0.1:3037/api/kegs/inventory",
+          "status": 404
+        },
+        {
+          "console": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ]
+    },
+    {
+      "name": "purchases-1440",
+      "path": "/purchases",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\purchases-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "none",
+      "mainWidth": 1120,
+      "mainBottom": 840,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": [
+        {
+          "url": "http://127.0.0.1:3037/api/kegs/inventory",
+          "status": 404
+        },
+        {
+          "console": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+        }
+      ]
+    },
+    {
+      "name": "walkin-kegs-390",
+      "path": "/walkin-kegs",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\walkin-kegs-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 20,
+        "h": 20
+      },
+      "gridCols": "",
+      "mainWidth": 390,
+      "mainBottom": 784,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "expenses-390",
+      "path": "/expenses",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\expenses-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "",
+      "mainWidth": 390,
+      "mainBottom": 784,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "expenses-1440",
+      "path": "/expenses",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\expenses-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "",
+      "mainWidth": 1120,
+      "mainBottom": 840,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "promo-390",
+      "path": "/promo-settings",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\promo-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 20,
+        "h": 20
+      },
+      "gridCols": "",
+      "mainWidth": 390,
+      "mainBottom": 784,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "promo-1440",
+      "path": "/promo-settings",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\promo-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 20,
+        "h": 20
+      },
+      "gridCols": "",
+      "mainWidth": 1120,
+      "mainBottom": 840,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "customer-390",
+      "path": "/customer/1",
+      "width": 390,
+      "height": 844,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\customer-390.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "",
+      "mainWidth": 390,
+      "mainBottom": 784,
+      "navTop": 784,
+      "navHit": true,
+      "newErrors": []
+    },
+    {
+      "name": "customer-1440",
+      "path": "/customer/1",
+      "width": 1440,
+      "height": 900,
+      "file": "D:\\Beer\\audit\\ui-ux\\screenshots\\design-system-1.1\\customer-1440.png",
+      "cssOk": true,
+      "fontOk": true,
+      "iconOk": true,
+      "navOk": true,
+      "overflowX": false,
+      "brand": "#123252",
+      "font": "\"Be Vietnam Pro\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "icon": {
+        "w": 18,
+        "h": 18
+      },
+      "gridCols": "",
+      "mainWidth": 1120,
+      "mainBottom": 840,
+      "navTop": 840,
+      "navHit": true,
+      "newErrors": []
+    }
+  ],
+  "failed": [
+    {
+      "url": "http://127.0.0.1:3037/api/kegs/inventory",
+      "status": 404
+    },
+    {
+      "console": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    },
+    {
+      "url": "http://127.0.0.1:3037/api/kegs/inventory",
+      "status": 404
+    },
+    {
+      "console": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "assets": [
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI286Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI286Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HS0Im81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HS0Im81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI286Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI286Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/customers.css?v=db6fd5fedb",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/customers.css?v=db6fd5fedb",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI286Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/install-prompt.css?v=9ae398335d",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/design-system.css?v=0f2691afbc",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/unified.css?v=0aee4a08fa",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css",
+      "status": 302
+    },
+    {
+      "url": "http://127.0.0.1:3037/core/theme.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/tokens.css?v=cb6b0bbeca",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/css/icons.css?v=65a8809762",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/be-vietnam-pro.css",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw3BXo.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVPSTAyLFyeg_IDWvOJmVES_Hw4BXoKZA.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HToIW86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI281Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG81Rb0.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSMIG86Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HSQI286Rb0bcw.woff2",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:3037/fonts/v12-QdVMSTAyLFyeg_IDWvOJmVES_HTEJm86Rb0bcw.woff2",
+      "status": 200
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Tây Ninh Bia Tươi — Beer POS Design System 1.0.0
+# Tây Ninh Bia Tươi — Beer POS Design System 1.1.0
 
 Nguồn chuẩn cho giao diện Beer POS Pro. App là HTML + CSS + JS, không phải React.
 

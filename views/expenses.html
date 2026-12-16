@@ -185,14 +185,12 @@
     /* Category chips scroll */
     .cat-scroll {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      overflow-x: auto;
+      overflow: visible;
       padding-bottom: 12px;
       margin-bottom: 16px;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
     }
-    .cat-scroll::-webkit-scrollbar { display: none; }
     .cat-chip {
       flex-shrink: 0;
       display: flex;

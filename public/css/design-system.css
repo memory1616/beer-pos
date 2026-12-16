@@ -1,5 +1,5 @@
 /**
- * TÂY NINH BIA TƯƠI — BEER POS DESIGN SYSTEM 1.0.0
+ * TÂY NINH BIA TƯƠI — BEER POS DESIGN SYSTEM 1.1.0
  * Nạp SAU unified.css hoặc driver-system.css.
  * Không đổi logic. Chỉ chuẩn hoá lớp nhìn: nút, số, focus, shell desktop.
  */
@@ -21,24 +21,24 @@
   top: var(--space-2, 8px);
 }
 
-/* ── Nút chính: navy. Vàng giữ cho focus / điểm nhấn (--accent). ── */
-.btn,
-.btn-primary {
+/* ── Nút chính admin: navy. Cổng tài xế (.ds-app) giữ nút vàng sẵn có. ── */
+body:not(.ds-app) .btn,
+body:not(.ds-app) .btn-primary {
   background: var(--brand-primary);
   color: var(--on-brand-primary);
   box-shadow: none;
 }
-.btn:hover,
-.btn-primary:hover {
+body:not(.ds-app) .btn:hover,
+body:not(.ds-app) .btn-primary:hover {
   background: var(--brand-primary-hover);
   box-shadow: none;
 }
-.btn:active,
-.btn-primary:active {
+body:not(.ds-app) .btn:active,
+body:not(.ds-app) .btn-primary:active {
   background: var(--brand-primary-hover);
 }
-.btn:disabled,
-.btn-primary:disabled {
+body:not(.ds-app) .btn:disabled,
+body:not(.ds-app) .btn-primary:disabled {
   background: var(--btn-disabled-bg);
   color: var(--btn-disabled-color);
 }
@@ -120,17 +120,195 @@
   min-height: var(--touch-min, 44px);
 }
 
+/* Icon vẫn có kích thước khi icons.css chưa kịp nạp (SVG mặc định rất lớn). */
+svg.ico {
+  max-width: 48px;
+  max-height: 48px;
+}
+
+/* Chữ đỏ trên nền badge nhạt: #DC2626 sát ngưỡng AA. Dùng đỏ đậm hơn, vẫn là token. */
+[data-theme="light"] .badge-danger {
+  color: var(--danger-hover);
+}
+
+/* Admin có bottom nav: cuộn trong khoảng giữa header và nav.
+   Dashboard và POS có thanh nổi riêng, nên loại khỏi rule chung. */
+body.body--app:has(nav.bottomnav):not(.page-sale) {
+  overflow: hidden;
+  height: 100dvh;
+}
+body.body--app:has(nav.bottomnav):not(.page-sale) .page-content.app-main {
+  position: fixed;
+  z-index: 1;
+  top: calc(var(--header-height) + var(--safe-area-top));
+  left: 0;
+  right: 0;
+  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom));
+  width: 100%;
+  max-width: var(--shell-max, 500px);
+  margin: 0 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-top: var(--space-3, 12px);
+  padding-bottom: var(--space-4, 16px);
+  box-sizing: border-box;
+}
+body.body--app:has(nav.bottomnav):has(.import-footer):not(.page-sale) .page-content.app-main {
+  bottom: calc(var(--bottomnav-height) + 128px + var(--safe-area-bottom));
+}
+body:has(.import-footer) .fab {
+  bottom: calc(var(--bottomnav-height) + 144px + var(--safe-area-bottom));
+}
+
+.sc-value,
+.card .sc-value,
+.dbt-kpi-value,
+.dbt-mono,
+.tbl-cell-money {
+  font-variant-numeric: tabular-nums;
+}
+.section-title {
+  text-align: left;
+  font-size: var(--text-sm, 13px);
+  font-weight: var(--font-semibold, 600);
+  letter-spacing: 0;
+}
+
+@media (min-width: 1024px) {
+  .ds-keg-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Dashboard không dùng body--app. Thanh đáy và quick-bar cố định,
+   nên vùng nội dung phải kết thúc phía trên chúng — padding cuối trang
+   không chặn phần đang nhìn thấy. */
+body.page-dashboard {
+  overflow: hidden;
+  height: 100dvh;
+}
+body.page-dashboard .page-content.app-main {
+  position: fixed;
+  z-index: 1;
+  top: calc(var(--header-height) + var(--safe-area-top));
+  left: 0;
+  right: 0;
+  bottom: calc(var(--bottomnav-height) + var(--quickbar-height, 76px) + var(--safe-area-bottom));
+  width: 100%;
+  max-width: var(--shell-max, 500px);
+  margin: 0 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-top: var(--space-3, 12px);
+  padding-bottom: var(--space-4, 16px);
+  box-sizing: border-box;
+}
+
+/* POS: cùng kiểu vùng cuộn. Ô tổng tiền sticky bên trong vùng này,
+   không chui xuống dưới bottom nav. */
+body.page-sale {
+  overflow: hidden;
+  height: 100dvh;
+}
+body.page-sale .page-content.app-main {
+  position: fixed;
+  z-index: 1;
+  top: calc(var(--header-height) + var(--safe-area-top));
+  left: 0;
+  right: 0;
+  bottom: calc(var(--bottomnav-height) + 128px + var(--safe-area-bottom));
+  width: 100%;
+  max-width: var(--shell-max, 500px);
+  margin: 0 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-top: var(--space-3, 12px);
+  box-sizing: border-box;
+}
+body.page-sale .sale-checkout-box {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  transform: translateX(-50%);
+  width: calc(100% - 24px);
+  max-width: calc(var(--shell-max, 500px) - 24px);
+  bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom) + 8px);
+}
+
+.dsh-section-title {
+  margin: 0 0 var(--space-2, 8px);
+  padding: 0 var(--space-1, 4px);
+  font-size: var(--text-sm, 13px);
+  font-weight: var(--font-semibold, 600);
+  color: var(--text-secondary);
+}
+.dsh-empty {
+  margin: 0;
+  padding: var(--space-4, 16px);
+  border: 1px dashed var(--border-default, var(--border));
+  border-radius: var(--radius-lg, 12px);
+  background: var(--surface-secondary, var(--bg-card));
+  color: var(--text-secondary);
+  font-size: var(--text-sm, 13px);
+  text-align: center;
+}
+.dsh-activity__row,
+.dsh-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-default, var(--border));
+  font-variant-numeric: tabular-nums;
+}
+.dsh-bar__track {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-secondary, var(--bg));
+  overflow: hidden;
+}
+.dsh-bar__fill {
+  display: block;
+  height: 100%;
+  background: var(--brand-primary, #123252);
+  border-radius: inherit;
+}
+.dsh-report-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min, 44px);
+  color: var(--brand-primary, #123252);
+  font-weight: var(--font-semibold, 600);
+  text-decoration: none;
+}
+
 /* ── Shell rộng hơn trên tablet / desktop. Modal giữ cột hẹp. ── */
 @media (min-width: 768px) {
   body.body--app .app-body,
-  .main-content {
+  .main-content,
+  body.page-dashboard .page-content.app-main,
+  body.body--app:has(nav.bottomnav):not(.page-sale) .page-content.app-main {
+    width: min(100%, var(--shell-max-md, 720px));
     max-width: var(--shell-max-md, 720px);
   }
 }
 
 @media (min-width: 1024px) {
   body.body--app .app-body,
-  .main-content {
+  .main-content,
+  body.page-dashboard .page-content.app-main,
+  body.body--app:has(nav.bottomnav):not(.page-sale) .page-content.app-main,
+  body.body--app:has(nav.bottomnav) nav.bottomnav,
+  body.body--app:has(nav.bottomnav) .import-footer,
+  body.page-dashboard .bottomnav,
+  body.page-dashboard .quick-bar,
+  body.page-sale .bottomnav {
+    width: min(100%, var(--shell-max-lg, 1120px));
     max-width: var(--shell-max-lg, 1120px);
   }
   .page-content {
@@ -139,6 +317,54 @@
   }
   .sales-cart {
     width: 320px;
+  }
+  #productList.product-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body.body--app .cust-row {
+    grid-template-columns: 40px minmax(240px, 2fr) minmax(160px, 1fr) max-content max-content;
+  }
+  body.body--app .cust-row-title {
+    overflow-wrap: normal;
+  }
+  body.page-dashboard .kpi-grid--today {
+    grid-template-columns: 1.4fr 1fr;
+  }
+  body.page-dashboard #dshOpsGrid,
+  body.page-dashboard #dshMonthGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  body.page-dashboard .dsh-settings-hub-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body.page-dashboard .bottomnav,
+  body.page-dashboard .quick-bar,
+  body.page-sale .bottomnav {
+    max-width: var(--shell-max-lg, 1120px);
+  }
+  body.page-sale .page-content.app-main {
+    width: min(100%, var(--shell-max-lg, 1120px));
+    max-width: var(--shell-max-lg, 1120px);
+    bottom: calc(var(--bottomnav-height) + var(--safe-area-bottom));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    column-gap: var(--space-4, 16px);
+    align-content: start;
+  }
+  body.page-sale .page-content.app-main > .sale-section {
+    grid-column: 1;
+  }
+  body.page-sale .sale-checkout-box {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    position: sticky;
+    left: auto;
+    transform: none;
+    width: auto;
+    max-width: none;
+    top: var(--space-3, 12px);
+    bottom: auto;
+    align-self: start;
   }
 }
 

@@ -44,7 +44,7 @@
   <script>requireAuth();</script>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
 </head>
-<body class="body--app">
+<body class="body--app page-sale">
 
   <div id="app" class="app"></div>
 
@@ -386,7 +386,7 @@
             '<div class="sale-section-header">' +
               '<div class="sale-section-label">ĐƠN GẦN ĐÂY</div>' +
               '<div class="sale-history-filter">' +
-                '<select id="saleHistoryMonth" onchange="typeof onSaleHistoryMonthChange === \"function\" && onSaleHistoryMonthChange(this.value)" style="' +
+                '<select id="saleHistoryMonth" aria-label="Tháng đơn gần đây" onchange="typeof onSaleHistoryMonthChange === \"function\" && onSaleHistoryMonthChange(this.value)" style="' +
                   'padding:4px 8px;border-radius:6px;border:1px solid var(--border);' +
                   'background:var(--card);color:var(--text-primary);font-size:13px;outline:none;cursor:pointer;">' +
                 '</select>' +

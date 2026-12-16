@@ -137,3 +137,43 @@ Chỉ chấm những gì đã thấy. Thang 100, trọng số theo yêu cầu.
 4. Nút admin là navy. Nút `.ds-btn--primary` của tài xế giữ nền vàng.
 5. Không đổi logic đơn, kho, vỏ, nợ, sync, service worker khi chỉ sửa giao diện.
 6. Sau khi sửa UI, mở trang trên Chrome (HTTPS hoặc script chụp local) rồi mới kết luận đẹp hay xấu.
+
+## 18. Design System 1.1 — kết quả 2026-12-16
+
+Ảnh hợp lệ (CSS 200, Be Vietnam Pro, icon không phình, không tràn ngang, điểm chạm nav không bị nội dung đè) nằm ở `audit/ui-ux/screenshots/design-system-1.1/`. Điểm chỉ tính sau khi xem ảnh.
+
+| Màn | 390 | 1440 | Ghi chú đã thấy trên ảnh |
+| --- | --- | --- | --- |
+| Dashboard | 84 | 86 | Empty state, thứ bậc KPI. Có mục doanh thu theo ngày từ `/report/data` (tháng trống thì câu trống). |
+| Bán hàng | 85 | 86 | Tổng tiền trên nav. Desktop có cột thanh toán. |
+| Kho | 86 | 87 | Số tồn và cảnh báo sắp hết đọc được. Nút Nhập kho không bị nút + đè. Desktop đo được lưới 3 cột, rộng 1120px. |
+| Vỏ | 86 | 87 | Bốn số kho / rỗng / khách / mất. Desktop một hàng. |
+| Công nợ | 85 | 85 | KPI, tab navy, empty state, nhập nhanh. |
+| Báo cáo | 85 | 84 | Bộ lọc và tab đủ chữ. Có biểu đồ. DB tạm không có đơn nên số là 0. |
+| Khách hàng | 84 | 85 | Tên khách nằm một dòng trên desktop, trừ tên dài xuống dòng đúng chỗ. |
+| Nhập hàng | 86 | — | Empty state, không đè nav. |
+| Vỏ khách lẻ | 86 | — | Empty state. |
+| Chi phí | 85 | 86 | Empty state, chip danh mục xuống dòng đủ chữ. Không còn lỗi 500. |
+| Khuyến mãi | 84 | 84 | Form và danh sách chương trình đọc được. Nút lưu chính dùng navy. |
+| Chi tiết khách | 84 | 86 | Hero, nút thao tác, KPI. Ô cuối trên điện thoại nằm ở mép vùng cuộn, kéo xuống là thấy. |
+| Hóa đơn | — | — | Modal trống trên DB tạm (chưa có đơn). Không chấm điểm như màn có dữ liệu. |
+| Đăng nhập | 86 | 86 | Nút navy, nhãn và chân trang đủ tương phản. |
+| Cổng tài xế | 86 | — | Màn đăng nhập nền tối, nút vàng. Trang bán/giao/khách chuyển về đăng nhập khi chưa có phiên tài xế. |
+
+### Đã sửa
+
+- Vùng cuộn chung cho trang admin có bottom nav.
+- Kho, vỏ, công nợ, báo cáo, khách, nhập hàng, vỏ khách lẻ, chi phí được chụp và chỉnh các lỗi đè nav / cắt chữ / nút nổi.
+- Nhãn cho nút cài đặt, đăng xuất, ô ngày dashboard, select tháng trên POS, select khách trên sổ nợ.
+- Cột desktop admin đo 1120px. Rule 500px không còn đè rule rộng vì độ ưu tiên.
+- `npx playwright test`: 2/2 qua. axe không còn vi phạm trên dashboard, bán hàng, kho, công nợ, báo cáo.
+- Dashboard lấy doanh thu theo ngày từ API báo cáo sẵn có. Tháng không có đơn thì hiện câu trống.
+- Nút navy không đè cổng tài xế. Nút vàng của tài xế giữ nguyên.
+- Đăng nhập: chữ phụ dùng token chữ, bỏ opacity làm chân trang quá nhạt.
+- Lighthouse trang đăng nhập: hiệu năng 96, trợ năng 100. File `audit/ui-ux/lighthouse-login.json`.
+- `npm run lint:ui` qua. Full Jest thoát mã 0. Không deploy.
+
+### Chưa xong
+
+- Trang tài xế sau đăng nhập chưa chụp được: server tạm không có phiên tài xế.
+- Lighthouse chưa chạy trên các màn đã đăng nhập (axe đã sạch trên năm màn chính).

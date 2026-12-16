@@ -224,8 +224,8 @@
         '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg> Nhập nhanh</div>' +
         '<div class="dbt-section-desc">Ghi nhanh thanh toán (+) hoặc nợ phát sinh (−). Đơn vị nhập là nghìn đồng (1000 = 1.000.000đ).</div>' +
         '<div class="dbt-field">' +
-          '<label class="dbt-label">Khách hàng</label>' +
-          '<select id="qeCustomer" class="dbt-select"></select>' +
+          '<label class="dbt-label" for="qeCustomer">Khách hàng</label>' +
+          '<select id="qeCustomer" class="dbt-select" aria-label="Khách hàng"></select>' +
         '</div>' +
         '<div class="dbt-field">' +
           '<label class="dbt-label">Số tiền & loại ghi nhận</label>' +

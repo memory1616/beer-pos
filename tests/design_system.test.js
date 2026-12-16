@@ -25,7 +25,7 @@ function tokenValue(name, theme) {
 
 describe('Beer POS Design System 1.0', () => {
   test('có phiên bản và tên hệ thống', () => {
-    expect(css).toContain('--ds-version: "1.0.0"');
+    expect(css).toContain('--ds-version: "1.1.0"');
     expect(css).toContain('--brand-navy: #0E2A47');
   });
 
