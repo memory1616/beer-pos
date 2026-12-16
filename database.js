@@ -1547,14 +1547,14 @@ if (!_disableBackgroundJobs) {
       } catch (e) {
         logger.error('[BACKUP] Failed:', e.message);
       }
-      // Keep only last 30 backups
+      // Giữ 7 ngày gần nhất. Bản cũ hơn bị xóa.
       try {
-        const files = fs.readdirSync(backupDir)
-          .filter(f => f.startsWith('db_') && f.endsWith('.sqlite'))
-          .sort()
-          .reverse();
-        files.slice(30).forEach(f => fs.unlinkSync(path.join(backupDir, f)));
-      } catch (_) {}
+        const { pruneBackupDir } = require('./src/utils/backupRetention');
+        const { removed } = pruneBackupDir(backupDir);
+        if (removed.length) logger.log('[BACKUP] Pruned', removed.length, 'file(s) older than 7 days');
+      } catch (e) {
+        logger.error('[BACKUP] Prune failed:', e.message);
+      }
     }, { timezone: 'Asia/Ho_Chi_Minh' });
 
     logger.log('[BACKUP] Daily cron scheduled (2 AM)');

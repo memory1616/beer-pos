@@ -18,14 +18,15 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
+const { readSalesRoute, readPromotionService, readSalesClient } = require('./helpers/readSources');
 
 describe('KM quán mới — không tặng ngay trong đơn', () => {
   let salesRouteSrc;
   let serviceSrc;
 
   beforeAll(() => {
-    salesRouteSrc = fs.readFileSync(path.join(ROOT, 'routes/api/sales.js'), 'utf8');
-    serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/index.js'), 'utf8');
+    salesRouteSrc = readSalesRoute();
+    serviceSrc = readPromotionService();
   });
 
   // ── 1. POST / (tạo đơn) ────────────────────────────────────────────────
@@ -107,7 +108,7 @@ describe('KM quán mới — không tặng ngay trong đơn', () => {
     test('calculateNewShopMonthlyReward chỉ tặng BIA VÀNG, tỉ lệ theo tổng vàng+đen', () => {
       const idx = serviceSrc.indexOf('calculateNewShopMonthlyReward(customerId, year, month)');
       expect(idx).toBeGreaterThan(-1);
-      const block = serviceSrc.slice(idx, idx + 2000);
+      const block = serviceSrc.slice(idx, idx + 6000);
       expect(block).toContain('const totalLiters = yellowVolume + blackVolume;');
       expect(block).toContain('const blackReward = 0;');
     });
@@ -126,7 +127,7 @@ describe('KM quán mới — không tặng ngay trong đơn', () => {
     let salesJs;
 
     beforeAll(() => {
-      salesJs = fs.readFileSync(path.join(ROOT, 'public/js/sales.js'), 'utf8');
+      salesJs = readSalesClient();
     });
 
     test('badge không còn text hardcode quy tắc cũ', () => {

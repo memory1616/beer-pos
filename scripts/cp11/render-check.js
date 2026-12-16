@@ -25,7 +25,17 @@ while ((m = re.exec(html)) !== null) {
   if (/\bsrc\s*=/i.test(m[1] || '')) continue;
   if ((m[2] || '').trim()) scripts.push(m[2]);
 }
-const src = scripts.sort((a, b) => b.length - a.length)[0];
+const inline = scripts.sort((a, b) => b.length - a.length)[0] || '';
+// Chỉ nhận file được tách ra từ chính view (đánh dấu "Tách từ views/").
+// Không kéo public/js/customers.js vào — file đó dùng global từ script khác.
+function extractedCompanion(viewFile) {
+  const companionPath = path.join(__dirname, '..', '..', 'public', 'js', `${path.basename(viewFile, '.html')}.js`);
+  if (!fs.existsSync(companionPath)) return '';
+  const text = fs.readFileSync(companionPath, 'utf8');
+  return text.includes('Tách từ views/') ? text : '';
+}
+const companion = extractedCompanion(VIEW);
+const src = companion.length > inline.length ? companion : inline;
 
 /**
  * The view's script is an IIFE, so its functions are NOT on the global

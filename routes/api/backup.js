@@ -82,7 +82,7 @@ router.get('/create', async (req, res) => {
 
     const { bytes } = await createConsistentBackup(backupPath);
 
-    cleanupOldBackupsAsync(30);
+    cleanupOldBackupsAsync();
 
     res.json({
       success: true,
@@ -230,25 +230,11 @@ router.post('/auto', (req, res) => {
   res.json({ success: true, message: `Auto backup ${enabled ? 'enabled' : 'disabled'}` });
 });
 
-// Helper: Async cleanup old backups (fire-and-forget)
-async function cleanupOldBackupsAsync(keepCount) {
+// Giữ 7 ngày gần nhất, kể cả backup-*.db, db_*.sqlite và bản nén.
+async function cleanupOldBackupsAsync() {
   try {
-    const files = await fs.promises.readdir(BACKUP_DIR);
-    const withStats = [];
-    for (const f of files) {
-      if (!f.startsWith('backup-') || !f.endsWith('.db')) continue;
-      try {
-        const stats = await fs.promises.stat(path.join(BACKUP_DIR, f));
-        withStats.push({ name: f, time: stats.mtime.getTime(), path: path.join(BACKUP_DIR, f) });
-      } catch (_) {}
-    }
-    withStats.sort((a, b) => b.time - a.time);
-    const toDelete = withStats.slice(keepCount);
-    for (const f of toDelete) {
-      try {
-        await fs.promises.unlink(f.path);
-      } catch (_) {}
-    }
+    const { pruneBackupDir } = require('../../src/utils/backupRetention');
+    pruneBackupDir(BACKUP_DIR);
   } catch (e) {
     logger.error('Cleanup error', { error: e.message });
   }
@@ -313,7 +299,7 @@ async function runScheduledBackup(intervalDays, isStartup) {
     // VACUUM INTO → bản sao nhất quán (gộp WAL), không copy file thô.
     await createConsistentBackup(path.join(BACKUP_DIR, backupFile));
     logger.info('Scheduled backup completed', { backupFile, isStartup });
-    cleanupOldBackupsAsync(30);
+    cleanupOldBackupsAsync();
   } catch (e) {
     logger.error('Scheduled backup error', { error: e.message });
   }

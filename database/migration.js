@@ -485,6 +485,16 @@ function runMigrations(db) {
   // ── Driver Portal migration (043) ───────────────────────────────────────
   // Chạy SAU main migrations, idempotent (CREATE TABLE IF NOT EXISTS / PRAGMA check).
   // Rollback an toàn: chỉ xóa bảng driver, không đụng dữ liệu kinh doanh.
+  // DB mới tạo bảng sales/auth_sessions SAU lần chạy này. Nếu 043 ném lỗi,
+  // cả chuỗi phía sau (kể cả audit_logs) bị bỏ, và schema_version không được
+  // ghi nên lần mở sau sẽ chạy lại.
+  const coreReady = db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('sales', 'auth_sessions')"
+  ).all().map((row) => row.name);
+  if (!coreReady.includes('sales') || !coreReady.includes('auth_sessions')) {
+    log('[DRIVER_PORTAL] Bảng sales hoặc auth_sessions chưa có, hoãn 043. Không nâng schema_version.');
+    return { success: false, pending: true };
+  }
   try {
     const driverMigration = require('./migrations/043_driver_portal');
     driverMigration.up(db);

@@ -21,7 +21,7 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
   let reportNotify;
 
   beforeAll(() => {
-    debts = fs.readFileSync(DEBTS, 'utf8');
+    debts = fs.readFileSync(DEBTS, 'utf8') + '\n' + fs.readFileSync(path.join(ROOT, 'public', 'js', 'debts.js'), 'utf8');
     reportNotify = fs.readFileSync(REPORT_NOTIFY, 'utf8');
   });
 

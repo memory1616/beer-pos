@@ -15,6 +15,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
+const { readSalesRoute, readPromotionService } = require('./helpers/readSources');
 
 describe('KM quán mới — nguồn thưởng NEW_SHOP_BONUS', () => {
   let serviceSrc;
@@ -22,8 +23,8 @@ describe('KM quán mới — nguồn thưởng NEW_SHOP_BONUS', () => {
   let deleteServiceSrc;
 
   beforeAll(() => {
-    serviceSrc = fs.readFileSync(path.join(ROOT, 'src/services/index.js'), 'utf8');
-    salesRouteSrc = fs.readFileSync(path.join(ROOT, 'routes/api/sales.js'), 'utf8');
+    serviceSrc = readPromotionService();
+    salesRouteSrc = readSalesRoute();
     deleteServiceSrc = fs.readFileSync(path.join(ROOT, 'src/services/saleDelete.js'), 'utf8');
   });
 

@@ -277,10 +277,11 @@ describe('ƯU TIÊN đơn trong ngày', () => {
 describe('Hành vi mặc định của bộ lọc', () => {
   const fs = require('fs');
   const path = require('path');
-  const salesJs = fs.readFileSync(path.join(__dirname, '../public/js/sales.js'), 'utf8');
+  const { readSalesClient } = require('./helpers/readSources');
+  const salesJs = readSalesClient();
 
   test('mặc định saleHistoryOnlyToday = TRUE (mở trang = đơn hôm nay)', () => {
-    expect(salesJs).toMatch(/let saleHistoryOnlyToday = true;/);
+    expect(salesJs).toMatch(/var saleHistoryOnlyToday = true;/);
   });
 
   test('populateSaleHistoryMonthFilter: option đầu là "Hôm nay" và được chọn mặc định', () => {

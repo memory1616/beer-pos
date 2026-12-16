@@ -479,11 +479,8 @@ describe('Socket — order:assigned tới đúng tài xế', () => {
 // ═══════════════════════════════════════════════════════════════════════
 describe('Backend — admin gán tài xế khi tạo đơn', () => {
   test('route sales có validate driver tồn tại', () => {
-    const fs = require('fs');
-    const src = fs.readFileSync(
-      require('path').join(__dirname, '..', 'routes', 'api', 'sales.js'),
-      'utf8'
-    );
+    const { readSalesRoute } = require('./helpers/readSources');
+    const src = readSalesRoute();
     // Có validate tài xế + role check
     expect(src).toContain('DRIVER_NOT_FOUND');
     expect(src).toContain('DRIVER_ASSIGN_FORBIDDEN');
@@ -493,19 +490,14 @@ describe('Backend — admin gán tài xế khi tạo đơn', () => {
 
   test('driver không thể gán đơn cho tài xế khác', () => {
     const fs = require('fs');
-    const src = fs.readFileSync(
-      require('path').join(__dirname, '..', 'routes', 'api', 'sales.js'),
-      'utf8'
-    );
+    const { readSalesRoute } = require('./helpers/readSources');
+    const src = readSalesRoute();
     expect(src).toContain("requesterRole !== 'ADMIN'");
   });
 
   test('UI: buildDriverAssignHtml ẩn với Driver Portal', () => {
-    const fs = require('fs');
-    const src = fs.readFileSync(
-      require('path').join(__dirname, '..', 'public', 'js', 'sales.js'),
-      'utf8'
-    );
+    const { readSalesClient } = require('./helpers/readSources');
+    const src = readSalesClient();
     // Có guard theo window.APP_MODE
     expect(src).toContain("window.APP_MODE === 'driver'");
     // Có select + hàm setSaleDriver
@@ -514,22 +506,16 @@ describe('Backend — admin gán tài xế khi tạo đơn', () => {
   });
 
   test('UI: submitSale gửi driverUsername khi tạo mới', () => {
-    const fs = require('fs');
-    const src = fs.readFileSync(
-      require('path').join(__dirname, '..', 'public', 'js', 'sales.js'),
-      'utf8'
-    );
+    const { readSalesClient } = require('./helpers/readSources');
+    const src = readSalesClient();
     expect(src).toContain('payload.driverUsername = saleState.driverUsername');
     // resetSaleState phải xoá driverUsername để đơn sau không bị gán nhầm
     expect(src).toContain('saleState.driverUsername = null;');
   });
 
   test('UI: resetSaleState xoá tài xế đã chọn', () => {
-    const fs = require('fs');
-    const src = fs.readFileSync(
-      require('path').join(__dirname, '..', 'public', 'js', 'sales.js'),
-      'utf8'
-    );
+    const { readSalesClient } = require('./helpers/readSources');
+    const src = readSalesClient();
     const idx = src.indexOf('function resetSaleState');
     expect(idx).toBeGreaterThan(-1);
     const body = src.slice(idx, idx + 800);

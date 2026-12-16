@@ -7,7 +7,7 @@ const guard = require('../../src/utils/dbWriteGuard');
 guard.requireSafeDb({ context: 'chỉ đọc: check-neg-stock.js', allowWrite: false });
 const db = require(path.join(__dirname, '..', '..', 'database'));
 
-const neg = db.prepare('SELECT id, name, stock, type FROM products WHERE stock < 0').all();
+const neg = db.prepare('SELECT id, name, stock, type FROM products WHERE archived = 0 AND stock < 0').all();
 console.log('Sản phẩm stock âm:', JSON.stringify(neg, null, 2));
 
 for (const p of neg) {

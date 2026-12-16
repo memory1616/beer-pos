@@ -59,7 +59,7 @@ router.get('/alerts', (req, res) => {
     const products = db.prepare(`
       SELECT id, name, stock, type
       FROM products
-      WHERE stock <= ?
+      WHERE archived = 0 AND stock <= ?
       ORDER BY stock ASC
     `).all(threshold);
 

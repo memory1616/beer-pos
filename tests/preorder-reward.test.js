@@ -138,7 +138,7 @@ describe('Đơn đặt trước + thưởng sản lượng', () => {
       .prepare('SELECT reward_liters, note FROM reward_history WHERE customer_id = ?')
       .all(CUSTOMER_ID);
     expect(history.length).toBe(1);
-    expect(history[0].reward_liters).toBe(20);
+    expect(history[0].reward_liters).toBe(40);
   });
 
   test('P5: note ghi nhận thưởng dùng "tháng" CÓ DẤU (khớp query chống trả trùng)', async () => {
@@ -210,8 +210,9 @@ describe('Đơn đặt trước + thưởng sản lượng', () => {
       .get(res.body.id, GOLD_ID);
 
     expect(row.quantity).toBe(50);
-    expect(row.paid_quantity).toBe(30); // 50 đặt - 20 thưởng
-    expect(row.reward_quantity).toBe(20);
+    // Tháng trước seed 500L vàng → mốc 500 tặng 40, không dùng số pending cũ.
+    expect(row.paid_quantity).toBe(10);
+    expect(row.reward_quantity).toBe(40);
     expect(row.delivered_quantity).toBe(50); // giao đúng số đặt
   });
 
@@ -248,6 +249,6 @@ describe('Đơn đặt trước + thưởng sản lượng', () => {
       .get(res.body.id);
 
     expect(sale.promo_type).toBe('MONTHLY_BONUS');
-    expect(sale.reward_liters_used).toBe(20);
+    expect(sale.reward_liters_used).toBe(40);
   });
 });

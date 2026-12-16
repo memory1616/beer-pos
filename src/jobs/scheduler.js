@@ -109,22 +109,8 @@ module.exports = function startScheduler({ dbFile }) {
 
   async function cleanupOldBackupsAsync(backupDir) {
     try {
-      const files = await fs.promises.readdir(backupDir);
-      const withStats = [];
-      for (const f of files) {
-        if (!f.startsWith('backup-') || !f.endsWith('.db')) continue;
-        try {
-          const stats = await fs.promises.stat(path.join(backupDir, f));
-          withStats.push({ name: f, path: path.join(backupDir, f), time: stats.mtime.getTime() });
-        } catch (_) {}
-      }
-      withStats.sort((a, b) => b.time - a.time);
-      const toDelete = withStats.slice(30);
-      for (const f of toDelete) {
-        try {
-          await fs.promises.unlink(f.path);
-        } catch (_) {}
-      }
+      const { pruneBackupDir } = require('../utils/backupRetention');
+      pruneBackupDir(backupDir);
     } catch (e) {
       logger.error('Cleanup error', { error: e.message });
     }

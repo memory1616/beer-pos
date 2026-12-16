@@ -17,7 +17,7 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const SALES_JS = path.join(ROOT, 'public', 'js', 'sales.js');
+const { readSalesClient } = require('./helpers/readSources');
 const CSS = path.join(ROOT, 'public', 'css', 'unified.css');
 
 describe('Modal hóa đơn — thông báo tích luỹ & dự kiến thưởng (khách mới mở quán)', () => {
@@ -25,7 +25,7 @@ describe('Modal hóa đơn — thông báo tích luỹ & dự kiến thưởng (
   let css;
 
   beforeAll(() => {
-    src = fs.readFileSync(SALES_JS, 'utf8');
+    src = readSalesClient();
     css = fs.readFileSync(CSS, 'utf8');
   });
 
@@ -104,7 +104,10 @@ describe('Modal hóa đơn — thông báo tích luỹ & dự kiến thưởng (
     const fnStart = src.indexOf('function updateSale()');
     expect(fnStart).toBeGreaterThan(-1);
     const fnBody = src.slice(fnStart, fnStart + 500);
-    expect(fnBody).toContain('_newShopSummaryCache = {};');
+    expect(fnBody).toContain('invalidateVolumePromoCache()');
+    const clearStart = src.indexOf('function invalidateVolumePromoCache()');
+    expect(clearStart).toBeGreaterThan(-1);
+    expect(src.slice(clearStart, clearStart + 500)).toContain('_newShopSummaryCache = {};');
   });
 
   test('CSS có style cho Card thưởng quán mới', () => {
@@ -198,7 +201,7 @@ describe('Modal hóa đơn — ổn định khi cuộn / co giãn màn hình', (
   let css;
 
   beforeAll(() => {
-    src = fs.readFileSync(SALES_JS, 'utf8');
+    src = readSalesClient();
     css = fs.readFileSync(CSS, 'utf8');
   });
 

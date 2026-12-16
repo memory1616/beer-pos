@@ -23,7 +23,7 @@
 | BP-SEC-08 CSRF / `?token=` | P2/P3 | **PARTIALLY_FIXED** | Cookie `SameSite=Strict` (`middleware/auth.js:128`); `?token=` vẫn chấp nhận (`auth.js:153,168`) nhưng là phương án cuối trong thứ tự ưu tiên |
 | BP-SEC-09 `?token=` trong query | P3 | **OPEN (giảm thiểu)** | `middleware/auth.js:153` |
 | BP-SEC-10 `/api/state/full` trả `cost_price` | P2 | **ACCEPTED_RISK (2026-12-12)** | `routes/api/state.js:41,137`; nhưng `/api/state/*` chỉ ADMIN đọc được (`apiGuard` chặn DRIVER, `middleware/permissions.js:220-222`) và UI admin cần `cost_price` (`public/js/stock.js`, `views/purchases.html`). Không sửa để tránh vỡ UI. |
-| SEC-01 `deploy/.env.production` tracked | HIGH | **OPEN** | `git ls-files deploy/.env.production`; giá trị hiện là placeholder (`ADMIN_PASSWORD=CHANGE_THIS_ON_THE_SERVER`), `SESSION_SECRET`/`JWT_SECRET` nhận diện placeholder |
+| SEC-01 `deploy/.env.production` tracked | HIGH | **FIXED** | Không còn trong `HEAD` (commit `5d1af28`). `.gitignore` dòng 12 bỏ qua file. Bản trên đĩa chỉ còn placeholder |
 | SEC-03 CSP `unsafe-inline` | MEDIUM | **OPEN** | `server.js` helmet CSP |
 | SEC-07 Dependency moderate | LOW | **OPEN** | `npm audit --omit=dev` → 3 moderate (`qs`, `uuid`), 0 high/critical |
 
@@ -46,7 +46,7 @@
 |---|---|---|---|
 | BP-DB-01 `debt_notification_jobs` orphan | P2 | **OPEN (hiện trạng dữ liệu)** | DB local: 97 job (87 cancelled, 10 failed), 15 job có `transaction_id` NULL; `debt_transactions` chỉ còn 25 dòng → 97 job trỏ tới transaction không còn. Đã có migration purge (`072`), nhưng dữ liệu local vẫn còn. Không phải lỗi code mới. |
 | BP-DB-02 60 đơn `type='sale'` không có `sale_items` | P2 | **OPEN (dữ liệu lịch sử)** | DB local: 60 đơn (mẫu cũ nhất từ 2026-04-06, 2026-04-08, 2026-11-29). Nguyên nhân vẫn UNKNOWN; không sửa dữ liệu khi chưa có quyết định của chủ dự án. |
-| BP-DB-03 Tồn kho âm | P2 | **NEEDS DECISION** | `products` tồn âm = 1 (`Box 23 lít` = -4). Hệ thống cho phép vỏ rỗng âm có chủ đích (tạm ứng nhà máy), nhưng đây là sản phẩm bia. Cần chủ dự án xác nhận trước khi sửa. |
+| BP-DB-03 Tồn kho âm | P2 | **CLOSED (2026-12-16)** | `Box 23 lít` (id 17) đã `archived = 1`, không còn trong danh sách bán. Tồn -4 giữ nguyên, không sửa số. Cảnh báo tồn thấp chỉ tính sản phẩm `archived = 0`. |
 | BP-DB-04 `mapping_id` không unique | P2 | **NEEDS_INVESTIGATION** | Bảng `customer_groups` không tồn tại ở DB local (mapping thuộc BeerZaloHub). Không kiểm chứng được từ repo này. |
 | BP-DB-05 Hai hệ quản lý schema | P3 | **OPEN** | `database.js` inline CREATE TABLE + `database/migrations/` |
 | DB-02 `sale_items` trùng (sale_id, product_id) | P1 | **NOT_A_DEFECT (B4, 2026-12-12)** | Điều tra: mỗi "cặp trùng" là 1 dòng bán thường (`reward_quantity=0`, có giá) + 1 dòng thưởng (`reward_quantity=10`, `price=0`). Đây là thiết kế (dòng thưởng riêng, xem BP-BIZ-03) → KHÔNG thêm UNIQUE, KHÔNG sửa dữ liệu. |
@@ -83,10 +83,10 @@
 | ID | Mức | Trạng thái | Bằng chứng |
 |---|---|---|---|
 | BP-DEP-01 Không có CI test gate | P2 | **FIXED** | `.github/workflows/deploy.yml` có job "Test + Lint" (`npm ci`, `eslint`, `jest`) |
-| BP-DEP-02 `deploy/.env.production` trong git | P3 | **OPEN** | xem SEC-01 |
+| BP-DEP-02 `deploy/.env.production` trong git | P3 | **FIXED** | xem SEC-01 |
 | BP-DEP-03 Deploy webhook tự kích hoạt | P2 | **FIXED** | `src/deploy/deployWebhook.js:145-150,247-260`: GitHub HMAC + `timingSafeEqual`, token deploy secret |
 | BP-DEAD-01/05 Gateway repo lồng | P3 | **OPEN** | `beerpos-zalo-gateway/` không thuộc CI chính |
-| BP-DEAD-04 God file `src/services/index.js` | P3 | **OPEN** | 2363 dòng |
+| BP-DEAD-04 God file `src/services/index.js` | P3 | **PARTIALLY_FIXED (2026-12-16)** | Đã tách PromotionService, AnalyticsService, route bán hàng, script bán hàng và sổ nợ. Chưa commit. `database.js` vẫn một file lớn |
 | BP-TEST-01 Thiếu E2E | P3 | **OPEN** | Không có Playwright/Cypress |
 | BP-DOC-01 Tài liệu lệch | P3 | **PARTIALLY_FIXED** | `docs/AUDIT_INDEX.md` thêm 2026-12-12 |
 | ARCH-02 Không graceful shutdown | P2 | **FIXED** | `src/utils/gracefulShutdown.js` + 4 test (commit `2cb5152`) |
@@ -95,9 +95,9 @@
 
 | Trạng thái | Số lượng (xấp xỉ) |
 |---|---:|
-| FIXED | 16 |
-| OPEN | 18 |
-| PARTIALLY_FIXED | 6 |
+| FIXED | 18 |
+| OPEN | 15 |
+| PARTIALLY_FIXED | 7 |
 | NEEDS_INVESTIGATION | 5 |
 | NEEDS PRODUCTION EVIDENCE | 3 |
 | ACCEPTED_RISK / giảm thiểu | 3 |

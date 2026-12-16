@@ -21,7 +21,8 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const salesJs = fs.readFileSync(path.join(ROOT, 'public', 'js', 'sales.js'), 'utf8');
+const { readSalesClient } = require('./helpers/readSources');
+const salesJs = readSalesClient();
 const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'unified.css'), 'utf8');
 
 describe('Hoá đơn — tách dòng thưởng', () => {

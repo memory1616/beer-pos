@@ -19,8 +19,9 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
+const { readSalesClient } = require('./helpers/readSources');
 const salesHtml = fs.readFileSync(path.join(ROOT, 'views', 'sales.html'), 'utf8');
-const salesJs = fs.readFileSync(path.join(ROOT, 'public', 'js', 'sales.js'), 'utf8');
+const salesJs = readSalesClient();
 const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'unified.css'), 'utf8');
 const driverHtml = fs.readFileSync(path.join(ROOT, 'views', 'driver', 'sale.html'), 'utf8');
 
@@ -75,7 +76,7 @@ function fnBody(src, name, maxLen) {
 
 describe('Modal sửa đơn — JS wiring', () => {
   test('sales.js có state riêng _editModalState và các hàm modal', () => {
-    expect(salesJs).toContain('let _editModalState');
+    expect(salesJs).toContain('var _editModalState');
     expect(salesJs).toContain('function openEditSaleModal');
     expect(salesJs).toContain('function closeEditSaleModal');
     expect(salesJs).toContain('function saveEditSaleModal');

@@ -10,8 +10,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const VIEW_PATH = path.join(__dirname, '..', 'views', 'debts.html');
-const html = fs.readFileSync(VIEW_PATH, 'utf8');
+const { readDebtsSource } = require('./helpers/readSources');
+const html = readDebtsSource();
 
 // ── Tab ─────────────────────────────────────────────────────────────────────
 describe('views/debts.html — tab Phase 2K', () => {

@@ -22,10 +22,9 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const SALES_JS = path.join(ROOT, 'public', 'js', 'sales.js');
+const { readSalesClient, readPromotionService } = require('./helpers/readSources');
 const PROMO_ROUTES = path.join(ROOT, 'routes', 'api', 'promotions.js');
 const DRIVER_ROUTES = path.join(ROOT, 'routes', 'api', 'driverSale.js');
-const SERVICES = path.join(ROOT, 'src', 'services', 'index.js');
 
 describe('Khách TẮT khuyến mãi quán mới → ẩn Card "Thưởng quán mới"', () => {
   let src;
@@ -34,10 +33,10 @@ describe('Khách TẮT khuyến mãi quán mới → ẩn Card "Thưởng quán 
   let services;
 
   beforeAll(() => {
-    src = fs.readFileSync(SALES_JS, 'utf8');
+    src = readSalesClient();
     promoRoutes = fs.readFileSync(PROMO_ROUTES, 'utf8');
     driverRoutes = fs.readFileSync(DRIVER_ROUTES, 'utf8');
-    services = fs.readFileSync(SERVICES, 'utf8');
+    services = readPromotionService();
   });
 
   test('frontend: renderInvoiceNewShopNote() check new_shop_enabled', () => {
@@ -110,7 +109,7 @@ describe('Khách TẮT khuyến mãi quán mới → ẩn Card "Thưởng quán 
   test('không thay đổi logic tính thưởng (vẫn dùng newShopGoldBuy/Free)', () => {
     const fn = services.slice(
       services.indexOf('calculateNewShopMonthlyReward(customerId, year, month)'),
-      services.indexOf('calculateNewShopMonthlyReward(customerId, year, month)') + 2000
+      services.indexOf('calculateNewShopMonthlyReward(customerId, year, month)') + 6000
     );
     // Công thức gộp vàng + đen, chỉ tặng vàng — GIỮ NGUYÊN
     expect(fn).toMatch(/Math\.floor\(totalLiters\s*\/\s*settings\.newShopGoldBuy\)\s*\*\s*settings\.newShopGoldFree/);

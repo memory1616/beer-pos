@@ -122,6 +122,9 @@ describe('Không còn chỗ nào cắt chặn số vỏ rỗng ở 0', () => {
     'routes/api/purchases.js',
     'routes/api/stock.js',
     'routes/api/sales.js',
+    ...fs.readdirSync(path.join(ROOT, 'routes', 'api', 'sale-handlers'))
+      .filter((name) => name.endsWith('.js'))
+      .map((name) => path.join('routes', 'api', 'sale-handlers', name)),
     'routes/api/customers.js',
     'src/services/DeliveryService.js',
     'src/services/KegReceiptService.js',

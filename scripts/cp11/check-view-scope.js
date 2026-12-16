@@ -24,6 +24,15 @@ while ((m = re.exec(html)) !== null) {
   if (/\bsrc\s*=/i.test(m[1] || '')) continue;
   if ((m[2] || '').trim()) scripts.push(m[2]);
 }
+const companionPath = path.join(
+  __dirname, '..', '..', 'public', 'js',
+  `${path.basename(path.resolve(file), '.html')}.js`
+);
+if (fs.existsSync(companionPath)) {
+  const extracted = fs.readFileSync(companionPath, 'utf8');
+  // Chỉ file được tách từ inline script của view. Không nhập customers.js / sales.js.
+  if (extracted.includes('Tách từ views/')) scripts.push(extracted);
+}
 if (!scripts.length) {
   console.log('no inline script found in ' + file);
   process.exit(0);

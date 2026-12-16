@@ -15,10 +15,13 @@ try {
         username TEXT NOT NULL,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
         expires_at INTEGER NOT NULL,
-        last_active INTEGER NOT NULL
+        last_active INTEGER NOT NULL,
+        role TEXT NOT NULL DEFAULT 'ADMIN',
+        app_user_id INTEGER
       )
     `);
     db.exec(`CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at)`);
+    db.exec(`CREATE INDEX IF NOT EXISTS idx_auth_sessions_role ON auth_sessions(role)`);
     // Table created
   } else {
     // Table exists — migrate schema if needed

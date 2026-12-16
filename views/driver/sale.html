@@ -425,6 +425,13 @@
       await loadScript('/js/toast.js');
 
       // 4b. MODULE SALE GỐC CỦA ADMIN — nạp nguyên file, KHÔNG sửa 1 dòng
+      await loadScript('/js/sales-state.js?v=' + (window.APP_VERSION || 'dev'));
+      await loadScript('/js/sales-core.js?v=' + (window.APP_VERSION || 'dev'));
+      await loadScript('/js/sales-invoice.js?v=' + (window.APP_VERSION || 'dev'));
+      await loadScript('/js/sales-edit.js?v=' + (window.APP_VERSION || 'dev'));
+      await loadScript('/js/sales-pos.js?v=' + (window.APP_VERSION || 'dev'));
+      await loadScript('/js/sales-checkout.js?v=' + (window.APP_VERSION || 'dev'));
+      await loadScript('/js/sales-kegs.js?v=' + (window.APP_VERSION || 'dev'));
       await loadScript('/js/sales.js?v=' + (window.APP_VERSION || 'dev'));
 
       // 4c. Tải dữ liệu (shim sẽ tự rewrite '/sale/data' → '/api/driver/sale/data')

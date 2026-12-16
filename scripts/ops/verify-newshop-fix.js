@@ -30,7 +30,7 @@ console.log('Còn lít tặng sót trong đơn NEW_SHOP:', orphan.c);
 const neg = db.prepare('SELECT COUNT(*) c FROM customers WHERE keg_balance < 0').get();
 console.log('Khách có keg_balance âm:', neg.c);
 
-const stockNeg = db.prepare('SELECT COUNT(*) c FROM products WHERE stock < 0').get();
+const stockNeg = db.prepare('SELECT COUNT(*) c FROM products WHERE archived = 0 AND stock < 0').get();
 console.log('Sản phẩm có stock âm:', stockNeg.c);
 
 db.close();

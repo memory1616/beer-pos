@@ -87,7 +87,7 @@ router.get('/data', (req, res) => {
 
   // Get low stock products - using configurable threshold
   const lowStockProducts = db.prepare(`
-    SELECT id, name, stock FROM products WHERE stock < ? ORDER BY stock ASC LIMIT 10
+    SELECT id, name, stock FROM products WHERE archived = 0 AND stock < ? ORDER BY stock ASC LIMIT 10
   `).all(stockLowThreshold);
   
   // Get keg state - ALWAYS sync from source tables

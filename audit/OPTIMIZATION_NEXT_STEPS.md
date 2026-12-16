@@ -1,19 +1,21 @@
 # TỐI ƯU TIẾP THEO — khuyến nghị dựa trên bằng chứng production
 
 > Đo trực tiếp trên VPS `103.195.236.38` ngày 2026-12-12 (sau khi deploy `88cdf7e`).
-> Mỗi mục đều kèm bằng chứng đo được. Không mục nào đã được thực hiện.
+> Mục A3 (máy local), C1 và việc tách file lớn đã làm ngày 2026-12-16. A1 đã xong từ 2026-12-12: backup ngày đẩy lên Cloudflare R2 (`r2:beerpos-backups`), không còn việc "đẩy ra Google Drive". A2 và B1 vẫn cần máy chủ hoặc quyết định nghiệp vụ.
 
 ## Tóm tắt: 3 việc nên làm ngay
 
 | # | Việc | Vì sao (bằng chứng) | Rủi ro | Thời gian |
 |---|---|---|---|---|
-| 1 | **Đẩy backup ra ngoài máy chủ (Google Drive)** | `rclone` đã cấu hình remote `gdrive:` và hoạt động, nhưng `crontab -l` **không có** job nào dùng rclone. Toàn bộ backup chỉ nằm trên cùng ổ đĩa VPS (`/dev/vda2` 13G/30G). Ổ đĩa hỏng = mất cả app và toàn bộ lịch sử. | Thấp | ~30 phút |
+| 1 | **Backup ngoài máy chủ** | Đã xong 2026-12-12: rclone remote `r2`, bucket `beerpos-backups`. Google Drive không dùng vì service account không có quota. | — | xong |
 | 2 | **Sửa auto-deploy webhook (hoặc bỏ hẳn)** | `logs/deploy-webhook.log` dừng ở `2026-11-25`. Push hôm nay (`ad2dd83..88cdf7e`) **không** kích hoạt deploy; phải chạy `deploy.sh` tay. `/deploy/status` vẫn 200 → endpoint sống, nên lỗi ở phía GitHub delivery/secret. | Thấp | ~30 phút |
 | 3 | **Dọn backup cũ + thêm xoay vòng** | `backups/` = **435 MB**, trong đó **31 file `db_*.sqlite` × 11 MB = 341 MB** không có cơ chế xoay vòng (chỉ `database_*.sqlite.gz` được giữ 7 bản). | Thấp | ~20 phút |
 
 ## A. Vận hành — ưu tiên cao
 
-### A1. Backup off-site (P0)
+### A1. Backup off-site (P0) — đã xong bằng Cloudflare R2
+
+Bản ngày nằm ở bucket `beerpos-backups`. Phần dưới là nhật ký lúc còn tính dùng Google Drive (không làm).
 
 **Hiện trạng đo được**
 ```
@@ -81,7 +83,7 @@ Code dùng: chỉ scripts/audit/orphan-tables.js (liệt kê là orphan)
 
 | ID | Đo được | Cần bạn quyết |
 |---|---|---|
-| BP-DB-03 | `products` có 1 sản phẩm tồn âm: `Box 23 lít = -4` | Cho phép âm hay chặn? |
+| BP-DB-03 | `Box 23 lít` đã lưu trữ, không còn trong danh sách | Đã đóng 2026-12-16. Không cảnh báo, không sửa số tồn. |
 | BP-DB-02 | 59 đơn `type='sale'` không có `sale_items` | Chấp nhận là dữ liệu lịch sử, hay cần truy vết? |
 | DB-02 | 85 cặp `(sale_id, product_id)` trùng | Đã kết luận KHÔNG phải lỗi (dòng bán + dòng thưởng). Chỉ cần xác nhận lần cuối. |
 

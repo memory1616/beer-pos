@@ -199,10 +199,10 @@ describe('Bia thưởng được áp đúng khi sửa đơn', () => {
     const delivered = items.reduce((s, i) => s + (i.delivered_quantity || 0), 0);
     const paid = items.reduce((s, i) => s + (i.paid_quantity || 0), 0);
 
-    expect(reward).toBe(20);
+    expect(reward).toBe(40);
     expect(delivered).toBe(70);
-    expect(paid).toBe(50);
-    // Sản lượng tháng = phần TÍNH TIỀN (70 - 20 = 50).
-    expect(Number(statsOf(CID).purchased_liters)).toBe(50);
+    expect(paid).toBe(30);
+    // Sản lượng tháng = phần TÍNH TIỀN (70 - 40 = 30). Tháng trước seed 500L → thưởng 40L.
+    expect(Number(statsOf(CID).purchased_liters)).toBe(30);
   });
 });

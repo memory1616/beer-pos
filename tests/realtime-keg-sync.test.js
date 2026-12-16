@@ -140,7 +140,8 @@ describe('optionalAuth — hỗ trợ ?token=', () => {
 
 describe('Backend — API sửa đơn trả deliver_kegs đồng bộ', () => {
   test('routes/api/sales.js gọi syncRecordWithSaleItems', () => {
-    const sales = read('routes/api/sales.js');
+    const { readSalesRoute } = require('./helpers/readSources');
+    const sales = readSalesRoute();
     expect(sales).toContain('DeliveryService.syncRecordWithSaleItems(saleId)');
     expect(sales).toContain('socketServer.emitOrderUpdated(updatedSale)');
   });

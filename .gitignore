@@ -263,3 +263,6 @@ scripts/tmp-*.js
 # Local git worktrees
 .worktrees/
 
+# Bản inspect tạm (không phải source)
+/.tmp-inspect/
+
