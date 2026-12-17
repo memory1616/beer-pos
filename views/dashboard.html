@@ -199,6 +199,9 @@
     /* ============================================================
        HEADER SETTINGS DROPDOWN
     ============================================================ */
+    /* .app-header trong unified.css có overflow: hidden → dropdown cài đặt
+       (nằm dưới mép header) bị cắt mất hoàn toàn. Chỉ mở overflow ở trang này. */
+    header.app-header { overflow: visible; }
     .dsh-hdr-settings-wrap {
       position: relative;
     }
