@@ -1699,6 +1699,9 @@
   });
 
   function showInstallBanner() {
+    // Người dùng đã chọn "Không hiển thị lại" → tôn trọng, kể cả khi
+    // Chrome bắn lại beforeinstallprompt sau mỗi lần reload.
+    if (localStorage.getItem('a2hsDismissed')) return;
     if (document.getElementById('a2hsBanner')) return;
     const banner = document.createElement('div');
     banner.id = 'a2hsBanner';
@@ -1718,6 +1721,9 @@
       <div style="flex:1">
         <div style="font-weight:700">Cài đặt BeerPOS</div>
         <div style="font-size:12px;opacity:0.7">Thêm app vào màn hình chính để dùng offline</div>
+        <button id="a2hsNeverBtn" style="background:none;border:none;padding:0;margin-top:4px;font-size:11px;opacity:0.6;text-decoration:underline;cursor:pointer;color:inherit">
+          Không hiển thị lại
+        </button>
       </div>
       <button id="a2hsInstallBtn" style="
         background:var(--primary);color:var(--text-on-dark);border:none;
@@ -1747,6 +1753,14 @@
     document.getElementById('a2hsDismissBtn').addEventListener('click', () => {
       hideInstallBanner();
       localStorage.setItem('a2hsDismissed', '1');
+    });
+
+    document.getElementById('a2hsNeverBtn').addEventListener('click', () => {
+      hideInstallBanner();
+      localStorage.setItem('a2hsDismissed', '1');
+      // Banner thứ hai (install-prompt.js) dùng khóa riêng → đặt luôn.
+      localStorage.setItem('beerpos_install_dismissed', '1');
+      showToast('Sẽ không hiện lại banner cài đặt', 'info');
     });
   }
 
