@@ -18,7 +18,7 @@ const {
 function register_post_(router) {
 // POST /api/sales - Tạo hóa đơn mới (với transaction)
 router.post('/', async (req, res) => {
-  const { customerId, items, deliverKegs = 0, returnKegs = 0, debt = false, staffId } = req.body;
+  const { customerId, items, returnKegs = 0, debt = false, staffId } = req.body;
 
   // ═══════════════════════════════════════════════════════════════════════
   // ĐẶT HÀNG TRƯỚC (PRE-ORDER)
@@ -303,7 +303,7 @@ router.post('/', async (req, res) => {
         price: basePrice,
         cost_price: costPrice,
         profit: 0,
-        type: product.type || 'keg',
+        type: product.type || '',
         staffDiscountPercent // lưu lại để hiển thị
       });
     }
@@ -483,10 +483,9 @@ router.post('/', async (req, res) => {
     const kegQuantity = saleItems
       .filter(item => item.type === 'keg')
       .reduce((sum, item) => sum + (Number(item.deliveredQuantity) || 0), 0);
-    // Ưu tiên số lượng giao thực tế đã tính (đã bao gồm phần thưởng vượt số đặt).
-    const finalDeliverKegs = kegQuantity > 0
-      ? kegQuantity
-      : (deliverKegs > 0 ? deliverKegs : 0);
+    // Số vỏ = đúng số bình keg đã giao. Không nhận deliverKegs do client gửi
+    // (đơn thùng/chai hoặc sản phẩm không loại từng bị cộng thành vỏ).
+    const finalDeliverKegs = kegQuantity;
 
     if (customerId) {
       const customer = db.prepare('SELECT keg_balance FROM customers WHERE id = ?').get(customerId);

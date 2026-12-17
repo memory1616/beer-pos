@@ -9,7 +9,7 @@ class SaleService {
   }
 
   create(data) {
-    const { customerId, items, deliverKegs = 0, returnKegs = 0 } = data;
+    const { customerId, items, returnKegs = 0 } = data;
 
     const errors = this._validateSaleInput(data);
     if (errors.length > 0) {
@@ -44,12 +44,12 @@ class SaleService {
         price,
         costPrice,
         profit: itemProfit,
-        type: product.type || 'keg'
+        type: product.type || ''
       });
     }
 
-    const kegQuantity = saleItems.filter(i => i.type !== 'pet').reduce((sum, i) => sum + i.quantity, 0);
-    const finalDeliverKegs = deliverKegs > 0 ? deliverKegs : kegQuantity;
+    const kegQuantity = saleItems.filter(i => i.type === 'keg').reduce((sum, i) => sum + i.quantity, 0);
+    const finalDeliverKegs = kegQuantity;
 
     let newKegBalance = 0;
     if (customerId) {

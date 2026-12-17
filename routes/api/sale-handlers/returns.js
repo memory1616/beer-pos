@@ -324,7 +324,7 @@ router.post('/:id/return-items', (req, res) => {
       // keg vào kho và trừ khống tồn vỏ của khách
       // (xem tests/pet-not-counted-as-keg.test.js).
       const productType = stmtProductType.get(productId);
-      if ((productType?.type || 'keg') === 'keg') {
+      if (productType?.type === 'keg') {
         returnedKegs += quantity;
       }
       
