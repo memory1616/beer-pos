@@ -51,6 +51,16 @@
         var kegBadge = '<span class="ds-badge ds-badge--info">Vỏ: ' +
           D.num(c.keg_balance || 0) + '</span>';
 
+        // Chỉ đường: dùng toạ độ nếu có, không thì theo địa chỉ.
+        // Không có cả hai → không hiện nút (bấm cũng không đi đâu được).
+        var dirLink = D.mapDirectionsLink(c);
+        var dirBtn = dirLink
+          ? '<a class="ds-btn ds-btn--sm ds-btn--soft ds-customers__dir" href="' + esc(dirLink) + '"' +
+              ' target="_blank" rel="noopener" onclick="event.stopPropagation()"' +
+              ' aria-label="Chỉ đường tới ' + esc(c.name) + '">' +
+              '<svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Chỉ đường</a>'
+          : '';
+
         return '<div class="ds-row ds-card--tap" data-cust-id="' + c.id + '">' +
           '<span class="ds-row__body">' +
             '<span class="ds-row__title">' + esc(c.name) + '</span>' +
@@ -63,7 +73,7 @@
                 : '—') +
               (c.address ? ' · ' + esc(c.address) : '') +
             '</span>' +
-            '<span class="ds-wrap ds-mt-2">' + debtBadge + kegBadge + '</span>' +
+            '<span class="ds-wrap ds-mt-2">' + debtBadge + kegBadge + dirBtn + '</span>' +
           '</span>' +
           '<span class="ds-row__tail ds-muted" style="font-size:1.3rem;">›</span>' +
         '</div>';
@@ -100,6 +110,7 @@
           '<button class="drv-btn drv-btn--ghost" id="cd-close" type="button">Đóng</button>' +
           '<button class="drv-btn drv-btn--primary" id="cd-order" type="button">Bán cho khách này</button>' +
         '</div>' +
+        '<button class="drv-btn drv-btn--ghost drv-mt-8" id="cd-dir" type="button"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Chỉ đường</button>' +
         '<button class="drv-btn drv-btn--warning drv-mt-8" id="cd-pay" type="button"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Thu tiền công nợ</button>' +
 
         (history.length
@@ -119,6 +130,10 @@
       document.getElementById('cd-order').addEventListener('click', function () {
         try { sessionStorage.setItem('drv_pick_customer', String(c.id)); } catch (_) {}
         window.location.href = '/driver/ban-hang';
+      });
+
+      document.getElementById('cd-dir').addEventListener('click', function () {
+        D.openDirections(c);
       });
 
       document.getElementById('cd-pay').addEventListener('click', async function () {
