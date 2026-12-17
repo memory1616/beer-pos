@@ -7,7 +7,7 @@ const RegionService = require('../../src/services/RegionService');
 const { validateSalePayload } = require('../../src/sync/salePayloadValidator');
 const { normalizeSaleRewards } = require('../../src/sync/saleRewardNormalizer');
 const { resolveKegMovement, applyKegDelta, syncCustomerHolding } = require('../../src/sync/kegBalance');
-const { PromotionService } = require('../../src/services');
+const { PromotionService, DebtService } = require('../../src/services');
 const {
   isAllowedSyncEntity,
   resolveSyncTable
@@ -691,9 +691,15 @@ function applySaleChange(action, entity_id, data) {
       const total = normalized.total !== null ? normalized.total : data?.total;
       const profit = normalized.profit !== null ? normalized.profit : data?.profit;
 
-      const exists = saleId ? db.prepare('SELECT id FROM sales WHERE id = ?').get(saleId) : null;
+      const previous = saleId
+        ? db.prepare('SELECT customer_id, date, deliver_kegs, return_kegs FROM sales WHERE id = ?').get(saleId)
+        : null;
+      const exists = Boolean(previous);
+      const movement = resolveKegMovement(data, normalized);
+      const deliverKegsToWrite = movement && movement.fromItems ? movement.deliver : data?.deliver_kegs;
+      const returnKegsToWrite = data?.return_kegs;
       if (exists) {
-        const { customer_id, date, deliver_kegs, return_kegs, keg_balance_after, type, note, status } = data || {};
+        const { customer_id, date, keg_balance_after, type, note, status } = data || {};
         db.prepare(`
           UPDATE sales SET
             customer_id = COALESCE(?, customer_id),
@@ -708,9 +714,11 @@ function applySaleChange(action, entity_id, data) {
             status = COALESCE(?, status),
             updated_at = CURRENT_TIMESTAMP
           WHERE id = ?
-        `).run(customer_id, date, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status, saleId);
+        `).run(customer_id, date, total, profit, deliverKegsToWrite, returnKegsToWrite, keg_balance_after, type, note, status, saleId);
       } else {
-        const { customer_id, date, deliver_kegs = 0, return_kegs = 0, keg_balance_after, type = 'sale', note = '', status = 'completed' } = data || {};
+        const { customer_id, date, keg_balance_after, type = 'sale', note = '', status = 'completed' } = data || {};
+        const deliverKegs = deliverKegsToWrite == null ? 0 : deliverKegsToWrite;
+        const returnKegs = returnKegsToWrite == null ? 0 : returnKegsToWrite;
         // `date` do client gửi lên (đã là ngày nghiệp vụ của client).
         // `created_on` = ngày lịch thực server nhận đơn.
         // ⚠️ Biến `date` trong scope che global `Date` → không dùng `date(date)`.
@@ -719,7 +727,7 @@ function applySaleChange(action, entity_id, data) {
         const info = db.prepare(`
           INSERT INTO sales (id, customer_id, date, created_on, total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(saleId, customer_id, date, db.getVietnamDateStr(), total, profit, deliver_kegs, return_kegs, keg_balance_after, type, note, status);
+        `).run(saleId, customer_id, date, db.getVietnamDateStr(), total, profit, deliverKegs, returnKegs, keg_balance_after, type, note, status);
         // Không có id từ client → dùng id AUTOINCREMENT vừa cấp cho các bước sau.
         if (!saleId) saleId = Number(info.lastInsertRowid);
         // Trả id thật về cho client (dùng khi ack `applied`).
@@ -742,35 +750,55 @@ function applySaleChange(action, entity_id, data) {
           );
         });
 
-        // ── B6.1-F: cộng sản lượng tháng ĐÚNG MỘT LẦN ────────────────────
-        // Chỉ cho đơn tạo mới (không phải update) và có khách + ngày nghiệp vụ.
-        // Cùng quy ước với routes/api/sales.js (bỏ qua khách tắt khuyến mãi).
-        if (!exists && data?.customer_id && normalized.paidLiters > 0 && data?.date) {
-          const cust = db.prepare('SELECT promotion_enabled FROM customers WHERE id = ?').get(data.customer_id);
-          if (!cust || cust.promotion_enabled !== 0) {
-            const parts = String(data.date).slice(0, 10).split('-');
-            const bizYear = Number(parts[0]);
-            const bizMonth = Number(parts[1]);
-            if (bizYear && bizMonth) {
-              db.prepare('UPDATE customers SET monthly_purchased_liters = monthly_purchased_liters + ? WHERE id = ?')
-                .run(normalized.paidLiters, data.customer_id);
-              PromotionService.updateCustomerMonthlyStats(
-                data.customer_id, normalized.paidLiters, bizYear, bizMonth,
-                normalized.yellowLiters, normalized.blackLiters
-              );
-            }
-          }
+        // ── B6.1-F: sản lượng tháng ─────────────────────────────────────
+        // ⚠️ TÍNH LẠI cả tháng từ các đơn còn hiệu lực thay vì cộng delta:
+        //    delta chỉ đúng khi số liệu cũ không lệch (đơn trước đó chưa được
+        //    cộng, sửa đơn lỗi...). Tính lại thì luôn khớp với đơn.
+        //    Sửa đơn có thể đổi khách hoặc đổi ngày → tính lại cả tháng CŨ
+        //    của khách cũ và tháng MỚI của khách mới.
+        const newCustomerId = data?.customer_id || previous?.customer_id || null;
+        const newDate = String(data?.date || previous?.date || '').slice(0, 10);
+        const oldDate = String(previous?.date || '').slice(0, 10);
+        const targets = [];
+        if (newCustomerId && newDate) {
+          const [y, m] = newDate.split('-').map(Number);
+          if (y && m) targets.push([newCustomerId, y, m]);
+        }
+        if (previous?.customer_id && oldDate) {
+          const [y, m] = oldDate.split('-').map(Number);
+          if (y && m) targets.push([previous.customer_id, y, m]);
+        }
+        const seen = new Set();
+        for (const [cid, y, m] of targets) {
+          const key = `${cid}:${y}:${m}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          PromotionService.rebuildCustomerMonthStats(cid, y, m);
         }
       }
 
       // ── B6.1-E: cập nhật số vỏ khách bằng DELTA, không ghi đè tuyệt đối ──
-      // `keg_balance_after` chỉ còn là snapshot hiển thị trên sales.
-      // Chỉ áp cho đơn TẠO MỚI (update không đổi vỏ) và có khách.
-      // Idempotent nhờ dedup `sync_id` ở tầng /push (cùng transaction).
-      if (!exists && data?.customer_id) {
-        const movement = resolveKegMovement(data, normalized);
-        if (movement) {
-          applyKegDelta(data.customer_id, movement.deliver - movement.return);
+      // Số vỏ giao lấy từ dòng bình keg khi đơn có dòng hàng. Số máy khách
+      // gửi chỉ dùng khi đơn không kèm dòng hàng (đơn thu vỏ cũ).
+      // Sửa đơn thì cộng phần chênh lệch so với số đã ghi trên đơn.
+      // Đổi khách thì hoàn vỏ cho khách cũ rồi cộng cho khách mới.
+      const customerForKegs = data?.customer_id || previous?.customer_id;
+      if (movement && customerForKegs && (!exists || movement.fromItems)) {
+        const newReturn = returnKegsToWrite == null
+          ? Number(previous?.return_kegs) || 0
+          : Number(returnKegsToWrite) || 0;
+        const newNet = movement.deliver - newReturn;
+        if (!exists) {
+          applyKegDelta(customerForKegs, newNet);
+        } else {
+          const prevNet = (Number(previous.deliver_kegs) || 0) - (Number(previous.return_kegs) || 0);
+          const prevCustomer = previous.customer_id;
+          if (prevCustomer && prevCustomer !== customerForKegs) {
+            applyKegDelta(prevCustomer, -prevNet);
+            applyKegDelta(customerForKegs, newNet);
+          } else {
+            applyKegDelta(customerForKegs, newNet - prevNet);
+          }
         }
       }
     });
@@ -788,8 +816,15 @@ function applySaleChange(action, entity_id, data) {
     const saleId = entity_id || data?.id;
     if (!saleId) return;
     const del = deleteSaleRestoringInventory(saleId);
-    if (!del.ok && del.code === 'returned') {
-      logger.warn('Sync delete sale: skipped (đơn đã trả hàng)', { saleId });
+    if (!del.ok) {
+      if (del.code === 'returned') {
+        logger.warn('Sync delete sale: skipped (đơn đã trả hàng)', { saleId });
+      }
+      return;
+    }
+    const debtResult = DebtService.reverseDebtForSale(parseInt(saleId, 10));
+    if (!debtResult.success) {
+      throw new Error(debtResult.error || 'Không đảo được công nợ khi xóa đơn');
     }
   }
 }

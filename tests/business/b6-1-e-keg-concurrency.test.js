@@ -77,10 +77,15 @@ describe('B6.1-E keg balance concurrency', () => {
   test('2. HAI thiết bị cùng khách (giao 2 và thu 3) → không mất cập nhật', async () => {
     const c = createCustomer(10);
     const p = createProduct();
-    // Thiết bị A: giao 2 vỏ, snapshot cũ = 12
+    // Thiết bị A: giao 2 bình, snapshot cũ = 12
     await push([saleChange({ saleId: nextSaleId(), customerId: c, deliverKegs: 2, kegBalanceAfter: 12, items: [{ product_id: p.id, product_slug: p.slug, quantity: 2, price: 20000 }] })]);
-    // Thiết bị B: thu 3 vỏ, snapshot cũ = 7 (dựa trên trạng thái trước khi A sync)
-    await push([saleChange({ saleId: nextSaleId(), customerId: c, returnKegs: 3, kegBalanceAfter: 7, items: [{ product_id: p.id, product_slug: p.slug, quantity: 1, price: 20000 }] })]);
+    // Thiết bị B: thu 3 vỏ và giao một thùng (không phải vỏ). Snapshot cũ = 7.
+    const boxSlug = `b61e_box_${Date.now()}`;
+    const boxId = Number(db.prepare(
+      `INSERT INTO products (name, slug, type, stock, sell_price, cost_price, created_at)
+       VALUES ('Thùng test', ?, 'box', 100, 20000, 10000, datetime('now'))`
+    ).run(boxSlug).lastInsertRowid);
+    await push([saleChange({ saleId: nextSaleId(), customerId: c, returnKegs: 3, kegBalanceAfter: 7, items: [{ product_id: boxId, product_slug: boxSlug, quantity: 1, price: 20000 }] })]);
     // Delta: +2 -3 = -1 → 10 - 1 = 9 (KHÔNG phải 7 hay 12)
     expect(balance(c)).toBe(9);
   });

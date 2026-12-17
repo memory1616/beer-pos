@@ -367,26 +367,14 @@ router.put('/:id', (req, res) => {
       // ── CẬP NHẬT sản lượng tháng (SSOT) ──
       if (statsDelta) {
         try {
-          const statsCustomerId = statsDelta.customerId;
-          const oldCustomerId = statsDelta.oldCustomerId || statsCustomerId;
-          // 1. Hoàn lại phần sản lượng cũ (theo `paid_quantity` của dòng CŨ)
-          if (oldPaid > 0) {
-            // Bộ đếm `customers.monthly_purchased_liters` chỉ đại diện THÁNG
-            // HIỆN TẠI → chỉ trừ khi đơn thuộc tháng hiện tại.
-            if (statsDelta.isCurrentMonth) {
-              db.prepare('UPDATE customers SET monthly_purchased_liters = MAX(0, monthly_purchased_liters - ?) WHERE id = ?')
-                .run(oldPaid, oldCustomerId);
-            }
-            PromotionService.updateCustomerMonthlyStats(oldCustomerId, -oldPaid, statsDelta.bizYear, statsDelta.bizMonth, -oldYellow, -oldBlack);
-          }
-
-          // 2. Cộng lại phần sản lượng MỚI
-          if (statsDelta.newPaid > 0) {
-            if (statsDelta.isCurrentMonth) {
-              db.prepare('UPDATE customers SET monthly_purchased_liters = monthly_purchased_liters + ? WHERE id = ?')
-                .run(statsDelta.newPaid, statsCustomerId);
-            }
-            PromotionService.updateCustomerMonthlyStats(statsCustomerId, statsDelta.newPaid, statsDelta.bizYear, statsDelta.bizMonth, statsDelta.newYellow, statsDelta.newBlack);
+          // ⚠️ TÍNH LẠI cả tháng thay vì cộng/trừ delta: delta chỉ đúng khi số
+          //    liệu cũ không lệch. Một đơn trước đó chưa được cộng (sync, lỗi
+          //    cũ...) làm sai số tồn tại mãi. Tính lại từ các đơn còn hiệu lực.
+          // Đổi khách khi sửa đơn → cả khách CŨ và khách MỚI đều phải tính lại.
+          const rebuildIds = new Set([statsDelta.customerId, statsDelta.oldCustomerId]);
+          for (const cid of rebuildIds) {
+            if (!cid) continue;
+            PromotionService.rebuildCustomerMonthStats(cid, statsDelta.bizYear, statsDelta.bizMonth);
           }
         } catch (statsErr) {
           logger.error('[SALE UPDATE] Monthly stats error', { error: statsErr.message, saleId });

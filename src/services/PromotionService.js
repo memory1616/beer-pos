@@ -9,6 +9,7 @@ const { payoutFromPrograms, thresholdsOf } = require('./promoPayout');
 const { programApplies } = require('./promotionRules');
 const PromoProgramStore = require('./PromoProgramStore');
 const AuditService = require('./AuditService');
+const PreOrderSQL = require('./PreOrderSQL');
 const { PAID_QUANTITY_SQL } = require('./rewardDeduction');
 
 // ============================================================
@@ -2225,6 +2226,92 @@ class PromotionService {
         VALUES (?, ?, ?, ?, ?, ?)
       `).run(customerId, year, month, purchasedLiters, yellowLiters, blackLiters);
     }
+  }
+
+  /**
+   * TÍNH LẠI sản lượng của MỘT khách trong MỘT tháng từ các đơn còn hiệu lực
+   * (nguồn sự thật: `sales` + `sale_items`), thay vì cộng/trừ delta.
+   *
+   * ⚠️ Vì sao cần: cộng/trừ delta chỉ đúng khi số liệu cũ KHÔNG lệch. Nếu trước
+   *    đó có đơn chưa được cộng (sync offline, sửa đơn lỗi, migration...), delta
+   *    giữ nguyên sai số mãi mãi. Tính lại cả tháng thì luôn khớp với đơn.
+   *
+   * Giữ nguyên trạng thái thưởng (`reward_claimed*`) và KHÔNG đụng bộ đếm
+   * `customers.monthly_purchased_liters` nếu tháng đó không phải tháng hiện tại.
+   *
+   * @param {number} customerId
+   * @param {number} year
+   * @param {number} month
+   * @returns {{ total:number, yellow:number, black:number }|null}
+   */
+  rebuildCustomerMonthStats(customerId, year, month) {
+    const cid = Number(customerId);
+    const y = Number(year);
+    const m = Number(month);
+    if (!cid || !y || !m) return null;
+
+    // Khách tắt khuyến mãi: không cộng sản lượng (giống lúc tạo đơn).
+    const customer = db.prepare('SELECT promotion_enabled FROM customers WHERE id = ?').get(cid);
+    if (!customer || customer.promotion_enabled === 0) return null;
+
+    const backup = db.prepare(`
+      SELECT reward_claimed, reward_claimed_at, reward_claimed_liters, reward_claimed_sale_id
+      FROM customer_monthly_stats WHERE customer_id = ? AND year = ? AND month = ?
+    `).get(cid, y, m);
+
+    db.prepare('DELETE FROM customer_monthly_stats WHERE customer_id = ? AND year = ? AND month = ?')
+      .run(cid, y, m);
+
+    const rows = db.prepare(`
+      SELECT p.name AS product_name, ${PAID_QUANTITY_SQL} AS quantity
+      FROM sales s
+      JOIN sale_items si ON si.sale_id = s.id
+      JOIN products p ON p.id = si.product_id
+      WHERE s.customer_id = ?
+        AND s.archived = 0
+        AND s.type = 'sale'
+        AND si.price > 0
+        AND p.type = 'keg'
+        AND CAST(strftime('%Y', s.date) AS INTEGER) = ?
+        AND CAST(strftime('%m', s.date) AS INTEGER) = ?
+        AND ${PreOrderSQL.COUNTED_FILTER}
+    `).all(cid, y, m);
+
+    let total = 0;
+    let yellow = 0;
+    let black = 0;
+    for (const row of rows) {
+      const q = Number(row.quantity) || 0;
+      if (q <= 0) continue;
+      total += q;
+      if (this.classifyBeer(row.product_name) === 'black') black += q;
+      else yellow += q;
+    }
+
+    db.prepare(`
+      INSERT INTO customer_monthly_stats
+        (customer_id, year, month, purchased_liters, purchased_yellow_liters, purchased_black_liters)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).run(cid, y, m, total, yellow, black);
+
+    if (backup && backup.reward_claimed) {
+      db.prepare(`
+        UPDATE customer_monthly_stats SET
+          reward_claimed = ?, reward_claimed_at = ?, reward_claimed_liters = ?, reward_claimed_sale_id = ?
+        WHERE customer_id = ? AND year = ? AND month = ?
+      `).run(
+        backup.reward_claimed, backup.reward_claimed_at, backup.reward_claimed_liters,
+        backup.reward_claimed_sale_id, cid, y, m
+      );
+    }
+
+    // Bộ đếm `customers.monthly_purchased_liters` chỉ đại diện THÁNG HIỆN TẠI.
+    const nowParts = db.getBusinessDateStr().split('-');
+    if (Number(nowParts[0]) === y && Number(nowParts[1]) === m) {
+      db.prepare('UPDATE customers SET monthly_purchased_liters = ? WHERE id = ?').run(total, cid);
+    }
+
+    return { total, yellow, black };
   }
 
   /**

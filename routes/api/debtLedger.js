@@ -167,25 +167,28 @@ router.get('/overview', requireAuth, (req, res) => {
       [today]
     )[0];
 
-    // Số khách còn nợ + top nợ
+    // Số khách còn nợ + danh sách khách nợ.
+    // ⚠️ KHÔNG cắt bớt ở đây: trước đây chỉ lấy 10 khách đầu nên bảng
+    //    "Khách nợ cao nhất" thiếu khách dù KPI "Số khách còn nợ" đếm đủ.
+    //    Không giới hạn vì mỗi khách có nợ đều phải hiển thị được.
     const debtCustomers = scoped(
       `SELECT dt.customer_id,
+              c.name,
+              c.phone,
               COALESCE(SUM(CASE WHEN dt.direction='INCREASE' THEN dt.amount ELSE -dt.amount END),0) AS balance
          FROM debt_transactions dt
-        GROUP BY dt.customer_id
+         JOIN customers c ON c.id = dt.customer_id
+        GROUP BY dt.customer_id, c.name, c.phone
        HAVING balance > 0
         ORDER BY balance DESC`
     );
 
-    const topDebtors = debtCustomers.slice(0, 10).map((row) => {
-      const c = db.prepare('SELECT id, name, phone FROM customers WHERE id = ?').get(row.customer_id);
-      return {
-        customerId: row.customer_id,
-        name: c?.name || '(không rõ)',
-        phone: c?.phone || '',
-        balance: DebtLedgerService.roundMoney(row.balance),
-      };
-    });
+    const topDebtors = debtCustomers.map((row) => ({
+      customerId: row.customer_id,
+      name: row.name || '(không rõ)',
+      phone: row.phone || '',
+      balance: DebtLedgerService.roundMoney(row.balance),
+    }));
 
     const totalBalance = debtCustomers.reduce(
       (s, r) => s + r.balance,
