@@ -42,7 +42,7 @@ function normalizeSaleRewards({ customerId, items }) {
       productId: it.product_id,
       productSlug: it.product_slug || product.slug || null,
       productName: product.name || '',
-      type: product.type || 'keg',
+      type: product.type || '',
       quantity: Math.max(0, Number(it.quantity) || 0),
       price: Math.max(0, Number(it.price) || 0),
       costPrice: Number(it.cost_price) || 0,
@@ -134,6 +134,7 @@ function normalizeSaleRewards({ customerId, items }) {
       reward_month: rewardMonth,
       reward_year: rewardYear,
       delivered_quantity: it.deliveredQuantity,
+      type: it.type || '',
     });
   });
 

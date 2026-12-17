@@ -181,6 +181,23 @@ describe('E3: đơn đặt trước chưa release → không điều chỉnh s�
   });
 });
 
+describe('Sửa đơn tính lại cả tháng, không cộng trừ trên số đã lệch', () => {
+  test('đơn trước đó chưa được cộng sản lượng thì sửa xong vẫn bằng tổng các đơn', async () => {
+    const otherId = makeSale(CID, 40);
+    seedStats(CID, 40);
+    const saleId = makeSale(CID, 10);
+
+    const res = await request(app)
+      .put(`/api/sales/${saleId}`)
+      .send({ customerId: CID, items: [{ productId: GOLD_ID, quantity: 25, price: GOLD_PRICE }] });
+
+    expect(res.status).toBe(200);
+    expect(otherId).toBeGreaterThan(0);
+    expect(Number(statsOf(CID).purchased_liters)).toBe(65);
+    expect(Number(db.prepare('SELECT monthly_purchased_liters FROM customers WHERE id = ?').get(CID).monthly_purchased_liters)).toBe(65);
+  });
+});
+
 describe('Bia thưởng được áp đúng khi sửa đơn', () => {
   test('sửa đơn cho khách có quyền lợi thưởng → reward_quantity > 0 và sản lượng = paid', async () => {
     grantReward(20);

@@ -14,33 +14,54 @@
 
 const db = require('../../database');
 
+function kegLineQty(item) {
+  if (!item || item.type !== 'keg') return 0;
+  const delivered = Number(item.delivered_quantity);
+  if (Number.isFinite(delivered) && delivered > 0) return delivered;
+  const quantity = Number(item.quantity);
+  return Number.isFinite(quantity) && quantity > 0 ? quantity : 0;
+}
+
 /**
- * Số vỏ GIAO/THU của một đơn.
+ * Số vỏ giao/thu của một đơn.
  *
- * Ưu tiên `deliver_kegs` / `return_kegs` (client gửi kèm hoặc đơn online).
- * Nếu thiếu, suy ra từ các dòng keg đã chuẩn hoá (`delivered_quantity`).
+ * Khi đơn có dòng hàng, số vỏ giao là tổng số bình keg đã giao.
+ * Số `deliver_kegs` máy khách gửi không được cộng thùng hay hàng khác.
+ * Đơn không kèm dòng hàng vẫn dùng số giao/thu máy khách gửi.
  *
  * @param {object} data - payload sale từ client
  * @param {{items: Array<object>}|null} normalized - kết quả normalizeSaleRewards
- * @returns {{deliver: number, return: number}|null} null nếu không xác định được
+ * @returns {{deliver: number, return: number, fromItems?: boolean}|null}
  */
 function resolveKegMovement(data, normalized) {
   const hasDeliver = data && data.deliver_kegs !== undefined && data.deliver_kegs !== null;
   const hasReturn = data && data.return_kegs !== undefined && data.return_kegs !== null;
+  const returned = hasReturn ? Number(data.return_kegs) || 0 : 0;
+  const items = normalized && Array.isArray(normalized.items) ? normalized.items : [];
+  const fromItems = items.length > 0 && items.every((it) => Object.prototype.hasOwnProperty.call(it, 'type'));
+
+  if (fromItems) {
+    return {
+      deliver: items.reduce((sum, it) => sum + kegLineQty(it), 0),
+      return: returned,
+      fromItems: true,
+    };
+  }
 
   if (hasDeliver || hasReturn) {
     return {
       deliver: Number(data.deliver_kegs) || 0,
-      return: Number(data.return_kegs) || 0,
+      return: returned,
+      fromItems: false,
     };
   }
 
-  if (normalized && Array.isArray(normalized.items) && normalized.items.length > 0) {
-    const deliver = normalized.items.reduce(
+  if (items.length > 0) {
+    const deliver = items.reduce(
       (sum, it) => (it.type === 'pet' ? sum : sum + (Number(it.delivered_quantity) || 0)),
       0
     );
-    return { deliver, return: 0 };
+    return { deliver, return: 0, fromItems: false };
   }
 
   return null;

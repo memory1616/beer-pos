@@ -154,6 +154,12 @@ describe('PUT /api/sales/:id — áp dụng SSOT reward deduction', () => {
   });
 
   test('sửa đơn: sản lượng tháng được cập nhật lại theo paid_quantity', async () => {
+    // Cô lập: sửa đơn giờ TÍNH LẠI cả tháng từ các đơn còn hiệu lực, nên các
+    // đơn của test trước phải được dọn để kỳ vọng chỉ phụ thuộc đơn này.
+    db.prepare(
+      `DELETE FROM sale_items WHERE sale_id IN (SELECT id FROM sales WHERE customer_id = ?)`
+    ).run(TEST_CUSTOMER_ID);
+    db.prepare(`DELETE FROM sales WHERE customer_id = ?`).run(TEST_CUSTOMER_ID);
     db.prepare('UPDATE customers SET monthly_purchased_liters = 0 WHERE id = ?').run(TEST_CUSTOMER_ID);
     const saleId = makeSale([
       { productId: GOLD_ID, slug: 'bia-vang-update-sale', quantity: 100, price: GOLD_PRICE },
