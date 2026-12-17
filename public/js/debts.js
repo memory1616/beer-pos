@@ -1762,6 +1762,19 @@
     if (current) sel.value = current;
   }
 
+  // Realtime event tới từ server phải tải lại dữ liệu đang xem, kể cả khi
+  // tab đã mở sẵn từ trước (không có init fetch trong khoảng thử nghiệm).
+  window.addEventListener('realtime:refetch', function (evt) {
+    var entities = evt && evt.detail && Array.isArray(evt.detail.entities)
+      ? evt.detail.entities : [];
+    if (entities.length === 0 ||
+        entities.indexOf('all') !== -1 ||
+        entities.indexOf('orders') !== -1 ||
+        entities.indexOf('customers') !== -1) {
+      loadForTab(state.tab);
+    }
+  });
+
   // ── Actions ────────────────────────────────────────────────────────────
   function showTab(tab) {
     state.tab = tab;

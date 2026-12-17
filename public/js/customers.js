@@ -1892,3 +1892,14 @@ window.addEventListener('data:mutated', function(evt) {
     softRefreshCustomers();
   }
 });
+
+// Realtime từ máy khác dùng `realtime:refetch` (xem public/js/realtime.js).
+// Không nghe event này thì danh sách chỉ cập nhật khi F5.
+window.addEventListener('realtime:refetch', function (evt) {
+  var entities = evt && evt.detail && Array.isArray(evt.detail.entities)
+    ? evt.detail.entities : [];
+  if (entities.length === 0 || entities.indexOf('all') !== -1 ||
+      entities.indexOf('customers') !== -1 || entities.indexOf('orders') !== -1) {
+    softRefreshCustomers();
+  }
+});
