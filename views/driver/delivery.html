@@ -861,11 +861,11 @@
         return isNaN(v) || v < 0 ? 0 : v;
       }
 
-      // Giao đi KHÔNG nhập tay: = tổng số lượng hàng cần giao (trừ PET).
+      // Giao đi KHÔNG nhập tay: chỉ bình keg. Thùng và chai nhựa không phải vỏ.
       function readDeliverKegs() {
         var total = 0;
         panel.querySelectorAll('[data-item-id]').forEach(function (row) {
-          if (row.getAttribute('data-item-type') === 'pet') return;
+          if (row.getAttribute('data-item-type') !== 'keg') return;
           var input = row.querySelector('[data-item-qty]');
           var v = input ? parseInt(input.value, 10) : 0;
           if (!isNaN(v) && v > 0) total += v;

@@ -68,7 +68,7 @@ for (const rec of candidates) {
   if (!items.length) continue;
 
   const expectedKegs = items
-    .filter((i) => i.product_type !== 'pet')
+    .filter((i) => i.product_type === 'keg')
     .reduce((sum, i) => sum + (i.quantity || 0), 0);
 
   const before = db

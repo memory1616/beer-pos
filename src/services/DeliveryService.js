@@ -462,7 +462,8 @@ class DeliveryService {
    *    • Không còn trong đơn → đánh dấu `expected_quantity = 0` (giữ dòng để
    *      không phá lịch sử, nhưng không còn yêu cầu giao).
    *  - Thêm dòng cho sản phẩm MỚI có trong đơn nhưng chưa có trong phiếu giao.
-   *  - Cập nhật `delivery_records.expected_kegs` = tổng lít (không tính PET).
+   *  - Cập nhật `delivery_records.expected_kegs` = tổng vỏ bình keg.
+   *    Thùng, chai nhựa và loại khác vẫn là hàng giao, không phải vỏ.
    *
    * KHÔNG đụng vào `delivered_quantity` (số đã giao thực tế) — lịch sử giao
    * của tài xế được giữ nguyên.
@@ -526,7 +527,7 @@ class DeliveryService {
     }
 
     const expectedKegs = newItems
-      .filter((i) => i.product_type !== 'pet')
+      .filter((i) => i.product_type === 'keg')
       .reduce((sum, i) => sum + (i.quantity || 0), 0);
 
     let updatedRows = 0;
@@ -989,7 +990,7 @@ class DeliveryService {
       .all(saleId);
 
     const expectedKegs = items
-      .filter((i) => i.product_type !== 'pet')
+      .filter((i) => i.product_type === 'keg')
       .reduce((sum, i) => sum + (i.quantity || 0), 0);
 
     try {

@@ -50,18 +50,18 @@ router.post('/update-kegs', (req, res) => {
     const deltaDeliver = deliver - prevDeliver;
     const deltaReturn  = returned - prevReturned;
 
-    // Validation: cannot return more than customer holds.
-    // customer holds = current_balance + (newDeliver - prevDeliver)
-    // because prevDeliver is ALREADY included in currentKegBalance
+    // Số vỏ thu được phép = tồn hiện tại + số đã thu trên chính đơn này
+    // + phần giao thêm. Tồn hiện tại đã trừ prevReturned, nên lần lưu lại
+    // cùng một số thu không được bị chặn.
     const customer = db.prepare('SELECT keg_balance FROM customers WHERE id = ?').get(customerId);
     if (!customer) return res.status(404).json({ error: 'Không tìm thấy khách hàng' });
 
     const currentKegBalance = customer.keg_balance || 0;
     const netNewDeliver = deliver - prevDeliver;
-    const maxAllowedReturn = currentKegBalance + netNewDeliver;
+    const maxAllowedReturn = currentKegBalance + prevReturned + netNewDeliver;
     if (returned > maxAllowedReturn) {
       return res.status(400).json({
-        error: `Không thể thu ${returned} vỏ. Khách chỉ giữ tối đa ${maxAllowedReturn} vỏ (${currentKegBalance} hiện tại + ${netNewDeliver} giao thêm).`
+        error: `Không thể thu ${returned} vỏ. Khách chỉ giữ tối đa ${maxAllowedReturn} vỏ (${currentKegBalance} hiện tại + ${prevReturned} đã thu trên đơn + ${netNewDeliver} giao thêm).`
       });
     }
 

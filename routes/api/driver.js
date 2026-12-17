@@ -1883,11 +1883,23 @@ router.post('/sales/:id/kegs', requireDriver, (req, res) => {
       return res.status(400).json({ error: 'Đơn khách lẻ không có số vỏ khách' });
     }
 
-    const { deliver = 0, returned = 0 } = req.body || {};
+    const { returned = 0 } = req.body || {};
+    // Số vỏ giao = tổng bình keg trên đơn. Không tin số client gửi lên:
+    // màn tài xế từng cộng cả thùng vào đây và ghi thừa tồn vỏ khách.
+    const kegDeliver = db.prepare(`
+      SELECT COALESCE(SUM(
+        CASE WHEN COALESCE(si.delivered_quantity, 0) > 0
+             THEN si.delivered_quantity
+             ELSE COALESCE(si.quantity, 0) END
+      ), 0) AS qty
+      FROM sale_items si
+      JOIN products p ON p.id = si.product_id
+      WHERE si.sale_id = ? AND p.type = 'keg'
+    `).get(saleId);
     forwardToSales(req, res, '/update-kegs', 'POST', null, {
       saleId,
       customerId: sale.customer_id,
-      deliver: parseInt(deliver) || 0,
+      deliver: kegDeliver.qty,
       returned: parseInt(returned) || 0,
     });
   } catch (err) {
