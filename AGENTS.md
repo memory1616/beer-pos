@@ -2,6 +2,10 @@
 
 Hệ thống quản lý phân phối bia tươi **Tây Ninh Bia Tươi** (Beer POS Pro).
 
+## Vận hành
+
+Cách hệ thống đang chạy, đã kiểm trên máy chủ ngày 2026-12-16: `docs/ops/CACH_VAN_HANH.md`. Đọc file đó trước khi đề xuất tối ưu hoặc sửa deploy, backup, Zalo.
+
 ## Stack
 
 Express, HTML trong `views/`, CSS/JS trong `public/`, SQLite, Dexie trên trình duyệt, Socket.IO, PWA (`public/sw.v2.js`). Giao diện không phải React.
