@@ -34,9 +34,9 @@ describe('Brand identity — TÂY NINH BIA TƯƠI', () => {
     expect(html).toMatch(/NHÀ PHÂN PHỐI BIA TƯƠI TẠI TÂY NINH/i);
   });
 
-  it('thông điệp cốt lõi: kho Tây Ninh · 50 lít · thưởng sản lượng · đồng hành', () => {
+  it('thông điệp cốt lõi: kho Tây Ninh · 100 lít · thưởng sản lượng · đồng hành', () => {
     expect(html).toMatch(/Kho hàng ngay tại Tây Ninh/);
-    expect(html).toMatch(/Nhập từ <strong>50 lít<\/strong>/);
+    expect(html).toMatch(/Nhập từ <strong>100 lít<\/strong>/);
     expect(html).toMatch(/Thưởng sản lượng hàng tháng/);
     expect(html).toMatch(/Đồng hành cùng quán lâu dài/);
   });
@@ -100,16 +100,18 @@ describe('Homepage — 10 section theo Master Prompt', () => {
     expect(html).toMatch(/Gọi ngay 0974 012 652/);
   });
 
-  it('S2 Ba lợi thế: kho 50L · thưởng hàng tháng · chăm sóc hộp đèn', () => {
+  it('S2 Ba lợi thế: kho 100L · đảo bia cũ · chăm sóc hộp đèn', () => {
     expect(html).toMatch(/KHO BIA NGAY TẠI TÂY NINH/);
-    expect(html).toMatch(/Giao hàng từ 50 lít/);
-    expect(html).toMatch(/Bán càng nhiều – nhận thưởng càng lớn/);
+    expect(html).toMatch(/Giao hàng từ 100 lít/);
+    expect(html).toMatch(/Chất bia vào tủ/i);
+    expect(html).toMatch(/Đảo bia cũ lên trên/i);
+    expect(html).toMatch(/tránh bia cũ hết hạn/i);
     expect(html).toMatch(/Thay mới khi phai màu theo chính sách hàng năm/);
     expect(html).toMatch(/Kiểm tra tình trạng hộp đèn hàng năm/);
   });
 
-  it('S3 Giao hàng linh hoạt: số 50L nổi bật + 4 lợi ích', () => {
-    expect(html).toMatch(/data-count="50"/);
+  it('S3 Giao hàng linh hoạt: số 100L nổi bật + 4 lợi ích', () => {
+    expect(html).toMatch(/data-count="100"/);
     expect(html).toMatch(/Mức nhập tối thiểu cho mỗi lần giao hàng/);
     ['Nhập hàng linh hoạt', 'Tối ưu vốn kinh doanh', 'Hạn chế tồn kho', 'Chủ động bổ sung bia'].forEach((t) =>
       expect(html).toContain(t)
@@ -244,7 +246,7 @@ describe('Landing page — SEO', () => {
   it('title + meta description có từ khóa mục tiêu và brand', () => {
     expect(html).toMatch(/<title>Tây Ninh Bia Tươi/);
     expect(html).toMatch(/nhà phân phối bia tươi tại Tây Ninh/i);
-    expect(html).toMatch(/50 lít/);
+    expect(html).toMatch(/100 lít/);
   });
 
   it('có Open Graph + Twitter Card', () => {
@@ -324,8 +326,8 @@ describe('Landing page — UX mobile & accessibility', () => {
     expect(css).toMatch(/\.prod-visual img \{[\s\S]*?object-fit: contain/);
   });
 
-  it('counter animation cho 50L', () => {
-    expect(html).toMatch(/data-count="50"/);
+  it('counter animation cho 100L', () => {
+    expect(html).toMatch(/data-count="100"/);
     expect(html).toMatch(/easeOutExpo/);
   });
 
@@ -342,6 +344,10 @@ describe('Landing page — UX mobile & accessibility', () => {
   it('touch target ≥ 48px trên thiết bị cảm ứng', () => {
     expect(css).toMatch(/@media \(pointer: coarse\)/);
     expect(css).toMatch(/min-height: 48px/);
+  });
+
+  it('tiêu đề hero có đủ line-height để chữ không chồng khi xuống dòng', () => {
+    expect(css).toMatch(/\.hero h1 \{[\s\S]*?line-height: 1\.2/);
   });
 
   it('liên kết text trong footer đủ 44px để bấm trên mobile', () => {
