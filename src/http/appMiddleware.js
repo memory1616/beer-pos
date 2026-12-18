@@ -217,7 +217,7 @@ module.exports = function installAppMiddleware(app, { APP_VERSION, BUILD_ID }) {
   // Favicon — always serve icon
   app.get('/favicon.ico', (req, res) => {
     res.type('image/png');
-    res.sendFile(path.join(PUBLIC, 'icon-192.png'));
+    res.sendFile(path.join(PUBLIC, 'icons', 'icon-192.png'));
   });
 
   // OpenAPI / Swagger UI — serve doc tĩnh từ docs/openapi.yaml

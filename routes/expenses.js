@@ -194,7 +194,7 @@ router.get('/', (req, res, next) => {
 '  <meta name="theme-color" content="#f59e0b">' +
 '  <meta name="mobile-web-app-capable" content="yes">' +
 '  <link rel="apple-touch-icon" href="/icon-192.png">' +
-'  <link rel="icon" type="image/png" href="/icon-192.png">' +
+'  <link rel="icon" type="image/png" href="/icons/icon-192.png">' +
 '  <link rel="stylesheet" href="/css/tailwind.css">' +
 '  <link rel="stylesheet" href="/css/unified.css?v=20260414">' +
 '  <script src="/js/dark-mode.js"></script>' +

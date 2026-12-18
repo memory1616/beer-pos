@@ -657,6 +657,20 @@ function queueDashboardRefresh(reason) {
   }, 180);
 }
 
+  // Realtime từ máy khác: realtime.js phát `realtime:refetch`, không phát
+  // `data:mutated`. Khác tab sẽ không tự cập nhật nếu chỉ nghe event cũ.
+  window.addEventListener('realtime:refetch', function (evt) {
+    const detail = evt && evt.detail ? evt.detail : {};
+    const entities = Array.isArray(detail.entities) ? detail.entities : [];
+    if (entities.length === 0 ||
+        entities.indexOf('all') !== -1 ||
+        entities.indexOf('orders') !== -1 ||
+        entities.indexOf('sales') !== -1 ||
+        entities.indexOf('dashboard') !== -1) {
+      queueDashboardRefresh('realtime');
+    }
+  });
+
 window.addEventListener('data:mutated', function(evt) {
   const detail = evt && evt.detail ? evt.detail : {};
   if (!shouldRefreshDashboardEntity(detail.entity)) return;
