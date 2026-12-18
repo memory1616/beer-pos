@@ -6,13 +6,12 @@
   <script>
   (function () {
     var k = 'theme';
-    var sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    var saved = localStorage.getItem(k);
-    var theme = (saved === 'light' || saved === 'dark') ? saved : 'dark';
+    var theme = 'dark';
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.remove('light', 'dark');
     document.documentElement.classList.add(theme);
-    // Đánh dấu JS đã bật → .reveal mới ẩn trước khi scroll tới.
+    try { localStorage.setItem(k, theme); } catch (e) {}
+    // Landing là trải nghiệm craft-beer dark/amber: không dùng theme sáng của app.    // Đánh dấu JS đã bật → .reveal mới ẩn trước khi scroll tới.
     // Nếu JS lỗi/tắt, nội dung vẫn hiện (fallback an toàn).
     document.documentElement.classList.add('js');
   })();
@@ -462,7 +461,7 @@
 
       <div class="vol-split">
         <div class="vol-big reveal">
-          <div class="vol-num" data-count="100">50</div>
+          <div class="vol-num" data-count="100">100</div>
           <div class="vol-unit">LÍT</div>
           <p class="vol-cap">Mức nhập tối thiểu cho mỗi lần giao hàng</p>
         </div>

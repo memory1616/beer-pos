@@ -22,9 +22,9 @@ Làm mới landing `biatuoitayninh.store` từ bố cục dài, lặp nội dung
 ## Cấu trúc đã duyệt
 
 1. **Navigation dính đầu trang** với logo, liên kết ngắn và nút Zalo nổi bật.
-2. **Hero** với thông điệp “Bia tươi Tây Ninh — xem sản phẩm trước, chốt báo giá sau”, ảnh bia vàng/bia đen, ba chip bằng chứng: kho Tây Ninh, giao từ 50 lít, thưởng hàng tháng.
+2. **Hero** với thông điệp “Bia tươi Tây Ninh — xem sản phẩm trước, chốt báo giá sau”, ảnh bia vàng/bia đen, ba chip bằng chứng: kho Tây Ninh, giao từ 100 lít, thưởng hàng tháng.
 3. **Sản phẩm nổi bật** là khu vực trung tâm: bia vàng, bia đen, bom inox 1L, chai PET 900ml, kèm lời mời nhận báo giá qua Zalo ngay dưới grid.
-4. **Vì sao chọn Tây Ninh Bia Tươi**: ba thẻ ngắn — kho và đội xe tại Tây Ninh, giao từ 50 lít, tư vấn/báo giá qua Zalo.
+4. **Vì sao chọn Tây Ninh Bia Tươi**: ba thẻ ngắn — kho và đội xe tại Tây Ninh, giao từ 100 lít, tư vấn/báo giá qua Zalo.
 5. **Chính sách**: thưởng sản lượng hàng tháng và hỗ trợ/hàm ý thay mới hộp đèn hàng năm. Không tự bịa mức thưởng hay điều kiện cụ thể.
 6. **Quy trình hợp tác 5 bước**.
 7. **Khu vực phục vụ**: Tây Ninh, Bình Dương, TP. Hồ Chí Minh, khu vực khác cần liên hệ.
@@ -32,7 +32,7 @@ Làm mới landing `biatuoitayninh.store` từ bố cục dài, lặp nội dung
 
 ## Nguyên tắc nội dung
 
-- Giữ nguyên thông tin kinh doanh đã có: kho tại Tây Ninh, giao từ 50 lít, thưởng sản lượng hàng tháng, hỗ trợ hộp đèn hàng năm, sản phẩm bia vàng/bia đen/bom inox 1L/chai PET 900ml, hotline và Zalo `0974 012 652`.
+- Giữ nguyên thông tin kinh doanh đã có: kho tại Tây Ninh, giao từ 100 lít, thưởng sản lượng hàng tháng, hỗ trợ hộp đèn hàng năm, sản phẩm bia vàng/bia đen/bom inox 1L/chai PET 900ml, hotline và Zalo `0974 012 652`.
 - Không tự tạo mức thưởng, phần trăm, giá bia hoặc cam kết “miễn phí”.
 - Ưu tiên ảnh thật đang có trong `public/landing-assets/`. Ảnh do UX Pilot tạo chỉ là minh họa và không đưa vào sản phẩm.
 - Giữ SEO, structured data, canonical, Open Graph, sitemap và các script hiện có trừ khi kế hoạch triển khai ghi rõ thay đổi.

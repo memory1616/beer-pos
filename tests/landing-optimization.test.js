@@ -327,8 +327,13 @@ describe('Landing page — UX mobile & accessibility', () => {
   });
 
   it('counter animation cho 100L', () => {
-    expect(html).toMatch(/data-count="100"/);
+    expect(html).toMatch(/data-count="100">100</);
     expect(html).toMatch(/easeOutExpo/);
+  });
+
+  it('landing luôn dùng dark theme, không bị kéo sang light', () => {
+    expect(html).toMatch(/var theme = 'dark';/);
+    expect(html).toMatch(/localStorage\.setItem\(k, theme\)/);
   });
 
   it('tôn trọng prefers-reduced-motion', () => {
@@ -347,7 +352,7 @@ describe('Landing page — UX mobile & accessibility', () => {
   });
 
   it('tiêu đề hero có đủ line-height để chữ không chồng khi xuống dòng', () => {
-    expect(css).toMatch(/\.hero h1 \{[\s\S]*?line-height: 1\.2/);
+    expect(css).toMatch(/\.hero h1 \{[\s\S]*?line-height: 1\.(2[5-9]|[3-9]\d*)/);
   });
 
   it('liên kết text trong footer đủ 44px để bấm trên mobile', () => {

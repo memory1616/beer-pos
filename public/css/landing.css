@@ -390,7 +390,7 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
 }
 
 /* ================================================================
-   8. BIG NUMBER / 50L
+   8. BIG NUMBER / 100L
    ================================================================ */
 .vol-split {
   display: grid; grid-template-columns: 1fr; gap: 1.75rem; align-items: center;

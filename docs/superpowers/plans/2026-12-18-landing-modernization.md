@@ -23,7 +23,7 @@
 ## Review Focus
 
 - Thứ tự ưu tiên sản phẩm: sản phẩm phải xuất hiện ngay sau hero và trước các section chính sách; test bằng cạnh `id`.
-- Thông tin kinh doanh: 50 lít, kho Tây Ninh, thưởng tháng, hộp đèn, bốn sản phẩm, hotline/Zalo phải còn sau khi rút gọn copy; test bằng text assertions.
+- Thông tin kinh doanh: 100 lít, kho Tây Ninh, thưởng tháng, hộp đèn, bốn sản phẩm, hotline/Zalo phải còn sau khi rút gọn copy; test bằng text assertions.
 - Không bịa thêm điều kiện ưu đãi: test cấm mức thưởng mới và từ “miễn phí”.
 - Liên kết nội bộ: mọi `href="#..."` phải trỏ tới id tồn tại; test hiện có phải tiếp tục đ_PASS.
 - Ảnh và hiệu năng: ảnh dưới màn đầu vẫn `loading="lazy"`, hero vẫn preload/fetchpriority, mọi ảnh có `alt`; test hiện có phải tiếp tục đ_pass.
@@ -79,11 +79,11 @@ Giữ nguyên bốn article sản phẩm, ảnh thật, video thực tế và b�
 
 - [ ] **Step 3: Rút gọn các section bị lặp**
 
-Gộp thông điệp “kho Tây Ninh”, “giao từ 50L” và “đội xe” thành một section ba thẻ ngắn. Giữ section thưởng sản lượng và hộp đèn nhưng bỏ phần giải thích lặp; không thêm mức thưởng hay điều kiện mới. Giữ quy trình 5 bước, khu vực và CTA cuối.
+Gộp thông điệp “kho Tây Ninh”, “giao từ 100L” và “đội xe” thành một section ba thẻ ngắn. Giữ section thưởng sản lượng và hộp đèn nhưng bỏ phần giải thích lặp; không thêm mức thưởng hay điều kiện mới. Giữ quy trình 5 bước, khu vực và CTA cuối.
 
 - [ ] **Step 4: Giữ nguyên SEO và script**
 
-Không sửa head SEO/JSON-LD trừ title/description nếu cần phản ánh thông điệp mới. Giữ nguyên script navbar, menu, reveal, counter 50L, video, chatbot; cập nhật id neo trong nav/footer cho khớp thứ tự mới.
+Không sửa head SEO/JSON-LD trừ title/description nếu cần phản ánh thông điệp mới. Giữ nguyên script navbar, menu, reveal, counter 100L, video, chatbot; cập nhật id neo trong nav/footer cho khớp thứ tự mới.
 
 - [ ] **Step 5: Chạy regression test**
 
