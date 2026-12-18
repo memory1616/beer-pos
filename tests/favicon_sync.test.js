@@ -56,6 +56,10 @@ describe('Favicon nguồn duy nhất', () => {
     for (const relative of files) {
       expectOnlyCanonicalHrefs(relative, fs.readFileSync(path.join(ROOT, relative), 'utf8'));
     }
+
+    const landing = fs.readFileSync(path.join(ROOT, 'public/landing.html'), 'utf8');
+    const tag = landing.match(/<link\b[^>]*\brel="icon"[^>]*>/i);
+    expect(tag[0]).toContain('sizes="192x192"');
   });
 
   test('route /favicon.ico phục vụ favicon chuẩn', () => {
