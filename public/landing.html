@@ -6,20 +6,19 @@
   <script>
   (function () {
     var k = 'theme';
-    var sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    var saved = localStorage.getItem(k);
-    var theme = (saved === 'light' || saved === 'dark') ? saved : 'dark';
+    var theme = 'dark';
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.remove('light', 'dark');
     document.documentElement.classList.add(theme);
-    // Đánh dấu JS đã bật → .reveal mới ẩn trước khi scroll tới.
+    try { localStorage.setItem(k, theme); } catch (e) {}
+    // Landing là trải nghiệm craft-beer dark/amber: không dùng theme sáng của app.    // Đánh dấu JS đã bật → .reveal mới ẩn trước khi scroll tới.
     // Nếu JS lỗi/tắt, nội dung vẫn hiện (fallback an toàn).
     document.documentElement.classList.add('js');
   })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Tây Ninh Bia Tươi — Nhà phân phối bia tươi tại Tây Ninh | Giao từ 50 lít</title>
-  <meta name="description" content="TÂY NINH BIA TƯƠI — nhà phân phối bia tươi tại Tây Ninh. Kho hàng tại Tây Ninh, giao hàng từ 50 lít, thưởng sản lượng hàng tháng, hỗ trợ hộp đèn hàng năm. Hotline 0974 012 652.">
+  <title>Tây Ninh Bia Tươi — Nhà phân phối bia tươi tại Tây Ninh | Giao từ 100 lít</title>
+  <meta name="description" content="TÂY NINH BIA TƯƠI — nhà phân phối bia tươi tại Tây Ninh. Kho hàng tại Tây Ninh, giao hàng từ 100 lít, thưởng sản lượng hàng tháng, hỗ trợ hộp đèn hàng năm. Hotline 0974 012 652.">
   <link rel="canonical" href="https://biatuoitayninh.store/">
 
   <!-- Open Graph / Twitter Card -->
@@ -27,15 +26,15 @@
   <meta property="og:site_name" content="Tây Ninh Bia Tươi">
   <meta property="og:locale" content="vi_VN">
   <meta property="og:url" content="https://biatuoitayninh.store/">
-  <meta property="og:title" content="Tây Ninh Bia Tươi — Nhà phân phối bia tươi tại Tây Ninh | Giao từ 50 lít">
-  <meta property="og:description" content="Kho tại Tây Ninh · Giao hàng từ 50 lít · Thưởng sản lượng hàng tháng · Đồng hành cùng quán lâu dài. Hotline 0974 012 652.">
+  <meta property="og:title" content="Tây Ninh Bia Tươi — Nhà phân phối bia tươi tại Tây Ninh | Giao từ 100 lít">
+  <meta property="og:description" content="Kho tại Tây Ninh · Giao hàng từ 100 lít · Thưởng sản lượng hàng tháng · Đồng hành cùng quán lâu dài. Hotline 0974 012 652.">
   <meta property="og:image" content="https://biatuoitayninh.store/landing-assets/kho-san-xe-1024.9aca23e3.webp">
   <meta property="og:image:width" content="1024">
   <meta property="og:image:height" content="473">
   <meta property="og:image:alt" content="Sân kho Tây Ninh Bia Tươi với dàn xe tải giao hàng">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Tây Ninh Bia Tươi — Nhà phân phối bia tươi tại Tây Ninh">
-  <meta name="twitter:description" content="Giao hàng từ 50 lít. Thưởng sản lượng hàng tháng. Hỗ trợ hộp đèn hàng năm. Hotline 0974 012 652.">
+  <meta name="twitter:description" content="Giao hàng từ 100 lít. Thưởng sản lượng hàng tháng. Hỗ trợ hộp đèn hàng năm. Hotline 0974 012 652.">
   <meta name="twitter:image" content="https://biatuoitayninh.store/landing-assets/kho-san-xe-1024.9aca23e3.webp">
   <meta name="theme-color" content="#0b0e11">
   <meta name="robots" content="index, follow">
@@ -66,7 +65,7 @@
     "@id": "https://biatuoitayninh.store/#business",
     "name": "Tây Ninh Bia Tươi",
     "alternateName": "Bia Tươi Tây Ninh",
-    "description": "Nhà phân phối bia tươi tại Tây Ninh: kho hàng tại Tây Ninh, giao hàng từ 50 lít, chương trình thưởng sản lượng hàng tháng và hỗ trợ hộp đèn nhận diện thương hiệu theo chính sách hàng năm.",
+    "description": "Nhà phân phối bia tươi tại Tây Ninh: kho hàng tại Tây Ninh, giao hàng từ 100 lít, chương trình thưởng sản lượng hàng tháng và hỗ trợ hộp đèn nhận diện thương hiệu theo chính sách hàng năm.",
     "url": "https://biatuoitayninh.store/",
     "telephone": "+84974012652",
     "image": "https://biatuoitayninh.store/landing-assets/kho-san-xe-1024.9aca23e3.webp",
@@ -109,12 +108,12 @@
         <div class="nav-logo-text">Tây Ninh Bia Tươi <small>Nhà phân phối bia tươi</small></div>
       </a>
       <ul class="nav-links" id="navLinks">
+        <li><a href="#san-pham">Sản phẩm</a></li>
         <li><a href="#loi-the">Lợi thế</a></li>
-        <li><a href="#giao-hang">Giao hàng</a></li>
         <li><a href="#khuyen-mai">Khuyến mãi</a></li>
         <li><a href="#hop-den">Hộp đèn</a></li>
-        <li><a href="#san-pham">Sản phẩm</a></li>
         <li><a href="#quy-trinh">Quy trình</a></li>
+        <li><a href="#khu-vuc">Khu vực</a></li>
         <li><a href="#hinh-anh">Hình ảnh</a></li>
         <li><a href="#lien-he">Liên hệ</a></li>
       </ul>
@@ -138,12 +137,12 @@
           <span class="accent">GIAO NHANH TẬN QUÁN</span>
         </h1>
         <p class="hero-sub">
-          Kho hàng ngay tại Tây Ninh. Nhập từ <strong>50 lít</strong>.
-          Thưởng sản lượng hàng tháng. Đồng hành cùng quán lâu dài.
+          Xem sản phẩm trước, chốt báo giá sau. Kho hàng ngay tại Tây Ninh.
+          Nhập từ <strong>100 lít</strong> cho quán nhỏ lẫn quán lớn.
         </p>
 
         <div class="hero-pillars">
-          <div class="hero-pillar"><span class="ic">📦</span><b>Giao hàng từ 50L</b></div>
+          <div class="hero-pillar"><span class="ic">📦</span><b>Giao hàng từ 100L</b></div>
           <div class="hero-pillar"><span class="ic">🏆</span><b>Thưởng sản lượng hàng tháng</b></div>
           <div class="hero-pillar"><span class="ic">💡</span><b>Hỗ trợ hộp đèn hàng năm</b></div>
         </div>
@@ -168,251 +167,14 @@
                alt="Sân kho Tây Ninh Bia Tươi với dàn xe tải giao hàng xếp hàng trước nhà kho"
                loading="eager" decoding="async" fetchpriority="high">
         </picture>
-        <span class="hero-badge b1">Giao từ 50 lít</span>
+        <span class="hero-badge b1">Giao từ 100 lít</span>
         <span class="hero-badge b2">Kho tại Tây Ninh</span>
         <p class="hero-caption">Kho bãi và đội xe giao hàng của Tây Ninh Bia Tươi.</p>
       </div>
     </div>
   </header>
 
-  <!-- ══════════ SECTION 2 — 3 LỢI THẾ KHÁC BIỆT ══════════ -->
-  <section class="section section-alt" id="loi-the">
-    <div class="container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Ba lợi thế cốt lõi</span>
-        <h2 class="section-title">KHO BIA NGAY TẠI TÂY NINH — GIAO NHANH TẬN QUÁN</h2>
-        <p class="section-sub">
-          Chủ động nguồn hàng tại Tây Ninh, giúp quán tối ưu chi phí vận chuyển, giảm vốn tồn kho
-          và nhập hàng linh hoạt theo nhu cầu kinh doanh thực tế.
-        </p>
-      </div>
-
-      <div class="adv-grid">
-        <article class="adv-card reveal">
-          <div class="adv-ic">📦</div>
-          <h3>Kho tại Tây Ninh</h3>
-          <p class="adv-head">Giao hàng từ 50 lít</p>
-          <p>Nhập từ 50 lít — không bắt buộc quán phải nhập số lượng lớn.</p>
-          <ul>
-            <li>Kho bia đặt tại Tây Ninh, ưu tiên phục vụ khách hàng trong tỉnh</li>
-            <li>Quán nhỏ dễ dàng nhập hàng, không đè nặng vốn tồn kho</li>
-            <li>Chủ động bổ sung bia theo nhu cầu kinh doanh</li>
-          </ul>
-          <figure class="adv-figure">
-            <picture>
-              <source type="image/webp"
-                      srcset="/landing-assets/kho-chiet-lon-480.db03d6a9.webp 480w,
-                              /landing-assets/kho-chiet-lon-800.f298d042.webp 800w,
-                              /landing-assets/kho-chiet-lon-1024.46789cd4.webp 1024w"
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 48vw, 100vw">
-              <img src="/landing-assets/kho-chiet-lon-800.f298d042.webp" width="1024" height="768"
-                   alt="Dây chuyền chiết lon và công nhân làm việc trong xưởng bia tại Tây Ninh" loading="lazy" decoding="async">
-            </picture>
-            <figcaption>Khu chiết lon và đóng gói tại xưởng</figcaption>
-          </figure>
-        </article>
-
-        <article class="adv-card reveal">
-          <div class="adv-ic">🏆</div>
-          <h3>Thưởng hàng tháng</h3>
-          <p class="adv-head">Bán càng nhiều – nhận thưởng càng lớn</p>
-          <p>Không chỉ hỗ trợ một lần ngày khai trương — quyền lợi được ghi nhận theo chính sách từng tháng.</p>
-          <ul>
-            <li>Chương trình thưởng sản lượng hàng tháng cho đại lý</li>
-            <li>Bán nhiều, nhận bia thưởng nhiều hơn</li>
-            <li>Tạo động lực tăng trưởng doanh số cho cửa hàng</li>
-          </ul>
-          <figure class="adv-figure">
-            <picture>
-              <source type="image/webp"
-                      srcset="/images/home/monthly-promotion-480.04b6db6b.webp 480w,
-                              /images/home/monthly-promotion-800.bb818ec3.webp 800w,
-                              /images/home/monthly-promotion-1200.c86b8e8e.webp 1200w"
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 48vw, 100vw">
-              <img src="/images/home/monthly-promotion-800.bb818ec3.webp" width="1200" height="800"
-                   alt="Hình minh họa chai bia và két bia thưởng với ánh sáng vàng" loading="lazy" decoding="async">
-            </picture>
-            <figcaption>Hình minh họa — bia thưởng theo chương trình sản lượng</figcaption>
-          </figure>
-        </article>
-
-        <article class="adv-card reveal">
-          <div class="adv-ic">💡</div>
-          <h3>Chăm sóc hộp đèn</h3>
-          <p class="adv-head">Thay mới khi phai màu theo chính sách hàng năm</p>
-          <p>Không chỉ hỗ trợ lắp đặt nhận diện thương hiệu — còn quan tâm hình ảnh cửa hàng trong suốt quá trình hợp tác.</p>
-          <ul>
-            <li>Hỗ trợ hộp đèn nhận diện thương hiệu theo chính sách</li>
-            <li>Kiểm tra tình trạng hộp đèn hàng năm</li>
-            <li>Hỗ trợ thay mới khi hộp đèn bị phai màu, xuống cấp theo chính sách</li>
-          </ul>
-          <figure class="adv-figure">
-            <picture>
-              <source type="image/webp"
-                      srcset="/images/home/illuminated-signage-480.4133d760.webp 480w,
-                              /images/home/illuminated-signage-800.b3a7ad62.webp 800w,
-                              /images/home/illuminated-signage-1200.a6b34d6a.webp 1200w"
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 48vw, 100vw">
-              <img src="/images/home/illuminated-signage-800.b3a7ad62.webp" width="1200" height="800"
-                   alt="Hình minh họa hộp đèn thương hiệu phát sáng trên mặt tiền quán vào buổi tối" loading="lazy" decoding="async">
-            </picture>
-            <figcaption>Hình minh họa — hộp đèn nhận diện thương hiệu ban đêm</figcaption>
-          </figure>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- ══════════ SECTION 3 — GIAO HÀNG LINH HOẠT ══════════ -->
-  <section class="section" id="giao-hang">
-    <div class="container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Giao hàng linh hoạt</span>
-        <h2 class="section-title">QUÁN NHỎ HAY QUÁN LỚN — ĐỀU PHỤC VỤ</h2>
-        <p class="section-sub">Nhập hàng linh hoạt theo nhu cầu thực tế của quán, không áp đặt số lượng tối thiểu cao.</p>
-      </div>
-
-      <div class="vol-split">
-        <div class="vol-big reveal">
-          <div class="vol-num" data-count="50">50</div>
-          <div class="vol-unit">LÍT</div>
-          <p class="vol-cap">Mức nhập tối thiểu cho mỗi lần giao hàng</p>
-        </div>
-
-        <div class="vol-points">
-          <div class="vol-point reveal">
-            <span class="v-ic">📦</span>
-            <div><b>Nhập hàng linh hoạt</b><span>Đặt số lượng vừa đủ nhu cầu bán hiện tại, không dồn hàng tồn.</span></div>
-          </div>
-          <div class="vol-point reveal">
-            <span class="v-ic">💰</span>
-            <div><b>Tối ưu vốn kinh doanh</b><span>Giảm chi phí vốn nằm trong kho quán — dòng tiền xoay nhanh hơn.</span></div>
-          </div>
-          <div class="vol-point reveal">
-            <span class="v-ic">📉</span>
-            <div><b>Hạn chế tồn kho</b><span>Hạn chế tình trạng hàng ứ đọng, giảm rủi ro bia hết hạn.</span></div>
-          </div>
-          <div class="vol-point reveal">
-            <span class="v-ic">🔁</span>
-            <div><b>Chủ động bổ sung bia</b><span>Quán đang bán nhanh được bổ sung hàng theo nhu cầu thực tế.</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ══════════ SECTION 4 — CHƯƠNG TRÌNH THƯỞNG SẢN LƯỢNG ══════════ -->
-  <section class="section section-alt" id="khuyen-mai">
-    <div class="container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Chương trình thưởng sản lượng</span>
-        <h2 class="section-title">ĐỒNG HÀNH CẢ THÁNG — NHẬN THƯỞNG MỖI THÁNG</h2>
-        <p class="section-sub">
-          Chương trình khuyến mãi sản lượng hàng tháng giúp đại lý nhận thêm quyền lợi trong suốt
-          quá trình hợp tác, không chỉ một lần khai trương.
-        </p>
-      </div>
-
-      <div class="promo-grid">
-        <figure class="promo-figure reveal">
-          <picture>
-            <source type="image/webp"
-                    srcset="/images/home/monthly-promotion-480.04b6db6b.webp 480w,
-                            /images/home/monthly-promotion-800.bb818ec3.webp 800w,
-                            /images/home/monthly-promotion-1200.c86b8e8e.webp 1200w"
-                    sizes="(min-width: 1024px) 52vw, 100vw">
-            <img src="/images/home/monthly-promotion-800.bb818ec3.webp" width="1200" height="800"
-                 alt="Hình minh họa chai bia và két bia thưởng trong chương trình thưởng sản lượng" loading="lazy" decoding="async">
-          </picture>
-          <figcaption>Hình minh họa — bia thưởng theo chương trình sản lượng hàng tháng</figcaption>
-        </figure>
-
-        <div class="reveal">
-          <div class="promo-steps">
-            <div class="promo-step">
-              <span class="ps-num">1</span>
-              <div><b>Sản lượng được ghi nhận theo tháng</b><span>Hệ thống tổng hợp lượng bia của từng đại lý theo từng kỳ tháng.</span></div>
-            </div>
-            <div class="promo-step">
-              <span class="ps-num">2</span>
-              <div><b>Quyền lợi tính theo chính sách từng tháng</b><span>Mức thưởng áp dụng theo chính sách sản lượng đang có hiệu lực.</span></div>
-            </div>
-            <div class="promo-step">
-              <span class="ps-num">3</span>
-              <div><b>Bán nhiều — nhận bia thưởng nhiều</b><span>Sản lượng tăng thì quyền lợi tăng theo — tạo động lực tăng trưởng.</span></div>
-            </div>
-            <div class="promo-step">
-              <span class="ps-num">4</span>
-              <div><b>Đối tác lâu dài</b><span>Quyền lợi được tích lũy xuyên suốt quá trình hợp tác, không chỉ một lần.</span></div>
-            </div>
-          </div>
-
-          <p class="notice">
-            Mức thưởng cụ thể áp dụng theo chính sách sản lượng của Tây Ninh Bia Tươi.
-            Liên hệ để nhận bản chi tiết đầy đủ.
-          </p>
-
-          <div class="hero-ctas" style="margin-top:1.5rem;">
-            <a class="btn btn-gold" href="https://zalo.me/0974012652" target="_blank" rel="noopener">Xem chính sách khuyến mãi</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ══════════ SECTION 5 — CHÍNH SÁCH HỘP ĐÈN ══════════ -->
-  <section class="section" id="hop-den">
-    <div class="container">
-      <div class="section-head reveal">
-        <span class="eyebrow">Chính sách hộp đèn</span>
-        <h2 class="section-title">KHÔNG CHỈ LẮP ĐẶT — CHÚNG TÔI CÒN CHĂM SÓC HÌNH ẢNH QUÁN BẠN</h2>
-        <p class="section-sub">Hộp đèn đẹp — cửa hàng luôn nổi bật và chuyên nghiệp trước khách.</p>
-      </div>
-
-      <div class="sign-grid">
-        <figure class="sign-figure reveal">
-          <picture>
-            <source type="image/webp"
-                    srcset="/images/home/illuminated-signage-480.4133d760.webp 480w,
-                            /images/home/illuminated-signage-800.b3a7ad62.webp 800w,
-                            /images/home/illuminated-signage-1200.a6b34d6a.webp 1200w"
-                    sizes="(min-width: 1024px) 46vw, 100vw">
-            <img src="/images/home/illuminated-signage-800.b3a7ad62.webp" width="1200" height="800"
-                 alt="Hình minh họa hộp đèn thương hiệu phát sáng trên mặt tiền quán nhậu vào buổi tối" loading="lazy" decoding="async">
-          </picture>
-          <figcaption>Hình minh họa — hộp đèn nhận diện thương hiệu phát sáng ban đêm</figcaption>
-        </figure>
-
-        <div class="reveal">
-          <div class="sign-steps">
-            <div class="sign-step">
-              <span class="ss-num">1</span>
-              <div><b>Hỗ trợ nhận diện cửa hàng</b><span>Hỗ trợ hộp đèn nhận diện thương hiệu theo chính sách.</span></div>
-            </div>
-            <div class="sign-step">
-              <span class="ss-num">2</span>
-              <div><b>Kiểm tra tình trạng hộp đèn</b><span>Kiểm tra định kỳ tình trạng hộp đèn hàng năm trong quá trình hợp tác.</span></div>
-            </div>
-            <div class="sign-step">
-              <span class="ss-num">3</span>
-              <div><b>Hỗ trợ thay mới khi phai màu</b><span>Nếu hộp đèn bị phai màu, xuống cấp ảnh hưởng hình ảnh cửa hàng — hỗ trợ thay mới theo chính sách.</span></div>
-            </div>
-          </div>
-
-          <p class="notice" style="margin-top:1.25rem;">
-            Chính sách hỗ trợ hộp đèn được áp dụng theo điều kiện hợp tác của từng đại lý.
-            Liên hệ để xem đầy đủ điều kiện áp dụng.
-          </p>
-
-          <div class="hero-ctas" style="margin-top:1.5rem;">
-            <a class="btn btn-gold" href="https://zalo.me/0974012652" target="_blank" rel="noopener">Tìm hiểu chính sách hỗ trợ</a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ══════════ SECTION 6 — SẢN PHẨM BIA ══════════ -->
+  <!-- ══════════ SECTION 2 — SẢN PHẨM BIA ══════════ -->
   <section class="section section-alt" id="san-pham">
     <div class="container">
       <div class="section-head reveal">
@@ -515,6 +277,14 @@
         </article>
       </div>
 
+      <div class="product-cta reveal">
+        <div>
+          <b>Chọn đúng dòng bia cho quán của bạn</b>
+          <span>Báo giá theo sản phẩm, số lượng và khu vực giao hàng.</span>
+        </div>
+        <a class="btn btn-zalo" href="https://zalo.me/0974012652" target="_blank" rel="noopener">💬 Nhận báo giá qua Zalo</a>
+      </div>
+
       <!-- Video thực tế (giữ nguyên tài nguyên & logic phát an toàn) -->
       <div style="margin-top:3.5rem;">
         <div class="section-head reveal" style="margin-bottom:1.5rem;">
@@ -587,6 +357,243 @@
           <p class="compare-note">
             💡 <strong>Bia tươi là món dễ bán nhất trong quán nhậu</strong> — cùng 1 đơn hàng, giá trị bill cao hơn.
           </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION 3 — 3 LỢI THẾ KHÁC BIỆT ══════════ -->
+  <section class="section section-alt" id="loi-the">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Ba lợi thế cốt lõi</span>
+        <h2 class="section-title">KHO BIA NGAY TẠI TÂY NINH — GIAO NHANH TẬN QUÁN</h2>
+        <p class="section-sub">
+          Chủ động nguồn hàng tại Tây Ninh, giúp quán tối ưu chi phí vận chuyển, giảm vốn tồn kho
+          và nhập hàng linh hoạt theo nhu cầu kinh doanh thực tế.
+        </p>
+      </div>
+
+      <div class="adv-grid">
+        <article class="adv-card reveal">
+          <div class="adv-ic">📦</div>
+          <h3>Kho tại Tây Ninh</h3>
+          <p class="adv-head">Giao hàng từ 100 lít</p>
+          <p>Nhập từ 100 lít — không bắt buộc quán phải nhập số lượng lớn.</p>
+          <ul>
+            <li>Kho bia đặt tại Tây Ninh, ưu tiên phục vụ khách hàng trong tỉnh</li>
+            <li>Quán nhỏ dễ dàng nhập hàng, không đè nặng vốn tồn kho</li>
+            <li>Chủ động bổ sung bia theo nhu cầu kinh doanh</li>
+          </ul>
+          <figure class="adv-figure">
+            <picture>
+              <source type="image/webp"
+                      srcset="/landing-assets/kho-chiet-lon-480.db03d6a9.webp 480w,
+                              /landing-assets/kho-chiet-lon-800.f298d042.webp 800w,
+                              /landing-assets/kho-chiet-lon-1024.46789cd4.webp 1024w"
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 48vw, 100vw">
+              <img src="/landing-assets/kho-chiet-lon-800.f298d042.webp" width="1024" height="768"
+                   alt="Dây chuyền chiết lon và công nhân làm việc trong xưởng bia tại Tây Ninh" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Khu chiết lon và đóng gói tại xưởng</figcaption>
+          </figure>
+        </article>
+
+        <article class="adv-card reveal">
+          <div class="adv-ic">🧊</div>
+          <h3>Chất bia vào tủ</h3>
+          <p class="adv-head">Đảo bia cũ lên trên — tránh bia cũ hết hạn</p>
+          <p>Hỗ trợ cửa hàng xếp bia vào tủ đúng cách và đảo hàng định kỳ để bia luôn được bán theo thứ tự nhập.</p>
+          <ul>
+            <li>Hỗ trợ chất bia vào tủ gọn gàng, dễ lấy, dễ trưng bày</li>
+            <li>Đảo bia cũ lên trên, bia mới xếp phía dưới theo thứ tự nhập hàng</li>
+            <li>Giảm rủi ro bia cũ tồn cuối tủ, hết hạn trước khi bán</li>
+          </ul>
+          <figure class="adv-figure">
+            <picture>
+              <source type="image/webp"
+                      srcset="/landing-assets/setup-freezer-480.8b4691ef.webp 480w,
+                              /landing-assets/setup-freezer-800.6470a1d0.webp 800w,
+                              /landing-assets/setup-freezer.cf839a91.webp 1024w"
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 48vw, 100vw">
+              <img src="/landing-assets/setup-freezer-800.6470a1d0.webp" width="1024" height="832"
+                   alt="Tủ mát trưng bày bia tươi thực tế tại điểm bán" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Tủ mát và cách xếp bia hỗ trợ tại cửa hàng</figcaption>
+          </figure>
+        </article>
+
+        <article class="adv-card reveal">
+          <div class="adv-ic">💡</div>
+          <h3>Chăm sóc hộp đèn</h3>
+          <p class="adv-head">Thay mới khi phai màu theo chính sách hàng năm</p>
+          <p>Không chỉ hỗ trợ lắp đặt nhận diện thương hiệu — còn quan tâm hình ảnh cửa hàng trong suốt quá trình hợp tác.</p>
+          <ul>
+            <li>Hỗ trợ hộp đèn nhận diện thương hiệu theo chính sách</li>
+            <li>Kiểm tra tình trạng hộp đèn hàng năm</li>
+            <li>Hỗ trợ thay mới khi hộp đèn bị phai màu, xuống cấp theo chính sách</li>
+          </ul>
+          <figure class="adv-figure">
+            <picture>
+              <source type="image/webp"
+                      srcset="/images/home/illuminated-signage-480.4133d760.webp 480w,
+                              /images/home/illuminated-signage-800.b3a7ad62.webp 800w,
+                              /images/home/illuminated-signage-1200.a6b34d6a.webp 1200w"
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 48vw, 100vw">
+              <img src="/images/home/illuminated-signage-800.b3a7ad62.webp" width="1200" height="800"
+                   alt="Hình minh họa hộp đèn thương hiệu phát sáng trên mặt tiền quán vào buổi tối" loading="lazy" decoding="async">
+            </picture>
+            <figcaption>Hình minh họa — hộp đèn nhận diện thương hiệu ban đêm</figcaption>
+          </figure>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION 4 — GIAO HÀNG LINH HOẠT ══════════ -->
+  <section class="section" id="giao-hang">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Giao hàng linh hoạt</span>
+        <h2 class="section-title">QUÁN NHỎ HAY QUÁN LỚN — ĐỀU PHỤC VỤ</h2>
+        <p class="section-sub">Nhập hàng linh hoạt theo nhu cầu thực tế của quán, không áp đặt số lượng tối thiểu cao.</p>
+      </div>
+
+      <div class="vol-split">
+        <div class="vol-big reveal">
+          <div class="vol-num" data-count="100">100</div>
+          <div class="vol-unit">LÍT</div>
+          <p class="vol-cap">Mức nhập tối thiểu cho mỗi lần giao hàng</p>
+        </div>
+
+        <div class="vol-points">
+          <div class="vol-point reveal">
+            <span class="v-ic">📦</span>
+            <div><b>Nhập hàng linh hoạt</b><span>Đặt số lượng vừa đủ nhu cầu bán hiện tại, không dồn hàng tồn.</span></div>
+          </div>
+          <div class="vol-point reveal">
+            <span class="v-ic">💰</span>
+            <div><b>Tối ưu vốn kinh doanh</b><span>Giảm chi phí vốn nằm trong kho quán — dòng tiền xoay nhanh hơn.</span></div>
+          </div>
+          <div class="vol-point reveal">
+            <span class="v-ic">📉</span>
+            <div><b>Hạn chế tồn kho</b><span>Hạn chế tình trạng hàng ứ đọng, giảm rủi ro bia hết hạn.</span></div>
+          </div>
+          <div class="vol-point reveal">
+            <span class="v-ic">🔁</span>
+            <div><b>Chủ động bổ sung bia</b><span>Quán đang bán nhanh được bổ sung hàng theo nhu cầu thực tế.</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION 5 — CHƯƠNG TRÌNH THƯỞNG SẢN LƯỢNG ══════════ -->
+  <section class="section section-alt" id="khuyen-mai">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Chương trình thưởng sản lượng</span>
+        <h2 class="section-title">ĐỒNG HÀNH CẢ THÁNG — NHẬN THƯỞNG MỖI THÁNG</h2>
+        <p class="section-sub">
+          Chương trình khuyến mãi sản lượng hàng tháng giúp đại lý nhận thêm quyền lợi trong suốt
+          quá trình hợp tác, không chỉ một lần khai trương.
+        </p>
+      </div>
+
+      <div class="promo-grid">
+        <figure class="promo-figure reveal">
+          <picture>
+            <source type="image/webp"
+                    srcset="/images/home/monthly-promotion-480.04b6db6b.webp 480w,
+                            /images/home/monthly-promotion-800.bb818ec3.webp 800w,
+                            /images/home/monthly-promotion-1200.c86b8e8e.webp 1200w"
+                    sizes="(min-width: 1024px) 52vw, 100vw">
+            <img src="/images/home/monthly-promotion-800.bb818ec3.webp" width="1200" height="800"
+                 alt="Hình minh họa chai bia và két bia thưởng trong chương trình thưởng sản lượng" loading="lazy" decoding="async">
+          </picture>
+          <figcaption>Hình minh họa — bia thưởng theo chương trình sản lượng hàng tháng</figcaption>
+        </figure>
+
+        <div class="reveal">
+          <div class="promo-steps">
+            <div class="promo-step">
+              <span class="ps-num">1</span>
+              <div><b>Sản lượng được ghi nhận theo tháng</b><span>Hệ thống tổng hợp lượng bia của từng đại lý theo từng kỳ tháng.</span></div>
+            </div>
+            <div class="promo-step">
+              <span class="ps-num">2</span>
+              <div><b>Quyền lợi tính theo chính sách từng tháng</b><span>Mức thưởng áp dụng theo chính sách sản lượng đang có hiệu lực.</span></div>
+            </div>
+            <div class="promo-step">
+              <span class="ps-num">3</span>
+              <div><b>Bán nhiều — nhận bia thưởng nhiều</b><span>Sản lượng tăng thì quyền lợi tăng theo — tạo động lực tăng trưởng.</span></div>
+            </div>
+            <div class="promo-step">
+              <span class="ps-num">4</span>
+              <div><b>Đối tác lâu dài</b><span>Quyền lợi được tích lũy xuyên suốt quá trình hợp tác, không chỉ một lần.</span></div>
+            </div>
+          </div>
+
+          <p class="notice">
+            Mức thưởng cụ thể áp dụng theo chính sách sản lượng của Tây Ninh Bia Tươi.
+            Liên hệ để nhận bản chi tiết đầy đủ.
+          </p>
+
+          <div class="hero-ctas" style="margin-top:1.5rem;">
+            <a class="btn btn-gold" href="https://zalo.me/0974012652" target="_blank" rel="noopener">Xem chính sách khuyến mãi</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ SECTION 6 — CHÍNH SÁCH HỘP ĐÈN ══════════ -->
+  <section class="section" id="hop-den">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Chính sách hộp đèn</span>
+        <h2 class="section-title">KHÔNG CHỈ LẮP ĐẶT — CHÚNG TÔI CÒN CHĂM SÓC HÌNH ẢNH QUÁN BẠN</h2>
+        <p class="section-sub">Hộp đèn đẹp — cửa hàng luôn nổi bật và chuyên nghiệp trước khách.</p>
+      </div>
+
+      <div class="sign-grid">
+        <figure class="sign-figure reveal">
+          <picture>
+            <source type="image/webp"
+                    srcset="/images/home/illuminated-signage-480.4133d760.webp 480w,
+                            /images/home/illuminated-signage-800.b3a7ad62.webp 800w,
+                            /images/home/illuminated-signage-1200.a6b34d6a.webp 1200w"
+                    sizes="(min-width: 1024px) 46vw, 100vw">
+            <img src="/images/home/illuminated-signage-800.b3a7ad62.webp" width="1200" height="800"
+                 alt="Hình minh họa hộp đèn thương hiệu phát sáng trên mặt tiền quán nhậu vào buổi tối" loading="lazy" decoding="async">
+          </picture>
+          <figcaption>Hình minh họa — hộp đèn nhận diện thương hiệu phát sáng ban đêm</figcaption>
+        </figure>
+
+        <div class="reveal">
+          <div class="sign-steps">
+            <div class="sign-step">
+              <span class="ss-num">1</span>
+              <div><b>Hỗ trợ nhận diện cửa hàng</b><span>Hỗ trợ hộp đèn nhận diện thương hiệu theo chính sách.</span></div>
+            </div>
+            <div class="sign-step">
+              <span class="ss-num">2</span>
+              <div><b>Kiểm tra tình trạng hộp đèn</b><span>Kiểm tra định kỳ tình trạng hộp đèn hàng năm trong quá trình hợp tác.</span></div>
+            </div>
+            <div class="sign-step">
+              <span class="ss-num">3</span>
+              <div><b>Hỗ trợ thay mới khi phai màu</b><span>Nếu hộp đèn bị phai màu, xuống cấp ảnh hưởng hình ảnh cửa hàng — hỗ trợ thay mới theo chính sách.</span></div>
+            </div>
+          </div>
+
+          <p class="notice" style="margin-top:1.25rem;">
+            Chính sách hỗ trợ hộp đèn được áp dụng theo điều kiện hợp tác của từng đại lý.
+            Liên hệ để xem đầy đủ điều kiện áp dụng.
+          </p>
+
+          <div class="hero-ctas" style="margin-top:1.5rem;">
+            <a class="btn btn-gold" href="https://zalo.me/0974012652" target="_blank" rel="noopener">Tìm hiểu chính sách hỗ trợ</a>
+          </div>
         </div>
       </div>
     </div>
@@ -674,7 +681,7 @@
         <div class="process-step reveal">
           <div class="p-num">4</div>
           <b>Giao hàng tận quán</b>
-          <span>Giao từ 50 lít — thuận tiện cho quán nhỏ lẫn quán lớn.</span>
+          <span>Giao từ 100 lít — thuận tiện cho quán nhỏ lẫn quán lớn.</span>
         </div>
         <div class="process-step reveal">
           <div class="p-num">5</div>
@@ -783,7 +790,7 @@
       <h2>ĐANG KINH DOANH QUÁN NHẬU TẠI TÂY NINH?</h2>
       <p>
         Liên hệ Tây Ninh Bia Tươi để nhận báo giá và chính sách dành riêng cho đại lý.
-        Kho tại Tây Ninh — giao hàng từ 50 lít — đồng hành cùng quán lâu dài.
+        Kho tại Tây Ninh — giao hàng từ 100 lít — đồng hành cùng quán lâu dài.
       </p>
       <div class="cta-actions">
         <a class="btn btn-gold" href="tel:0974012652">📞 Gọi 0974 012 652</a>
@@ -896,7 +903,7 @@
       onScroll();
     })();
 
-    // ── Counter animation cho "50L" ──
+    // ── Counter animation cho "100L" ──
     (function () {
       var el = document.querySelector('[data-count]');
       if (!el) return;
@@ -1218,7 +1225,7 @@
         botSeq([
           'Ok chuẩn luôn 👍',
           'Bên mình hỗ trợ đại lý mới như sau:',
-          '✔ Giao hàng từ 50 lít',
+          '✔ Giao hàng từ 100 lít',
           '✔ Hỗ trợ hộp đèn nhận diện',
           '✔ Hướng dẫn bán hàng thực tế',
           '👉 Quán mới vẫn bán được ngay',
@@ -1293,7 +1300,7 @@
         setTimeout(function() {
           botSeq([
             '📦 Kho bia đặt tại Tây Ninh',
-            '👉 Giao hàng từ 50 lít — quán nhỏ cũng nhập thoải mái',
+            '👉 Giao hàng từ 100 lít — quán nhỏ cũng nhập thoải mái',
             'Anh/chị muốn thử nhỏ trước hay làm luôn cho quán?',
           ]);
         }, 4500);
@@ -1309,7 +1316,7 @@
           'Ok 👍',
           'Bên mình không public giá',
           '👉 Em gửi chi tiết qua Zalo cho mình nhé',
-          '🔥 Giao từ 50 lít — thử số lượng vừa đủ trước',
+          '🔥 Giao từ 100 lít — thử số lượng vừa đủ trước',
         ]);
         setTimeout(function() {
           bot('🔥 Anh/chị muốn thử trước thì em gửi báo giá qua Zalo nha', 500);
