@@ -82,6 +82,10 @@ function recordPayment(opts = {}) {
     description: note || `Thanh toán công nợ (${value.toLocaleString('vi-VN')}đ)`,
     createdBy: (user && user.username) || null,
     source: source || SOURCES.MANUAL_UI,
+    // Khách đã chốt/lưu trữ vẫn có thể còn nợ phải thu. Chỉ cho phép bút
+    // toán GIẢM nợ (thu tiền) đi qua; mọi bút toán TĂNG nợ vẫn bị
+    // DebtLedgerService chặn như cũ.
+    allowArchivedCustomer: true,
     idempotencyKey: idempotencyKey || null,
     buildNotification: (ctx) =>
       DebtNotifyService.buildPaymentNotificationPayload({

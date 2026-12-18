@@ -190,6 +190,25 @@ describe('Phân quyền API', () => {
     assertIntegrity(cid);
   });
 
+  test('ADMIN thu nợ khách đã lưu trữ nhưng vẫn giữ trạng thái lưu trữ', async () => {
+    const cid = makeCustomer(340000);
+    db.prepare('UPDATE customers SET archived = 1 WHERE id = ?').run(cid);
+    db.prepare("UPDATE debt_accounts SET status = 'closed' WHERE customer_id = ?").run(cid);
+
+    const res = await request(app)
+      .post('/api/debt-ledger/payment')
+      .set(ADMIN)
+      .send({ customerId: cid, amount: 340000, note: 'Thu toàn bộ công nợ' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.success).toBe(true);
+    expect(res.body.data.balanceAfter).toBe(0);
+    expect(DebtLedgerService.computeBalance(cid)).toBe(0);
+    expect(db.prepare('SELECT archived FROM customers WHERE id = ?').get(cid).archived).toBe(1);
+    expect(db.prepare('SELECT status FROM debt_accounts WHERE customer_id = ?').get(cid).status).toBe('closed');
+    assertIntegrity(cid);
+  });
+
   test('STAFF không được điều chỉnh / đảo → 403', async () => {
     const res = await request(app)
       .post('/api/debt-ledger/adjust')
