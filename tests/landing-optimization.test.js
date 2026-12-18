@@ -76,9 +76,10 @@ describe('Homepage — 10 section theo Master Prompt', () => {
   it('giữ thông điệp và nội dung đã duyệt khi rút gọn landing', () => {
     expect(html).toMatch(/xem sản phẩm trước/i);
     expect(html).toMatch(/chốt báo giá sau/i);
-    ['<h3>Bia vàng</h3>', '<h3>Bia đen</h3>', '<h3>Bom inox 1L</h3>', '<h3>Chai PET 900ml</h3>'].forEach((t) =>
+    ['<h3>Bia vàng</h3>', '<h3>Bia đen</h3>', '<h3>Bom inox 1L</h3>'].forEach((t) =>
       expect(html).toContain(t)
     );
+    expect(html).not.toMatch(/Chai PET 900ml/i);
     expect(html).toMatch(/Thưởng sản lượng hàng tháng/);
     expect(html).toMatch(/hộp đèn/i);
     expect(html).toMatch(/https:\/\/zalo\.me\/0974012652/);
@@ -134,12 +135,12 @@ describe('Homepage — 10 section theo Master Prompt', () => {
     expect(html).not.toMatch(/thay mới miễn phí/i);
   });
 
-  it('S6 Sản phẩm: bia vàng · bia đen · bom inox 1L · chai PET 900ml', () => {
-    expect(html).toMatch(/BIA VÀNG · BIA ĐEN · BOM INOX 1L · CHAI PET 900ML/);
+  it('S6 Sản phẩm: bia vàng · bia đen · bom inox 1L, không còn PET 900ml', () => {
+    expect(html).toMatch(/BIA VÀNG · BIA ĐEN · BOM INOX 1L/);
     expect(html).toMatch(/<h3>Bia vàng<\/h3>/);
     expect(html).toMatch(/<h3>Bia đen<\/h3>/);
     expect(html).toMatch(/<h3>Bom inox 1L<\/h3>/);
-    expect(html).toMatch(/<h3>Chai PET 900ml<\/h3>/);
+    expect(html).not.toMatch(/PET 900ml/i);
   });
 
   it('S7 Năng lực phân phối: kho · xuất hàng · xe giao hàng · nhân viên', () => {
@@ -184,7 +185,7 @@ describe('Landing page — hệ thống hình ảnh', () => {
 
   it('mọi ảnh homepage đều có content-hash (cache immutable an toàn)', () => {
     const refs = [...html.matchAll(/\/images\/home\/[\w.-]+\.webp/g)].map((m) => m[0]);
-    expect(refs.length).toBeGreaterThanOrEqual(5);
+    expect(refs.length).toBeGreaterThanOrEqual(3);
     const unhashed = refs.filter((r) => !/\.[0-9a-f]{8}\.webp$/.test(r));
     expect(unhashed).toEqual([]);
   });
@@ -227,6 +228,15 @@ describe('Landing page — hệ thống hình ảnh', () => {
   it('không còn tham chiếu ảnh PNG nặng', () => {
     const pngRefs = [...html.matchAll(/landing-assets\/[\w-]+\.png/g)].map((m) => m[0]);
     expect(pngRefs).toEqual([]);
+  });
+
+  it('dùng ảnh thật từ iCloud cho sản phẩm, hộp đèn và logo', () => {
+    expect(html).toMatch(/landing-assets\/bia-bom-vang-\d+\.[0-9a-f]{8}\.webp/);
+    expect(html).toMatch(/landing-assets\/bia-bom-den-\d+\.[0-9a-f]{8}\.webp/);
+    expect(html).toMatch(/landing-assets\/hop-den-mau-moi-\d+\.[0-9a-f]{8}\.webp/);
+    expect(html).toMatch(/landing-assets\/mac-kup-treo-tuong-\d+\.[0-9a-f]{8}\.webp/);
+    expect(html).toMatch(/landing-assets\/logo-real-\d+\.[0-9a-f]{8}\.webp/);
+    expect(html).not.toMatch(/images\/home\/illuminated-signage/);
   });
 
   it('video dùng file nén 720p + preload="none"', () => {

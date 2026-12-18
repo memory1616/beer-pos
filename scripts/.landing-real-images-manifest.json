@@ -1,0 +1,92 @@
+{
+  "bia-bom-vang": {
+    "dir": "/landing-assets/",
+    "variants": [
+      {
+        "w": 480,
+        "file": "bia-bom-vang-480.5d17a24a.webp",
+        "kb": 36.4
+      },
+      {
+        "w": 800,
+        "file": "bia-bom-vang-800.4d38885a.webp",
+        "kb": 59.3
+      },
+      {
+        "w": 1024,
+        "file": "bia-bom-vang-1024.acf4ead8.webp",
+        "kb": 77.3
+      }
+    ]
+  },
+  "bia-bom-den": {
+    "dir": "/landing-assets/",
+    "variants": [
+      {
+        "w": 480,
+        "file": "bia-bom-den-480.0109a596.webp",
+        "kb": 41.5
+      },
+      {
+        "w": 800,
+        "file": "bia-bom-den-800.dc4cfef9.webp",
+        "kb": 68.1
+      },
+      {
+        "w": 1024,
+        "file": "bia-bom-den-1024.9dcad8b4.webp",
+        "kb": 89.6
+      }
+    ]
+  },
+  "hop-den-mau-moi": {
+    "dir": "/landing-assets/",
+    "variants": [
+      {
+        "w": 480,
+        "file": "hop-den-mau-moi-480.f3270784.webp",
+        "kb": 104.6
+      },
+      {
+        "w": 800,
+        "file": "hop-den-mau-moi-800.09835d54.webp",
+        "kb": 187.4
+      },
+      {
+        "w": 1024,
+        "file": "hop-den-mau-moi-1024.f7e7a9df.webp",
+        "kb": 257.4
+      }
+    ]
+  },
+  "mac-kup-treo-tuong": {
+    "dir": "/landing-assets/",
+    "variants": [
+      {
+        "w": 480,
+        "file": "mac-kup-treo-tuong-480.8fa39ace.webp",
+        "kb": 70.5
+      },
+      {
+        "w": 800,
+        "file": "mac-kup-treo-tuong-800.94d2b8d0.webp",
+        "kb": 129.2
+      }
+    ]
+  },
+  "logo-real": {
+    "dir": "/landing-assets/",
+    "variants": [
+      {
+        "w": 160,
+        "file": "logo-real-160.7a8a225e.webp",
+        "kb": 9
+      },
+      {
+        "w": 320,
+        "file": "logo-real-320.5ea396bb.webp",
+        "kb": 25.4
+      }
+    ]
+  }
+}
