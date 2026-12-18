@@ -712,6 +712,10 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
 .footer strong { color: var(--gold); }
 .footer a { color: var(--gold); text-decoration: none; }
 .footer a:hover { text-decoration: underline; }
+.footer a, .footer-link {
+  display: inline-flex; align-items: center;
+  min-height: 44px;
+}
 .footer-grid {
   display: grid; grid-template-columns: 1fr; gap: 1.5rem;
   margin-bottom: 1.75rem;

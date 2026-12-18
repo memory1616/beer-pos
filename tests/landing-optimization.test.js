@@ -343,6 +343,10 @@ describe('Landing page — UX mobile & accessibility', () => {
     expect(css).toMatch(/@media \(pointer: coarse\)/);
     expect(css).toMatch(/min-height: 48px/);
   });
+
+  it('liên kết text trong footer đủ 44px để bấm trên mobile', () => {
+    expect(css).toMatch(/\.footer a,[\s\S]*?\.footer-link \{[\s\S]*?display: inline-flex[\s\S]*?align-items: center[\s\S]*?min-height: 44px/);
+  });
 });
 
 // ════════════════════════════════════════════════════════════════════
