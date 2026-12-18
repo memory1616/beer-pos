@@ -352,7 +352,7 @@ describe('Landing page — UX mobile & accessibility', () => {
   });
 
   it('tiêu đề hero có đủ line-height để chữ không chồng khi xuống dòng', () => {
-    expect(css).toMatch(/\.hero h1 \{[\s\S]*?line-height: 1\.(2[5-9]|[3-9]\d*)/);
+    expect(css).toMatch(/\.hero h1 \{[\s\S]*?line-height: 1\.25;/);
   });
 
   it('liên kết text trong footer đủ 44px để bấm trên mobile', () => {

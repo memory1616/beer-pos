@@ -136,10 +136,10 @@ git commit -m "feat: refine landing visual system"
 ### Task 4: Kiểm tra trực quan và hoàn tất
 
 **Files:**
-- Create: `audit/ui-ux/screenshots/landing-modern-390-light.png`
-- Create: `audit/ui-ux/screenshots/landing-modern-390-dark.png`
-- Create: `audit/ui-ux/screenshots/landing-modern-1440-light.png`
-- Create: `audit/ui-ux/screenshots/landing-modern-1440-dark.png`
+- Create: `audit/ui-ux/screenshots/landing-modern-390.png`
+- Create: `audit/ui-ux/screenshots/landing-modern-390-theme-lock.png` (proof: localStorage light bị override về dark)
+- Create: `audit/ui-ux/screenshots/landing-modern-1440.png`
+- Create: `audit/ui-ux/screenshots/landing-modern-1440-theme-lock.png` (proof: localStorage light bị override về dark)
 
 **Interfaces:**
 - Consumes: landing local qua `node scripts/ops/preview-landing.js`.
@@ -169,6 +169,6 @@ Expected: PASS.
 - [ ] **Step 5: Commit ảnh audit**
 
 ```powershell
-git add audit/ui-ux/screenshots/landing-modern-390-light.png audit/ui-ux/screenshots/landing-modern-390-dark.png audit/ui-ux/screenshots/landing-modern-1440-light.png audit/ui-ux/screenshots/landing-modern-1440-dark.png
+git add audit/ui-ux/screenshots/landing-modern-390.png audit/ui-ux/screenshots/landing-modern-390-theme-lock.png audit/ui-ux/screenshots/landing-modern-1440.png audit/ui-ux/screenshots/landing-modern-1440-theme-lock.png
 git commit -m "chore: add landing visual audit screenshots"
 ```
