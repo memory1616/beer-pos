@@ -64,6 +64,27 @@ describe('Homepage — 10 section theo Master Prompt', () => {
     );
   });
 
+  it('ưu tiên sản phẩm ngay sau hero, trước các section thông tin khác', () => {
+    const pos = (needle) => html.indexOf(needle);
+    const sanPham = pos('id="san-pham"');
+    expect(sanPham).toBeGreaterThan(-1);
+    ['id="loi-the"', 'id="khuyen-mai"', 'id="hop-den"', 'id="quy-trinh"', 'id="hinh-anh"'].forEach((id) => {
+      expect(pos(id)).toBeGreaterThan(sanPham);
+    });
+  });
+
+  it('giữ thông điệp và nội dung đã duyệt khi rút gọn landing', () => {
+    expect(html).toMatch(/xem sản phẩm trước/i);
+    expect(html).toMatch(/chốt báo giá sau/i);
+    ['<h3>Bia vàng</h3>', '<h3>Bia đen</h3>', '<h3>Bom inox 1L</h3>', '<h3>Chai PET 900ml</h3>'].forEach((t) =>
+      expect(html).toContain(t)
+    );
+    expect(html).toMatch(/Thưởng sản lượng hàng tháng/);
+    expect(html).toMatch(/hộp đèn/i);
+    expect(html).toMatch(/https:\/\/zalo\.me\/0974012652/);
+    expect(html).toMatch(/tel:0974012652/);
+  });
+
   it('mọi liên kết neo nội bộ đều trỏ tới id có thật', () => {
     const ids = [...html.matchAll(/id="([a-z0-9-]+)"/g)].map((m) => m[1]);
     const anchors = [...html.matchAll(/href="#([a-z0-9-]+)"/g)].map((m) => m[1]);
