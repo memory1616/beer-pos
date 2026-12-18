@@ -14,6 +14,7 @@ const ASSET_DIR = path.join(ROOT, 'public', 'landing-assets');
 const JOBS = [
   { base: 'bia-bom-vang', src: 'Bia Bom Vàng.JPG', widths: [480, 800, 1024] },
   { base: 'bia-bom-den', src: 'Bia Bom Đen.JPG', widths: [480, 800, 1024] },
+  { base: 'chai-pet-800ml', src: 'Chai pet 800ml.JPG', widths: [480, 800, 1024] },
   { base: 'hop-den-mau-moi', src: 'Hộp đèn mẫu mới.JPG', widths: [480, 800, 1024] },
   { base: 'mac-kup-treo-tuong', src: 'Móc Kup treo tường.JPEG', widths: [480, 800] },
   { base: 'logo-real', src: 'Logo.png', widths: [160, 320] },

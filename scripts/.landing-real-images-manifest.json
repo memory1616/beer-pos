@@ -39,6 +39,26 @@
       }
     ]
   },
+  "chai-pet-800ml": {
+    "dir": "/landing-assets/",
+    "variants": [
+      {
+        "w": 480,
+        "file": "chai-pet-800ml-480.c312e2f5.webp",
+        "kb": 69.1
+      },
+      {
+        "w": 800,
+        "file": "chai-pet-800ml-800.ed6e5843.webp",
+        "kb": 111.4
+      },
+      {
+        "w": 1024,
+        "file": "chai-pet-800ml-1024.8f50a1e3.webp",
+        "kb": 145.1
+      }
+    ]
+  },
   "hop-den-mau-moi": {
     "dir": "/landing-assets/",
     "variants": [

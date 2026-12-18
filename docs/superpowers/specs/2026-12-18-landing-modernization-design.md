@@ -32,9 +32,9 @@ Làm mới landing `biatuoitayninh.store` từ bố cục dài, lặp nội dung
 
 ## Nguyên tắc nội dung
 
-- Giữ nguyên thông tin kinh doanh đã có: kho tại Tây Ninh, giao từ 100 lít, thưởng sản lượng hàng tháng, hỗ trợ hộp đèn hàng năm, sản phẩm bia vàng/bia đen/bom inox 1L, hotline và Zalo `0974 012 652`.
+- Giữ nguyên thông tin kinh doanh đã có: kho tại Tây Ninh, giao từ 100 lít, thưởng sản lượng hàng tháng, hỗ trợ hộp đèn hàng năm, sản phẩm bia vàng/bia đen/bia PET 800ml, hotline và Zalo `0974 012 652`.
 - Không tự tạo mức thưởng, phần trăm, giá bia hoặc cam kết “miễn phí”.
-- Không kinh doanh chai PET 900ml nữa: bỏ sản phẩm này khỏi card, structured data và mọi nội dung landing; không dùng ảnh `Chai pet 800ml.JPG` cho sản phẩm đang bán.
+- Không kinh doanh chai PET 900ml nữa: bỏ sản phẩm này khỏi card, structured data và mọi nội dung landing; chỉ dùng ảnh `Chai pet 800ml.JPG` cho sản phẩm Bia PET 800ml đang bán.
 - Ưu tiên ảnh thật đang có trong `public/landing-assets/`. Ảnh do UX Pilot tạo chỉ là minh họa và không đưa vào sản phẩm. Dùng ảnh có tên mô tả rõ (`Bia Bom Vàng`, `Bia Bom Đen`, `Hộp đèn mẫu mới`, `Móc Kup treo tường`, `Logo.png`); bỏ qua ảnh `IMG_*`/UUID không rõ nội dung. Ảnh mới nén WebP có content-hash qua `scripts/gen-landing-real-images.js`.
 - Giữ SEO, structured data, canonical, Open Graph, sitemap và các script hiện có trừ khi kế hoạch triển khai ghi rõ thay đổi.
 
