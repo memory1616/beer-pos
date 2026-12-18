@@ -51,17 +51,18 @@
     .ss-main {
       padding-left: 0;
       padding-right: 0;
-      /* QUAN TRỌNG: `.app-main` mặc định có `overflow-y:auto` → tạo scroll container
-         riêng, khiến `position:sticky` của .ss-nav tính theo scrollport của main
-         (main không scroll được) → nav bị đẩy lệch & không dính khi cuộn trang.
-         Override thành visible để sticky neo theo viewport. */
-      overflow: visible !important;
+      /* App shell cố `body` và dùng `.app-main` làm vùng cuộn duy nhất.
+         Không override overflow: visible ở đây — nếu không, tab Chấm công
+         cao hơn khung nhưng scrollTop luôn = 0 (không cuộn được). */
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
     }
 
     /* ── Sticky nav ───────────────────────────────────────────────── */
     .ss-nav {
       position: sticky;
-      top: calc(var(--header-height) + var(--safe-area-top));
+      top: 0;
       z-index: 60;
       background: var(--bg);
       padding: 10px 16px 0;
