@@ -226,7 +226,7 @@ function placeDockedBar(bar) {
   return false;
 }
 
-function syncKeyboardInset() {
+function syncDockedBar() {
   var vv = window.visualViewport;
   var covered = 0;
   if (vv) {
@@ -234,19 +234,32 @@ function syncKeyboardInset() {
     if (covered < 80) covered = 0;
   }
   covered = Math.max(0, Math.round(covered));
+
+  var bars = document.querySelectorAll('.quick-bar, .import-footer');
+  var height = 0;
+  for (var i = 0; i < bars.length; i++) {
+    if (placeDockedBar(bars[i])) height = Math.max(height, bars[i].offsetHeight);
+  }
+
+  var el = document.activeElement;
+  var field = null;
+  var frame = null;
+  var scroller = null;
+  if (el && el.closest && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+    if (!el.closest('.modal-overlay-v2')) {
+      scroller = el.closest('.page-content.app-main');
+      if (scroller) {
+        field = el.getBoundingClientRect();
+        frame = scroller.getBoundingClientRect();
+      }
+    }
+  }
+
   document.documentElement.style.setProperty('--keyboard-inset', covered + 'px');
   document.documentElement.classList.toggle('keyboard-open', covered > 0);
-}
+  document.documentElement.style.setProperty('--docked-bar-height', height + 'px');
 
-function scrollFocusedFieldIntoView() {
-  var el = document.activeElement;
-  if (!el || !el.closest) return;
-  if (el.tagName !== 'INPUT' && el.tagName !== 'TEXTAREA' && el.tagName !== 'SELECT') return;
-  if (el.closest('.modal-overlay-v2')) return;
-  var scroller = el.closest('.page-content.app-main');
-  if (!scroller) return;
-  var field = el.getBoundingClientRect();
-  var frame = scroller.getBoundingClientRect();
+  if (!scroller || !field || !frame) return;
   var pad = 12;
   if (field.bottom > frame.bottom - pad) {
     scroller.scrollTop += field.bottom - (frame.bottom - pad);
@@ -255,21 +268,15 @@ function scrollFocusedFieldIntoView() {
   }
 }
 
-function syncDockedBar() {
-  syncKeyboardInset();
-  var bars = document.querySelectorAll('.quick-bar, .import-footer');
-  var height = 0;
-  for (var i = 0; i < bars.length; i++) {
-    if (placeDockedBar(bars[i])) height = Math.max(height, bars[i].offsetHeight);
-  }
-  document.documentElement.style.setProperty('--docked-bar-height', height + 'px');
-  scrollFocusedFieldIntoView();
-}
-
 function installDockedBarSync() {
+  var syncScheduled = false;
   var schedule = function () {
-    syncDockedBar();
-    requestAnimationFrame(syncDockedBar);
+    if (syncScheduled) return;
+    syncScheduled = true;
+    requestAnimationFrame(function () {
+      syncScheduled = false;
+      syncDockedBar();
+    });
   };
   var resizeObserver = null;
   var sectionObserver = null;

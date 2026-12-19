@@ -1,0 +1,317 @@
+/**
+ * CSS tối ưu cho trang đăng nhập Driver Portal (/auth/driver).
+ *
+ * File này là critical CSS duy nhất của trang login. Nó gom đúng token,
+ * icon và component mà form đăng nhập dùng, thay vì nạp toàn bộ
+ * driver.css (53 KB), driver-system.css (93 KB) và design-system.css (12 KB)
+ * cộng thêm các @import gây redirect 302.
+ *
+ * Không đổi giao diện: giá trị token và rule được copy từ tokens.css,
+ * icons.css và driver-system.css (§4.1, §4.2, §5.10).
+ */
+
+:root {
+  --dt-version: "9.0.0-beer";
+  --ds-version: "1.1.0";
+  --font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --touch-min: 44px;
+}
+
+:root,
+:root.dark,
+:root[data-theme="dark"] {
+  --brand-accent: #F2A93B;
+  --brand-accent-fill: #E2A33A;
+  --on-brand-accent: #1A1208;
+  --accent: #F2A93B;
+  --accent-ink: #1A1208;
+  --danger: #F2555A;
+  --danger-dim: rgba(242, 85, 90, 0.13);
+  --bg-primary: #141413;
+  --bg-secondary: #1C1B1A;
+  --bg-card: #232120;
+  --bg-hover: #2C2A28;
+  --text-primary: #EDEAE4;
+  --text-secondary: #A6A19A;
+  --text-disabled: #8A857C;
+  --border: #302E2C;
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.46);
+}
+
+:root.light,
+:root[data-theme="light"] {
+  --brand-accent: #8A5A10;
+  --brand-accent-fill: #C4922E;
+  --on-brand-accent: #1A1208;
+  --accent: #B45309;
+  --accent-ink: #FFFFFF;
+  --danger: #DC2626;
+  --danger-dim: rgba(220, 38, 38, 0.09);
+  --bg-primary: #F7F5F2;
+  --bg-secondary: #FFFFFF;
+  --bg-card: #FFFFFF;
+  --bg-hover: #EFEDE8;
+  --text-primary: #1F1D1A;
+  --text-secondary: #57534C;
+  --text-disabled: #6E6960;
+  --border: #E2DED6;
+  --shadow-xs: 0 1px 2px rgba(31, 29, 26, 0.05);
+  --shadow-lg: 0 10px 28px rgba(31, 29, 26, 0.09);
+}
+
+:root {
+  /* Alias ngữ nghĩa dùng lại từ driver-system.css (không định nghĩa trùng token gốc). */
+  --ds-brand-500: var(--brand-accent);
+  --ds-brand-600: var(--brand-accent-fill);
+  --ds-brand-ink: var(--on-brand-accent);
+  --ds-bg: var(--bg-primary);
+  --ds-surface-1: var(--bg-secondary);
+  --ds-surface-2: var(--bg-card);
+  --ds-surface-3: var(--bg-hover);
+  --ds-text-1: var(--text-primary);
+  --ds-text-2: var(--text-secondary);
+  --ds-text-3: var(--text-disabled);
+  --ds-danger: var(--danger);
+  --ds-danger-dim: var(--danger-dim);
+  --ds-r-xs: var(--radius-xs);
+  --ds-r-sm: var(--radius-md);
+  --ds-r-md: var(--radius-lg);
+  --ds-r-lg: 20px;
+  --ds-r-xl: 24px;
+  --ds-s-1: 4px;
+  --ds-s-2: var(--space-2);
+  --ds-s-3: var(--space-3);
+  --ds-s-4: var(--space-4);
+  --ds-s-5: var(--space-5);
+  --ds-s-6: var(--space-6);
+  --ds-s-8: var(--space-8);
+  --ds-f-xs: var(--text-xs);
+  --ds-f-sm: var(--text-sm);
+  --ds-f-base: 16px;
+  --ds-f-md: 18px;
+  --ds-f-lg: 22px;
+  --ds-f-xl: 28px;
+  --ds-touch: var(--touch-min);
+  --ds-touch-sm: 40px;
+  --ds-line: var(--border);
+  --ds-line-strong: var(--border);
+  --ds-shadow-3: var(--shadow-lg);
+  --ds-grad-brand: linear-gradient(135deg, var(--ds-brand-500) 0%, var(--ds-brand-600) 100%);
+  --ds-grad-surface: linear-gradient(165deg, var(--ds-surface-2) 0%, var(--ds-surface-1) 100%);
+  --ds-grad-tint: linear-gradient(165deg, rgba(242, 169, 59, .12) 0%, rgba(242, 169, 59, 0) 55%);
+  --ds-grad-text: linear-gradient(120deg, #F2A93B 0%, #E2A33A 55%, #F2A93B 100%);
+  --ds-fast: .15s ease;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  min-height: 100%;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--ds-bg);
+  color: var(--ds-text-1);
+  font-family: var(--font-family);
+  font-size: var(--ds-f-base);
+  line-height: 1.45;
+}
+
+.ico {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  stroke: currentColor;
+  fill: none;
+}
+
+.ds-auth {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding:
+    calc(var(--ds-s-5) + env(safe-area-inset-top))
+    calc(var(--ds-s-5) + env(safe-area-inset-right))
+    calc(var(--ds-s-5) + env(safe-area-inset-bottom))
+    calc(var(--ds-s-5) + env(safe-area-inset-left));
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(242, 169, 59, .14) 0%, rgba(242, 169, 59, 0) 58%),
+    var(--ds-bg);
+}
+
+.ds-auth__card {
+  width: 100%;
+  max-width: 400px;
+  padding: var(--ds-s-6) var(--ds-s-5);
+  border: 1px solid rgba(242, 169, 59, .2);
+  border-radius: var(--ds-r-xl);
+  background: var(--ds-grad-tint), var(--ds-grad-surface);
+  box-shadow: var(--ds-shadow-3);
+}
+
+.ds-auth__logo {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto var(--ds-s-3);
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  border-radius: var(--ds-r-lg);
+  background: var(--ds-grad-brand);
+  box-shadow: 0 10px 28px rgba(226, 163, 58, .3);
+}
+
+.ds-auth__title {
+  margin: 0 0 4px;
+  font-size: var(--ds-f-lg);
+  font-weight: 600;
+  text-align: center;
+}
+
+.ds-auth__brand { display: none; }
+
+.ds-auth__sub {
+  margin: 0 0 var(--ds-s-5);
+  font-size: var(--ds-f-sm);
+  color: var(--ds-text-2);
+  text-align: center;
+}
+
+.ds-auth__error {
+  display: none;
+  margin-bottom: var(--ds-s-3);
+  padding: var(--ds-s-3);
+  border: 1px solid var(--ds-danger);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-danger-dim);
+  color: var(--ds-danger);
+  font-size: var(--ds-f-sm);
+  font-weight: 600;
+}
+
+.ds-auth__error.is-visible { display: block; }
+
+.ds-field { margin-bottom: var(--ds-s-3); }
+
+.ds-label {
+  display: block;
+  margin-bottom: var(--ds-s-2);
+  font-size: var(--ds-f-xs);
+  font-weight: 600;
+  color: var(--ds-text-2);
+}
+
+.ds-input {
+  width: 100%;
+  min-height: var(--ds-touch);
+  padding: var(--ds-s-3);
+  border: 1px solid var(--ds-line-strong);
+  border-radius: var(--ds-r-sm);
+  background: var(--ds-surface-1);
+  color: var(--ds-text-1);
+  font-family: inherit;
+  font-size: var(--ds-f-base);
+}
+
+.ds-input:focus-visible {
+  outline: 2px solid var(--brand-accent);
+  outline-offset: 2px;
+  border-color: var(--ds-brand-500);
+}
+
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-s-2);
+  min-height: var(--ds-touch);
+  padding: var(--ds-s-3) var(--ds-s-4);
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-sm);
+  color: var(--ds-text-1);
+  font-family: inherit;
+  font-size: var(--ds-f-base);
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ds-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.ds-btn--primary {
+  background: var(--ds-grad-brand);
+  color: var(--ds-brand-ink);
+  border-color: rgba(242, 169, 59, .5);
+  box-shadow: 0 6px 18px rgba(226, 163, 58, .26);
+}
+
+.ds-btn--block { width: 100%; }
+.ds-btn--lg { min-height: 56px; font-size: var(--ds-f-md); }
+
+@media (min-width: 900px) {
+  .ds-auth { gap: var(--ds-s-8); }
+  .ds-auth__brand { display: block; width: min(420px, 38vw); }
+  .ds-auth__brand-logo {
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    display: block;
+    border-radius: var(--ds-r-lg);
+  }
+  .ds-auth__brand-title {
+    margin: var(--ds-s-4) 0 var(--ds-s-2);
+    font-size: var(--ds-f-xl);
+    font-weight: 600;
+    letter-spacing: .5px;
+    background: var(--ds-grad-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .ds-auth__brand-sub {
+    margin: 0 0 var(--ds-s-5);
+    color: var(--ds-text-2);
+    font-size: var(--ds-f-base);
+    line-height: 1.6;
+  }
+  .ds-auth__brand-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: var(--ds-s-3);
+  }
+  .ds-auth__brand-list li {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-s-3);
+    padding: var(--ds-s-3) var(--ds-s-4);
+    border: 1px solid var(--ds-line);
+    border-radius: var(--ds-r-md);
+    background: var(--ds-surface-1);
+    color: var(--ds-text-1);
+    font-size: var(--ds-f-base);
+    font-weight: 600;
+  }
+}

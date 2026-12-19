@@ -125,6 +125,10 @@
   //  - notify.js: hiển thị banner + âm báo + rung khi nhận `order:assigned`.
   //  - push.js  : đăng ký Web Push (Service Worker) cho thiết bị tài xế.
   function loadNotifyModules() {
+    // Trang login chưa có phiên tài xế: không đăng ký SW/push, tránh tốn
+    // main-thread và tránh reload vòng lặp khi chưa xác thực.
+    if (isLoginPage()) return;
+
     var v = window.APP_VERSION || '20261113a';
     var files = [
       '/js/driver/notify.js?v=' + encodeURIComponent(v),
