@@ -298,7 +298,8 @@ function buildPhase2kEventFromJob(job = {}) {
     occurredAt: job.occurred_at || null,
     businessDate: job.business_date || null,
     note: job.note || null,
-    title: readNotifyTitle()
+    title: readNotifyTitle(),
+    fallbackTransactionId: job.idempotency_key || null
   });
 }
 

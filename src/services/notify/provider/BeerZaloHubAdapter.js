@@ -267,7 +267,8 @@ class BeerZaloHubAdapter extends BaseNotificationProvider {
       phase2k_event_type: msg.phase2kEventType,
       occurred_at: msg.occurredAt,
       business_date: msg.businessDate,
-      note: msg.note
+      note: msg.note,
+      idempotency_key: msg.idempotencyKey || null
     });
     if (fromWiring) return fromWiring;
 

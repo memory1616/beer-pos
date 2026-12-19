@@ -386,6 +386,80 @@ describe('Phase2KWiring — suy ra loại event', () => {
 });
 
 // ═════════════════════════════════════════════════════════════════════════════
+// 5. REGRESSION 2026-12-19 — job SePay chuyển DƯ (applied=0, credit>0)
+//
+// Production job 130 của "Bia Bụi - Suối Đá": 180.000đ vào lúc khách đang
+// có số dư 0 → applied = 0, credit = 180.000. Không có bút toán PAYMENT,
+// nên fallback của DebtSepayService tạo job với transaction_id = NULL.
+// Adapter dựng event từ transaction_id → null → lỗi VĨNH VIỄN
+// "Không đủ dữ liệu để dựng sự kiện Phase 2K".
+// ═════════════════════════════════════════════════════════════════════════════
+describe('Phase2K — thanh toán SePay chuyển DƯ không có bút toán PAYMENT', () => {
+  test('job có idempotency_key ổn định vẫn dựng được event khi thiếu transaction_id', () => {
+    const custId = makeCustomer();
+
+    const event = Phase2KWiring.buildPhase2kEventFromJob({
+      customer_id: custId,
+      customer_name: 'Bia Bụi - Suối Đá',
+      transaction_id: null,
+      amount: 180000,
+      balance_before: 0,
+      balance_after: -180000,
+      transaction_type: 'PAYMENT',
+      source: 'SEPAY',
+      payment_method: 'sepay',
+      phase2k_event_type: 'PAYMENT_RECEIVED_SEPAY',
+      idempotency_key: 'payment:ts:1797676829697:cust:19:grp:4914292402801048552'
+    });
+
+    expect(event).toBeTruthy();
+    expect(event.eventType).toBe('PAYMENT_RECEIVED_SEPAY');
+    expect(event.transaction.transactionId).toBe('payment:ts:1797676829697:cust:19:grp:4914292402801048552');
+    expect(event.transaction.amount).toBe(180000);
+    expect(event.transaction.balanceAfter).toBe(-180000);
+  });
+
+  test('adapter cũng dựng được event từ dòng job khuyết transaction_id', () => {
+    const custId = makeCustomer();
+    const adapter = new BeerZaloHubAdapter({
+      client: { sendDebtEvent: jest.fn(), getConfig: () => ({}) }
+    });
+
+    const built = adapter.buildEventFromJob({
+      customerId: custId,
+      customerName: 'Bia Bụi - Suối Đá',
+      transactionId: null,
+      amount: 180000,
+      balanceBefore: 0,
+      balanceAfter: -180000,
+      transactionType: 'PAYMENT',
+      source: 'SEPAY',
+      paymentMethod: 'sepay',
+      phase2kEventType: 'PAYMENT_RECEIVED_SEPAY',
+      idempotencyKey: 'payment:ts:1797676829697:cust:19:grp:4914292402801048552'
+    });
+
+    expect(built).toBeTruthy();
+    expect(built.transaction.transactionId).toBe('payment:ts:1797676829697:cust:19:grp:4914292402801048552');
+  });
+
+  test('không có transaction_id và idempotency_key → vẫn từ chối dựng event', () => {
+    const custId = makeCustomer();
+
+    const event = Phase2KWiring.buildPhase2kEventFromJob({
+      customer_id: custId,
+      transaction_id: null,
+      amount: 180000,
+      transaction_type: 'PAYMENT',
+      phase2k_event_type: 'PAYMENT_RECEIVED_SEPAY',
+      idempotency_key: null
+    });
+
+    expect(event).toBeNull();
+  });
+});
+
+// ═════════════════════════════════════════════════════════════════════════════
 // 4. DEBT_ADJUSTED — số tiền THEO QUY ƯỚC HỢP ĐỒNG (có dấu)
 // ═════════════════════════════════════════════════════════════════════════════
 describe('Phase2KWiring — DEBT_ADJUSTED dùng số tiền có dấu', () => {

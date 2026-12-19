@@ -1303,7 +1303,13 @@ function processTransaction(txId, opts = {}) {
       balanceBefore,
       balanceAfter,
       source: 'SEPAY',
-      transactionId: paymentResult ? paymentResult.transactionId : null,
+      // ⚠️ Khi applied = 0 chỉ có bút toán CREDIT. Phải dùng id của chính
+      // bút toán đó làm danh tính sự kiện — nếu truyền null, Phase 2K không
+      // dựng được eventId → job lỗi vĩnh viễn (production 2026-12-19).
+      transactionId:
+        (paymentResult && paymentResult.transactionId) ||
+        (creditResult && creditResult.transactionId) ||
+        null,
     });
   }
 

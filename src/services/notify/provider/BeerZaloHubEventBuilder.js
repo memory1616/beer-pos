@@ -197,6 +197,28 @@ function buildEventId(eventType, transactionId) {
 }
 
 /**
+ * Khoá danh tính của một job khi bút toán không tồn tại.
+ *
+ * ⚠️ Trường hợp thật (2026-12-19): khách chuyển DƯ 180.000đ khi đang có số
+ * dư 0 → `applied = 0` → SePay không tạo bút toán PAYMENT → job fallback có
+ * `transaction_id = NULL`, nhưng `idempotency_key` đã là khoá ổn định của
+ * chính lần chuyển tiền đó (`payment:ts:<timestamp>:cust:<id>:grp:<group>`).
+ * Dùng nó làm transactionId giúp event có eventId DETERMINISTIC; không bịa
+ * Transaction ID và không vứt sự kiện vào lỗi VĨNH VIỄN.
+ *
+ * @param {string} transactionId - transaction_id của job (có thể rỗng)
+ * @param {string} [fallbackId] - idempotency_key của job
+ * @returns {string} khoá hợp lệ để dựng eventId
+ */
+function resolveTransactionId(transactionId, fallbackId) {
+  const direct = String(transactionId ?? '').trim();
+  if (direct) return direct;
+
+  const fallback = String(fallbackId ?? '').trim();
+  return fallback;
+}
+
+/**
  * Dựng event Phase 2K từ dữ liệu bút toán của BeerPOS.
  *
  * @param {object} params
@@ -235,7 +257,8 @@ function buildEvent({
   referenceType = null,
   note = null,
   paymentMethod = null,
-  title = null
+  title = null,
+  fallbackTransactionId = null
 } = {}) {
   if (!Object.values(EVENT_TYPES).includes(eventType)) return null;
   // KEG_LOST không phải sự kiện công nợ — bắt buộc dựng bằng buildKegLostEvent().
@@ -244,7 +267,11 @@ function buildEvent({
   const custId = String(customerId ?? '').trim();
   if (!custId) return null;
 
-  const txId = String(transactionId ?? '').trim();
+  const rawTxId = resolveTransactionId(
+    transactionId,
+    fallbackTransactionId
+  );
+  const txId = rawTxId.trim();
   if (!txId) return null;
 
   const value = roundMoney(amount);

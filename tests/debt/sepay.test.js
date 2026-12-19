@@ -499,6 +499,51 @@ describe('Phân bổ FIFO vào order_debts', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
+// REGRESSION 2026-12-19 — SePay chuyển DƯ khi khách đang có số dư 0
+// ═══════════════════════════════════════════════════════════════════════════
+describe('SePay fallback notification khi applied = 0', () => {
+  test('dùng id bút toán CREDIT làm transactionId cho thông báo', () => {
+    const c = makeCustomer('Overpay');
+    const notifySpy = jest
+      .spyOn(require('../../src/services/debt/DebtNotifyService'), 'notifyPaymentAsync')
+      .mockImplementation(() => Promise.resolve({ success: true }));
+
+    try {
+      const stored = DebtSepayService.storeTransaction(
+        makePayload({
+          id: `ZZSEP_OVERPAY_${Date.now()}`,
+          transferAmount: 180000,
+          content: `THANH TOAN ${c.code}`
+        })
+      );
+      expect(stored.success).toBe(true);
+
+      const res = DebtSepayService.processTransaction(stored.transactionId, {
+        force: true,
+        user: { username: 'admin' }
+      });
+      expect(res.success).toBe(true);
+      expect(res.applied).toBe(0);
+      expect(res.credit).toBe(180000);
+
+      const creditTx = db
+        .prepare(
+          `SELECT id FROM debt_transactions
+            WHERE customer_id = ? AND transaction_type = 'CREDIT'
+            ORDER BY id DESC LIMIT 1`
+        )
+        .get(c.id);
+      expect(creditTx).toBeTruthy();
+      expect(notifySpy).toHaveBeenCalledTimes(1);
+      expect(notifySpy.mock.calls[0][0].transactionId).toBe(creditTx.id);
+      expect(notifySpy.mock.calls[0][0].credit).toBe(180000);
+    } finally {
+      notifySpy.mockRestore();
+    }
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
 // Xử lý thủ công
 // ═══════════════════════════════════════════════════════════════════════════
 describe('Xử lý thủ công giao dịch chờ', () => {
