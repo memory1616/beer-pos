@@ -2948,8 +2948,9 @@
                 </div>
                 <div class="cd-hero-actions">
                   <button onclick="callCustomer()" class="cd-hero-btn cd-hero-btn-call" id="btnCall" title="Gọi điện"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg></button>
-                  <button onclick="openZalo()" class="cd-hero-btn cd-hero-btn-zalo" id="btnZalo" title="Zalo"><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg></button>
-                  <button onclick="editCustomerInfo()" class="cd-hero-btn cd-hero-btn-edit" title="Sửa"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></button>
+              <button onclick="openZalo()" class="cd-hero-btn cd-hero-btn-zalo" id="btnZalo" title="Zalo"><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg></button>
+              <button type="button" onclick="shareLocationZalo()" class="cd-hero-btn cd-hero-btn-zalo" id="btnShareLocation" title="Gửi vị trí Zalo"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></button>
+              <button onclick="editCustomerInfo()" class="cd-hero-btn cd-hero-btn-edit" title="Sửa"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></button>
                 </div>
               </div>
               <div class="cd-hero-badges" id="heroBadges"></div>
@@ -3209,6 +3210,37 @@
     function openZalo() {
       const phone = customerData && customerData.phone ? customerData.phone.replace(/\D/g, '') : '';
       if (phone) window.location.href = 'https://zalo.me/' + phone;
+    }
+
+    async function shareLocationZalo() {
+      const lat = customerData && customerData.lat != null ? Number(customerData.lat) : NaN;
+      const lng = customerData && customerData.lng != null ? Number(customerData.lng) : NaN;
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+        if (typeof showToast === 'function') showToast('Khách chưa có vị trí hợp lệ', 'warning');
+        return;
+      }
+
+      const btn = document.getElementById('btnShareLocation');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await fetch('/api/customers/' + customerId + '/share-location-zalo', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'content-type': 'application/json' },
+          body: '{}'
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.success) {
+          const msg = data.error || 'Không gửi được vị trí qua Zalo';
+          if (typeof showToast === 'function') showToast(msg, 'error');
+          return;
+        }
+        if (typeof showToast === 'function') showToast('Đã đưa yêu cầu gửi vị trí vào hàng đợi Zalo', 'success');
+      } catch (_) {
+        if (typeof showToast === 'function') showToast('Không gửi được vị trí qua Zalo', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
 
     // ── Copy Mã khách hàng ─────────────────────────────────────
