@@ -4,10 +4,10 @@ const logger = require('../../src/utils/logger');
 const NotificationJobService = require('../../src/services/notify/NotificationJobService');
 const LocationShare = require('../../src/services/notify/CustomerLocationShareService');
 const { PLATFORMS } = require('../../src/services/debt/constants');
+const { requireApiAdmin } = require('../../middleware/api-gate');
+const ProviderFactory = require('../../src/services/notify/provider');
 
 const router = express.Router();
-
-const PROVIDER_BEER_ZALO_HUB = 'beer_zalo_hub';
 
 function findCustomerGroupForLocation(customerId) {
   const rows = db
@@ -23,7 +23,7 @@ function findCustomerGroupForLocation(customerId) {
   return rows[0];
 }
 
-router.post('/:id/share-location-zalo', (req, res) => {
+router.post('/:id/share-location-zalo', requireApiAdmin, (req, res) => {
   const customerId = Number.parseInt(req.params.id, 10);
   if (!Number.isFinite(customerId) || customerId <= 0) {
     return res.status(400).json({ success: false, error: 'ID không hợp lệ', code: 'INVALID_ID' });
@@ -65,7 +65,7 @@ router.post('/:id/share-location-zalo', (req, res) => {
     customerName: customer.name,
     transactionId: shareId,
     eventType: NotificationJobService.JOB_EVENT_TYPES.LOCATION_SHARE,
-    provider: PROVIDER_BEER_ZALO_HUB,
+    provider: ProviderFactory.getProviderName(),
     content,
     source: 'CUSTOMER_LOCATION_SHARE'
   });
