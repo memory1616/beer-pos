@@ -113,6 +113,10 @@ router.get('/', (req, res) => {
   }
 });
 
+// POST /api/customers/:id/share-location-zalo — gửi link vị trí tới nhóm Zalo của khách.
+// Đặt TRƯỚC /:id để route tham số không nuốt path.
+router.use('/:id/share-location-zalo', require('./customerLocationShare'));
+
 // GET /api/customer-alerts - Khách dưới mức kỳ vọng bình/tháng
 // (đặt TRƯỚC /:id để không bị shadow bởi route tham số)
 router.get('/alerts', (req, res) => {
