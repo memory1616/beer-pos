@@ -267,7 +267,7 @@ describe('Gạch nợ đúng hóa đơn HD<id>', () => {
     expect(secondOd.status).toBe('partial');
   });
 
-  test('trả dư hóa đơn chỉ định → phần thừa phân bổ FIFO', () => {
+  test('trả dư hóa đơn chỉ định → phần thừa phân bổ FIFO (tổng gạch ≤ số tiền chuyển)', () => {
     const cust = makeCustomer('INV_OVER');
     const first = makeInvoiceDebt(cust.id, 100000);
     const second = makeInvoiceDebt(cust.id, 200000);
@@ -276,14 +276,14 @@ describe('Gạch nợ đúng hóa đơn HD<id>', () => {
     );
     const processed = DebtSepayService.processTransaction(stored.transactionId, { force: true });
     expect(processed.success).toBe(true);
-    expect(processed.applied).toBe(300000);
+    expect(processed.applied).toBe(250000);
     expect(processed.credit).toBe(0);
     const firstOd = db.prepare('SELECT paid_amount, status FROM order_debts WHERE sale_id = ?').get(first.saleId);
     const secondOd = db.prepare('SELECT paid_amount, status FROM order_debts WHERE sale_id = ?').get(second.saleId);
     expect(secondOd.paid_amount).toBe(200000);
     expect(secondOd.status).toBe('paid');
-    expect(firstOd.paid_amount).toBe(100000);
-    expect(firstOd.status).toBe('paid');
+    expect(firstOd.paid_amount).toBe(50000);
+    expect(firstOd.status).toBe('partial');
   });
 });
 ```
