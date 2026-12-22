@@ -133,12 +133,18 @@
   var MAX_SEEN_DELIVERIES = 300;
   var missedCheckInFlight = false;
 
+  function getSeenKey() {
+    var u = (window.DRV_USER && window.DRV_USER.username) || 'anonymous';
+    return SEEN_DELIVERIES_KEY + ':' + u;
+  }
+
   async function checkMissedOrders() {
     if (missedCheckInFlight || isLoginPage() || !getToken()) return;
     missedCheckInFlight = true;
     try {
+      var seenKey = getSeenKey();
       var raw = null;
-      try { raw = localStorage.getItem(SEEN_DELIVERIES_KEY); } catch (_) {}
+      try { raw = localStorage.getItem(seenKey); } catch (_) {}
       var seen = new Set();
       var hasSeen = raw !== null;
       if (hasSeen) {
@@ -149,15 +155,18 @@
       }
 
       var data = await api('/api/driver/deliveries');
-      var pending = ((data && data.deliveries) || []).filter(function (r) {
-        return r.status === 'PENDING' && r.sale_id != null;
+      // /api/driver/deliveries trả `delivery_status` (từ delivery_records),
+      // không phải `status`. Row chưa có delivery_records → null = chờ giao.
+      var openOrders = ((data && data.deliveries) || []).filter(function (r) {
+        var st = r.delivery_status;
+        return r.sale_id != null && (st === 'PENDING' || st === 'IN_PROGRESS' || st == null);
       });
 
       if (!hasSeen) {
-        pending.forEach(function (r) { seen.add(Number(r.sale_id)); });
+        openOrders.forEach(function (r) { seen.add(Number(r.sale_id)); });
         try {
           localStorage.setItem(
-            SEEN_DELIVERIES_KEY,
+            seenKey,
             JSON.stringify(Array.from(seen).slice(-MAX_SEEN_DELIVERIES))
           );
         } catch (_) {}
@@ -165,16 +174,19 @@
       }
 
       var unseen = [];
-      pending.forEach(function (r) {
+      openOrders.forEach(function (r) {
         var id = Number(r.sale_id);
-        if (!seen.has(id)) unseen.push({ id: id, row: r });
+        // Chỉ báo đơn ở trạng thái CHỜ GIAO (PENDING / chưa có phiếu).
+        // Đơn IN_PROGRESS đã thấy trước đó không bị báo lại.
+        if (!seen.has(id) && (r.delivery_status === 'PENDING' || r.delivery_status == null)) {
+          unseen.push({ id: id, row: r });
+        }
+        seen.add(id);
       });
 
-      // Cập nhật tập đã thấy trước khi phát event để tránh phát trùng.
-      unseen.forEach(function (item) { seen.add(item.id); });
       try {
         localStorage.setItem(
-          SEEN_DELIVERIES_KEY,
+          seenKey,
           JSON.stringify(Array.from(seen).slice(-MAX_SEEN_DELIVERIES))
         );
       } catch (_) {}
@@ -209,21 +221,32 @@
       '/js/driver/notify.js?v=' + encodeURIComponent(v),
       '/js/driver/push.js?v=' + encodeURIComponent(v)
     ];
+    var pushScript = null;
     files.forEach(function (src) {
       if (document.querySelector('script[src="' + src + '"]')) return;
       var s = document.createElement('script');
       s.src = src;
       s.defer = true;
+      if (src.indexOf('/push.js?') === 0) pushScript = s;
       document.head.appendChild(s);
     });
 
-    // Đồng bộ subscription hiện có (nếu đã granted) + kiểm tra đơn bỏ lỡ.
-    setTimeout(function () {
+    // Đồng bộ subscription ngay khi push.js nạp xong (không dùng hằng số 800ms
+    // dễ bị race trên mạng chậm).
+    function runPushSync() {
       if (window.DrvPush && window.DrvPush.autoEnableIfGranted) {
         window.DrvPush.autoEnableIfGranted();
       }
-      checkMissedOrders();
-    }, 800);
+    }
+    if (pushScript) {
+      pushScript.addEventListener('load', runPushSync);
+      pushScript.addEventListener('error', function () {
+        console.warn('[DRIVER] Không nạp được push.js');
+      });
+    } else {
+      runPushSync();
+    }
+    checkMissedOrders();
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) checkMissedOrders();
     });
@@ -704,6 +727,7 @@
   async function logout() {
     try { await fetch('/auth/driver/logout', { method: 'POST', credentials: 'include' }); } catch (_) {}
     setToken(null);
+    window.DRV_USER = null;
     redirectToLogin();
   }
 

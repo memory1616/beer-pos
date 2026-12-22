@@ -665,4 +665,13 @@ describe('Client — đơn bỏ lỡ khi mở lại app', () => {
     expect(src).toContain('driver:order-assigned');
     expect(src).toContain('visibilitychange');
   });
+
+  test('đọc đúng field delivery_status từ /api/driver/deliveries và seed theo username', () => {
+    const idx = src.indexOf('async function checkMissedOrders');
+    const body = src.slice(idx, idx + 1200);
+    expect(body).toContain('delivery_status');
+    expect(body).toContain('getSeenKey()');
+    expect(src).toContain("var SEEN_DELIVERIES_KEY = 'drv_seen_delivery_ids'");
+    expect(src).toContain('window.DRV_USER');
+  });
 });

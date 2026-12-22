@@ -17,7 +17,7 @@
 (function () {
   'use strict';
 
-  var SW_URL = '/sw.v2.js?v=' + encodeURIComponent(window.APP_VERSION || '38');
+  var SW_URL = '/sw.v2.js?v=' + encodeURIComponent(window.SW_VERSION || window.APP_VERSION || '38');
   var VAPID_URL = '/api/push/vapid-key';
   var STATUS_URL = '/api/push/status';
   var SUBSCRIBE_URL = '/api/push/subscribe';
