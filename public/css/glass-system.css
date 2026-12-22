@@ -10,10 +10,10 @@
  */
 :root {
   --glass-version: "2.0.0";
-  --glass-blur-ambient: 20px;
-  --glass-blur-soft: 12px;
-  --glass-tint-g1: 0.78;
-  --glass-tint-g2: 0.78;
+  --glass-blur-ambient: 24px;
+  --glass-blur-soft: 14px;
+  --glass-tint-g1: 0.72;
+  --glass-tint-g2: 0.72;
   --glass-tint-g3: var(--glass-tint-g3-value, 1);
   --glass-radius: var(--radius-xl);
   --glass-border: var(--border-strong);
@@ -56,12 +56,22 @@
   }
 }
 
-/* Nền có gradient xanh trắng nhẹ, vẫn đi qua token ngữ nghĩa. */
+/* Nền có gradient xanh trắng nhẹ, vẫn đi qua token ngữ nghĩa.
+   body.glass-page cần thắng rule `body { background: var(--bg) }` trong unified.css. */
+body.glass-page,
 .glass-page {
   min-height: 100dvh;
   background:
     radial-gradient(circle at 8% -6%, var(--info-dim), transparent 46%),
     radial-gradient(circle at 92% 6%, var(--accent-dim), transparent 42%),
+    var(--glass-bg-page);
+}
+
+body.glass-page[data-theme="light"],
+.glass-page[data-theme="light"] {
+  background:
+    radial-gradient(circle at 8% -6%, var(--brand-primary), transparent 30%),
+    radial-gradient(circle at 92% 6%, var(--accent), transparent 28%),
     var(--glass-bg-page);
 }
 
@@ -125,13 +135,27 @@
 
 /* Đợt hoàn tất route hạn chế: map class DS2 vào markup có sẵn, không đổi layout/JS.
    G1 cho modal, G2 cho KPI/thẻ, G3 cho bảng dữ liệu. */
+body.glass-page.login-page,
+body.glass-page.po-page,
+body.glass-page.dl-page,
+body.glass-page.rg-page,
 .glass-page.login-page,
 .glass-page.po-page,
 .glass-page.dl-page,
 .glass-page.rg-page {
   background:
-    radial-gradient(circle at 10% -8%, var(--info-dim), transparent 46%),
-    radial-gradient(circle at 90% 8%, var(--accent-dim), transparent 42%),
+    radial-gradient(circle at 8% -6%, var(--info-dim), transparent 46%),
+    radial-gradient(circle at 92% 6%, var(--accent-dim), transparent 42%),
+    var(--glass-bg-page);
+}
+
+body.glass-page.login-page[data-theme="light"],
+body.glass-page.po-page[data-theme="light"],
+body.glass-page.dl-page[data-theme="light"],
+body.glass-page.rg-page[data-theme="light"] {
+  background:
+    radial-gradient(circle at 10% -8%, var(--brand-primary), transparent 30%),
+    radial-gradient(circle at 90% 8%, var(--accent), transparent 28%),
     var(--glass-bg-page);
 }
 
@@ -143,6 +167,14 @@
   background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g1) * 100%), transparent);
   -webkit-backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
   backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+  box-shadow: var(--glass-shadow-lifted), inset 0 1px 0 var(--glass-highlight-soft);
+}
+
+[data-theme="light"] .login-card.glass-modal,
+[data-theme="light"] .inst-card.glass-modal,
+[data-theme="light"] .pos-modal-sheet.glass-modal {
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g1) * 100%), transparent);
+  border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow-lifted), inset 0 1px 0 var(--glass-highlight-soft);
 }
 
@@ -436,7 +468,15 @@
   .ds-dl__mapsection.glass-card,
   .ds-dl__statssection.glass-card,
   .dl-modal-box.glass-modal,
-  .glass-page .stat-box {
+  .glass-page.login-page,
+  .glass-page.po-page,
+  .glass-page.dl-page,
+  .glass-page.rg-page,
+  body.glass-page[data-theme="light"],
+  body.glass-page.login-page[data-theme="light"],
+  body.glass-page.po-page[data-theme="light"],
+  body.glass-page.dl-page[data-theme="light"],
+  body.glass-page.rg-page[data-theme="light"] {
     background: var(--bg-card);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
