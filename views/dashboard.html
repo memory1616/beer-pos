@@ -1019,21 +1019,21 @@
 
             <h2 class="dsh-section-title">Hôm nay</h2>
             <div class="kpi-grid kpi-grid--today mb-3">
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Doanh thu</div>
                 <div class="kpi-card-value green" id="todayRevenue">—</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Bán ra</div>
                 <div class="kpi-card-value" id="todayUnits">0</div>
               </div>
             </div>
             <div class="kpi-grid mb-4">
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận</div>
                 <div class="kpi-card-value green" id="todayProfit">—</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-down"></use></svg> Chi phí</div>
                 <div class="kpi-card-value red" id="todayExpense">—</div>
               </div>
@@ -1041,19 +1041,19 @@
 
             <h2 class="dsh-section-title">Trong tháng</h2>
             <div class="kpi-grid mb-3" id="dshMonthGrid">
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Doanh thu</div>
                 <div class="kpi-card-value green" id="monthRevenue">—</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Sản lượng</div>
                 <div class="kpi-card-value" id="monthUnits">—</div>
               </div>
-              <div class="kpi-card" style="cursor:pointer" onclick="location.href='/report'" title="Xem chi tiết lợi nhuận tháng">
+              <div class="kpi-card glass-surface glass-surface--soft" style="cursor:pointer" onclick="location.href='/report'" title="Xem chi tiết lợi nhuận tháng">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận tháng</div>
                 <div class="kpi-card-value green" id="monthProfit">—</div>
               </div>
-              <div class="kpi-card" style="cursor:pointer" onclick="location.href='/expenses'" title="Xem chi phí tháng">
+              <div class="kpi-card glass-surface glass-surface--soft" style="cursor:pointer" onclick="location.href='/expenses'" title="Xem chi phí tháng">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-down"></use></svg> Chi phí tháng</div>
                 <div class="kpi-card-value red" id="monthExpense">—</div>
               </div>
@@ -1061,19 +1061,19 @@
 
             <h2 class="dsh-section-title">Vận hành</h2>
             <div class="kpi-grid mb-4" id="dshOpsGrid">
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-receipt"></use></svg> Đơn hàng</div>
                 <div class="kpi-card-value" id="todayOrders">—</div>
               </div>
-              <div class="kpi-card" style="cursor:pointer" onclick="location.href='/debts'" title="Mở sổ công nợ">
+              <div class="kpi-card glass-surface glass-surface--soft" style="cursor:pointer" onclick="location.href='/debts'" title="Mở sổ công nợ">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-ledger"></use></svg> Công nợ</div>
                 <div class="kpi-card-value" id="dashTotalDebt">—</div>
               </div>
-              <div class="kpi-card" style="cursor:pointer" onclick="location.href='/debts'" title="Khách đang có số dư nợ">
+              <div class="kpi-card glass-surface glass-surface--soft" style="cursor:pointer" onclick="location.href='/debts'" title="Khách đang có số dư nợ">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg> Khách đang nợ</div>
                 <div class="kpi-card-value" id="dashDebtCustomers">—</div>
               </div>
-              <div class="kpi-card" style="cursor:pointer" onclick="location.href='/stock'" title="Hàng dưới ngưỡng tồn">
+              <div class="kpi-card glass-surface glass-surface--soft" style="cursor:pointer" onclick="location.href='/stock'" title="Hàng dưới ngưỡng tồn">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Sắp hết hàng</div>
                 <div class="kpi-card-value" id="dashLowStock">—</div>
               </div>
@@ -1081,7 +1081,7 @@
 
             <!-- CÀI ĐẶT HỆ THỐNG — Hub gom các trang cấu hình
                  Thứ tự: theo mức độ dùng hằng ngày (nghiệp vụ chính trước) -->
-            <div class="dsh-settings-hub" id="dshSettingsHub">
+            <div class="dsh-settings-hub glass-surface" id="dshSettingsHub">
               <div class="dsh-settings-hub-header">
                 <div class="dsh-settings-hub-icon"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></div>
                 <div class="dsh-hub-header-text">
@@ -1192,22 +1192,22 @@
             <!-- PROMOTION WIDGETS -->
             <div class="section-title mb-2 mt-2" id="promoSectionLabel" style="display:none;"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Khuyến mãi</div>
             <div id="promoWidgets" class="grid grid-cols-2 gap-3 mb-4" style="display:none;">
-              <div class="kpi-card" style="--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);" title="Quán mới trong tháng mở quán đang được ưu đãi">
+              <div class="kpi-card glass-surface glass-surface--soft" style="--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);" title="Quán mới trong tháng mở quán đang được ưu đãi">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg> Quán mới</div>
                 <div class="kpi-card-value" id="promoNewShopCount" style="font-size:22px;color:var(--warning);">—</div>
                 <div class="text-xs mt-1" style="color:var(--text-muted);">đang ưu đãi</div>
               </div>
-              <div class="kpi-card" style="--card-accent:var(--green);--card-accent-dim:var(--green-dim);" title="Tổng lít tặng trong tháng">
+              <div class="kpi-card glass-surface glass-surface--soft" style="--card-accent:var(--green);--card-accent-dim:var(--green-dim);" title="Tổng lít tặng trong tháng">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-gift"></use></svg> Lít tặng tháng</div>
                 <div class="kpi-card-value green" id="promoFreeLitersMonth" style="font-size:22px;">—</div>
                 <div class="text-xs mt-1" style="color:var(--text-muted);">lít</div>
               </div>
-              <div class="kpi-card" style="--card-accent:var(--primary);--card-accent-dim:var(--primary-dim);" title="Khách gần đạt thưởng tháng">
+              <div class="kpi-card glass-surface glass-surface--soft" style="--card-accent:var(--primary);--card-accent-dim:var(--primary-dim);" title="Khách gần đạt thưởng tháng">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Gần thưởng</div>
                 <div class="kpi-card-value" id="promoNearTierCount" style="font-size:22px;color:var(--primary);">—</div>
                 <div class="text-xs mt-1" style="color:var(--text-muted);">khách</div>
               </div>
-              <div class="kpi-card" style="--card-accent:var(--red);--card-accent-dim:var(--red-dim);" title="Chi phí khuyến mãi tháng">
+              <div class="kpi-card glass-surface glass-surface--soft" style="--card-accent:var(--red);--card-accent-dim:var(--red-dim);" title="Chi phí khuyến mãi tháng">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-down"></use></svg> Chi phí KM</div>
                 <div class="kpi-card-value red" id="promoCostMonth" style="font-size:22px;">—</div>
                 <div class="text-xs mt-1" style="color:var(--text-muted);">tháng này</div>
@@ -1221,19 +1221,19 @@
               <div class="text-4xl font-extrabold" style="letter-spacing:-0.02em;color:var(--text-main);" id="kegTotal">0</div>
             </div>
             <div id="kegBreakdown" class="grid grid-cols-2 gap-3 mb-4">
-              <div class="kpi-card" style="cursor:pointer;--card-accent:var(--green);--card-accent-dim:var(--green-dim);" onclick="location.href='/kegs'" title="Xem kho vỏ">
+              <div class="kpi-card glass-surface glass-surface--soft" style="cursor:pointer;--card-accent:var(--green);--card-accent-dim:var(--green-dim);" onclick="location.href='/kegs'" title="Xem kho vỏ">
                 <div class="kpi-card-value green" id="kegInventory" style="font-size:22px;">0</div>
                 <div class="text-sm font-semibold mt-1" style="color:var(--text-secondary);">Kho</div>
               </div>
-              <div class="kpi-card" style="cursor:pointer;--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);" onclick="location.href='/customers'" title="Xem khách giữ vỏ">
+              <div class="kpi-card glass-surface glass-surface--soft" style="cursor:pointer;--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);" onclick="location.href='/customers'" title="Xem khách giữ vỏ">
                 <div class="kpi-card-value" style="font-size:22px;color:var(--warning);" id="kegCustomerHolding">0</div>
                 <div class="text-sm font-semibold mt-1" style="color:var(--text-secondary);">Khách</div>
               </div>
-              <div class="kpi-card" style="cursor:pointer;" onclick="location.href='/walkin-kegs'" title="Vỏ rỗng đã thu về, chờ nạp lại. Có thể ÂM = đang tạm ứng vỏ trước nhà máy">
+              <div class="kpi-card glass-surface glass-surface--soft" style="cursor:pointer;" onclick="location.href='/walkin-kegs'" title="Vỏ rỗng đã thu về, chờ nạp lại. Có thể ÂM = đang tạm ứng vỏ trước nhà máy">
                 <div class="kpi-card-value" style="font-size:22px;" id="kegEmptyCollected">0</div>
                 <div class="text-sm font-semibold mt-1" style="color:var(--text-secondary);">Rỗng</div>
               </div>
-              <button type="button" class="kpi-card" id="kegLostCard" aria-label="Xem khách thất lạc vỏ" style="--card-accent:var(--red);--card-accent-dim:var(--red-dim);" title="Vỏ thất lạc theo lần kiểm đếm mới nhất của từng khách, sau điều chỉnh. Không cộng các lần trước.">
+              <button type="button" class="kpi-card glass-surface glass-surface--soft" id="kegLostCard" aria-label="Xem khách thất lạc vỏ" style="--card-accent:var(--red);--card-accent-dim:var(--red-dim);" title="Vỏ thất lạc theo lần kiểm đếm mới nhất của từng khách, sau điều chỉnh. Không cộng các lần trước.">
                 <div class="kpi-card-value" style="font-size:22px;color:var(--red);" id="kegLost">0</div>
                 <div class="text-sm font-semibold mt-1" style="color:var(--text-secondary);">Thất lạc</div>
               </button>
@@ -1241,7 +1241,7 @@
 
             <!-- Hàng sắp hết -->
             <div id="lowStockSection" class="hidden mb-4">
-              <div class="kpi-card" style="border-color:var(--red);background:var(--red-dim);">
+              <div class="kpi-card glass-surface glass-surface--soft" style="border-color:var(--red);background:var(--red-dim);">
                 <div class="kpi-card-label text-danger"><svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg> Hàng sắp hết</div>
                 <div id="lowStockList" class="space-y-0 mt-2"></div>
               </div>
@@ -1261,7 +1261,7 @@
             <!-- BÁO CÁO VỎ THU - TIỀN MẶT THU CỦA TỪNG TÀI XẾ -->
             <div class="mb-4">
               <div class="section-title">Báo cáo vỏ thu - tiền mặt thu - hàng cần giao của từng tài xế</div>
-              <div class="card">
+              <div class="card glass-surface--solid">
                 <div class="flex items-center justify-between gap-2 mb-3" style="flex-wrap:wrap;">
                   <input type="date" id="driverReportDate" aria-label="Ngày báo cáo tài xế"
                          class="text-sm"
@@ -1271,15 +1271,15 @@
 
                 <!-- Tổng khoản thu -->
                 <div class="grid grid-cols-3 gap-3 mb-3">
-                  <div class="kpi-card" style="--card-accent:var(--green);--card-accent-dim:var(--green-dim);">
+                  <div class="kpi-card glass-surface glass-surface--soft" style="--card-accent:var(--green);--card-accent-dim:var(--green-dim);">
                     <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-cup"></use></svg> Vỏ thu</div>
                     <div class="kpi-card-value green" id="driverReportTotalKegs" style="font-size:20px;">0</div>
                   </div>
-                  <button type="button" class="kpi-card" id="driverReportCashCard" aria-label="Xem khách đã nộp tiền mặt" style="--card-accent:var(--primary);--card-accent-dim:var(--primary-dim);">
+                  <button type="button" class="kpi-card glass-surface glass-surface--soft" id="driverReportCashCard" aria-label="Xem khách đã nộp tiền mặt" style="--card-accent:var(--primary);--card-accent-dim:var(--primary-dim);">
                     <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Tiền mặt thu</div>
                     <div class="kpi-card-value" id="driverReportTotalCash" style="font-size:20px;">0</div>
                   </button>
-                  <div class="kpi-card" style="--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);">
+                  <div class="kpi-card glass-surface glass-surface--soft" style="--card-accent:var(--warning);--card-accent-dim:var(--warning-dim);">
                     <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Lít cần giao</div>
                     <div class="kpi-card-value" id="driverReportTotalLiters" style="font-size:20px;">0</div>
                   </div>
@@ -1287,7 +1287,7 @@
 
                 <!-- Bảng chi tiết từng tài xế -->
                 <div style="overflow-x:auto;">
-                  <table class="table" id="driverReportTable">
+                  <table class="table glass-data-table" id="driverReportTable">
                     <thead>
                       <tr>
                         <th style="text-align:left;">Tài xế</th>

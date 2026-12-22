@@ -127,6 +127,26 @@
   }
 }
 
+/* Wave 2: dashboard có rule nền riêng ở inline <style>; ưu tiên lớp glass
+   ở layer cuối mà không sửa JS hay logic render. */
+.kpi-card.glass-surface--soft,
+.dsh-settings-hub.glass-surface,
+.card.glass-surface--solid {
+  background-color: var(--bg-card);
+}
+
+.kpi-card.glass-surface--soft {
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g2) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
+  backdrop-filter: blur(var(--glass-blur-soft));
+}
+
+.dsh-settings-hub.glass-surface {
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g1) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+}
+
 /* Tuân thủ cài đặt hệ điều hành: bỏ blur và gradient, giữ nền đặc. */
 @media (prefers-reduced-transparency: reduce) {
   .glass-surface,
