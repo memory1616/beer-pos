@@ -263,6 +263,30 @@ function extractDebtCode(payload) {
   return '';
 }
 
+/**
+ * Trích ID hóa đơn dạng `HD<id>` từ nội dung giao dịch Sepay.
+ * `HD` phải đứng riêng (không dính vào từ khác) và id là số nguyên dương.
+ */
+function extractInvoiceSaleId(payload) {
+  const candidates = [
+    payload && payload.code,
+    payload && payload.content,
+    payload && payload.transaction_content,
+    payload && payload.description,
+  ];
+
+  for (const c of candidates) {
+    if (!c) continue;
+    const normalized = normalizeWithSeparators(c);
+    const match = normalized.match(/(?:^|[^A-Z0-9])HD([1-9][0-9]*)(?![0-9])/);
+    if (match) {
+      const saleId = Number(match[1]);
+      if (Number.isSafeInteger(saleId) && saleId > 0) return saleId;
+    }
+  }
+  return null;
+}
+
 /** Tìm khách hàng theo mã `debt_code` (không phân biệt hoa/thường). */
 function findCustomerByDebtCode(code) {
   const norm = normalizeCode(code);
@@ -930,6 +954,7 @@ function storeTransaction(payload) {
     }
 
     const debtCode = extractDebtCode(payload);
+    const invoiceSaleId = extractInvoiceSaleId(payload);
     // Gạch nợ thông minh: trích số TK + tên người gửi ngay khi lưu để
     // hệ thống có thể nhận diện khách NGAY CẢ KHI không có mã QR.
     const senderAccount = extractSenderAccount(payload);
@@ -940,8 +965,8 @@ function storeTransaction(payload) {
         `INSERT INTO sepay_transactions
            (sepay_id, gateway, account_number, sub_account, code, content, description,
             transfer_type, transfer_amount, accumulated, reference_code, transaction_date,
-            debt_code, status, raw_payload, sender_account, sender_name)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            debt_code, invoice_sale_id, status, raw_payload, sender_account, sender_name)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         sepayId,
@@ -957,6 +982,7 @@ function storeTransaction(payload) {
         payload.reference_code || payload.referenceCode || null,
         payload.transaction_date || payload.transactionDate || null,
         debtCode || null,
+        invoiceSaleId,
         TX_STATUS.PENDING,
         JSON.stringify(payload),
         senderAccount || null,
@@ -2168,6 +2194,7 @@ module.exports = {
   normalizeWithSeparators,
   matchDebtCodeIn,
   extractDebtCode,
+  extractInvoiceSaleId,
   repairDebtCodes,
   findCustomerByDebtCode,
   generateDebtCode,

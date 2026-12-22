@@ -146,6 +146,24 @@ describe('Migration 067 — schema gạch nợ thông minh', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 // Trích xuất thông tin người gửi
 // ═══════════════════════════════════════════════════════════════════════════
+describe('Trích mã hóa đơn HD<id> từ nội dung Sepay', () => {
+  test('nhận HD123 ngay cả khi viết thường và có mã KH ở cuối', () => {
+    expect(DebtSepayService.extractInvoiceSaleId({ content: 'SEVQR Thanh toan HD123 KH0007' })).toBe(123);
+  });
+
+  test('không nhận HD nằm dính trong từ khác', () => {
+    expect(DebtSepayService.extractInvoiceSaleId({ content: 'ABCD123 KH0007' })).toBeNull();
+  });
+
+  test('lưu invoice_sale_id khi storeTransaction', () => {
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: 'SEVQR Thanh toan HD456 KH0007' })
+    );
+    const row = db.prepare('SELECT invoice_sale_id FROM sepay_transactions WHERE id = ?').get(stored.transactionId);
+    expect(row.invoice_sale_id).toBe(456);
+  });
+});
+
 describe('Trích số tài khoản & tên người gửi', () => {
   const REAL = 'NHAN TU 1988888779779 TRACE 104688 ND BUI TRUONG VAN chuyen tien';
 
