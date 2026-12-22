@@ -634,3 +634,21 @@ describe('Backend — điều kiện báo đơn', () => {
     expect(src).toContain('Promise.race');
   });
 });
+
+describe('PushService — ưu tiên & dọn subscription chết', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(
+    require('path').join(__dirname, '..', 'src', 'services', 'PushService.js'), 'utf8'
+  );
+
+  test('sendNotification dùng TTL 1 ngày và Urgency high', () => {
+    const idx = src.indexOf('function sendToSubscription');
+    const body = src.slice(idx, idx + 600);
+    expect(body).toContain('TTL: 86400');
+    expect(body).toContain("Urgency: 'high'");
+  });
+
+  test('HTTP 401/403 cũng đánh dấu subscription chết', () => {
+    expect(src).toMatch(/status === 401 \|\| status === 403 \|\| status === 404 \|\| status === 410/);
+  });
+});
