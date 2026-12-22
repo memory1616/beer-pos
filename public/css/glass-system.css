@@ -180,6 +180,33 @@
   background: var(--bg-card);
 }
 
+/* Wave 5:Delivery/driver — G3 cho dữ liệu giao hàng, G2 cho stats,
+   G1 cho khung điều hướng. Không sửa core/sync/shell/api JS. */
+.glass-page .stat-box,
+.delivery-page .card,
+.ds-auth__card,
+.ds-appbar,
+.ds-nav,
+.ds-card,
+.ds-input {
+  background-color: var(--bg-card);
+}
+
+.glass-page .stat-box {
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g2) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
+  backdrop-filter: blur(var(--glass-blur-soft));
+}
+
+.settings-card,
+.ds-auth__card,
+.ds-appbar,
+.ds-nav {
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g1) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+}
+
 /* Tuân thủ cài đặt hệ điều hành: bỏ blur và gradient, giữ nền đặc. */
 @media (prefers-reduced-transparency: reduce) {
   .glass-surface,
