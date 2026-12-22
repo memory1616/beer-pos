@@ -2,6 +2,7 @@
  * BP-SEC-07 (B2): CORS không được trả `*` cho origin lạ.
  */
 const { createCorsMiddleware } = require('../../middleware/cors');
+const { resolveAllowedOrigins } = require('../../src/http/allowedOrigins');
 
 function mockRes() {
   const headers = {};
@@ -44,10 +45,17 @@ describe('CORS /api (BP-SEC-07)', () => {
     expect(res.headers['access-control-allow-origin']).toBeUndefined();
   });
 
-  test('ALLOWED_ORIGINS=* giữ hành vi cũ (mọi origin)', () => {
-    const mw = createCorsMiddleware(['*']);
+  test('KHÔNG cấu hình ALLOWED_ORIGINS → không có origin nào được phép', () => {
+    expect(resolveAllowedOrigins({})).toEqual([]);
+    const mw = createCorsMiddleware(resolveAllowedOrigins({}));
     const { res } = run(mw, { method: 'GET', headers: { origin: 'https://anything.example' } });
-    expect(res.headers['access-control-allow-origin']).toBe('https://anything.example');
+    expect(res.headers['access-control-allow-origin']).toBeUndefined();
+  });
+
+  test('cấu hình nhiều origin → tách dấu phẩy và trim', () => {
+    expect(resolveAllowedOrigins({
+      ALLOWED_ORIGINS: ' https://admin.example.com , https://public.example.com ',
+    })).toEqual(['https://admin.example.com', 'https://public.example.com']);
   });
 
   test('preflight OPTIONS trả 204 và vẫn set method/header', () => {

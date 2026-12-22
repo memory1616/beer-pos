@@ -3,11 +3,11 @@
  *
  * Trước đây: origin KHÔNG nằm trong allowlist vẫn nhận
  * `Access-Control-Allow-Origin: *` → mọi trang web đọc được phản hồi.
- * Nay: chỉ origin trong allowlist (hoặc khi `ALLOWED_ORIGINS` chứa `*`)
- * mới được echo lại; origin lạ KHÔNG nhận header CORS → trình duyệt chặn.
+ * Nay: chỉ origin trong allowlist mới được echo lại; origin lạ KHÔNG nhận
+ * header CORS → trình duyệt chặn.
  *
- * Không đổi hành vi khi `ALLOWED_ORIGINS` chưa cấu hình (mặc định `*`)
- * để không phá đồng bộ cloud/LAN hiện có.
+ * `*` chỉ được xử lý khi người vận hành KHAI BÁO RÕ trong allowlist.
+ * Giá trị mặc định của ứng dụng KHÔNG phải `*` (xem `src/http/allowedOrigins.js`).
  */
 
 /**

@@ -61,11 +61,6 @@ const JOB_EVENT_TYPES = {
    */
   KEG_LOST: 'keg_lost',
 
-  /**
-   * Gửi link vị trí cho khách theo yêu cầu từ trang admin.
-   * KHÔNG phải sự kiện công nợ và KHÔNG có amount/số dư.
-   */
-  LOCATION_SHARE: 'location_share',
 };
 
 /**
@@ -116,7 +111,7 @@ function buildIdempotencyKey(opts = {}) {
   // Với sự kiện vỏ thất lạc, danh tính là kegReconciliationId (không dùng
   // transaction_id để tránh trùng ID với bảng debt_transactions).
   const entityId =
-    eventType === JOB_EVENT_TYPES.KEG_LOST || eventType === JOB_EVENT_TYPES.LOCATION_SHARE
+    eventType === JOB_EVENT_TYPES.KEG_LOST
       ? (opts.kegReconciliationId ?? opts.transactionId)
       : opts.transactionId;
 
@@ -125,13 +120,7 @@ function buildIdempotencyKey(opts = {}) {
     entityId !== null &&
     entityId !== undefined &&
     entityId !== '' &&
-    (eventType === JOB_EVENT_TYPES.LOCATION_SHARE || !Number.isNaN(numericEntityId));
-
-  // LOCATION_SHARE dùng transactionId dạng text (location_share:cust:...).
-  // Dùng nguyên chuỗi làm khoá, không ép số như transaction_id của sổ công nợ.
-  if (eventType === JOB_EVENT_TYPES.LOCATION_SHARE && usableEntityId) {
-    return `${eventType}:tx:${String(entityId)}:grp:${groupId}`;
-  }
+    !Number.isNaN(numericEntityId);
 
   if (usableEntityId) {
     return `${eventType}:tx:${numericEntityId}:grp:${groupId}`;

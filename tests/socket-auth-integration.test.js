@@ -94,6 +94,7 @@ beforeAll(async () => {
 
   const app = express();
   httpServer = http.createServer(app);
+  process.env.ALLOWED_ORIGINS = 'http://127.0.0.1';
   socketServer.init(httpServer);
 
   await new Promise((resolve) => httpServer.listen(0, '127.0.0.1', resolve));
@@ -111,6 +112,17 @@ afterAll(async () => {
 // ── Tests ──────────────────────────────────────────────────────────────────
 
 describe('Socket.IO Auth — handshake', () => {
+  test('origin lạ → handshake bị từ chối dù có token hợp lệ', async () => {
+    const { socket, connected, error } = await connect({
+      query: { mode: 'admin', token: adminToken },
+      extraHeaders: { Origin: 'https://evil.example' },
+    });
+
+    expect(connected).toBe(false);
+    expect(error).toBeTruthy();
+    socket.close();
+  });
+
   test('không có token → bị từ chối với code UNAUTHORIZED', async () => {
     const { socket, connected, error } = await connect({ query: { mode: 'admin' } });
     expect(connected).toBe(false);

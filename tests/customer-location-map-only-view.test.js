@@ -16,6 +16,8 @@ describe('customer detail location share', () => {
     expect(html).toMatch(/google\.com\/maps\/search\/\?api=1&query=/);
     expect(html).toMatch(/window\.open\(mapUrl, '_blank', 'noopener,noreferrer'\)/);
     expect(html).not.toMatch(/shareLocationZalo[\s\S]{0,600}share-location-zalo/);
+    expect(html).not.toMatch(/fetch\([\s\S]{0,300}share-location-zalo/);
+    expect(html).not.toMatch(/enqueueJob\([\s\S]{0,300}location_share/);
   });
 
   it('keeps a single edit action in the topbar', () => {
