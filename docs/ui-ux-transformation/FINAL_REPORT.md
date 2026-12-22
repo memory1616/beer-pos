@@ -113,3 +113,26 @@ Không deploy production. Nhánh `feat/ui-ux-glassmorphism` trong worktree là n
 3. Wave 4+: Customers/debts, delivery/driver, reports/settings — mỗi wave có checkpoint riêng, dừng ngay nếu test nghiệp vụ đỏ.
 
 Không deploy production khi chưa được phê duyệt.
+## 9. Design System 2.0 — Premium Glassmorphism (2026-12-22)
+
+### Phạm vi hoàn tất
+- Baseline: `4b2dcb5` trên `feat/ui-ux-glassmorphism`; giữ toàn bộ commit wave 1–8, không squash/revert, không đụng `main`.
+- Phase 0: tạo 11 prompt trong `docs/ui-ux-transformation/prompts/` gồm master, 9 phase prompt và `PROMPT_REVIEW.md`; review chéo ghi ma trận phủ/xung đột đã loại. Prompt phụ `PHASE8_FIX_BLANK_DELIVERY_1920_PROMPT.md` được tạo khi ảnh capture bị trống.
+- Phase 1: `docs/ui-ux-transformation/DS2_AUDIT.md` lập bảng route → view → CSS layer → component class → rủi ro nghiệp vụ và 10 gap có priority.
+- Phase 2: `public/css/tokens.css` bổ sung alias DS2, `--ds-version: "2.0.0"`; `public/css/glass-system.css` nâng `--glass-version: "2.0.0"`, giữ G1/G2/G3/fallback và thêm surface modal/dropdown/drawer/toast/chart.
+- Phase 3: 13 component DS2 được định nghĩa trong `public/css/glass-system.css`; `public/design-system/index.html` có demo đủ component, số giả rõ ràng.
+- Phase 4–7: map component theo selector an toàn cho dashboard, POS, stock, debt, customer, report, delivery và driver login; không viết lại màn hình và không đụa file JS nghiệp vụ.
+- Phase 8: 144 ảnh trong `audit/ui-ux/screenshots/design-system-2.0/` = 9 route × 8 viewport (375/390/430/768/1024/1366/1440/1920) × light/dark; API intercept trả dữ liệu rỗng, không dùng PII. Baseline `design-system-1.1/` giữ nguyên.
+- Phase 9: full Jest/glass/visual regression, cập nhật report/changelog, final commit; không deploy.
+
+### Kiểm chứng DS2
+- `npx jest --config jest.worktree.config.json --runTestsByPath tests/ds2_prompts.test.js tests/ds2_audit.test.js tests/ds2_tokens.test.js tests/ds2_screens.test.js tests/glass_components.test.js tests/glass_system.test.js tests/glass_rollout.test.js tests/dashboard_glass.test.js tests/wave3_glass.test.js tests/wave4_glass.test.js tests/wave5_glass.test.js tests/wave6_glass.test.js tests/wave7_glass.test.js tests/design_system.test.js tests/theme_contrast.test.js --coverage=false --forceExit --watchman=false` → **15 suites / 86 tests pass**.
+- `npm run lint:ui` → pass; `git diff --check` → sạch.
+- Playwright: `tests/visual/glass.visual.js`, dashboard/wave3–7/app/axe và `ds2-responsive-fix.visual.js` pass khi chạy cùng lúc (10/11); `ds2-responsive.visual.js` chạy riêng để tạo 144 ảnh với assertion zero overflow.
+- Kiểm tra ảnh bằng OpenCV: 144 PNG, kích thước khớp viewport, 0 ảnh đơn sắc sau khi thay 4 capture delivery bị trống bằng shell giả lập không có dữ liệu khách.
+- Hash-lock `customers.js`, `debts.js` và wave5/6/7 vẫn xanh; `{{DELIVERY_DATA}}`, `.ds-btn--primary` vàng, `--accent`, text/promo/on-brand không đổi.
+
+### Hạn chế còn lại
+- Một số route ít dùng (`delivery-recon`, `login`, `install`, `regions`, `preorders`, driver sale/delivery/customers/receipt) theo ruling audit chỉ nhận thay đổi tối thiểu; không phải màn hình DS2 đầy đủ.
+- Full Jest repo vẫn có lỗi fixture DB/migration đã biết (`delivery_status`, `order_debts`); không sửa schema/logic để ép xanh.
+- Không deploy; không push final commit khi chưa có phê duyệt riêng.

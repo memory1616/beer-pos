@@ -22,7 +22,7 @@ const THEMES = {
 
 describe('Glassmorphism design system', () => {
   test('có tokens và ba mức glass', () => {
-    expect(css).toContain('--glass-version: "1.0.0"');
+    expect(css).toContain('--glass-version: "2.0.0"');
     ['--glass-blur-ambient', '--glass-blur-soft', '--glass-tint-g1', '--glass-tint-g2'].forEach((token) => {
       expect(css).toContain(token);
     });

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Design System — Tây Ninh Bia Tươi</title>
+  <title>Design System 2.0 — Tây Ninh Bia Tươi</title>
   <link rel="stylesheet" href="/css/unified.css?v=0aee4a08fa">
   <link rel="stylesheet" href="/css/design-system.css?v=ccab33574e">
   <link rel="stylesheet" href="/css/glass-system.css">
@@ -16,14 +16,19 @@
     h1 { font-size: var(--type-page-title); font-weight: 600; margin: 0 0 4px; }
     h2 { font-size: var(--type-section); font-weight: 600; margin: 28px 0 12px; }
     p.lead { color: var(--text-secondary); margin: 0 0 16px; }
+    .ds-sample { padding: 16px; min-width: 220px; }
+    .ds-demo-table { width: 100%; border-collapse: collapse; }
+    .ds-demo-table th, .ds-demo-table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    .ds-demo-form { display: grid; gap: 8px; padding: 16px; }
+    .ds-demo-form input { min-height: 44px; padding: 8px 12px; color: var(--text-primary); background: var(--input-bg); border: 1px solid var(--input-border); border-radius: var(--radius-md); }
   </style>
 </head>
-<body>
-  <p class="ds-status ds-status--info">Glassmorphism Design System 1.0.0 · #TAYNINHBIATUOI</p>
+<body class="glass-page">
+  <p class="ds-status ds-status--info">Design System 2.0.0 · Premium Glassmorphism · #TAYNINHBIATUOI</p>
   <h1>Tây Ninh Bia Tươi</h1>
   <p class="lead">Beer POS — mẫu component kính mờ. Số liệu dưới đây là giả, không phải khách hàng thật.</p>
 
-  <h2>Glass surfaces</h2>
+  <h2>Lớp kính G1 / G2 / G3</h2>
   <div class="ds-row">
     <div class="glass-surface ds-kpi" data-layer-name="Ambient glass"><p class="ds-kpi__label">G1 · Ambient</p><p class="ds-kpi__value ds-num">Header / modal</p></div>
     <div class="glass-surface glass-surface--soft ds-kpi" data-layer-name="Soft glass"><p class="ds-kpi__label">G2 · Soft</p><p class="ds-kpi__value ds-num">KPI / card</p></div>
@@ -33,7 +38,35 @@
     <button type="button" id="themeBtn" class="btn-secondary" style="width:auto">Đổi sáng / tối</button>
   </div>
 
-  <h2>Màu</h2>
+  <h2>Component library DS2</h2>
+  <div class="ds-row">
+    <div class="glass-card ds-sample"><strong>glass-card</strong><p>Card G2 cho nội dung thông tin.</p></div>
+    <div class="glass-kpi-card ds-sample"><span class="ds-kpi__label">glass-kpi-card</span><p class="ds-kpi__value ds-num">1.250</p></div>
+    <div class="glass-sidebar ds-sample"><strong>glass-sidebar</strong><p>Khung điều hướng G1.</p></div>
+    <div class="glass-nav ds-sample"><a href="#component-library">glass-nav</a> · <a href="#colors">Màu</a></div>
+    <div class="glass-modal ds-sample"><strong>glass-modal</strong><p>Lớp phủ G1, ở demo để dạng panel tĩnh.</p></div>
+    <div class="glass-dropdown ds-sample"><strong>glass-dropdown</strong><p>Menu thả xuống.</p></div>
+    <div class="glass-status ds-sample">glass-status · Đồng bộ</div>
+    <div class="glass-toast ds-sample">glass-toast · Đã lưu (giả lập)</div>
+    <div class="glass-drawer ds-sample"><strong>glass-drawer</strong><p>Ngăn kéo G3 cho form.</p></div>
+    <div class="glass-tabs ds-sample"><button type="button" class="btn-secondary">Tab 1</button><button type="button" class="btn-secondary">Tab 2</button></div>
+    <div class="glass-chart ds-sample"><strong>glass-chart</strong><p>Shell biểu đồ G2 · số giả 120 / 180 / 90.</p></div>
+  </div>
+
+  <h2>glass-table &amp; glass-form</h2>
+  <div class="ds-row">
+    <table class="glass-table ds-demo-table">
+      <thead><tr><th>Mặt hàng</th><th>Số lượng</th></tr></thead>
+      <tbody><tr><td>Bia tươi</td><td class="ds-num">20</td></tr><tr><td>Vỏ</td><td class="ds-num">10</td></tr></tbody>
+    </table>
+    <form class="glass-form ds-demo-form">
+      <label for="demo-name">Tên mẫu</label>
+      <input id="demo-name" name="demo-name" placeholder="Dữ liệu giả">
+      <button type="button" class="btn">Lưu mẫu</button>
+    </form>
+  </div>
+
+  <h2 id="colors">Màu</h2>
   <div class="ds-row">
     <div class="ds-swatch"><i style="background:var(--brand-primary)"></i><span>Primary</span></div>
     <div class="ds-swatch"><i style="background:var(--brand-accent-fill)"></i><span>Accent</span></div>

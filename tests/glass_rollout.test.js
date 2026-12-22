@@ -21,7 +21,7 @@ describe('Glassmorphism rollout', () => {
 
   test('design-system demo có mẫu glass và không dùng dữ liệu khách thật', () => {
     expect(demo).toContain('/css/glass-system.css');
-    expect(demo).toContain('Glass surfaces');
+    expect(demo).toContain('Lớp kính G1 / G2 / G3');
     expect(demo).toContain('Số liệu dưới đây là giả');
   });
 });

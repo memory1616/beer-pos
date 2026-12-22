@@ -3,7 +3,7 @@ const { defineConfig } = require('@playwright/test');
 module.exports = defineConfig({
   testDir: 'tests/visual',
   testMatch: '**/*.visual.js',
-  timeout: 180000,
+  timeout: 600000,
   retries: 0,
   reporter: [['list']],
   use: {
@@ -15,7 +15,7 @@ module.exports = defineConfig({
   webServer: {
     command: 'node scripts/visual/serve.js',
     url: 'http://127.0.0.1:3037/login',
-    timeout: 180000,
+    timeout: 600000,
     reuseExistingServer: true,
   },
 });

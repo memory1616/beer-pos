@@ -1,5 +1,5 @@
 /**
- * Beer POS Pro — Glassmorphism Layer 1.0.0
+ * Beer POS Pro — Glassmorphism Layer 2.0.0
  * Nạp SAU design-system.css. Không định nghĩa lại token toàn cục.
  *
  * G1 Ambient: chrome, hero, modal scrim — blur mạnh, tint nhẹ.
@@ -9,15 +9,20 @@
  * Mọi màu đều lấy từ tokens.css qua biến(--…). Không hardcode hex.
  */
 :root {
-  --glass-version: "1.0.0";
+  --glass-version: "2.0.0";
   --glass-blur-ambient: 16px;
   --glass-blur-soft: 8px;
   --glass-tint-g1: 0.62;
   --glass-tint-g2: 0.9;
+  --glass-tint-g3: var(--glass-tint-g3, 1);
   --glass-radius: var(--radius-xl);
   --glass-border: var(--border);
+  --glass-border-strong: var(--border-strong);
   --glass-shadow: var(--shadow-md);
+  --glass-shadow-lifted: var(--shadow-lg);
   --glass-highlight: var(--bg-hover);
+  --glass-highlight-soft: var(--bg-active);
+  --glass-bg-page: var(--bg-primary);
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -57,7 +62,104 @@
   background:
     radial-gradient(circle at 12% -10%, var(--info-dim), transparent 38%),
     radial-gradient(circle at 88% 8%, var(--accent-dim), transparent 34%),
-    var(--bg-primary);
+    var(--glass-bg-page);
+}
+
+/* DS2 component library — ưu tiên class có sẵn, chỉ định nghĩa lớp glass. */
+.glass-card {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g2) * 100%), transparent);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.glass-kpi-card {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g2) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
+  backdrop-filter: blur(var(--glass-blur-soft));
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.glass-sidebar,
+.glass-nav {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g1) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.glass-table,
+.glass-form {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g3) * 100%), transparent);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight-soft);
+}
+
+.glass-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g2) * 100%), transparent);
+}
+
+.glass-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g3) * 100%), transparent);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card,
+  .glass-kpi-card,
+  .glass-sidebar,
+  .glass-nav,
+  .glass-chart,
+  .glass-tabs {
+    background-color: var(--bg-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* DS2 component surfaces — dùng alias token, G1/G2/G3 theo ngữ cảnh. */
+.glass-modal {
+  border: 1px solid var(--glass-border-strong);
+  box-shadow: var(--glass-shadow-lifted), inset 0 1px 0 var(--glass-highlight-soft);
+}
+
+.glass-dropdown,
+.glass-toast {
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow-lifted), inset 0 1px 0 var(--glass-highlight-soft);
+}
+
+.glass-chart {
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g2) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
+  backdrop-filter: blur(var(--glass-blur-soft));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.glass-drawer {
+  background: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g3) * 100%), transparent);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow-lifted), inset 0 1px 0 var(--glass-highlight-soft);
 }
 
 .glass-section-title {
@@ -125,6 +227,45 @@
   .glass-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
+
+/* Phase 4–7: map component DS2 vào selector đã có, không sửa JS nghiệp vụ. */
+.ds-appbar.glass-nav,
+.ds-auth__card.glass-modal,
+.date-range-modal-sheet.glass-modal {
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow-lifted), inset 0 1px 0 var(--glass-highlight-soft);
+}
+
+.kpi-card.glass-kpi-card,
+.cust-row.glass-card {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g2) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
+  backdrop-filter: blur(var(--glass-blur-soft));
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
+
+.app.glass-table,
+.dbt-section.glass-table,
+.modal-sheet-v2.glass-form,
+.delivery-page #list .card.glass-table {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g3) * 100%), transparent);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight-soft);
+}
+
+.report-tabs.glass-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g2) * 100%), transparent);
 }
 
 /* Wave 2: dashboard có rule nền riêng ở inline <style>; ưu tiên lớp glass
