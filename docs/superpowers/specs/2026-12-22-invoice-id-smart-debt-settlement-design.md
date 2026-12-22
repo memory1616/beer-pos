@@ -16,7 +16,8 @@ Khi khách chuyển khoản và ghi ID hóa đơn vào nội dung, BeerPOS cần
 - Không tự đọc tin nhắn hoặc ảnh chứng từ trên Zalo; luồng này chỉ xử lý nội dung mà Sepay gửi qua webhook/API.
 - Không bỏ mã khách `KHxxxx`, không đổi số tài khoản, QR ngân hàng hoặc cấu hình thanh toán hiện có.
 - Không đổi schema/base thanh toán tay, sổ cái công nợ, API bán hàng hay logic service worker.
-- Không tự gạch khi mã hóa đơn không tồn tại, đã thanh toán, thuộc khách khác hoặc mâu thuẫn với mã khách.
+- Không tự gạch thêm vào hóa đơn đã trả xong; nếu khách vẫn chuyển lần 2, tiền được ghi CREDIT cho khách (số dư âm) như quy tắc hiện tại của Sepay, nhưng `order_debts` và `sales.payment_status` của hóa đơn đó không đổi.
+- Không tự gạch khi mã hóa đơn không tồn tại, thuộc khách khác hoặc mâu thuẫn với mã khách.
 
 ## Constraints
 - ID hóa đơn là `sales.id`, liên kết khách qua `sales.customer_id`; nợ theo đơn nằm ở `order_debts` với `sale_id` và `remaining_amount`.
@@ -37,7 +38,7 @@ Khi khách chuyển khoản và ghi ID hóa đơn vào nội dung, BeerPOS cần
 - Khi có hóa đơn hợp lệ, gạch tối đa phần nợ còn lại của hóa đơn đó bằng transaction hiện có. Phần thừa (nếu có) mới phân bổ FIFO vào các đơn chưa xong của cùng khách.
 - Khi không có `HD<id>` hợp lệ, giữ nguyên luồng khớp khách và phân bổ FIFO hiện tại.
 - Lưu `HD<id>` và kết quả đối chiếu vào `sepay_transactions` qua các cột/cấu trúc hiện có nếu đủ; nếu cần cột mới thì dùng migration additive, không xóa dữ liệu.
-- Test các trường hợp: đúng khách/đúng đơn, mâu thuẫn `KH`, đơn không tồn tại, đơn đã trả, thanh toán một phần, thừa tiền, trùng webhook và nội dung không có `HD`.
+- Test các trường hợp: đúng khách/đúng đơn, mâu thuẫn `KH`, đơn không tồn tại, đơn đã trả nhưng vẫn ghi CREDIT, thanh toán một phần, thừa tiền, trùng webhook và nội dung không có `HD`.
 
 ## Builder freedoms
 - Chọn regex trích mã `HD` an toàn (tránh nhầm `HD` nằm trong tên/từ khác) và cách lưu giá trị đã trích miễn vẫn có đủ thông tin auditing.
