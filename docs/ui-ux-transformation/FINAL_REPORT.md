@@ -80,10 +80,33 @@ Những phát hiện này được ghi vào `RESEARCH_REPORT.md`, `FULL_UI_AUDIT
 
 ## 6c. Trạng thái worker nền
 
-- Server visual local `scripts/visual/serve.js` đã được dùng để kiểm tra browser rồi **chủ động dừng** (`Stop-Process -Id 10900 -Force`). Cổng `127.0.0.1:3037` hiện không còn process listen; task shell của server kết thúc với exit code `4294967295` do bị终止 cưỡng chế, không phải lỗi ứng dụng.
+- Server visual local `scripts/visual/serve.js` đã được dùng để kiểm tra browser rồi **chủ động dừng** (`Stop-Process -Id 10900 -Force`). Cổng `127.0.0.1:3037` hiện không còn process listen; task shell của server kết thúc với exit code `4294967295` do bị dừng cưỡng chế, không phải lỗi ứng dụng.
 - Cả bốn subagent research/audit đã hoàn tất; không còn worker nào chờ.
 
-## 7. Bước tiếp theo theo roadmap
+## 7. Rollout Waves 2–8 — hoàn tất (2026-12-22)
+
+### Phạm vi đã áp dụng
+- Wave 2: dashboard KPI/hub/báo cáo tài xế (`eeca727`).
+- Wave 3: stock/purchases/kegs/walkin-kegs/devices (`fd1bbc3`).
+- Wave 4: customers/customer-detail/debts (`fa0d916`); G3 cho sổ công nợ, badge có chữ, Maps giữ một hành động.
+- Wave 5: delivery/driver portal/login (`4e210f2`); giữ `{{DELIVERY_DATA}}`, core/shell/sync driver không đổi.
+- Wave 6: report/analytics/sales-staff/expenses (`504f1d6`); KPI G2, panel/bảng G3.
+- Wave 7: qr-settings/report-notify/push-notify/sessions/audit-log/promo-settings (`96c9db0`); script cấu hình/auth/notify được hash bảo vệ.
+- Wave 8: regression glass tổng hợp, báo cáo này, dọn worker (`HEAD`).
+
+### Bảo vệ nghiệp vụ
+Không thay đổi schema/migration, API, bút toán công nợ, thanh toán, khuyến mãi, chấm công/lương, auth/permissions, Dexie/SW hay payment gateway. Các file JS nghiệp vụ nhạy cảm được khóa bằng Jest hash: `customers.js`, `debts.js`, `public/js/driver/*`, `expenses.js`, và script inline của 6 view Wave 7. Diff mỗi wave chỉ chạm `views/*`, `public/css/glass-system.css`, test và ảnh audit.
+
+### Kiểm chứng wave 2–8
+- 8 glass suites / 47 tests pass (`jest.worktree.config.json`).
+- `npm run lint:ui` pass; `git diff --check` sạch; không hex/cỡ chữ ngoài token.
+- Playwright: 88 ảnh mới ở `audit/ui-ux/screenshots/` (4+20+12+12+16+24) cho 390px/1440px × sáng/tối, zero horizontal overflow, dữ liệu giả/rỗng — không tên/SĐT/số nợ thật.
+- Full Jest repo khi chạy trong worktree gặp failures DB fixture/migration (`empty-*.sqlite`, thiếu cột `delivery_status`, `order_debts`) ở các suite debt/driver/auto-dispatch; đã đối chiếu với mốc trước: không phải do lớp glass. Không sửa logic để “ép xanh” các fixture này.
+
+### Ảnh hưởng deploy
+Không deploy production. Nhánh `feat/ui-ux-glassmorphism` trong worktree là nguồn duy nhất; `main` không bị đụng.
+
+## 8. Bước tiếp theo theo roadmap
 
 1. Wave 2: Dashboard KPI/hub chi tiết + báo cáo tài xế.
 2. Wave 3: Stock/purchases/kegs/devices.
