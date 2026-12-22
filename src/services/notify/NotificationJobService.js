@@ -60,7 +60,6 @@ const JOB_EVENT_TYPES = {
    * sự kiện `KEG_LOST` từ đó.
    */
   KEG_LOST: 'keg_lost',
-
 };
 
 /**

@@ -1076,3 +1076,64 @@ async function handleMutation(request) {
     }), { status: 202, headers: { 'Content-Type': 'application/json' } });
   }
 }
+
+// ── Web Push cho Driver Portal ─────────────────────────────────────────────
+// Gộp vào SW duy nhất điều khiển '/' (thay cho push-sw.js cũ vốn vi phạm giới hạn
+// scope của trình duyệt). Không đụng vào caching / offline sync ở trên.
+
+self.addEventListener('push', function (event) {
+  var payload = {};
+  try {
+    if (event.data) payload = event.data.json();
+  } catch (err) {
+    payload = { title: 'BeerPOS', body: event.data ? event.data.text() : '' };
+  }
+
+  var title = payload.title || '🔔 Đơn giao mới';
+  var options = {
+    body: payload.body || '',
+    tag: payload.tag || 'beerpos-notification',
+    renotify: payload.renotify !== false,
+    requireInteraction: payload.requireInteraction !== false,
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    vibrate: payload.vibrate || [200, 100, 200, 100, 200],
+    data: payload.data || {},
+    actions: [
+      { action: 'open', title: 'Mở đơn giao' },
+      { action: 'dismiss', title: 'Để sau' },
+    ],
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+
+  var action = event.action || 'open';
+  if (action === 'dismiss') return;
+
+  var data = event.notification.data || {};
+  var url = data.url || '/driver/giao-hang';
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (clientList) {
+      for (var i = 0; i < clientList.length; i++) {
+        var client = clientList[i];
+        // client.url là URL TUYỆT ĐỐI (https://giaohang.../driver/...),
+        // phải so sánh pathname thay vì indexOf('/driver') === 0.
+        if (new URL(client.url).pathname.startsWith('/driver') && 'focus' in client) {
+          client.postMessage({ type: 'push:click', data: data });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(url);
+      return null;
+    })
+  );
+});
+
+self.addEventListener('pushsubscriptionchange', function () {
+  // Client tự đồng bộ lại subscription khi mở app (xem js/driver/push.js).
+});

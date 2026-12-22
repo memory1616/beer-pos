@@ -292,6 +292,8 @@
     _socket.on('reconnect', function () {
       log('INFO', 'Reconnected!');
       bcastSend('force-refetch', { entities: ['all'] });
+      // Tab hiện tại cũng phải tải lại danh sách sau khi mất kết nối.
+      triggerRefetch(['orders', 'deliveries', 'sales']);
     });
 
     _socket.on('error', function (err) {

@@ -15,7 +15,8 @@
 
   var BANNER_ID = 'drv-order-banner';
   var audioCtx = null;
-  var lastAlertAt = 0;
+  var alertedSaleIds = new Set();
+  var MAX_ALERTED_IDS = 100;
 
   // ── Âm báo (WebAudio) ────────────────────────────────────────────────────
   /**
@@ -123,10 +124,15 @@
    * @param {object} data
    */
   function handleOrderAssigned(data) {
-    // Chống spam: tối đa 1 lần / 3 giây
-    var now = Date.now();
-    if (now - lastAlertAt < 3000) return;
-    lastAlertAt = now;
+    // Chặn trùng cùng 1 đơn (saleId), KHÔNG chặn các đơn khác trong 3 giây.
+    var key = data && data.saleId != null ? 'sale:' + data.saleId : null;
+    if (key) {
+      if (alertedSaleIds.has(key)) return;
+      if (alertedSaleIds.size >= MAX_ALERTED_IDS) {
+        alertedSaleIds.delete(alertedSaleIds.values().next().value);
+      }
+      alertedSaleIds.add(key);
+    }
 
     var customerName = data.customerName || 'Khách hàng';
     var meta = [];

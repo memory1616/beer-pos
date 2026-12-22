@@ -139,8 +139,7 @@ app.use('/auth', authLimiter);
 // Allowlist configurable via ALLOWED_ORIGINS env var (comma-separated).
 // BP-SEC-07: unset/empty allowlist means NO cross-origin permission.
 const { resolveAllowedOrigins } = require('./src/http/allowedOrigins');
-const allowedOrigins = resolveAllowedOrigins();
-const { createCorsMiddleware } = require('./middleware/cors');
+const allowedOrigins = resolveAllowedOrigins();const { createCorsMiddleware } = require('./middleware/cors');
 app.use('/api', createCorsMiddleware(allowedOrigins));
 
 // Security headers with Helmet

@@ -65,7 +65,7 @@ Admin bán hàng
 | `src/socket/socketServer.js` | `emitOrderAssigned()` — gửi tới room `driver:<username>` |
 | `src/socket/socketAuth.js` | `driverRoom(username)` — room riêng cho từng tài xế |
 | `routes/api/sales.js` | Validate `driverUsername`, tạo `delivery_records`, gọi `notifyAssignedDriver()` |
-| `public/js/driver/push-sw.js` | Service Worker nhận `push` + `notificationclick` |
+| `public/sw.v2.js` | Service Worker duy nhất của app: cache/offline + nhận `push` + `notificationclick` |
 | `public/js/driver/push.js` | `window.DrvPush` — đăng ký/huỷ subscription |
 | `public/js/driver/notify.js` | `window.DrvNotify` — banner + âm báo WebAudio + rung máy |
 | `public/js/driver/core.js` | Công tắc bật/tắt trong menu Tài khoản |

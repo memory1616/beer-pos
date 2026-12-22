@@ -124,6 +124,93 @@
   // Nạp 2 module:
   //  - notify.js: hiển thị banner + âm báo + rung khi nhận `order:assigned`.
   //  - push.js  : đăng ký Web Push (Service Worker) cho thiết bị tài xế.
+  // ── Báo đơn PENDING bỏ lỡ khi tài xế mở lại app ─────────────────────────
+  // Socket.IO chỉ báo khi tab đang mở; nếu điện thoại khoá / mạng rớt thì
+  // tài xế có thể bỏ lỡ đơn. Khi mở lại, đối chiếu tập sale_id PENDING từ
+  // /api/driver/deliveries với tập đã thấy lưu locally → phát alert cho đơn mới.
+  // Lần đầu (chưa có tập) chỉ seed, KHÔNG replay đơn cũ.
+  var SEEN_DELIVERIES_KEY = 'drv_seen_delivery_ids';
+  var MAX_SEEN_DELIVERIES = 300;
+  var missedCheckInFlight = false;
+
+  function getSeenKey() {
+    var u = (window.DRV_USER && window.DRV_USER.username) || 'anonymous';
+    return SEEN_DELIVERIES_KEY + ':' + u;
+  }
+
+  async function checkMissedOrders() {
+    if (missedCheckInFlight || isLoginPage() || !getToken()) return;
+    missedCheckInFlight = true;
+    try {
+      var seenKey = getSeenKey();
+      var raw = null;
+      try { raw = localStorage.getItem(seenKey); } catch (_) {}
+      var seen = new Set();
+      var hasSeen = raw !== null;
+      if (hasSeen) {
+        try {
+          var arr = JSON.parse(raw);
+          if (Array.isArray(arr)) arr.forEach(function (id) { seen.add(Number(id)); });
+        } catch (_) { hasSeen = false; }
+      }
+
+      var data = await api('/api/driver/deliveries');
+      // /api/driver/deliveries trả `delivery_status` (từ delivery_records),
+      // không phải `status`. Row chưa có delivery_records → null = chờ giao.
+      var openOrders = ((data && data.deliveries) || []).filter(function (r) {
+        var st = r.delivery_status;
+        return r.sale_id != null && (st === 'PENDING' || st === 'IN_PROGRESS' || st == null);
+      });
+
+      if (!hasSeen) {
+        openOrders.forEach(function (r) { seen.add(Number(r.sale_id)); });
+        try {
+          localStorage.setItem(
+            seenKey,
+            JSON.stringify(Array.from(seen).slice(-MAX_SEEN_DELIVERIES))
+          );
+        } catch (_) {}
+        return;
+      }
+
+      var unseen = [];
+      openOrders.forEach(function (r) {
+        var id = Number(r.sale_id);
+        // Chỉ báo đơn ở trạng thái CHỜ GIAO (PENDING / chưa có phiếu).
+        // Đơn IN_PROGRESS đã thấy trước đó không bị báo lại.
+        if (!seen.has(id) && (r.delivery_status === 'PENDING' || r.delivery_status == null)) {
+          unseen.push({ id: id, row: r });
+        }
+        seen.add(id);
+      });
+
+      try {
+        localStorage.setItem(
+          seenKey,
+          JSON.stringify(Array.from(seen).slice(-MAX_SEEN_DELIVERIES))
+        );
+      } catch (_) {}
+
+      unseen.forEach(function (item) {
+        var r = item.row;
+        window.dispatchEvent(new CustomEvent('driver:order-assigned', {
+          detail: {
+            saleId: item.id,
+            customerName: r.customer_name || null,
+            customerAddress: r.customer_address || null,
+            customerPhone: r.customer_phone || null,
+            kegs: r.expected_kegs || 0,
+            liters: r.expected_liters || 0,
+          },
+        }));
+      });
+    } catch (err) {
+      console.warn('[DRIVER] checkMissedOrders failed', err);
+    } finally {
+      missedCheckInFlight = false;
+    }
+  }
+
   function loadNotifyModules() {
     // Trang login chưa có phiên tài xế: không đăng ký SW/push, tránh tốn
     // main-thread và tránh reload vòng lặp khi chưa xác thực.
@@ -134,13 +221,36 @@
       '/js/driver/notify.js?v=' + encodeURIComponent(v),
       '/js/driver/push.js?v=' + encodeURIComponent(v)
     ];
+    var pushScript = null;
     files.forEach(function (src) {
       if (document.querySelector('script[src="' + src + '"]')) return;
       var s = document.createElement('script');
       s.src = src;
       s.defer = true;
+      if (src.indexOf('/push.js?') === 0) pushScript = s;
       document.head.appendChild(s);
     });
+
+    // Đồng bộ subscription ngay khi push.js nạp xong (không dùng hằng số 800ms
+    // dễ bị race trên mạng chậm).
+    function runPushSync() {
+      if (window.DrvPush && window.DrvPush.autoEnableIfGranted) {
+        window.DrvPush.autoEnableIfGranted();
+      }
+    }
+    if (pushScript) {
+      pushScript.addEventListener('load', runPushSync);
+      pushScript.addEventListener('error', function () {
+        console.warn('[DRIVER] Không nạp được push.js');
+      });
+    } else {
+      runPushSync();
+    }
+    checkMissedOrders();
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) checkMissedOrders();
+    });
+    window.addEventListener('online', function () { checkMissedOrders(); });
   }
 
   // ── Token ───────────────────────────────────────────────────────────────
@@ -617,6 +727,7 @@
   async function logout() {
     try { await fetch('/auth/driver/logout', { method: 'POST', credentials: 'include' }); } catch (_) {}
     setToken(null);
+    window.DRV_USER = null;
     redirectToLogin();
   }
 
@@ -752,21 +863,29 @@
       return;
     }
 
-    var state = window.DrvPush.status();
+    var state = { permission: window.DrvPush.permission(), enabled: false };
 
-    function render() {
-      state = window.DrvPush.status();
+    async function render() {
+      state = await window.DrvPush.status();
       if (state.permission === 'denied') {
         btn.disabled = true;
         btn.textContent = 'Đã chặn';
         setHint('Bạn đã chặn thông báo trong cài đặt trình duyệt');
         return;
       }
-      if (state.permission === 'granted') {
-        btn.textContent = 'Đang bật';
+      if (state.enabled) {
+        btn.disabled = false;
+        btn.textContent = 'Tắt';
         setHint('Đang bật — bạn sẽ nhận thông báo khi có đơn giao mới');
         return;
       }
+      if (state.permission === 'granted') {
+        btn.disabled = false;
+        btn.textContent = 'Kích hoạt lại';
+        setHint('Cần đồng bộ lại thiết bị để nhận thông báo đẩy');
+        return;
+      }
+      btn.disabled = false;
       btn.textContent = 'Bật';
       setHint('Nhận thông báo khi có đơn giao mới (kể cả khi khoá màn hình)');
     }
@@ -776,7 +895,7 @@
     btn.addEventListener('click', async function () {
       btn.disabled = true;
       try {
-        if (state.permission === 'granted') {
+        if (state.enabled) {
           var off = await window.DrvPush.disable();
           if (off.ok) toast('Đã tắt thông báo đẩy', 'success');
           else toast('Không tắt được thông báo', 'warning');
@@ -788,7 +907,7 @@
       } catch (err) {
         toast('Lỗi: ' + (err.message || 'không rõ'), 'error');
       }
-      render();
+      await render();
       btn.disabled = false;
     });
   }
@@ -828,8 +947,11 @@
     setupHeader: setupHeader,
     requireAuth: requireDriverAuth,
     getToken: getToken,
-    setToken: setToken
+    setToken: setToken,
+    checkMissedOrders: checkMissedOrders,
   };
+
+  window.DrvCheckMissedOrders = checkMissedOrders;
 
   // Bản global — tương đương `getBottomNav()` của Admin, dùng trong template.
   window.getDriverBottomNav = getDriverBottomNav;

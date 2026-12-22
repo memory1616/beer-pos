@@ -1,6 +1,6 @@
-> SUPERSEDED ngày 2026-12-22 bởi docs/superpowers/specs/2026-12-22-post-workspace-audit-design.md. UI chốt ở chế độ “Xem vị trí”, không tự gửi Zalo.
 # Share customer location via Zalo — design
 
+> SUPERSEDED ngày 2026-12-22 bởi docs/superpowers/specs/2026-12-22-post-workspace-audit-design.md. UI chốt ở chế độ “Xem vị trí”, không tự gửi Zalo.
 Date: 2026-12-20
 
 ## Intent

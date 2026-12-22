@@ -13,19 +13,16 @@ jest.setTimeout(25000);
 const ADMIN_USERNAME = 'loc_map_admin';
 const ADMIN_PASSWORD = 'LocMapAdmin123';
 let adminToken;
-
 function buildApp() {
   const app = express();
   app.use(express.json());
   app.use(cookieParser());
-  app.use('/api', optionalAuth, apiGuard, attachSanitizer, requireApiSession);
-  app.use('/api/customers', require('../routes/api/customers'));
+  app.use('/api', optionalAuth, apiGuard, attachSanitizer, requireApiSession);  app.use('/api/customers', require('../routes/api/customers'));
   return app;
 }
 
 let app;
 let customerId;
-
 beforeAll(() => {
   app = buildApp();
   db.prepare(
@@ -35,8 +32,7 @@ beforeAll(() => {
   adminToken = require('../middleware/auth').login(ADMIN_USERNAME, ADMIN_PASSWORD).token;
   customerId = Number(db.prepare(
     `INSERT INTO customers (name, phone, address, created_at) VALUES (?, ?, ?, datetime('now'))`
-  ).run('KH map-only test', '09040000099', 'Test').lastInsertRowid);
-});
+  ).run('KH map-only test', '09040000099', 'Test').lastInsertRowid);});
 
 afterAll(() => {
   try {
@@ -62,6 +58,5 @@ describe('customer location share route removed', () => {
       .set('Authorization', `Bearer ${adminToken}`);
 
     expect(res.status).not.toBe(404);
-    expect(res.body).toBeDefined();
-  });
+    expect(res.body).toBeDefined();  });
 });

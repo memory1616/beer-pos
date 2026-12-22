@@ -113,8 +113,7 @@ router.get('/', (req, res) => {
   }
 });
 
-// GET /api/customer-alerts - Khách dưới mức kỳ vọng bình/tháng
-// (đặt TRƯỚC /:id để không bị shadow bởi route tham số)
+  // GET /api/customer-alerts - Khách dưới mức kỳ vọng bình/tháng// (đặt TRƯỚC /:id để không bị shadow bởi route tham số)
 router.get('/alerts', (req, res) => {
   const now = new Date();
   const year = now.getFullYear();

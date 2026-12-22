@@ -239,7 +239,7 @@ function sendToSubscription(row, payload) {
   };
 
   return new Promise((resolve) => {
-    webpush.sendNotification(subscription, JSON.stringify(payload), { TTL: 3600 })
+    webpush.sendNotification(subscription, JSON.stringify(payload), { TTL: 86400, Urgency: 'high' })
       .then(() => {
         try {
           db.prepare(
@@ -253,8 +253,8 @@ function sendToSubscription(row, payload) {
       })
       .catch((err) => {
         const status = err && err.statusCode;
-        // 404 / 410 → subscription đã chết → xoá hẳn
-        if (status === 404 || status === 410) {
+        // 401/403 (VAPID không khớp / bị từ chối), 404/410 → subscription chết → xoá hẳn
+        if (status === 401 || status === 403 || status === 404 || status === 410) {
           markDead(row.endpoint, `HTTP ${status}`);
           resolve({ ok: false, dead: true, error: `HTTP ${status}` });
           return;

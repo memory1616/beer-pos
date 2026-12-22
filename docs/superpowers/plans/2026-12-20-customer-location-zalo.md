@@ -1,6 +1,6 @@
-> SUPERSEDED ngày 2026-12-22 bởi docs/superpowers/specs/2026-12-22-post-workspace-audit-design.md. UI chốt ở chế độ “Xem vị trí”, không tự gửi Zalo.
 # Customer Location Zalo Share Implementation Plan
 
+> SUPERSEDED ngày 2026-12-22 bởi docs/superpowers/specs/2026-12-22-post-workspace-audit-design.md. UI chốt ở chế độ “Xem vị trí”, không tự gửi Zalo.
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add an admin-only action on the customer detail page that sends the customer's saved location as a Google Maps link to the customer's mapped Zalo group.

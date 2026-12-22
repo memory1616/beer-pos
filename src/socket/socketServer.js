@@ -15,8 +15,10 @@
 const { Server } = require('socket.io');
 const logger = require('../utils/logger');
 const socketAuth = require('./socketAuth');
-const { resolveAllowedOrigins } = require('../http/allowedOrigins');
-
+const {
+  getAllowedOrigins,
+  isSocketOriginAllowed
+} = require('./allowedOrigins');
 const {
   ROLE_ADMIN,
   ROLE_DRIVER,
@@ -158,13 +160,46 @@ function emitToRoles(event, payload) {
 let io = null;
 
 function init(httpServer) {
-  const allowedOrigins = resolveAllowedOrigins();
-  const allowAllOrigins = allowedOrigins.includes('*');
+  const allowedOrigins = getAllowedOrigins();
+
+  /**
+   * Chặn handshake TRƯỚC khi Socket.IO thiết lập CORS.
+   *
+   * Engine.IO chỉ dùng `cors.origin` để đặt header trên response; nó KHÔNG
+   * từ chối WebSocket handshake. Muốn từ chối origin lạ phải dùng
+   * `allowRequest(req, cb)`.
+   */
+  function isSameOriginRequest(req) {
+    const origin = req?.headers?.origin;
+    if (!origin) return true;
+
+    // Khi chưa có allowlist: accept loopback và origin trùng Host (browser
+    // same-origin vẫn gửi Origin header trên WebSocket).
+    if (!allowedOrigins.length) {
+      if (isSocketOriginAllowed(origin, allowedOrigins)) return true;
+      try {
+        const originHost = new URL(origin).host;
+        return Boolean(req.headers.host && originHost === req.headers.host);
+      } catch (_) {
+        return false;
+      }
+    }
+
+    return isSocketOriginAllowed(origin, allowedOrigins);
+  }
   io = new Server(httpServer, {
+    allowRequest: (req, callback) => {
+      const ok = isSameOriginRequest(req);
+      if (!ok) logger.warn('[SOCKET] origin bị từ chối', { origin: req?.headers?.origin });
+      callback(null, ok);
+    },
     cors: {
-      // Header CORS chỉ được phát cho origin trong allowlist.
-      origin: allowedOrigins.length ? allowedOrigins : false,
-      methods: ['GET', 'POST'],
+      // 2026-12-22: không còn `origin: '*'`. Khi không cấu hình thì chỉ
+      // loopback / handshake cùng host được phép (dev + test).
+      // Dùng callback signature của gói `cors` — trả boolean không được
+      // Engine.IO gọi và sẽ làm handshake treo.
+      origin: (origin, callback) =>
+        callback(null, isSocketOriginAllowed(origin, allowedOrigins)),      methods: ['GET', 'POST'],
       credentials: true,
     },
     // `cors.origin` chỉ điều khiển header; allowRequest mới thực sự từ chối handshake.

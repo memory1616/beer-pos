@@ -121,6 +121,8 @@ function getEffectivePrice(product, priceMap) {
  * @param {number} saleId
  * @param {string} driverUsername
  */
+const PUSH_TIMEOUT_MS = 3000;
+
 async function notifyAssignedDriver(saleId, driverUsername) {
   const sale = db.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
   if (!sale) return;
@@ -165,15 +167,27 @@ async function notifyAssignedDriver(saleId, driverUsername) {
 
   // 1. Tạo phiếu giao cho tài xế (nếu chưa có) → đơn xuất hiện ngay ở
   //    màn "Giao hàng" của tài xế với trạng thái "Chờ giao".
+  //    ⚠️ Nếu không tạo được phiếu → KHÔNG báo (tài xế sẽ không thấy đơn).
+  let ensured;
   try {
     const DeliveryService = require('../../../src/services/DeliveryService');
-    DeliveryService.ensureRecord(saleId, driverUsername);
+    ensured = DeliveryService.ensureRecord(saleId, driverUsername);
+    if (!ensured || !ensured.success) {
+      logger.error('[api/sales] ensureRecord failed — skip notify', {
+        saleId,
+        driverUsername,
+        error: ensured?.error || 'Không tạo được phiếu giao',
+        code: ensured?.code,
+      });
+      return;
+    }
   } catch (deliveryErr) {
-    logger.error('[api/sales] ensureRecord failed', {
+    logger.error('[api/sales] ensureRecord failed — skip notify', {
       saleId,
       driverUsername,
       error: deliveryErr.message,
     });
+    return;
   }
 
   // 2. Realtime (socket) — chỉ tới tài xế được gán
@@ -186,17 +200,25 @@ async function notifyAssignedDriver(saleId, driverUsername) {
     });
   }
 
-  // 3. Web Push — chỉ khi admin đã bật tính năng
-  try {
-    if (PushService.isEnabled()) {
-      await PushService.notifyNewOrder({ driverUsername, ...payload });
+  // 3. Web Push — chỉ khi admin đã bật tính năng, có giới hạn thời gian
+  //    để không làm chậm HTTP response của POST /api/sales.
+  if (PushService.isEnabled()) {
+    let timer = null;
+    try {
+      const pushCall = PushService.notifyNewOrder({ driverUsername, ...payload });
+      const timeout = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Push timeout')), PUSH_TIMEOUT_MS);
+      });
+      await Promise.race([pushCall, timeout]);
+    } catch (pushErr) {
+      logger.error('[api/sales] PushService.notifyNewOrder failed', {
+        saleId,
+        driverUsername,
+        error: pushErr.message,
+      });
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-  } catch (pushErr) {
-    logger.error('[api/sales] PushService.notifyNewOrder failed', {
-      saleId,
-      driverUsername,
-      error: pushErr.message,
-    });
   }
 }
 

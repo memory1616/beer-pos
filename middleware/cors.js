@@ -7,8 +7,7 @@
  * header CORS → trình duyệt chặn.
  *
  * `*` chỉ được xử lý khi người vận hành KHAI BÁO RÕ trong allowlist.
- * Giá trị mặc định của ứng dụng KHÔNG phải `*` (xem `src/http/allowedOrigins.js`).
- */
+ * Giá trị mặc định của ứng dụng KHÔNG phải `*` (xem `src/http/allowedOrigins.js`). */
 
 /**
  * @param {string[]} allowedOrigins  danh sách origin (có thể chứa `'*'`)
@@ -17,7 +16,7 @@
 function createCorsMiddleware(allowedOrigins) {
   const list = Array.isArray(allowedOrigins)
     ? allowedOrigins.map((o) => String(o).trim()).filter(Boolean)
-    : ['*'];
+    : [];
   const allowAll = list.includes('*');
 
   return function apiCors(req, res, next) {

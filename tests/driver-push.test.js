@@ -541,3 +541,137 @@ describe('Permission — /api/push', () => {
     expect(src).toContain("'/push-notify'");
   });
 });
+
+describe('SW — Web Push trong sw.v2.js (không còn push-sw.js)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.v2.js'), 'utf8');
+
+  test('sw.v2.js có push, notificationclick và pushsubscriptionchange', () => {
+    expect(sw).toContain("self.addEventListener('push'");
+    expect(sw).toContain("self.addEventListener('notificationclick'");
+    expect(sw).toContain("self.addEventListener('pushsubscriptionchange'");
+  });
+
+  test('notificationclick so khớp pathname tuyệt đối và mở /driver/giao-hang', () => {
+    expect(sw).toContain('new URL(client.url).pathname');
+    expect(sw).not.toContain("client.url.indexOf('/driver') === 0");
+    expect(sw).toContain("'/driver/giao-hang'");
+  });
+
+  test('push.js đăng ký /sw.v2.js, không đăng ký push-sw.js hay scope /', () => {
+    const pushJs = fs.readFileSync(
+      path.join(__dirname, '..', 'public', 'js', 'driver', 'push.js'), 'utf8'
+    );
+    expect(pushJs).not.toContain('push-sw.js');
+    expect(pushJs).not.toContain("scope: '/'");
+    expect(pushJs).toContain('/sw.v2.js');
+  });
+});
+
+describe('Client push — trạng thái thật & VAPID', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(
+    require('path').join(__dirname, '..', 'public', 'js', 'driver', 'push.js'), 'utf8'
+  );
+
+  test('lưu và so sánh VAPID public key để phát hiện xoay khoá', () => {
+    expect(src).toContain('drv_push_vapid_key');
+    expect(src).toContain('getSubscription()');
+    expect(src).toContain('unsubscribe()');
+  });
+
+  test('status() kiểm tra /api/push/status chứ không chỉ Notification.permission', () => {
+    expect(src).toContain("'/api/push/status'");
+    expect(src).toContain('devices');
+    const idx = src.indexOf('function status(');
+    const body = src.slice(idx, idx + 700);
+    expect(body).toContain('Promise.resolve');
+    expect(body).toContain('devices');
+  });
+});
+
+describe('Client notify — đơn liên tiếp & reconnect', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const notify = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'driver', 'notify.js'), 'utf8'
+  );
+  const realtime = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'realtime.js'), 'utf8'
+  );
+
+  test('notify.js chặn trùng theo saleId, không chặn toàn cục 3 giây', () => {
+    expect(notify).toContain('saleId');
+    expect(notify).not.toMatch(/now - lastAlertAt < 3000/);
+  });
+
+  test('realtime.js reconnect gọi triggerRefetch', () => {
+    const idx = realtime.indexOf("_socket.on('reconnect'");
+    const body = realtime.slice(idx, idx + 300);
+    expect(body).toContain('triggerRefetch(');
+  });
+});
+
+describe('Backend — điều kiện báo đơn', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(
+    require('path').join(__dirname, '..', 'routes', 'api', 'sale-handlers', 'shared.js'), 'utf8'
+  );
+
+  test('không emit socket/push khi ensureRecord thất bại', () => {
+    const idx = src.indexOf('async function notifyAssignedDriver');
+    const body = src.slice(idx, idx + 2600);
+    expect(body).toContain('ensured.success');
+    const emitIdx = body.indexOf('emitOrderAssigned');
+    const guardIdx = body.indexOf('ensured.success');
+    expect(guardIdx).toBeGreaterThan(-1);
+    expect(guardIdx).toBeLessThan(emitIdx);
+  });
+
+  test('push có giới hạn thời gian, không chặn POST /api/sales', () => {
+    expect(src).toContain('PUSH_TIMEOUT_MS');
+    expect(src).toContain('Promise.race');
+  });
+});
+
+describe('PushService — ưu tiên & dọn subscription chết', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(
+    require('path').join(__dirname, '..', 'src', 'services', 'PushService.js'), 'utf8'
+  );
+
+  test('sendNotification dùng TTL 1 ngày và Urgency high', () => {
+    const idx = src.indexOf('function sendToSubscription');
+    const body = src.slice(idx, idx + 600);
+    expect(body).toContain('TTL: 86400');
+    expect(body).toContain("Urgency: 'high'");
+  });
+
+  test('HTTP 401/403 cũng đánh dấu subscription chết', () => {
+    expect(src).toMatch(/status === 401 \|\| status === 403 \|\| status === 404 \|\| status === 410/);
+  });
+});
+
+describe('Client — đơn bỏ lỡ khi mở lại app', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(
+    require('path').join(__dirname, '..', 'public', 'js', 'driver', 'core.js'), 'utf8'
+  );
+
+  test('có cơ chế kiểm tra đơn mới bỏ lỡ dựa trên tập sale_id đã thấy', () => {
+    expect(src).toContain('drv_seen_delivery_ids');
+    expect(src).toContain('checkMissedOrders');
+    expect(src).toContain('driver:order-assigned');
+    expect(src).toContain('visibilitychange');
+  });
+
+  test('đọc đúng field delivery_status từ /api/driver/deliveries và seed theo username', () => {
+    const idx = src.indexOf('async function checkMissedOrders');
+    const body = src.slice(idx, idx + 1200);
+    expect(body).toContain('delivery_status');
+    expect(body).toContain('getSeenKey()');
+    expect(src).toContain("var SEEN_DELIVERIES_KEY = 'drv_seen_delivery_ids'");
+    expect(src).toContain('window.DRV_USER');
+  });
+});

@@ -12,6 +12,69 @@ const {
   isAllowedSyncEntity,
   resolveSyncTable
 } = require('../../middleware/sync-guard');
+const { ROLE_ADMIN } = require('../../middleware/permissions');
+
+// ── Ổn định 2026-12-22: chặn ghi lõi từ prefix PUBLIC /api/sync/* ──────────
+// `/api/sync/*` vẫn public để PWA/offline pull. Các thao tác ghi làm thay đổi
+// tồn kho / công nợ / số vỏ chỉ được phép khi có phiên ADMIN trong request;
+// request anonymous (SW, script lạ) bị từ chối TRƯỚC khi chạm DB. Sale hợp lệ
+// vẫn đi qua `applySaleChange` transaction hiện có.
+const PROTECTED_SYNC_WRITES = new Set(['product', 'payment', 'keg_transaction']);
+
+function isAdminSyncRequest(req) {
+  return Boolean(req && req.user && req.user.role === ROLE_ADMIN);
+}
+
+function assertSyncWriteAllowed(req, entity, action = null, data = null) {
+  let protectedEntity = PROTECTED_SYNC_WRITES.has(entity);
+  // `customer` vẫn dùng cho PWA offline (BP-SEC-04), nhưng không được phép
+  // ghi đè công nợ / tiền đặt cọc / số vỏ hoặc xoá khách từ client ẩn danh.
+  if (entity === 'customer' && !isAdminSyncRequest(req)) {
+    // Payload offline của PWA thường kèm `debt: 0`, `deposit: 0`,
+    // `keg_balance: 0` dù client chỉ đổi tên/địa chỉ. Chỉ chặn khi giá trị
+    // lõi thực sự được ghi (khác null/undefined); mọi nỗ lực đổi công nợ,
+    // tiền cọc hoặc số vỏ từ client ẩn danh vẫn bị từ chối.
+    const writesCoreField = data && (
+      data.debt != null ||
+      data.deposit != null ||
+      data.keg_balance != null
+    );
+    if (action === 'delete' || writesCoreField) protectedEntity = true;
+  }
+  if (protectedEntity && !isAdminSyncRequest(req)) {
+    const err = new Error(`sync_write_forbidden:${entity}`);
+    err.code = 'SYNC_WRITE_FORBIDDEN';
+    err.status = 403;
+    throw err;
+  }
+}
+
+/**
+ * Chỉ ra payload sale có đủ dòng hàng để áp dụng an toàn trong transaction.
+ * Dùng chung cho /batch và /push để không có đường nào ghi nửa vời.
+ *
+ * Client CŨ (không gửi `items`) vẫn được giữ theo backward compatibility của
+ * B6.1-A: `validateSalePayload` đã có cờ `SYNC_STRICT_SALE_ITEMS` để chặn cứng
+ * khi sẵn sàng. Ở đây chỉ chặn `items: []` — trường hợp rõ ràng là sai.
+ */
+function assertSalePayloadComplete(data) {
+  const isEmptyItems = Array.isArray(data?.items) && data.items.length === 0;
+  if (isEmptyItems) {
+    const err = new Error('empty_sale_items');
+    err.code = 'INVALID_SALE_PAYLOAD';
+    err.status = 422;
+    throw err;
+  }
+  const items = Array.isArray(data?.items) ? data.items : [];
+  for (const item of items) {
+    if (!item || !item.product_id || !(Number(item.quantity) > 0)) {
+      const err = new Error('invalid_sale_items');
+      err.code = 'INVALID_SALE_PAYLOAD';
+      err.status = 422;
+      throw err;
+    }
+  }
+}
 
 /**
  * Tự động điều phố đơn theo khu vực của khách hàng.
@@ -296,6 +359,14 @@ router.post('/batch', async (req, res) => {
         continue;
       }
 
+      // Ổn định 2026-12-22: chặn ghi lõi trước mọi transaction/DB write.
+      // Sale phải có item hợp lệ; nếu thiếu thì báo lỗi rõ ràng, không ghi
+      // nửa đơn và không đánh dấu dedup.
+      assertSyncWriteAllowed(req, entity, action, data);
+      if (entity === 'sale' && ['create', 'update'].includes(action)) {
+        assertSalePayloadComplete(data);
+      }
+
       // Conflict check
       if (data?.id && client_updated_at) {
         // Cache theo tên bảng để không prepare lại cho từng bản ghi trong batch.
@@ -315,11 +386,11 @@ router.post('/batch', async (req, res) => {
       // change mất vĩnh viễn mà client tưởng đã đồng bộ).
       switch (entity) {
         case 'sale': applySaleChange(action, data?.id, data); break;
-        case 'customer': applyCustomerChange(action, data?.id, data); break;
-        case 'product': applyProductChange(action, data?.id, data); break;
+        case 'customer': applyCustomerChange(req, action, data?.id, data); break;
+        case 'product': applyProductChange(req, action, data?.id, data); break;
         case 'expense': applyExpenseChange(action, data?.id, data); break;
-        case 'payment': applyPaymentChange(action, data?.id, data); break;
-        case 'keg_transaction': applyKegTransactionChange(action, data?.id, data); break;
+        case 'payment': applyPaymentChange(req, action, data?.id, data); break;
+        case 'keg_transaction': applyKegTransactionChange(req, action, data?.id, data); break;
         default:
           results.push({ syncId, success: false, error: 'Unsupported entity handler' });
           failed++;
@@ -473,6 +544,19 @@ router.post('/push', (req, res) => {
         return;
       }
 
+      // Ổn định 2026-12-22: chặn ghi lõi và sale thiếu dòng hàng TRƯỚC khi
+      // mở transaction/ghi DB. Entity vẫn nằm trong whitelist SQL để test
+      // injection cũ không bị làm sai, nhưng write bị từ chối rõ ràng.
+      try {
+        assertSyncWriteAllowed(req, entity, action, data);
+        if (entity === 'sale' && ['create', 'update'].includes(action)) {
+          assertSalePayloadComplete(data);
+        }
+      } catch (guardErr) {
+        failed.push({ index: idx, entity, entity_id, reason: guardErr.code || guardErr.message });
+        return;
+      }
+
       // ── B6.1-D: idempotency contract theo KEY ĐẦY ĐỦ ─────────────────────
       //  - key đã xử lý  → `duplicates` (ack an toàn, không ghi lại).
       //  - `sync_id` đã tồn tại nhưng cho entity/action/entity_id KHÁC
@@ -505,11 +589,11 @@ router.post('/push', (req, res) => {
         const applyChangeTx = db.transaction(() => {
           switch (entity) {
             case 'sale': applySaleChange(action, entity_id, data); break;
-            case 'customer': applyCustomerChange(action, entity_id, data); break;
-            case 'product': applyProductChange(action, entity_id, data); break;
+            case 'customer': applyCustomerChange(req, action, entity_id, data); break;
+            case 'product': applyProductChange(req, action, entity_id, data); break;
             case 'expense': applyExpenseChange(action, entity_id, data); break;
-            case 'payment': applyPaymentChange(action, entity_id, data); break;
-            case 'keg_transaction': applyKegTransactionChange(action, entity_id, data); break;
+            case 'payment': applyPaymentChange(req, action, entity_id, data); break;
+            case 'keg_transaction': applyKegTransactionChange(req, action, entity_id, data); break;
             default: {
               const e = new Error('unsupported_entity_handler');
               e.code = 'UNSUPPORTED_ENTITY_HANDLER';
@@ -845,7 +929,8 @@ function applySaleChange(action, entity_id, data) {
   }
 }
 
-function applyCustomerChange(action, entity_id, data) {
+function applyCustomerChange(req, action, entity_id, data) {
+  assertSyncWriteAllowed(req, 'customer', action, data);
   if (action === 'create' || action === 'update') {
     const exists = db.prepare('SELECT id FROM customers WHERE id = ?').get(entity_id);
     // Ghi nhớ khu vực CŨ trước khi cập nhật (để biết có cần tái điều phố).
@@ -915,7 +1000,8 @@ function applyCustomerChange(action, entity_id, data) {
   }
 }
 
-function applyProductChange(action, entity_id, data) {
+function applyProductChange(req, action, entity_id, data) {
+  assertSyncWriteAllowed(req, 'product');
   if (action === 'create' || action === 'update') {
     const exists = db.prepare('SELECT id FROM products WHERE id = ?').get(entity_id);
     if (exists) {
@@ -978,7 +1064,8 @@ function applyExpenseChange(action, entity_id, data) {
   }
 }
 
-function applyPaymentChange(action, entity_id, data) {
+function applyPaymentChange(req, action, entity_id, data) {
+  assertSyncWriteAllowed(req, 'payment');
   if (action === 'create' || action === 'update') {
     const exists = db.prepare('SELECT id FROM payments WHERE id = ?').get(entity_id);
     if (exists) {
@@ -1004,7 +1091,8 @@ function applyPaymentChange(action, entity_id, data) {
   }
 }
 
-function applyKegTransactionChange(action, entity_id, data) {
+function applyKegTransactionChange(req, action, entity_id, data) {
+  assertSyncWriteAllowed(req, 'keg_transaction');
   if (action === 'create' || action === 'update') {
     const exists = db.prepare('SELECT id FROM keg_transactions_log WHERE id = ?').get(entity_id);
     if (exists) {
