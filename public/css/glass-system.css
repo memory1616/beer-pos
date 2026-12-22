@@ -418,8 +418,8 @@ body.glass-page.rg-page[data-theme="light"] {
   backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
 }
 
-/* Wave 6: report/analytics/staff/expenses — KPI G2, panel/bảng G3. */
-.kpi-card.glass-surface--soft,
+/* Wave 6: report/analytics/staff/expenses — KPI G2, panel/bảng G3.
+   Không đưa .kpi-card.glass-surface--soft vào rule nền đặc để giữ KPI trong suốt. */
 .analytics-page .card,
 .ss-card,
 .expenses-page .card {
