@@ -1,0 +1,9 @@
+{
+  "rootDir": ".",
+  "testEnvironment": "node",
+  "setupFiles": ["<rootDir>/tests/setup.js"],
+  "globalSetup": "<rootDir>/tests/globalSetup.js",
+  "globalTeardown": "<rootDir>/tests/globalTeardown.js",
+  "maxWorkers": 1,
+  "testTimeout": 30000
+}
