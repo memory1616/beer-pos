@@ -232,8 +232,8 @@ function extractDebtCode(payload) {
     payload.debt_code,
     payload.code,
     payload.content,
-    payload.description,
     payload.transaction_content,
+    payload.description,
   ];
 
   // 1) Mã `debt_code` dạng KHxxxx (ưu tiên cao nhất)
@@ -285,6 +285,40 @@ function extractInvoiceSaleId(payload) {
     }
   }
   return null;
+}
+
+/**
+ * Tìm hóa đơn được chỉ định trong nội dung chuyển khoản.
+ * Trả về null khi không có sales.id đó; với đơn đã trả xong vẫn trả thông tin
+ * kèm `alreadyPaid: true` để luồng Sepay ghi CREDIT mà không gạch lại.
+ */
+function findInvoiceForSettlement(saleId) {
+  const id = Number(saleId);
+  if (!Number.isSafeInteger(id) || id <= 0) return null;
+  try {
+    const row = db
+      .prepare(
+        `SELECT s.id AS sale_id, s.customer_id,
+                od.id AS debt_id, od.original_amount, od.paid_amount,
+                od.remaining_amount, od.status
+           FROM sales s
+           LEFT JOIN order_debts od ON od.sale_id = s.id
+          WHERE s.id = ?`
+      )
+      .get(id);
+    if (!row) return null;
+    const dueAmount = row.debt_id ? Math.max(0, Number(row.remaining_amount) || 0) : 0;
+    return {
+      saleId: row.sale_id,
+      customerId: row.customer_id,
+      debt: row.debt_id ? row : null,
+      dueAmount: roundMoney(dueAmount),
+      alreadyPaid: Boolean(row.debt_id) && dueAmount <= 0,
+    };
+  } catch (e) {
+    logger.error('[SEPAY] findInvoiceForSettlement error', { error: e.message });
+    return null;
+  }
 }
 
 /** Tìm khách hàng theo mã `debt_code` (không phân biệt hoa/thường). */
@@ -1044,14 +1078,64 @@ function processTransaction(txId, opts = {}) {
   let matchConfidence = 0;
   let matchCandidates = [];
 
-  if (tx.customer_id) {
+  // ── 1a. HÓA ĐƠN ĐƯỢC CHỈ ĐỊNH TRONG NỘI DUNG (HD<id>) ───────────────
+  //    ID hóa đơn là khóa mạnh nhất: xác định cả khách lẫn đơn cần gạch.
+  //    Mã KH (nếu có) chỉ làm kiểm tra chéo; mâu thuẫn → chuyển duyệt tay.
+  let invoice = null;
+  let invoiceMatchStatus = null;
+  if (tx.invoice_sale_id) {
+    invoice = findInvoiceForSettlement(tx.invoice_sale_id);
+    if (!invoice) {
+      db.prepare(
+        `UPDATE sepay_transactions
+            SET status = ?, invoice_match_status = ?, note = ?, processed_at = CURRENT_TIMESTAMP
+          WHERE id = ?`
+      ).run(TX_STATUS.MANUAL, 'not_found', 'Không tìm thấy hóa đơn trong nội dung chuyển khoản', tx.id);
+      return {
+        success: false,
+        code: 'INVOICE_NOT_FOUND',
+        error: 'Không tìm thấy hóa đơn trong nội dung chuyển khoản',
+        transactionId: tx.id,
+        invoiceId: tx.invoice_sale_id,
+      };
+    }
+
+    if (invoice.alreadyPaid) {
+      invoiceMatchStatus = 'already_paid';
+    } else if (tx.debt_code) {
+      const codeCustomer = findCustomerByDebtCode(tx.debt_code);
+      if (codeCustomer && codeCustomer.id !== invoice.customerId) {
+        db.prepare(
+          `UPDATE sepay_transactions
+              SET status = ?, invoice_match_status = ?, note = ?, processed_at = CURRENT_TIMESTAMP
+            WHERE id = ?`
+        ).run(TX_STATUS.MANUAL, 'wrong_customer', 'Mã hóa đơn và mã khách thuộc hai khách hàng khác nhau', tx.id);
+        return {
+          success: false,
+          code: 'INVOICE_CONFLICT',
+          error: 'Mã hóa đơn và mã khách không trùng khách hàng',
+          transactionId: tx.id,
+          invoiceId: invoice.saleId,
+        };
+      }
+    }
+
+    customer = db
+      .prepare('SELECT id, name, phone, debt, debt_code FROM customers WHERE id = ?')
+      .get(invoice.customerId);
+    matchMethod = 'invoice_id';
+    matchConfidence = 1.0;
+    if (!invoiceMatchStatus) invoiceMatchStatus = 'matched';
+  }
+
+  if (!invoice && tx.customer_id) {
     customer = db
       .prepare('SELECT id, name, phone, debt, debt_code FROM customers WHERE id = ?')
       .get(tx.customer_id);
     matchMethod = customer ? 'manual' : '';
   }
 
-  if (!customer && tx.debt_code) {
+  if (!invoice && !customer && tx.debt_code) {
     customer = findCustomerByDebtCode(tx.debt_code);
     if (customer) {
       matchMethod = 'debt_code';
@@ -1062,7 +1146,7 @@ function processTransaction(txId, opts = {}) {
   // ── 1b. GẠCH NỢ THÔNG MINH ───────────────────────────────────────────
   //    Khách chuyển theo SỐ TÀI KHOẢN (không quét mã QR) → nội dung không
   //    có mã KH. Hệ thống tự nhận diện qua số TK người gửi / tên người gửi.
-  if (!customer) {
+  if (!invoice && !customer) {
     const smart = smartMatchCustomer(tx);
     matchMethod = smart.method || matchMethod;
     matchConfidence = smart.confidence;
@@ -1147,9 +1231,14 @@ function processTransaction(txId, opts = {}) {
   // Số nợ hiện tại (có thể âm = khách đang nợ lại hệ thống)
   const owed = balanceBefore > 0 ? balanceBefore : 0;
 
-  // Phần được gạch = min(số tiền nhận, số nợ)
+  const invoiceApplied =
+    invoice && !invoice.alreadyPaid
+      ? roundMoney(Math.min(amount, invoice.dueAmount, Math.min(amount, owed)))
+      : 0;
+
+  // Tổng tiền thực được gạch vẫn nằm trong số dư công nợ; invoiceApplied
+  // chỉ xác định phần ưu tiên gạch vào hóa đơn được chỉ định.
   const applied = roundMoney(Math.min(amount, owed));
-  // Phần dư = số tiền nhận - phần gạch (tiền khách nợ lại)
   const credit = roundMoney(Math.max(0, amount - applied));
 
   // ⚠️ THÔNG TIN HIỂN THỊ (KHÔNG tạo bút toán riêng):
@@ -1230,8 +1319,22 @@ function processTransaction(txId, opts = {}) {
       };
     }
 
-    // Phân bổ FIFO vào bảng chiếu `order_debts`
-    allocateToOrders(customer.id, applied);
+    if (invoiceApplied > 0 && invoice && invoice.debt) {
+      const newPaid = roundMoney((invoice.debt.paid_amount || 0) + invoiceApplied);
+      const newRemaining = roundMoney(Math.max(0, invoice.debt.original_amount - newPaid));
+      const status = newRemaining <= 0 ? 'paid' : 'partial';
+      db.prepare(
+        `UPDATE order_debts
+            SET paid_amount = ?, remaining_amount = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+          WHERE sale_id = ?`
+      ).run(newPaid, newRemaining, status, invoice.saleId);
+      db.prepare('UPDATE sales SET payment_status = ? WHERE id = ?').run(status, invoice.saleId);
+    }
+
+    // Phần vượt nợ hóa đơn chỉ định mới phân bổ FIFO; nếu không có hóa đơn
+    // thì giữ nguyên hành vi FIFO cho toàn bộ số tiền đã gạch.
+    const fifoAmount = invoice ? roundMoney(applied - invoiceApplied) : applied;
+    if (fifoAmount > 0) allocateToOrders(customer.id, fifoAmount);
   }
 
   if (credit > 0) {
@@ -1276,7 +1379,8 @@ function processTransaction(txId, opts = {}) {
     `UPDATE sepay_transactions
         SET status = ?, customer_id = ?, applied_amount = ?, credit_amount = ?,
             debt_transaction_id = ?, processed_at = CURRENT_TIMESTAMP, note = ?,
-            match_method = ?, match_confidence = ?, match_candidates = NULL
+            match_method = ?, match_confidence = ?, match_candidates = NULL,
+            invoice_match_status = ?
       WHERE id = ?`
   ).run(
     TX_STATUS.MATCHED,
@@ -1287,6 +1391,7 @@ function processTransaction(txId, opts = {}) {
     noteParts.join(' · '),
     matchMethod || null,
     matchConfidence || null,
+    invoiceMatchStatus || null,
     tx.id
   );
 
@@ -1353,6 +1458,8 @@ function processTransaction(txId, opts = {}) {
     debtTransactionId: paymentResult ? paymentResult.transactionId : null,
     matchMethod: matchMethod || null,
     matchConfidence: matchConfidence || null,
+    invoiceId: invoice ? invoice.saleId : null,
+    invoiceMatchStatus: invoiceMatchStatus || null,
   };
 }
 
@@ -2197,6 +2304,7 @@ module.exports = {
   extractInvoiceSaleId,
   repairDebtCodes,
   findCustomerByDebtCode,
+  findInvoiceForSettlement,
   generateDebtCode,
   ensureCustomerDebtCode,
   setCustomerDebtCode,
