@@ -590,3 +590,25 @@ describe('Client push — trạng thái thật & VAPID', () => {
     expect(body).toContain('devices');
   });
 });
+
+describe('Client notify — đơn liên tiếp & reconnect', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const notify = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'driver', 'notify.js'), 'utf8'
+  );
+  const realtime = fs.readFileSync(
+    path.join(__dirname, '..', 'public', 'js', 'realtime.js'), 'utf8'
+  );
+
+  test('notify.js chặn trùng theo saleId, không chặn toàn cục 3 giây', () => {
+    expect(notify).toContain('saleId');
+    expect(notify).not.toMatch(/now - lastAlertAt < 3000/);
+  });
+
+  test('realtime.js reconnect gọi triggerRefetch', () => {
+    const idx = realtime.indexOf("_socket.on('reconnect'");
+    const body = realtime.slice(idx, idx + 300);
+    expect(body).toContain('triggerRefetch(');
+  });
+});
