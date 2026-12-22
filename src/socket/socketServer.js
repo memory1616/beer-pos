@@ -15,6 +15,7 @@
 const { Server } = require('socket.io');
 const logger = require('../utils/logger');
 const socketAuth = require('./socketAuth');
+const { resolveAllowedOrigins } = require('../http/allowedOrigins');
 
 const {
   ROLE_ADMIN,
@@ -157,9 +158,11 @@ function emitToRoles(event, payload) {
 let io = null;
 
 function init(httpServer) {
+  const allowedOrigins = resolveAllowedOrigins();
   io = new Server(httpServer, {
     cors: {
-      origin: '*',
+      // Không dùng '*'. Khi không có allowlist, chỉ same-origin/loopback được phép.
+      origin: allowedOrigins.length ? allowedOrigins : false,
       methods: ['GET', 'POST'],
       credentials: true,
     },
