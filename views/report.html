@@ -25,6 +25,7 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/dark-mode.js"></script>
   <script src="/js/auth.js"></script>
@@ -407,7 +408,7 @@
   </style>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
 </head>
-<body class="body--app">
+<body class="body--app glass-page report-page">
 
   <!-- App header from layout.js -->
   <div id="app"></div>
@@ -498,19 +499,19 @@
           <div id="tabPanelOverview" class="report-tab-panel active">
             <!-- KPI GRID -->
             <div class="kpi-grid" id="kpiGrid">
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Doanh thu</div>
                 <div class="kpi-card-value gold" id="kpiRevenue">—</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Chi phí</div>
                 <div class="kpi-card-value red" id="kpiExpense">—</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận</div>
                 <div class="kpi-card-value green" id="kpiProfit">—</div>
               </div>
-              <div class="kpi-card highlight">
+              <div class="kpi-card highlight glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-fire"></use></svg> Lãi ròng</div>
                 <div class="kpi-card-value gold" id="kpiNetProfit">—</div>
               </div>

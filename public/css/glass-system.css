@@ -207,6 +207,22 @@
   backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
 }
 
+/* Wave 6: report/analytics/staff/expenses — KPI G2, panel/bảng G3. */
+.kpi-card.glass-surface--soft,
+.analytics-page .card,
+.ss-card,
+.expenses-page .card {
+  background-color: var(--bg-card);
+}
+
+.analytics-page .card,
+.ss-card,
+.expenses-page .card,
+.purchase-mini-table.glass-data-table {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+}
 /* Tuân thủ cài đặt hệ điều hành: bỏ blur và gradient, giữ nền đặc. */
 @media (prefers-reduced-transparency: reduce) {
   .glass-surface,

@@ -27,6 +27,7 @@
   <link rel="preload" href="/css/unified.css?v=20261121b" as="style">
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/dark-mode.js"></script>
   <script src="/js/auth.js"></script>
@@ -41,7 +42,7 @@
   </style>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
 </head>
-<body class="bg-main text-primary body--app">
+<body class="bg-main text-primary body--app glass-page analytics-page">
   <div id="app"></div>
 
   <script src="/js/vendor/chart.umd.min.js"></script>
@@ -56,15 +57,15 @@
           <div class="page-analytics">
             <!-- Stats -->
             <div class="grid grid-cols-2 gap-3 mb-4">
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg> Hôm nay</div>
                 <div class="kpi-card-value gold" id="todayRevenue">—</div>
               </div>
-              <div class="kpi-card">
+              <div class="kpi-card glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-trend-up"></use></svg> Lợi nhuận HT</div>
                 <div class="kpi-card-value green" id="todayProfit">—</div>
               </div>
-              <div class="kpi-card col-span-2">
+              <div class="kpi-card col-span-2 glass-surface glass-surface--soft">
                 <div class="kpi-card-label"><svg class="ico" aria-hidden="true"><use href="#i-receipt"></use></svg> Tháng này</div>
                 <div class="kpi-card-value gold" id="monthRevenue">—</div>
               </div>
