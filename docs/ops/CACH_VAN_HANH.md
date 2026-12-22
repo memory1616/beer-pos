@@ -1,5 +1,7 @@
 # Cách vận hành — Tây Ninh Bia Tươi
 
+> Cập nhật trạng thái hiện tại: [TRANG_THAI_PRODUCTION_2026-12-22.md](TRANG_THAI_PRODUCTION_2026-12-22.md). Bài viết này giữ nguyên làm hồ sơ ngày 16/12/2026.
+
 Ngày ghi: 2026-12-16. Phần đánh dấu **đã thấy trên máy chủ** được kiểm bằng SSH `beer-server`, thư mục app `/var/www/beer-pos`. Không ghi secret, không ghi tên khách, không ghi số tiền.
 
 Đọc file này trước khi đề xuất tối ưu, sửa deploy, backup, hoặc Zalo. Các audit cũ (`audit/SYSTEM_OVERVIEW.md`, `audit/OPTIMIZATION_NEXT_STEPS.md`) có mục đã lỗi thời: webhook deploy từng bị ghi là chết, Zalo OA từng bị đề xuất làm kênh cảnh báo, bảng `keg_transactions_log_old` từng bị ghi là còn. Những mục đó không còn đúng.
