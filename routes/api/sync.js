@@ -223,6 +223,13 @@ const ENTITY_TO_TABLE = {
   'purchase_item': 'purchase_items'
 };
 
+const RESTRICTED_WRITE_ENTITIES = Object.freeze(['product', 'payment', 'keg_transaction']);
+const RESTRICTED_WRITE_REASON = 'requires_admin_session';
+
+function isRestrictedWriteEntity(entity) {
+  return RESTRICTED_WRITE_ENTITIES.includes(entity);
+}
+
 // ============ BATCH SYNC (PRIMARY) ============
 // POST /api/sync/batch - Batch sync multiple items in one request
 router.post('/batch', async (req, res) => {
@@ -259,6 +266,11 @@ router.post('/batch', async (req, res) => {
     }
     if (!isAllowedSyncEntity(entity)) {
       results.push({ syncId, success: false, error: 'Invalid entity' });
+      failed++;
+      continue;
+    }
+    if (isRestrictedWriteEntity(entity)) {
+      results.push({ syncId, success: false, error: RESTRICTED_WRITE_REASON });
       failed++;
       continue;
     }
@@ -416,6 +428,21 @@ router.get('/delta', (req, res) => {
 router.post('/push', (req, res) => {
   try {
     const { changes = [] } = req.body;
+    const restrictedWriteAttempted = Array.isArray(changes) && changes.some(
+      (change) => change && isRestrictedWriteEntity(change.entity)
+    );
+    if (restrictedWriteAttempted && req?.user?.role !== 'ADMIN') {
+      return res.status(403).json({
+        success: false,
+        error: RESTRICTED_WRITE_REASON,
+        failed: changes.map((change, index) => ({
+          index,
+          entity: change?.entity,
+          entity_id: change?.entity_id,
+          reason: isRestrictedWriteEntity(change?.entity) ? RESTRICTED_WRITE_REASON : 'request_blocked',
+        })).filter((item) => item.reason === RESTRICTED_WRITE_REASON),
+      });
+    }
     let synced = 0;
     const conflicts = [];
     // Danh sách item đã được server áp dụng thành công.
@@ -456,6 +483,10 @@ router.post('/push', (req, res) => {
         failed.push({ index: idx, entity, entity_id, reason: 'invalid_entity' });
         return;
       }
+      if (isRestrictedWriteEntity(entity)) {
+        failed.push({ index: idx, entity, entity_id, reason: RESTRICTED_WRITE_REASON });
+        return;
+      }
 
       // ── B6.1-D: idempotency contract theo KEY ĐẦY ĐỦ ─────────────────────
       //  - key đã xử lý  → `duplicates` (ack an toàn, không ghi lại).
@@ -477,6 +508,22 @@ router.post('/push', (req, res) => {
           conflicts.push({ index: idx, entity, entity_id, reason: 'server_newer' });
           return;
         }
+      }
+
+      const restrictedWriteAttempted = changes.some(
+        (change) => change && isRestrictedWriteEntity(change.entity)
+      );
+      if (restrictedWriteAttempted && req?.user?.role !== 'ADMIN') {
+        return res.status(403).json({
+          success: false,
+          error: RESTRICTED_WRITE_REASON,
+          failed: changes.map((change, index) => ({
+            index,
+            entity: change?.entity,
+            entity_id: change?.entity_id,
+            reason: isRestrictedWriteEntity(change?.entity) ? RESTRICTED_WRITE_REASON : 'request_blocked',
+          })).filter((item) => item.reason === RESTRICTED_WRITE_REASON),
+        });
       }
 
       try {
