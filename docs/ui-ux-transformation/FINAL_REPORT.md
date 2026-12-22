@@ -80,7 +80,7 @@ Những phát hiện này được ghi vào `RESEARCH_REPORT.md`, `FULL_UI_AUDIT
 
 ## 6c. Trạng thái worker nền
 
-- Server visual local `scripts/visual/serve.js` vẫn đang listen ở `127.0.0.1:3037` (PID 10900) để phục vụ kiểm tra browser; có thể dừng bằng cách kết thúc tiến trình này.
+- Server visual local `scripts/visual/serve.js` đã được dùng để kiểm tra browser rồi **chủ động dừng** (`Stop-Process -Id 10900 -Force`). Cổng `127.0.0.1:3037` hiện không còn process listen; task shell của server kết thúc với exit code `4294967295` do bị终止 cưỡng chế, không phải lỗi ứng dụng.
 - Cả bốn subagent research/audit đã hoàn tất; không còn worker nào chờ.
 
 ## 7. Bước tiếp theo theo roadmap
