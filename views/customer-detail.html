@@ -2969,7 +2969,7 @@
 
             <!-- 2. QUICK ACTION BAR -->
             <div class="cd-quick-bar" id="quickBar">
-              <button type="button" onclick="shareLocationZalo()" class="cd-quick-btn cd-quick-btn-zalo" id="btnShareLocation" title="Gửi link vị trí tới nhóm Zalo của khách"><span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span><span>Gửi vị trí</span></button>
+              <button type="button" onclick="shareLocationZalo()" class="cd-quick-btn cd-quick-btn-zalo" id="btnShareLocation" title="Mở link vị trí khách để copy/chia sẻ trên Zalo"><span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span><span>Xem vị trí</span></button>
               <button onclick="quickCollect()" class="cd-quick-btn cd-quick-btn-money">
                 <span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></span>
                 <span>Thu tiền</span>
@@ -3219,34 +3219,21 @@
       if (phone) window.location.href = 'https://zalo.me/' + phone;
     }
 
-    async function shareLocationZalo() {
+    // Mở link vị trí trên Google Maps. Admin tự copy/chia sẻ link này
+    // vào đúng chat Zalo cá nhân/nhóm mà mình chọn — hệ thống không tự gửi.
+    function shareLocationZalo() {
       const lat = customerData && customerData.lat != null ? Number(customerData.lat) : NaN;
       const lng = customerData && customerData.lng != null ? Number(customerData.lng) : NaN;
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
         if (typeof showToast === 'function') showToast('Khách chưa có vị trí hợp lệ', 'warning');
         return;
       }
 
-      const btn = document.getElementById('btnShareLocation');
-      if (btn) btn.disabled = true;
-      try {
-        const res = await fetch('/api/customers/' + customerId + '/share-location-zalo', {
-          method: 'POST',
-          credentials: 'same-origin',
-          headers: { 'content-type': 'application/json' },
-          body: '{}'
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.success) {
-          const msg = data.error || 'Không gửi được vị trí qua Zalo';
-          if (typeof showToast === 'function') showToast(msg, 'error');
-          return;
-        }
-        if (typeof showToast === 'function') showToast('Đã đưa yêu cầu gửi vị trí vào hàng đợi Zalo', 'success');
-      } catch (_) {
-        if (typeof showToast === 'function') showToast('Không gửi được vị trí qua Zalo', 'error');
-      } finally {
-        if (btn) btn.disabled = false;
+      const mapUrl = 'https://www.google.com/maps/search/?api=1&query=' +
+        encodeURIComponent(lat + ',' + lng);
+      const opened = window.open(mapUrl, '_blank', 'noopener,noreferrer');
+      if (!opened && typeof showToast === 'function') {
+        showToast('Trình duyệt chặn mở tab mới — cho phép popup để xem vị trí', 'warning');
       }
     }
 
