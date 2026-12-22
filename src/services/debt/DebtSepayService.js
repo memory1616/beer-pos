@@ -278,7 +278,7 @@ function extractInvoiceSaleId(payload) {
   for (const c of candidates) {
     if (!c) continue;
     const normalized = normalizeWithSeparators(c);
-    const match = normalized.match(/(?:^|[^A-Z0-9])HD([1-9][0-9]*)(?![0-9])/);
+    const match = normalized.match(/(?:^|[^A-Z0-9])HD[\s._:-]*([1-9][0-9]*)(?![0-9])/);
     if (match) {
       const saleId = Number(match[1]);
       if (Number.isSafeInteger(saleId) && saleId > 0) return saleId;
@@ -1100,9 +1100,7 @@ function processTransaction(txId, opts = {}) {
       };
     }
 
-    if (invoice.alreadyPaid) {
-      invoiceMatchStatus = 'already_paid';
-    } else if (tx.debt_code) {
+    if (tx.debt_code) {
       const codeCustomer = findCustomerByDebtCode(tx.debt_code);
       if (codeCustomer && codeCustomer.id !== invoice.customerId) {
         db.prepare(
@@ -1118,6 +1116,10 @@ function processTransaction(txId, opts = {}) {
           invoiceId: invoice.saleId,
         };
       }
+    }
+
+    if (invoice.alreadyPaid) {
+      invoiceMatchStatus = 'already_paid';
     }
 
     customer = db
@@ -1334,7 +1336,17 @@ function processTransaction(txId, opts = {}) {
     // Phần vượt nợ hóa đơn chỉ định mới phân bổ FIFO; nếu không có hóa đơn
     // thì giữ nguyên hành vi FIFO cho toàn bộ số tiền đã gạch.
     const fifoAmount = invoice ? roundMoney(applied - invoiceApplied) : applied;
-    if (fifoAmount > 0) allocateToOrders(customer.id, fifoAmount);
+    if (fifoAmount > 0) {
+      const unallocated = allocateToOrders(customer.id, fifoAmount);
+      if (unallocated > 0) {
+        logger.warn('[SEPAY] FIFO allocation incomplete', {
+          txId: tx.id,
+          customerId: customer.id,
+          fifoAmount,
+          unallocated,
+        });
+      }
+    }
   }
 
   if (credit > 0) {
@@ -1514,6 +1526,7 @@ function allocateToOrders(customerId, amount) {
   } catch (e) {
     logger.error('[SEPAY] allocateToOrders error', { error: e.message });
   }
+  return roundMoney(remaining);
 }
 
 // ── Webhook ──────────────────────────────────────────────────────────────────
@@ -1994,7 +2007,13 @@ function assignCustomerAndSettle(txId, customerId, opts = {}) {
     if (tx.status === TX_STATUS.MATCHED) {
       return { success: false, error: 'Giao dịch đã được gạch nợ rồi' };
     }
-    db.prepare('UPDATE sepay_transactions SET customer_id = ? WHERE id = ?').run(custId, id);
+    // Nhân viên đã chọn khách thủ công → ý định đó thắng mã HD tự trích.
+    // Nếu không xoá mã HD, processTransaction sẽ lặp lại lỗi not_found/conflict.
+    db.prepare(
+      `UPDATE sepay_transactions
+          SET customer_id = ?, invoice_sale_id = NULL, invoice_match_status = 'manual_assigned'
+        WHERE id = ?`
+    ).run(custId, id);
   } catch (e) {
     logger.error('[SEPAY] assignCustomer error', { error: e.message });
     return { success: false, error: e.message };
@@ -2230,6 +2249,7 @@ async function resmartMatchPending(opts = {}) {
           WHERE status IN ('manual', 'pending')
             AND transfer_type = 'in'
             AND COALESCE(applied_amount, 0) = 0
+            AND COALESCE(invoice_match_status, '') NOT IN ('not_found', 'wrong_customer')
           ORDER BY id`
       )
       .all();

@@ -173,6 +173,10 @@ describe('Trích mã hóa đơn HD<id> từ nội dung Sepay', () => {
     expect(DebtSepayService.extractInvoiceSaleId({ content: 'ABCD123 KH0007' })).toBeNull();
   });
 
+  test('nhận HD có dấu cách như nội dung QR mặc định "HD 123"', () => {
+    expect(DebtSepayService.extractInvoiceSaleId({ content: 'SEVQR Thanh toan HD 123 KH0007' })).toBe(123);
+  });
+
   test('lưu invoice_sale_id khi storeTransaction', () => {
     const stored = DebtSepayService.storeTransaction(
       makePayload({ content: 'SEVQR Thanh toan HD456 KH0007' })
@@ -351,6 +355,40 @@ describe('Gạch nợ đúng hóa đơn HD<id>', () => {
     expect(tx.status).toBe('manual');
     expect(tx.invoice_match_status).toBe('wrong_customer');
     expect(DebtLedgerService.computeBalance(a.id)).toBe(200000);
+  });
+
+  test('HD đã trả nhưng KH khác khách → vẫn chuyển manual', () => {
+    const a = makeCustomer('INV_PAID_A');
+    const b = makeCustomer('INV_PAID_B');
+    const inv = makeInvoiceDebt(a.id, 100000);
+    db.prepare(`UPDATE order_debts SET paid_amount = 100000, remaining_amount = 0, status = 'paid' WHERE sale_id = ?`).run(inv.saleId);
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: `SEVQR Thanh toan HD${inv.saleId} ${b.debtCode}`, transferAmount: 100000 })
+    );
+    const processed = DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    expect(processed.code).toBe('INVOICE_CONFLICT');
+    expect(DebtLedgerService.computeBalance(a.id)).toBe(100000);
+  });
+
+  test('gán tay khách khác cho giao dịch HD not_found → vẫn gạch được', () => {
+    const cust = makeCustomer('INV_ASSIGN');
+    addDebt(cust.id, 100000);
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: 'SEVQR Thanh toan HD999999999', transferAmount: 100000 })
+    );
+    expect(DebtSepayService.processTransaction(stored.transactionId, { force: true }).code).toBe('INVOICE_NOT_FOUND');
+    const assigned = DebtSepayService.assignCustomerAndSettle(stored.transactionId, cust.id, { user: { username: 'test' } });
+    expect(assigned.success).toBe(true);
+    expect(DebtLedgerService.computeBalance(cust.id)).toBe(0);
+  });
+
+  test('resmartMatchPending bỏ qua giao dịch HD not_found/wrong_customer', async () => {
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: 'SEVQR Thanh toan HD999999999', transferAmount: 100000 })
+    );
+    DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    const res = await DebtSepayService.resmartMatchPending({ user: { username: 'test' } });
+    expect(res.details.some((d) => d.id === stored.transactionId)).toBe(false);
   });
 
   test('HD không tồn tại → manual', () => {
