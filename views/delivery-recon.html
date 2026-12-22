@@ -26,6 +26,7 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
@@ -157,7 +158,7 @@
   <div id="app"></div>
 
   <main class="page-content app-main">
-    <div class="dl-page">
+    <div class="dl-page glass-page">
 
       <div class="dl-hero">
         <div class="dl-hero-title"><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Quản lý phiếu giao hàng</div>
@@ -170,8 +171,8 @@
       <!-- Thống kê -->
       <div class="dl-section">
         <div class="dl-section-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Tổng quan</div>
-        <div class="dl-stat-grid" id="dlStats">
-          <div class="dl-stat">
+        <div class="dl-stat-grid glass-kpi-grid" id="dlStats">
+          <div class="dl-stat glass-kpi glass-card">
             <div class="dl-stat-label">Đang tải…</div>
             <div class="dl-stat-value">—</div>
           </div>
@@ -200,7 +201,7 @@
           <input class="dl-input" id="dlSearch" type="search" placeholder="Tìm phiếu / khách / tài xế…" style="flex:1; min-width:180px;">
           <button class="dl-btn dl-btn--ghost" id="dlRefresh"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Tải lại</button>
         </div>
-        <div class="dl-table-wrap">
+        <div class="dl-table-wrap glass-table">
           <table class="dl-table">
             <thead>
               <tr>
@@ -226,7 +227,7 @@
 
   <!-- Modal sửa số liệu -->
   <div class="dl-modal" id="dlModal" hidden>
-    <div class="dl-modal-box">
+    <div class="dl-modal-box glass-modal">
       <div class="dl-modal-head">
         <div class="dl-modal-title" id="dlModalTitle">Sửa số liệu phiếu giao</div>
         <button class="dl-modal-close" id="dlModalClose" aria-label="Đóng"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>

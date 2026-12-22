@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0 — 2026-12-22
+
+- Design System 2.0 Premium Glassmorphism: bổ sung alias `--ds-version: "2.0.0"`, `--glass-border-strong`, `--glass-highlight-soft`, `--glass-shadow-lifted`, `--glass-bg-page`, `--glass-tint-g3` trong `public/css/tokens.css`. Không đổi màu/font/spacing/token nghiệp vụ 1.1.
+- `public/css/glass-system.css` nâng `--glass-version` lên `2.0.0`; giữ G1/G2/G3, fallback `@supports`, reduced transparency/motion; thêm component surface DS2 cho modal/dropdown/drawer/toast/chart shell.
+- Cập nhật `tests/design_system.test.js`, `tests/theme_contrast.test.js`, `tests/glass_system.test.js` cho version mới; `npm run lint:ui` và Jest token/contrast/glass làm checkpoint.
+
 ## 1.1.0 — 2026-12-16
 
 - Dashboard: vùng cuộn kết thúc phía trên bottom nav và thanh tác vụ. Hiện doanh thu, sản lượng, đơn, công nợ, khách nợ, hàng sắp hết từ API sẵn có. Trống thì có empty state.
@@ -23,3 +29,8 @@
 - Rule Cursor: `design-system.mdc`, `frontend-engineering.mdc`, `visual-quality.mdc`.
 
 Không có breaking change về API hay schema.
+### DS2 hoàn tất (2026-12-22)
+- Bổ sung 11 prompt DS2 trong `docs/ui-ux-transformation/prompts/`, audit gap trong `DS2_AUDIT.md`, component library trong `glass-system.css` và demo 13 component trong `public/design-system/index.html`.
+- Áp component DS2 cho dashboard/POS/inventory/debt/customer/report/delivery/driver bằng class trên wrapper HTML và selector an toàn; không đổi file JS nghiệp vụ. `{{DELIVERY_DATA}}` và nút vàng driver được giữ.
+- 144 ảnh responsive/theme trong `audit/ui-ux/screenshots/design-system-2.0/` (9 route × 8 viewport × 2 theme), chụp lại sau review với login visual-local, route đúng và hash ảnh khác nhau; 15 Jest suites/88 tests, lint:ui và 3 Playwright DS2 tests pass; baseline 1.1 giữ nguyên. Không deploy.
+- Sửa lỗi review: `--glass-tint-g3` không còn tự tham chiếu; G3 table/form/drawer có nền đặc; assertion computed style và DOM thật thay cho kiểm tra chuỗi CSS đơn thuần.

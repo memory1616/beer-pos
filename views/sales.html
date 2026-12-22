@@ -34,6 +34,7 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
@@ -44,9 +45,9 @@
   <script>requireAuth();</script>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
 </head>
-<body class="body--app page-sale">
+<body class="body--app page-sale glass-page">
 
-  <div id="app" class="app"></div>
+  <div id="app" class="app glass-surface--solid glass-table"></div>
 
   <!-- ═══ CHECKOUT MODAL ═══ -->
   <div id="checkoutModal" class="pos-modal-overlay hidden">
@@ -63,7 +64,7 @@
 
   <!-- ═══ KEG MODAL ═══ -->
   <div id="kegModal" class="modal-overlay-v2 hidden center">
-    <div class="modal-sheet-v2">
+    <div class="modal-sheet-v2 glass-form">
       <div class="modal-sheet-v2-header">
         <div style="font-size:15px;font-weight:700;color:var(--accent);"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Cập nhật vỏ bình</div>
         <button onclick="closeKegModal()" class="modal-sheet-v2-close">×</button>
@@ -108,7 +109,7 @@
 
   <!-- ═══ COLLECT KEG MODAL ═══ -->
   <div id="collectKegModal" class="modal-overlay-v2 hidden center">
-    <div class="modal-sheet-v2" style="max-width:400px;margin:auto;">
+    <div class="modal-sheet-v2 glass-form" style="max-width:400px;margin:auto;">
       <div class="modal-sheet-v2-header">
         <div style="font-size:15px;font-weight:700;color:var(--accent);"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao / Thu vỏ</div>
         <button onclick="closeCollectKegModal()" class="modal-sheet-v2-close">×</button>
@@ -147,7 +148,7 @@
 
   <!-- ═══ REPLACEMENT MODAL ═══ -->
   <div id="replacementModal" class="modal-overlay-v2 hidden center">
-    <div class="modal-sheet-v2">
+    <div class="modal-sheet-v2 glass-form">
       <div class="modal-sheet-v2-header">
         <div style="font-size:15px;font-weight:700;color:var(--accent);"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Đổi bia lỗi</div>
         <button onclick="typeof closeReplacementModal === 'function' && closeReplacementModal()" class="modal-sheet-v2-close">×</button>

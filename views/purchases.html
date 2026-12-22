@@ -27,6 +27,7 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
@@ -36,7 +37,7 @@
   <script>requireAuth();</script>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
 </head>
-<body class="bg-main text-primary body--app">
+<body class="bg-main text-primary body--app glass-page">
   <div id="app"></div>
 
   <script src="/js/utils.js"></script>
@@ -232,7 +233,7 @@
         <!-- New Purchase Form -->
         <div id="newPurchaseSection" class="hidden">
           <!-- Keg Inventory Status -->
-          <div id="kegInventorySection" class="card stat-card--green mb-4">
+          <div id="kegInventorySection" class="card stat-card--green mb-4 glass-surface glass-surface--soft">
             <div class="sc-label"><span class="sc-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></span> Kho vỏ</div>
             <div class="sc-value" id="kegInventoryDisplay">-</div>
             <div class="sc-sub"><a href="/kegs" class="text-xs text-info hover:underline"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Quản lý</a></div>
@@ -244,7 +245,7 @@
           </div>
 
           <!-- Cart Summary -->
-          <div class="card stat-card--profit mb-4 sticky top-24">
+          <div class="card stat-card--profit mb-4 sticky top-24 glass-surface glass-surface--solid">
             <h3 class="font-bold text-lg mb-2"><svg class="ico" aria-hidden="true"><use href="#i-cart"></use></svg> Giỏ nhập hàng</h3>
             <div id="cartItems" class="space-y-2 mb-3 max-h-40 overflow-y-auto">
               <div class="text-muted text-sm text-center py-2">Chưa chọn sản phẩm nào</div>

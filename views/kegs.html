@@ -27,6 +27,7 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
@@ -37,7 +38,7 @@
   <script>requireAuth();</script>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
 </head>
-<body class="body--app">
+<body class="body--app glass-page">
   <div id="app"></div>
 
   <!-- ========== MODALS (Binance Bottom-Sheet) ========== -->
@@ -100,7 +101,7 @@
       </div>
       <div class="px-3 pb-2 flex-shrink-0">
         <div class="grid grid-cols-4 gap-2 text-center">
-          <div class="card stat-card--green p-2">
+          <div class="card stat-card--green p-2 glass-surface glass-surface--soft">
             <div class="text-xs text-muted mb-0.5">Đã giao</div>
             <div class="text-sm font-bold text-success" id="summaryDelivered">-</div>
           </div>
@@ -406,7 +407,7 @@
           </div>
 
           <!-- Recent Transaction Log -->
-          <div class="log-card card overflow-hidden">
+          <div class="log-card card overflow-hidden glass-surface glass-surface--solid">
             <div class="px-4 pt-3 pb-2 border-b border-muted/40 flex justify-between items-center">
               <h3 class="font-bold text-sm text-main flex items-center gap-1.5">
                 <span><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg></span> Giao dịch gần đây

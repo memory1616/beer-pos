@@ -16,6 +16,7 @@
  * không hardcode — nên test tự cập nhật khi token đổi, nhưng vẫn FAIL
  * nếu tổ hợp màu mới vi phạm WCAG AA.
  */
+/** DS2: version 2.0.0 được khoá, palette tương phản 1.1 giữ nguyên. */
 const fs = require('fs');
 const path = require('path');
 const { contrastRatio } = require('./helpers/contrast');
