@@ -6,6 +6,7 @@
   <title>Design System — Tây Ninh Bia Tươi</title>
   <link rel="stylesheet" href="/css/unified.css?v=0aee4a08fa">
   <link rel="stylesheet" href="/css/design-system.css?v=ccab33574e">
+  <link rel="stylesheet" href="/css/glass-system.css">
   <style>
     body { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
     .ds-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
@@ -18,9 +19,16 @@
   </style>
 </head>
 <body>
-  <p class="ds-status ds-status--info">Design System 1.0.0 · #TAYNINHBIATUOI</p>
+  <p class="ds-status ds-status--info">Glassmorphism Design System 1.0.0 · #TAYNINHBIATUOI</p>
   <h1>Tây Ninh Bia Tươi</h1>
-  <p class="lead">Beer POS — mẫu component. Số liệu dưới đây là giả, không phải khách hàng thật.</p>
+  <p class="lead">Beer POS — mẫu component kính mờ. Số liệu dưới đây là giả, không phải khách hàng thật.</p>
+
+  <h2>Glass surfaces</h2>
+  <div class="ds-row">
+    <div class="glass-surface ds-kpi" data-layer-name="Ambient glass"><p class="ds-kpi__label">G1 · Ambient</p><p class="ds-kpi__value ds-num">Header / modal</p></div>
+    <div class="glass-surface glass-surface--soft ds-kpi" data-layer-name="Soft glass"><p class="ds-kpi__label">G2 · Soft</p><p class="ds-kpi__value ds-num">KPI / card</p></div>
+    <div class="glass-surface glass-surface--solid ds-kpi" data-layer-name="Solid glass"><p class="ds-kpi__label">G3 · Solid</p><p class="ds-kpi__value ds-num">POS / bảng / form</p></div>
+  </div>
   <div class="ds-row">
     <button type="button" id="themeBtn" class="btn-secondary" style="width:auto">Đổi sáng / tối</button>
   </div>
