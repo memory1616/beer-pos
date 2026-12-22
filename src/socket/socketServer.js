@@ -19,6 +19,7 @@ const {
   getAllowedOrigins,
   isSocketOriginAllowed
 } = require('./allowedOrigins');
+
 const {
   ROLE_ADMIN,
   ROLE_DRIVER,
@@ -187,6 +188,7 @@ function init(httpServer) {
 
     return isSocketOriginAllowed(origin, allowedOrigins);
   }
+
   io = new Server(httpServer, {
     allowRequest: (req, callback) => {
       const ok = isSameOriginRequest(req);
@@ -199,16 +201,9 @@ function init(httpServer) {
       // Dùng callback signature của gói `cors` — trả boolean không được
       // Engine.IO gọi và sẽ làm handshake treo.
       origin: (origin, callback) =>
-        callback(null, isSocketOriginAllowed(origin, allowedOrigins)),      methods: ['GET', 'POST'],
+        callback(null, isSocketOriginAllowed(origin, allowedOrigins)),
+      methods: ['GET', 'POST'],
       credentials: true,
-    },
-    // `cors.origin` chỉ điều khiển header; allowRequest mới thực sự từ chối handshake.
-    allowRequest: (req, callback) => {
-      const origin = req.headers && req.headers.origin;
-      if (!origin || allowAllOrigins || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(null, false);
     },
     serveClient: true,
     // Ping timeout: 20s, interval: 25s

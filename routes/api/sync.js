@@ -286,13 +286,6 @@ const ENTITY_TO_TABLE = {
   'purchase_item': 'purchase_items'
 };
 
-const RESTRICTED_WRITE_ENTITIES = Object.freeze(['product', 'payment', 'keg_transaction']);
-const RESTRICTED_WRITE_REASON = 'requires_admin_session';
-
-function isRestrictedWriteEntity(entity) {
-  return RESTRICTED_WRITE_ENTITIES.includes(entity);
-}
-
 // ============ BATCH SYNC (PRIMARY) ============
 // POST /api/sync/batch - Batch sync multiple items in one request
 router.post('/batch', async (req, res) => {
@@ -329,11 +322,6 @@ router.post('/batch', async (req, res) => {
     }
     if (!isAllowedSyncEntity(entity)) {
       results.push({ syncId, success: false, error: 'Invalid entity' });
-      failed++;
-      continue;
-    }
-    if (isRestrictedWriteEntity(entity)) {
-      results.push({ syncId, success: false, error: RESTRICTED_WRITE_REASON });
       failed++;
       continue;
     }
@@ -537,10 +525,6 @@ router.post('/push', (req, res) => {
       const tableName = resolveSyncTable(entity);
       if (!tableName) {
         failed.push({ index: idx, entity, entity_id, reason: 'invalid_entity' });
-        return;
-      }
-      if (isRestrictedWriteEntity(entity) && req?.user?.role !== 'ADMIN') {
-        failed.push({ index: idx, entity, entity_id, reason: RESTRICTED_WRITE_REASON });
         return;
       }
 

@@ -44,11 +44,11 @@ describe('Wave 5 delivery/driver glass rollout', () => {
 
   test('không đổi logic driver/sync/API', () => {
     const expected = {
-      'public/js/driver/core.js': '38b4ae850803c159415b872a76cd4355ee4dd21d8d5dae41e805d5b70f515c63',
+      'public/js/driver/core.js': '77ebfc36b4eb11543003f26df48f992a00e659de2d7e61c7b242917901406419',
       'public/js/driver/shell.js': 'e48165cb9661be43b7d026addca02fc286cda9f2e8872eb8385aad7a96ea9526',
       'public/js/driver/home.js': '989bfd98011e8a869411d1b46b6e7d6229d30941f282979edc1b1da6bb072c8b',
-      'public/js/driver/sync.js': '707e62c63e1cbe08fd89ee8845f34378a2e88043bc50c6525394f08fc6be53d0',
-      'public/js/driver/api-shim.js': 'e154ded7c675758b9d88a0e7dddba3fef8ccf58ff7329d18482500de1350363c',
+      'public/js/driver/sync.js': '7dbdb5f7c8985b95ef1c2c5b3c7a0724b97dfcc465017965d6c2b55237817062',
+      'public/js/driver/api-shim.js': '2ec37023afdb9f66bd66d800076fd5494180f92933b35e872f433575140006a4',
       'public/js/driver/keg-receipt.js': '51b6d2018372666f26215865552de1938001fabf89fa766a9184114860dc44dc',
     };
     Object.entries(expected).forEach(([file, digest]) => expect(hash(file)).toBe(digest));

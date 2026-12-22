@@ -1,10 +1,22 @@
+/**
+ * BP-SYNC-WRITE-GUARD — /api/sync/* không được ghi thẳng tồn kho, vỏ, công nợ.
+ *
+ * PWA/offline vẫn dùng prefix public để pull/đồng bộ, nhưng các entity lõi
+ * `product`, `payment`, `keg_transaction` phải bị từ chối trước khi chạm DB
+ * khi request không có phiên xác thực.
+ */
+process.env.NODE_ENV = 'test';
+
+const request = require('supertest');
+const express = require('express');
 const db = require('../../database');
 
 jest.setTimeout(25000);
 
 function buildApp() {
   const app = express();
-  app.use(express.json());  app.use('/api/sync', require('../../routes/api/sync'));
+  app.use(express.json());
+  app.use('/api/sync', require('../../routes/api/sync'));
   return app;
 }
 
@@ -99,5 +111,6 @@ describe.each(CASES)('BP-SYNC-WRITE-GUARD — chặn ghi lõi $entity', (item) =
     expect(res.body.results[0]).toMatchObject({ success: false });
     expect(res.body.results[0].error).toContain('sync_write_forbidden');
     const after = item.snapshot();
-    item.assertUnchanged(before, after);  });
+    item.assertUnchanged(before, after);
+  });
 });

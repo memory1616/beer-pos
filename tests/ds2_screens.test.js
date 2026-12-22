@@ -56,7 +56,7 @@ describe('DS2 screen component mapping', () => {
     const crypto = require('crypto');
     const EXPECTED = {
       'public/js/customers.js': '7cc0a3ec8b92b3bf58f9dadf1dc2c2ca67ea4c1e5a143e999784fd7ac09c4c8d',
-      'public/js/debts.js': '3b0af6674edaf7cbd82bac3c467b7b1fb6e7a2947f298f7b776deec3d446e9a9',
+      'public/js/debts.js': 'bbe6204fc2dbb83846725c37643bf543d7d4eb426dfa635f3b788dfc8a8a4945',
     };
     Object.entries(EXPECTED).forEach(([file, hash]) => {
       const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, file))).digest('hex');

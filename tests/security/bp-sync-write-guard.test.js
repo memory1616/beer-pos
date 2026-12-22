@@ -141,7 +141,7 @@ describe('anonymous sync writes to core data are rejected', () => {
     expect(res.status).toBe(200);
     expect(res.body.applied).toHaveLength(1);
     expect(res.body.failed).toEqual(expect.arrayContaining([
-      expect.objectContaining({ entity: 'product', reason: 'requires_admin_session' }),
+      expect.objectContaining({ entity: 'product', reason: 'SYNC_WRITE_FORBIDDEN' }),
     ]));
     expect(stockOf(product)).toBe(10);
     expect(db.prepare('SELECT id FROM sales WHERE id = ?').get(saleId)).toBeDefined();
@@ -186,7 +186,7 @@ describe('anonymous sync writes to core data are rejected', () => {
     expect([403, 200]).toContain(res.status);
     if (res.status === 200) {
       expect(res.body.failed).toEqual(expect.arrayContaining([
-        expect.objectContaining({ reason: 'requires_admin_session' }),
+        expect.objectContaining({ reason: 'SYNC_WRITE_FORBIDDEN' }),
       ]));
     }
     expect(stockOf(id)).toBe(10);
@@ -201,7 +201,7 @@ describe('anonymous sync writes to core data are rejected', () => {
     expect(res.status).toBe(200);
     expect(res.body.synced).toBe(0);
     expect(res.body.failed).toEqual(expect.arrayContaining([
-      expect.objectContaining({ reason: 'requires_admin_session' }),
+      expect.objectContaining({ reason: 'SYNC_WRITE_FORBIDDEN' }),
     ]));
     expect(stockOf(id)).toBe(before);
   });
@@ -219,7 +219,7 @@ describe('anonymous sync writes to core data are rejected', () => {
     expect(res.status).toBe(200);
     expect(res.body.synced).toBe(0);
     expect(res.body.failed).toEqual(expect.arrayContaining([
-      expect.objectContaining({ reason: 'requires_admin_session' }),
+      expect.objectContaining({ reason: 'SYNC_WRITE_FORBIDDEN' }),
     ]));
     expect(debtLedgerCount()).toBe(before);
     expect(db.prepare('SELECT id FROM payments WHERE id = ?').get(paymentId)).toBeUndefined();
@@ -238,7 +238,7 @@ describe('anonymous sync writes to core data are rejected', () => {
     expect(res.status).toBe(200);
     expect(res.body.synced).toBe(0);
     expect(res.body.failed).toEqual(expect.arrayContaining([
-      expect.objectContaining({ reason: 'requires_admin_session' }),
+      expect.objectContaining({ reason: 'SYNC_WRITE_FORBIDDEN' }),
     ]));
     expect(kegBalanceOf(customerId)).toBe(before);
     expect(db.prepare('SELECT id FROM keg_transactions_log WHERE id = ?').get(txId)).toBeUndefined();
