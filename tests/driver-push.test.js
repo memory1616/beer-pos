@@ -612,3 +612,25 @@ describe('Client notify — đơn liên tiếp & reconnect', () => {
     expect(body).toContain('triggerRefetch(');
   });
 });
+
+describe('Backend — điều kiện báo đơn', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(
+    require('path').join(__dirname, '..', 'routes', 'api', 'sale-handlers', 'shared.js'), 'utf8'
+  );
+
+  test('không emit socket/push khi ensureRecord thất bại', () => {
+    const idx = src.indexOf('async function notifyAssignedDriver');
+    const body = src.slice(idx, idx + 2600);
+    expect(body).toContain('ensured.success');
+    const emitIdx = body.indexOf('emitOrderAssigned');
+    const guardIdx = body.indexOf('ensured.success');
+    expect(guardIdx).toBeGreaterThan(-1);
+    expect(guardIdx).toBeLessThan(emitIdx);
+  });
+
+  test('push có giới hạn thời gian, không chặn POST /api/sales', () => {
+    expect(src).toContain('PUSH_TIMEOUT_MS');
+    expect(src).toContain('Promise.race');
+  });
+});
