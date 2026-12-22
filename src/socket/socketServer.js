@@ -159,12 +159,21 @@ let io = null;
 
 function init(httpServer) {
   const allowedOrigins = resolveAllowedOrigins();
+  const allowAllOrigins = allowedOrigins.includes('*');
   io = new Server(httpServer, {
     cors: {
-      // Không dùng '*'. Khi không có allowlist, chỉ same-origin/loopback được phép.
+      // Header CORS chỉ được phát cho origin trong allowlist.
       origin: allowedOrigins.length ? allowedOrigins : false,
       methods: ['GET', 'POST'],
       credentials: true,
+    },
+    // `cors.origin` chỉ điều khiển header; allowRequest mới thực sự từ chối handshake.
+    allowRequest: (req, callback) => {
+      const origin = req.headers && req.headers.origin;
+      if (!origin || allowAllOrigins || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
     },
     serveClient: true,
     // Ping timeout: 20s, interval: 25s

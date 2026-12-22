@@ -428,21 +428,6 @@ router.get('/delta', (req, res) => {
 router.post('/push', (req, res) => {
   try {
     const { changes = [] } = req.body;
-    const restrictedWriteAttempted = Array.isArray(changes) && changes.some(
-      (change) => change && isRestrictedWriteEntity(change.entity)
-    );
-    if (restrictedWriteAttempted && req?.user?.role !== 'ADMIN') {
-      return res.status(403).json({
-        success: false,
-        error: RESTRICTED_WRITE_REASON,
-        failed: changes.map((change, index) => ({
-          index,
-          entity: change?.entity,
-          entity_id: change?.entity_id,
-          reason: isRestrictedWriteEntity(change?.entity) ? RESTRICTED_WRITE_REASON : 'request_blocked',
-        })).filter((item) => item.reason === RESTRICTED_WRITE_REASON),
-      });
-    }
     let synced = 0;
     const conflicts = [];
     // Danh sách item đã được server áp dụng thành công.
@@ -483,7 +468,7 @@ router.post('/push', (req, res) => {
         failed.push({ index: idx, entity, entity_id, reason: 'invalid_entity' });
         return;
       }
-      if (isRestrictedWriteEntity(entity)) {
+      if (isRestrictedWriteEntity(entity) && req?.user?.role !== 'ADMIN') {
         failed.push({ index: idx, entity, entity_id, reason: RESTRICTED_WRITE_REASON });
         return;
       }
@@ -508,22 +493,6 @@ router.post('/push', (req, res) => {
           conflicts.push({ index: idx, entity, entity_id, reason: 'server_newer' });
           return;
         }
-      }
-
-      const restrictedWriteAttempted = changes.some(
-        (change) => change && isRestrictedWriteEntity(change.entity)
-      );
-      if (restrictedWriteAttempted && req?.user?.role !== 'ADMIN') {
-        return res.status(403).json({
-          success: false,
-          error: RESTRICTED_WRITE_REASON,
-          failed: changes.map((change, index) => ({
-            index,
-            entity: change?.entity,
-            entity_id: change?.entity_id,
-            reason: isRestrictedWriteEntity(change?.entity) ? RESTRICTED_WRITE_REASON : 'request_blocked',
-          })).filter((item) => item.reason === RESTRICTED_WRITE_REASON),
-        });
       }
 
       try {
