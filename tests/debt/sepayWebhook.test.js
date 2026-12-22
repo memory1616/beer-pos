@@ -184,6 +184,62 @@ describe('POST /webhook/sepay — gạch nợ', () => {
     expect(cnt).toBe(1);
   });
 
+  test('retry cùng giao dịch có HD → gạch đúng hóa đơn 1 lần', async () => {
+    const cInfo = db
+      .prepare(
+        `INSERT INTO customers (name, phone, debt, archived, created_at, updated_at)
+         VALUES ('__SEPAY_ROUTE_INVOICE__', '', 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+      )
+      .run();
+    const cid = cInfo.lastInsertRowid;
+    const code = DebtSepayService.ensureCustomerDebtCode(cid);
+    const sInfo = db
+      .prepare(
+        `INSERT INTO sales (customer_id, total, created_at, updated_at)
+         VALUES (?, 200000, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+      )
+      .run(cid);
+    const saleId = sInfo.lastInsertRowid;
+    DebtLedgerService.recordTransaction({
+      customerId: cid,
+      transactionType: TRANSACTION_TYPES.ORDER_DEBT,
+      amount: 200000,
+      direction: 'INCREASE',
+      description: 'nợ test invoice webhook',
+      source: 'POS',
+    });
+    db.prepare(
+      `INSERT INTO order_debts (sale_id, customer_id, original_amount, paid_amount, remaining_amount, status, created_at)
+       VALUES (?, ?, 200000, 0, 200000, 'pending', CURRENT_TIMESTAMP)`
+    ).run(saleId, cid);
+
+    const body = {
+      id: 'ROUTE_INVOICE_RETRY',
+      transferAmount: 200000,
+      content: `SEVQR Thanh toan HD${saleId} ${code}`,
+      transferType: 'in',
+    };
+
+    expect((await postSigned(body)).status).toBe(200);
+    expect((await postSigned(body)).status).toBe(200);
+
+    const od = db
+      .prepare('SELECT paid_amount, status FROM order_debts WHERE sale_id = ?')
+      .get(saleId);
+    expect(od.paid_amount).toBe(200000);
+    expect(od.status).toBe('paid');
+
+    try {
+      db.prepare('DELETE FROM order_debts WHERE sale_id = ?').run(saleId);
+      db.prepare('DELETE FROM sales WHERE id = ?').run(saleId);
+      db.prepare('DELETE FROM sepay_transactions WHERE customer_id = ?').run(cid);
+      db.prepare('DELETE FROM debt_transactions WHERE customer_id = ?').run(cid);
+      db.prepare('DELETE FROM customers WHERE id = ?').run(cid);
+    } catch (_) {
+      /* ignore */
+    }
+  });
+
   test('chuyển DƯ → ghi CREDIT (số dư âm)', async () => {
     const cInfo = db
       .prepare(
