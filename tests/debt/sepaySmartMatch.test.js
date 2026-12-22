@@ -116,6 +116,15 @@ describe('Migration 067 — schema gạch nợ thông minh', () => {
     expect(cols).toContain('bank_account_name');
   });
 
+  test('sepay_transactions có cột invoice_sale_id & invoice_match_status', () => {
+    const cols = db
+      .prepare('PRAGMA table_info(sepay_transactions)')
+      .all()
+      .map((c) => c.name);
+    expect(cols).toContain('invoice_sale_id');
+    expect(cols).toContain('invoice_match_status');
+  });
+
   test('sepay_transactions có cột sender_*/match_*', () => {
     const cols = db
       .prepare('PRAGMA table_info(sepay_transactions)')
