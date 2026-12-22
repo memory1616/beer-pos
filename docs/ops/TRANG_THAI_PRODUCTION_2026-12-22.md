@@ -40,6 +40,13 @@ Không ghi secret, số điện thoại hay tên khách thật vào tài liệu 
 - Connector là tích hợp Zalo cá nhân không chính thức; kill switch là công tắc dừng khẩn cấp — nguồn: `CP10_9_PRODUCTION_CUTOVER_REPORT.md` §7.
 - Bản vá đồng bộ trạng thái tài khoản hiện nằm ở release đang chạy dạng targeted patch; chu kỳ release sau mới mang cùng code — nguồn: `CP10_9_PRODUCTION_CUTOVER_REPORT.md` §7.
 
+## Cấu hình ALLOWED_ORIGINS sau 2026-12-22
+
+Từ đợt ổn định 2026-12-22, CORS `/api` và Socket.IO đều dùng danh sách `ALLOWED_ORIGINS` (phân tách bằng dấu phẩy). Khi danh sách rỗng: CORS không phát header, Socket.IO chỉ chấp nhận handshake cùng host/loopback. Không nên để `*`.
+
+- production (`ecosystem.config.js`): `https://admin.biatuoitayninh.store,https://biatuoitayninh.store` (bổ sung domain tài xế nếu khác). Nguồn: `ecosystem.config.js`, `server.js`, `src/socket/socketServer.js`.
+- dev/local: `http://localhost:3000`. Nguồn: `ecosystem.config.js` (`env_dev`), `.env.example`.
+
 ## Không làm
 
 - Không deploy, không đọc `.env`, không ghi secret hay thông tin khách thật.

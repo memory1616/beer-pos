@@ -15,6 +15,10 @@
 const { Server } = require('socket.io');
 const logger = require('../utils/logger');
 const socketAuth = require('./socketAuth');
+const {
+  getAllowedOrigins,
+  isSocketOriginAllowed
+} = require('./allowedOrigins');
 
 const {
   ROLE_ADMIN,
@@ -157,10 +161,7 @@ function emitToRoles(event, payload) {
 let io = null;
 
 function init(httpServer) {
-  const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const allowedOrigins = getAllowedOrigins();
 
   /**
    * Chặn handshake TRƯỚC khi Socket.IO thiết lập CORS.
@@ -169,20 +170,6 @@ function init(httpServer) {
    * từ chối WebSocket handshake. Muốn từ chối origin lạ phải dùng
    * `allowRequest(req, cb)`.
    */
-  function isSocketOriginAllowed(origin) {
-    if (!origin) return true;
-    // Cấu hình cũ dùng '*' → tiếp tục hiểu là wildcard để không gãy realtime.
-    if (allowedOrigins.includes('*')) return true;
-    if (allowedOrigins.length) return allowedOrigins.includes(origin);
-
-    try {
-      const url = new URL(origin);
-      return ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    } catch (_) {
-      return false;
-    }
-  }
-
   function isSameOriginRequest(req) {
     const origin = req?.headers?.origin;
     if (!origin) return true;
@@ -190,7 +177,7 @@ function init(httpServer) {
     // Khi chưa có allowlist: accept loopback và origin trùng Host (browser
     // same-origin vẫn gửi Origin header trên WebSocket).
     if (!allowedOrigins.length) {
-      if (isSocketOriginAllowed(origin)) return true;
+      if (isSocketOriginAllowed(origin, allowedOrigins)) return true;
       try {
         const originHost = new URL(origin).host;
         return Boolean(req.headers.host && originHost === req.headers.host);
@@ -199,7 +186,7 @@ function init(httpServer) {
       }
     }
 
-    return isSocketOriginAllowed(origin);
+    return isSocketOriginAllowed(origin, allowedOrigins);
   }
 
   io = new Server(httpServer, {
@@ -214,7 +201,7 @@ function init(httpServer) {
       // Dùng callback signature của gói `cors` — trả boolean không được
       // Engine.IO gọi và sẽ làm handshake treo.
       origin: (origin, callback) =>
-        callback(null, isSocketOriginAllowed(origin)),
+        callback(null, isSocketOriginAllowed(origin, allowedOrigins)),
       methods: ['GET', 'POST'],
       credentials: true,
     },

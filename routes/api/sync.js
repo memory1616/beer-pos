@@ -30,12 +30,16 @@ function assertSyncWriteAllowed(req, entity, action = null, data = null) {
   // `customer` vẫn dùng cho PWA offline (BP-SEC-04), nhưng không được phép
   // ghi đè công nợ / tiền đặt cọc / số vỏ hoặc xoá khách từ client ẩn danh.
   if (entity === 'customer' && !isAdminSyncRequest(req)) {
-    const touchesCoreFields = data && (
-      data.debt !== undefined ||
-      data.deposit !== undefined ||
-      data.keg_balance !== undefined
+    // Payload offline của PWA thường kèm `debt: 0`, `deposit: 0`,
+    // `keg_balance: 0` dù client chỉ đổi tên/địa chỉ. Chỉ chặn khi giá trị
+    // lõi thực sự được ghi (khác null/undefined); mọi nỗ lực đổi công nợ,
+    // tiền cọc hoặc số vỏ từ client ẩn danh vẫn bị từ chối.
+    const writesCoreField = data && (
+      data.debt != null ||
+      data.deposit != null ||
+      data.keg_balance != null
     );
-    if (action === 'delete' || touchesCoreFields) protectedEntity = true;
+    if (action === 'delete' || writesCoreField) protectedEntity = true;
   }
   if (protectedEntity && !isAdminSyncRequest(req)) {
     const err = new Error(`sync_write_forbidden:${entity}`);
