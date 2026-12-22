@@ -541,3 +541,30 @@ describe('Permission — /api/push', () => {
     expect(src).toContain("'/push-notify'");
   });
 });
+
+describe('SW — Web Push trong sw.v2.js (không còn push-sw.js)', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'public', 'sw.v2.js'), 'utf8');
+
+  test('sw.v2.js có push, notificationclick và pushsubscriptionchange', () => {
+    expect(sw).toContain("self.addEventListener('push'");
+    expect(sw).toContain("self.addEventListener('notificationclick'");
+    expect(sw).toContain("self.addEventListener('pushsubscriptionchange'");
+  });
+
+  test('notificationclick so khớp pathname tuyệt đối và mở /driver/giao-hang', () => {
+    expect(sw).toContain('new URL(client.url).pathname');
+    expect(sw).not.toContain("client.url.indexOf('/driver') === 0");
+    expect(sw).toContain("'/driver/giao-hang'");
+  });
+
+  test('push.js đăng ký /sw.v2.js, không đăng ký push-sw.js hay scope /', () => {
+    const pushJs = fs.readFileSync(
+      path.join(__dirname, '..', 'public', 'js', 'driver', 'push.js'), 'utf8'
+    );
+    expect(pushJs).not.toContain('push-sw.js');
+    expect(pushJs).not.toContain("scope: '/'");
+    expect(pushJs).toContain('/sw.v2.js');
+  });
+});

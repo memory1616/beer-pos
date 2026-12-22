@@ -2,7 +2,7 @@
  * Driver Push Notification — đăng ký Web Push cho tài xế
  * ─────────────────────────────────────────────────────────────────────────────
  * Luồng:
- *  1. Đăng ký Service Worker (/js/driver/push-sw.js).
+ *  1. Dùng chung Service Worker /sw.v2.js (đã điều khiển scope '/' cho toàn app).
  *  2. Xin quyền thông báo (Notification.requestPermission).
  *  3. Subscribe với VAPID public key lấy từ /api/push/vapid-key.
  *  4. Gửi subscription lên server (POST /api/push/subscribe).
@@ -16,7 +16,7 @@
 (function () {
   'use strict';
 
-  var SW_URL = '/js/driver/push-sw.js';
+  var SW_URL = '/sw.v2.js?v=' + encodeURIComponent(window.APP_VERSION || '38');
   var VAPID_URL = '/api/push/vapid-key';
   var SUBSCRIBE_URL = '/api/push/subscribe';
   var UNSUBSCRIBE_URL = '/api/push/unsubscribe';
@@ -49,7 +49,7 @@
     if (!('serviceWorker' in navigator)) return Promise.reject(new Error('Trình duyệt không hỗ trợ Service Worker'));
 
     return navigator.serviceWorker
-      .register(SW_URL, { scope: '/' })
+      .register(SW_URL)
       .then(function (reg) {
         registration = reg;
         log('Service Worker registered');
