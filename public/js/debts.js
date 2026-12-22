@@ -1909,6 +1909,7 @@
     qrSelected: null,
     amount: 0,
     customerId: null,
+    orders: [],
     // Mã khách Sepay (KHxxxx) — nhúng vào nội dung chuyển khoản của mã QR
     // để khi khách quét QR & chuyển tiền, hệ thống tự gạch nợ đúng khách.
     debtCode: null,
@@ -1985,8 +1986,15 @@
     var accountNo = String(qr.account_no || '');
     var accountName = String(qr.account_name || '').toUpperCase();
     var template = qr.template || 'compact2';
-    var content = String(qr.default_content || 'Thanh toan cong no {invoice_id}');
-    content = content.replace(/\{invoice_id\}/gi, String(claimState.customerId || ''));
+    var content = String(qr.default_content || 'Thanh toan HD {invoice_id}');
+    // Màn công nợ đại diện cho nhiều đơn: nếu có đơn đang nợ, nhúng ID đơn
+    // đầu tiên để Sepay gạch đúng hóa đơn được chỉ định trong nội dung QR.
+    var invoiceId = '';
+    if (Array.isArray(claimState.orders) && claimState.orders.length) {
+      var firstOrder = claimState.orders[0] || {};
+      invoiceId = firstOrder.sale_id || firstOrder.saleId || firstOrder.id || '';
+    }
+    content = content.replace(/\{invoice_id\}/gi, String(invoiceId || claimState.customerId || ''));
     // Sepay: nhúng mã khách (KHxxxx) vào nội dung chuyển khoản → khi khách
     // quét QR & chuyển tiền, hệ thống tự biết tiền của ai để gạch nợ.
     if (claimState.debtCode) {
@@ -2050,6 +2058,7 @@
 
     claimState.customerId = id;
     claimState.amount = balance;
+    claimState.orders = orders;
     // Mã khách Sepay (nếu chưa có thì tự sinh) → nhúng vào nội dung CK trong QR
     claimState.debtCode = (cust && cust.debt_code) || null;
     if (!claimState.debtCode) {

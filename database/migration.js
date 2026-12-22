@@ -1223,6 +1223,21 @@ function runKegLossNotificationMigration(db) {
   }
 }
 
+// ── Mã hóa đơn trong giao dịch Sepay (083) ─────────────────────────────────
+// Lưu sales.id trích được từ nội dung "HD<id>" để đối chiếu/gạch đúng hóa đơn.
+// ADDITIVE — chỉ thêm cột nullable, không đụng dữ liệu kinh doanh.
+function runSepayInvoiceReferenceMigration(db) {
+  try {
+    const migration = require('./migrations/083_sepay_invoice_reference');
+    migration.up(db);
+    log('[SEPAY-INVOICE] Migration 083 applied');
+    return { success: true };
+  } catch (e) {
+    log('[SEPAY-INVOICE] Migration 083 error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1279,6 +1294,7 @@ module.exports = {
   runKegReconciliationHardeningMigration,
   runKegLossNotificationMigration,
   runPromoProgramsMigration,
+  runSepayInvoiceReferenceMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,

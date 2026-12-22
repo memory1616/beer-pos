@@ -35,14 +35,15 @@ const createdSales = [];
 function makeCustomer(nameSuffix) {
   seq += 1;
   const name = `__SEPAYSMART_TEST_${nameSuffix}_${Date.now()}_${seq}`;
+  const debtCode = `KH${String(1000 + seq * 37)}`;
   const info = db
     .prepare(
-      `INSERT INTO customers (name, phone, debt, archived, created_at, updated_at)
-       VALUES (?, '', 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+      `INSERT INTO customers (name, phone, debt_code, debt, archived, created_at, updated_at)
+       VALUES (?, '', ?, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
     )
-    .run(name);
+    .run(name, debtCode);
   createdCustomers.push(info.lastInsertRowid);
-  return { id: info.lastInsertRowid, name };
+  return { id: info.lastInsertRowid, name, debtCode };
 }
 
 function addDebt(customerId, amount) {
@@ -54,6 +55,23 @@ function addDebt(customerId, amount) {
     description: 'nợ test smart match',
     source: 'POS',
   });
+}
+
+function makeInvoiceDebt(customerId, amount) {
+  const info = db
+    .prepare(
+      `INSERT INTO sales (customer_id, total, created_at, updated_at)
+       VALUES (?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+    )
+    .run(customerId);
+  createdSales.push(info.lastInsertRowid);
+  addDebt(customerId, amount);
+  db.prepare(
+    `INSERT INTO order_debts
+      (sale_id, customer_id, original_amount, paid_amount, remaining_amount, status, created_at, updated_at)
+     VALUES (?, ?, ?, 0, ?, 'unpaid', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)`
+  ).run(info.lastInsertRowid, customerId, amount, amount);
+  return { saleId: info.lastInsertRowid, amount };
 }
 
 function makePayload(overrides = {}) {
@@ -116,6 +134,15 @@ describe('Migration 067 — schema gạch nợ thông minh', () => {
     expect(cols).toContain('bank_account_name');
   });
 
+  test('sepay_transactions có cột invoice_sale_id & invoice_match_status', () => {
+    const cols = db
+      .prepare('PRAGMA table_info(sepay_transactions)')
+      .all()
+      .map((c) => c.name);
+    expect(cols).toContain('invoice_sale_id');
+    expect(cols).toContain('invoice_match_status');
+  });
+
   test('sepay_transactions có cột sender_*/match_*', () => {
     const cols = db
       .prepare('PRAGMA table_info(sepay_transactions)')
@@ -137,6 +164,28 @@ describe('Migration 067 — schema gạch nợ thông minh', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 // Trích xuất thông tin người gửi
 // ═══════════════════════════════════════════════════════════════════════════
+describe('Trích mã hóa đơn HD<id> từ nội dung Sepay', () => {
+  test('nhận HD123 ngay cả khi viết thường và có mã KH ở cuối', () => {
+    expect(DebtSepayService.extractInvoiceSaleId({ content: 'SEVQR Thanh toan HD123 KH0007' })).toBe(123);
+  });
+
+  test('không nhận HD nằm dính trong từ khác', () => {
+    expect(DebtSepayService.extractInvoiceSaleId({ content: 'ABCD123 KH0007' })).toBeNull();
+  });
+
+  test('nhận HD có dấu cách như nội dung QR mặc định "HD 123"', () => {
+    expect(DebtSepayService.extractInvoiceSaleId({ content: 'SEVQR Thanh toan HD 123 KH0007' })).toBe(123);
+  });
+
+  test('lưu invoice_sale_id khi storeTransaction', () => {
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: 'SEVQR Thanh toan HD456 KH0007' })
+    );
+    const row = db.prepare('SELECT invoice_sale_id FROM sepay_transactions WHERE id = ?').get(stored.transactionId);
+    expect(row.invoice_sale_id).toBe(456);
+  });
+});
+
 describe('Trích số tài khoản & tên người gửi', () => {
   const REAL = 'NHAN TU 1988888779779 TRACE 104688 ND BUI TRUONG VAN chuyen tien';
 
@@ -236,6 +285,186 @@ describe('Chiến lược khớp khách', () => {
     });
     expect(res.customer).toBeNull();
     expect(Array.isArray(res.candidates)).toBe(true);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Gạch nợ theo hóa đơn HD<id>
+// ═══════════════════════════════════════════════════════════════════════════
+describe('Gạch nợ đúng hóa đơn HD<id>', () => {
+  test('helper thấy hóa đơn và nội dung HD được lưu', () => {
+    const cust = makeCustomer('INV_HELPER');
+    const inv = makeInvoiceDebt(cust.id, 100000);
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: `SEVQR Thanh toan HD${inv.saleId}`, transferAmount: 100000 })
+    );
+    const row = db.prepare('SELECT invoice_sale_id FROM sepay_transactions WHERE id = ?').get(stored.transactionId);
+    expect(row.invoice_sale_id).toBe(inv.saleId);
+    expect(DebtSepayService.findInvoiceForSettlement(inv.saleId)).toMatchObject({
+      saleId: inv.saleId,
+      customerId: cust.id,
+      dueAmount: 100000,
+      alreadyPaid: false,
+    });
+  });
+
+  test('HD đúng khách, đúng nợ → match_method invoice_id, gạch đúng đơn', () => {
+    const cust = makeCustomer('INVOICE_OK');
+    const inv = makeInvoiceDebt(cust.id, 300000);
+    expect(DebtSepayService.findInvoiceForSettlement(inv.saleId)).toMatchObject({
+      saleId: inv.saleId,
+      customerId: cust.id,
+      dueAmount: 300000,
+      alreadyPaid: false,
+    });
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({
+        content: `SEVQR Thanh toan HD${inv.saleId} ${cust.debtCode}`,
+        transferAmount: 300000,
+      })
+    );
+    const txRow = db.prepare('SELECT invoice_sale_id FROM sepay_transactions WHERE id = ?').get(stored.transactionId);
+    expect(txRow.invoice_sale_id).toBe(inv.saleId);
+    const processed = DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    expect(processed.success).toBe(true);
+    expect(processed.matchMethod).toBe('invoice_id');
+    expect(processed.customerId).toBe(cust.id);
+    expect(processed.invoiceId).toBe(inv.saleId);
+    const od = db.prepare('SELECT paid_amount, remaining_amount, status FROM order_debts WHERE sale_id = ?').get(inv.saleId);
+    expect(od.paid_amount).toBe(300000);
+    expect(od.remaining_amount).toBe(0);
+    expect(od.status).toBe('paid');
+  });
+
+  test('HD và KH thuộc hai khách khác nhau → manual, không ghi bút toán', () => {
+    const a = makeCustomer('INV_A');
+    const b = makeCustomer('INV_B');
+    const inv = makeInvoiceDebt(a.id, 200000);
+    const content = `Thanh toan HD${inv.saleId} ${b.debtCode}`;
+    expect(DebtSepayService.extractDebtCode({ content })).toBe(b.debtCode);
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({
+        content,
+        transferAmount: 200000,
+      })
+    );
+    const processed = DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    expect(processed.success).toBe(false);
+    expect(processed.code).toBe('INVOICE_CONFLICT');
+    const tx = db.prepare('SELECT status, invoice_match_status FROM sepay_transactions WHERE id = ?').get(stored.transactionId);
+    expect(tx.status).toBe('manual');
+    expect(tx.invoice_match_status).toBe('wrong_customer');
+    expect(DebtLedgerService.computeBalance(a.id)).toBe(200000);
+  });
+
+  test('HD đã trả nhưng KH khác khách → vẫn chuyển manual', () => {
+    const a = makeCustomer('INV_PAID_A');
+    const b = makeCustomer('INV_PAID_B');
+    const inv = makeInvoiceDebt(a.id, 100000);
+    db.prepare(`UPDATE order_debts SET paid_amount = 100000, remaining_amount = 0, status = 'paid' WHERE sale_id = ?`).run(inv.saleId);
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: `SEVQR Thanh toan HD${inv.saleId} ${b.debtCode}`, transferAmount: 100000 })
+    );
+    const processed = DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    expect(processed.code).toBe('INVOICE_CONFLICT');
+    expect(DebtLedgerService.computeBalance(a.id)).toBe(100000);
+  });
+
+  test('gán tay khách khác cho giao dịch HD not_found → vẫn gạch được', () => {
+    const cust = makeCustomer('INV_ASSIGN');
+    addDebt(cust.id, 100000);
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: 'SEVQR Thanh toan HD999999999', transferAmount: 100000 })
+    );
+    expect(DebtSepayService.processTransaction(stored.transactionId, { force: true }).code).toBe('INVOICE_NOT_FOUND');
+    const assigned = DebtSepayService.assignCustomerAndSettle(stored.transactionId, cust.id, { user: { username: 'test' } });
+    expect(assigned.success).toBe(true);
+    expect(DebtLedgerService.computeBalance(cust.id)).toBe(0);
+  });
+
+  test('resmartMatchPending bỏ qua giao dịch HD not_found/wrong_customer', async () => {
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: 'SEVQR Thanh toan HD999999999', transferAmount: 100000 })
+    );
+    DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    const res = await DebtSepayService.resmartMatchPending({ user: { username: 'test' } });
+    expect(res.details.some((d) => d.id === stored.transactionId)).toBe(false);
+  });
+
+  test('HD không tồn tại → manual', () => {
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: 'SEVQR Thanh toan HD999999999', transferAmount: 100000 })
+    );
+    const processed = DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    expect(processed.code).toBe('INVOICE_NOT_FOUND');
+    const tx = db.prepare('SELECT status, invoice_match_status FROM sepay_transactions WHERE id = ?').get(stored.transactionId);
+    expect(tx.status).toBe('manual');
+    expect(tx.invoice_match_status).toBe('not_found');
+  });
+
+  test('HD đã thanh toán → vẫn ghi CREDIT nhưng không gạch lại hóa đơn', () => {
+    const cust = makeCustomer('INV_PAID');
+    const inv = makeInvoiceDebt(cust.id, 100000);
+    db.prepare(`UPDATE order_debts SET paid_amount = 100000, remaining_amount = 0, status = 'paid' WHERE sale_id = ?`).run(inv.saleId);
+    DebtLedgerService.recordTransaction({
+      customerId: cust.id,
+      transactionType: TRANSACTION_TYPES.PAYMENT,
+      amount: 100000,
+      direction: DebtLedgerService.DIRECTION.DECREASE,
+      referenceType: 'MANUAL',
+      referenceId: `test-paid:${inv.saleId}`,
+      description: 'đã trả hóa đơn test',
+      createdBy: 'test',
+      source: 'POS',
+    });
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: `SEVQR Thanh toan HD${inv.saleId}`, transferAmount: 100000 })
+    );
+    const processed = DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    expect(processed.success).toBe(true);
+    expect(processed.applied).toBe(0);
+    expect(processed.credit).toBe(100000);
+    expect(processed.invoiceMatchStatus).toBe('already_paid');
+    const od = db.prepare('SELECT paid_amount, status FROM order_debts WHERE sale_id = ?').get(inv.saleId);
+    expect(od.paid_amount).toBe(100000);
+    expect(od.status).toBe('paid');
+    expect(DebtLedgerService.computeBalance(cust.id)).toBe(-100000);
+  });
+
+  test('trả thiếu chỉ gạch hóa đơn chỉ định, không đụng đơn khác', () => {
+    const cust = makeCustomer('INV_PARTIAL');
+    const first = makeInvoiceDebt(cust.id, 300000);
+    const second = makeInvoiceDebt(cust.id, 200000);
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: `SEVQR Thanh toan HD${second.saleId}`, transferAmount: 150000 })
+    );
+    const processed = DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    expect(processed.success).toBe(true);
+    expect(processed.applied).toBe(150000);
+    const firstOd = db.prepare('SELECT paid_amount FROM order_debts WHERE sale_id = ?').get(first.saleId);
+    const secondOd = db.prepare('SELECT paid_amount, status FROM order_debts WHERE sale_id = ?').get(second.saleId);
+    expect(firstOd.paid_amount).toBe(0);
+    expect(secondOd.paid_amount).toBe(150000);
+    expect(secondOd.status).toBe('partial');
+  });
+
+  test('trả dư hóa đơn chỉ định → phần thừa phân bổ FIFO', () => {
+    const cust = makeCustomer('INV_OVER');
+    const first = makeInvoiceDebt(cust.id, 100000);
+    const second = makeInvoiceDebt(cust.id, 200000);
+    const stored = DebtSepayService.storeTransaction(
+      makePayload({ content: `SEVQR Thanh toan HD${second.saleId}`, transferAmount: 250000 })
+    );
+    const processed = DebtSepayService.processTransaction(stored.transactionId, { force: true });
+    expect(processed.success).toBe(true);
+    expect(processed.applied).toBe(250000);
+    expect(processed.credit).toBe(0);
+    const firstOd = db.prepare('SELECT paid_amount, status FROM order_debts WHERE sale_id = ?').get(first.saleId);
+    const secondOd = db.prepare('SELECT paid_amount, status FROM order_debts WHERE sale_id = ?').get(second.saleId);
+    expect(secondOd.paid_amount).toBe(200000);
+    expect(secondOd.status).toBe('paid');
+    expect(firstOd.paid_amount).toBe(50000);
+    expect(firstOd.status).toBe('partial');
   });
 });
 
