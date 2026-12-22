@@ -22,6 +22,25 @@ describe('DS2 screen component mapping', () => {
     expect(GLASS).toContain(selector);
   });
 
+  test('selector component DS2 khớp markup hoặc shell JS có sẵn', () => {
+    const markup = [
+      'views/sales.html', 'views/customers.html', 'views/debts.html',
+      'views/report.html', 'views/delivery.html', 'views/dashboard.html',
+      'views/driver/login.html', 'public/js/layout.js',
+    ].map((file) => fs.readFileSync(path.join(ROOT, file), 'utf8')).join('\n');
+    [
+      'class="app glass-surface--solid"',
+      'dbt-section',
+      'report-tabs', 'date-range-modal-sheet', 'delivery-page',
+      'topbar app-header', 'ds-auth__card', 'kpi-card glass-surface glass-surface--soft',
+      'modal-sheet-v2',
+    ].forEach((token) => expect(markup).toContain(token));
+  });
+
+  test('cust-row được tạo bởi customers.js và giữ hash', () => {
+    expect(fs.readFileSync(path.join(ROOT, 'public', 'js', 'customers.js'), 'utf8')).toContain('class="cust-row');
+  });
+
   test('delivery placeholder và driver primary vẫn nguyên', () => {
     const delivery = fs.readFileSync(path.join(ROOT, 'views', 'delivery.html'), 'utf8');
     expect(delivery).toContain('{{DELIVERY_DATA}}');

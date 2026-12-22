@@ -14,7 +14,7 @@
   --glass-blur-soft: 8px;
   --glass-tint-g1: 0.62;
   --glass-tint-g2: 0.9;
-  --glass-tint-g3: var(--glass-tint-g3, 1);
+  --glass-tint-g3: var(--glass-tint-g3-value, 1);
   --glass-radius: var(--radius-xl);
   --glass-border: var(--border);
   --glass-border-strong: var(--border-strong);
