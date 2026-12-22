@@ -25,8 +25,19 @@ function isAdminSyncRequest(req) {
   return Boolean(req && req.user && req.user.role === ROLE_ADMIN);
 }
 
-function assertSyncWriteAllowed(req, entity) {
-  if (PROTECTED_SYNC_WRITES.has(entity) && !isAdminSyncRequest(req)) {
+function assertSyncWriteAllowed(req, entity, action = null, data = null) {
+  let protectedEntity = PROTECTED_SYNC_WRITES.has(entity);
+  // `customer` vẫn dùng cho PWA offline (BP-SEC-04), nhưng không được phép
+  // ghi đè công nợ / tiền đặt cọc / số vỏ hoặc xoá khách từ client ẩn danh.
+  if (entity === 'customer' && !isAdminSyncRequest(req)) {
+    const touchesCoreFields = data && (
+      data.debt !== undefined ||
+      data.deposit !== undefined ||
+      data.keg_balance !== undefined
+    );
+    if (action === 'delete' || touchesCoreFields) protectedEntity = true;
+  }
+  if (protectedEntity && !isAdminSyncRequest(req)) {
     const err = new Error(`sync_write_forbidden:${entity}`);
     err.code = 'SYNC_WRITE_FORBIDDEN';
     err.status = 403;
@@ -335,7 +346,7 @@ router.post('/batch', async (req, res) => {
       // Ổn định 2026-12-22: chặn ghi lõi trước mọi transaction/DB write.
       // Sale phải có item hợp lệ; nếu thiếu thì báo lỗi rõ ràng, không ghi
       // nửa đơn và không đánh dấu dedup.
-      assertSyncWriteAllowed(req, entity);
+      assertSyncWriteAllowed(req, entity, action, data);
       if (entity === 'sale' && ['create', 'update'].includes(action)) {
         assertSalePayloadComplete(data);
       }
@@ -359,7 +370,7 @@ router.post('/batch', async (req, res) => {
       // change mất vĩnh viễn mà client tưởng đã đồng bộ).
       switch (entity) {
         case 'sale': applySaleChange(action, data?.id, data); break;
-        case 'customer': applyCustomerChange(action, data?.id, data); break;
+        case 'customer': applyCustomerChange(req, action, data?.id, data); break;
         case 'product': applyProductChange(req, action, data?.id, data); break;
         case 'expense': applyExpenseChange(action, data?.id, data); break;
         case 'payment': applyPaymentChange(req, action, data?.id, data); break;
@@ -517,7 +528,7 @@ router.post('/push', (req, res) => {
       // mở transaction/ghi DB. Entity vẫn nằm trong whitelist SQL để test
       // injection cũ không bị làm sai, nhưng write bị từ chối rõ ràng.
       try {
-        assertSyncWriteAllowed(req, entity);
+        assertSyncWriteAllowed(req, entity, action, data);
         if (entity === 'sale' && ['create', 'update'].includes(action)) {
           assertSalePayloadComplete(data);
         }
@@ -558,7 +569,7 @@ router.post('/push', (req, res) => {
         const applyChangeTx = db.transaction(() => {
           switch (entity) {
             case 'sale': applySaleChange(action, entity_id, data); break;
-            case 'customer': applyCustomerChange(action, entity_id, data); break;
+            case 'customer': applyCustomerChange(req, action, entity_id, data); break;
             case 'product': applyProductChange(req, action, entity_id, data); break;
             case 'expense': applyExpenseChange(action, entity_id, data); break;
             case 'payment': applyPaymentChange(req, action, entity_id, data); break;
@@ -898,7 +909,8 @@ function applySaleChange(action, entity_id, data) {
   }
 }
 
-function applyCustomerChange(action, entity_id, data) {
+function applyCustomerChange(req, action, entity_id, data) {
+  assertSyncWriteAllowed(req, 'customer', action, data);
   if (action === 'create' || action === 'update') {
     const exists = db.prepare('SELECT id FROM customers WHERE id = ?').get(entity_id);
     // Ghi nhớ khu vực CŨ trước khi cập nhật (để biết có cần tái điều phố).

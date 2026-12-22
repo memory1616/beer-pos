@@ -137,9 +137,13 @@ app.use('/auth', authLimiter);
 
 // CORS — allow cross-origin requests for cloud sync
 // Allowlist configurable via ALLOWED_ORIGINS env var (comma-separated).
-// BP-SEC-07: origin không nằm trong allowlist KHÔNG còn nhận `*`.
-// Hành vi mặc định (chưa cấu hình ALLOWED_ORIGINS) giữ nguyên `*`.
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || '*').split(',').map(o => o.trim());
+// BP-SEC-07: origin không nằm trong allowlist KHÔNG nhận `*`.
+// Khi không cấu hình ALLOWED_ORIGINS → fail-closed, không có origin nào
+// được phép; đây là thay đổi có chủ đích sau đợt audit 2026-12-22.
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
 const { createCorsMiddleware } = require('./middleware/cors');
 app.use('/api', createCorsMiddleware(allowedOrigins));
 

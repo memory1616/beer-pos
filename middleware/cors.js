@@ -5,9 +5,8 @@
  * `Access-Control-Allow-Origin: *` → mọi trang web đọc được phản hồi.
  * Nay: chỉ origin trong allowlist (hoặc khi `ALLOWED_ORIGINS` chứa `*`)
  * mới được echo lại; origin lạ KHÔNG nhận header CORS → trình duyệt chặn.
- *
- * Không đổi hành vi khi `ALLOWED_ORIGINS` chưa cấu hình (mặc định `*`)
- * để không phá đồng bộ cloud/LAN hiện có.
+ * Không đổi header bảo mật khác. Khi `ALLOWED_ORIGINS` rỗng → không có
+ * origin nào được phép (fail-closed), không rơi về `*`.
  */
 
 /**
@@ -17,7 +16,7 @@
 function createCorsMiddleware(allowedOrigins) {
   const list = Array.isArray(allowedOrigins)
     ? allowedOrigins.map((o) => String(o).trim()).filter(Boolean)
-    : ['*'];
+    : [];
   const allowAll = list.includes('*');
 
   return function apiCors(req, res, next) {

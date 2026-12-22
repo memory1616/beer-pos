@@ -38,6 +38,24 @@ const CASES = [
     assertUnchanged: (before, after) => expect(after).toEqual(before),
   },
   {
+    entity: 'customer_debt',
+    change: (id) => ({
+      entity: 'customer', entity_id: id, action: 'update',
+      data: { id, name: 'Khách lạ', debt: 999999, deposit: 999999 },
+      client_updated_at: new Date().toISOString(),
+    }),
+    batch: (id) => ({
+      syncId: `guard-customer-debt-${id}`, entity: 'customer', action: 'update',
+      data: { id, name: 'Khách lạ', debt: 999999, deposit: 999999 },
+      client_updated_at: new Date().toISOString(),
+    }),
+    snapshot: () => ({
+      customers: db.prepare('SELECT id, debt, deposit, keg_balance FROM customers ORDER BY id').all(),
+      ledger: db.prepare('SELECT COUNT(*) AS c FROM debt_transactions').get().c,
+    }),
+    assertUnchanged: (before, after) => expect(after).toEqual(before),
+  },
+  {
     entity: 'payment',
     change: (id) => ({
       entity: 'payment', entity_id: id, action: 'create',
