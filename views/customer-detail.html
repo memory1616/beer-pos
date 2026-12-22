@@ -211,6 +211,10 @@
       background: var(--color-info-bg);
       color: var(--color-info-text);
     }
+    .cd-hero-btn-location {
+      background: var(--info-dim);
+      color: var(--info);
+    }
     .cd-hero-btn-edit {
       background: var(--bg-hover);
       color: var(--text-secondary);
@@ -305,6 +309,8 @@
     .cd-quick-btn-order { background: var(--accent-dim); border-color: rgba(252,213,53,0.2); }
     .cd-quick-btn-keg { background: var(--info-dim); border-color: rgba(59,122,254,0.2); }
     .cd-quick-btn-history { background: var(--warning-dim); border-color: rgba(240,185,11,0.2); }
+    .cd-quick-btn-zalo { background: var(--info-dim); border-color: rgba(59,122,254,0.2); }
+    .cd-quick-btn-zalo .cd-quick-btn-icon { color: var(--info); }
     .cd-quick-btn-close { background: var(--danger-dim); border-color: rgba(239,68,68,0.25); grid-column: 1 / -1; }
 
     /* ============================================================
@@ -2949,7 +2955,7 @@
                 <div class="cd-hero-actions">
                   <button onclick="callCustomer()" class="cd-hero-btn cd-hero-btn-call" id="btnCall" title="Gọi điện"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg></button>
               <button onclick="openZalo()" class="cd-hero-btn cd-hero-btn-zalo" id="btnZalo" title="Zalo"><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg></button>
-              <button type="button" onclick="shareLocationZalo()" class="cd-hero-btn cd-hero-btn-zalo" id="btnShareLocation" title="Gửi vị trí Zalo"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></button>
+              <button type="button" onclick="shareLocationZalo()" class="cd-hero-btn cd-hero-btn-location" id="btnShareLocationHero" title="Gửi vị trí Zalo" aria-label="Gửi vị trí Zalo"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></button>
               <button onclick="editCustomerInfo()" class="cd-hero-btn cd-hero-btn-edit" title="Sửa"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg></button>
                 </div>
               </div>
@@ -2963,6 +2969,7 @@
 
             <!-- 2. QUICK ACTION BAR -->
             <div class="cd-quick-bar" id="quickBar">
+              <button type="button" onclick="shareLocationZalo()" class="cd-quick-btn cd-quick-btn-zalo" id="btnShareLocation" title="Gửi link vị trí tới nhóm Zalo của khách"><span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span><span>Gửi vị trí</span></button>
               <button onclick="quickCollect()" class="cd-quick-btn cd-quick-btn-money">
                 <span class="cd-quick-btn-icon"><svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg></span>
                 <span>Thu tiền</span>
