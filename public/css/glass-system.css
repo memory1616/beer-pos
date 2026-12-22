@@ -147,6 +147,39 @@
   backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
 }
 
+/* Wave 4: CSS selectors cho dữ liệu do customers.js/debts.js render.
+   Không sửa JS nghiệp vụ; chỉ áp lớp glass ở layer cuối. */
+.cust-toolbar.glass-surface {
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g1) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+}
+
+.cust-row.glass-surface--soft,
+.cd-tabs-wrapper.glass-surface,
+.cd-tab-content.glass-surface--solid,
+.dbt-kpi.glass-surface--soft,
+.dbt-section.glass-surface--solid {
+  background-color: var(--bg-card);
+}
+
+.cust-row.glass-surface--soft,
+.dbt-kpi.glass-surface--soft {
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g2) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-soft));
+  backdrop-filter: blur(var(--glass-blur-soft));
+}
+
+.cd-tabs-wrapper.glass-surface {
+  background-color: color-mix(in srgb, var(--bg-card) calc(var(--glass-tint-g1) * 100%), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur-ambient)) saturate(140%);
+}
+
+.dbt-table.glass-data-table {
+  background: var(--bg-card);
+}
+
 /* Tuân thủ cài đặt hệ điều hành: bỏ blur và gradient, giữ nền đặc. */
 @media (prefers-reduced-transparency: reduce) {
   .glass-surface,
