@@ -52,12 +52,23 @@ Kết quả: 1 passed. Kiểm tra 1440 và 390: font Be Vietnam Pro, border radi
 - Đã đổi sáng/tối, đo computed style qua CDP.
 - Ảnh: `audit/ui-ux/screenshots/glassmorphism/glass-design-system-1440-dark.png`.
 
-## 4. Commit
+## 6. Commit
 
 - `8c26a79 feat: add glassmorphism design layer`
 - `d02bd91 docs: complete glassmorphism transformation plan`
+- `3e5d832 docs: add glassmorphism final report`
+- `HEAD` (sau bổ sung): cập nhật research/audit/final report theo bốn báo cáo subagent hoàn tất sau khi tài liệu ban đầu được viết.
 
 Không có thay đổi trong `D:\Beer` gốc ngoài worktree; `main` không bị đụng.
+
+## 6b. Bổ sung từ bốn báo cáo subagent
+
+- **Research UI sources**: giữ glass làm định hướng bắt buộc nhưng dùng G3 Solid cho dữ liệu dày; thêm checklist axe baseline, container queries, token 3 lớp và empty states.
+- **Audit frontend architecture**: xác nhận Express/HTML tĩnh, global JS, Dexie/SW; bổ sung route `/report/data` trùng, CSS driver dead selector và asset landing không dùng.
+- **Map screens and business flows**: bổ sung hai hệ công nợ, view `/products` + `/analytics` gần mồ côi, rủi ro driver/customer-detail/sales-staff.
+- **Audit UI quality evidence**: bổ sung lỗi P0 alias token thiếu ở dark, focus-visible, contrast nút ngữ nghĩa; ảnh audit trùng hash và axe rỗng cần chạy lại.
+
+Những phát hiện này được ghi vào `RESEARCH_REPORT.md`, `FULL_UI_AUDIT.md` và phần dưới đây; không làm thay đổi code wave 1 đã kiểm chứng.
 
 ## 5. Hạn chế thật
 
@@ -65,8 +76,14 @@ Không có thay đổi trong `D:\Beer` gốc ngoài worktree; `main` không bị
 - UX Pilot check chạy dạng static renderer; không có browser renderer trong tool đó, nên chỉ kiểm issue tĩnh. Browser thật đã dùng qua Playwright/CDP.
 - Chưa chạy full 2468 Jest suite trong wave này; phạm vi đã chạy là 4 suite liên quan trực tiếp.
 - `user-claude-mem` worker trả lỗi trong suốt phiên; không dùng được work_state để lưu tiến trình.
+- Subagent báo cáo `axe-results.json` rỗng và một số ảnh audit trùng hash; đây là hạn chế của bằng chứng cũ, không phải kết quả wave 1. Cần chạy axe/ảnh riêng cho từng theme ở wave sau.
 
-## 6. Bước tiếp theo theo roadmap
+## 6c. Trạng thái worker nền
+
+- Server visual local `scripts/visual/serve.js` vẫn đang listen ở `127.0.0.1:3037` (PID 10900) để phục vụ kiểm tra browser; có thể dừng bằng cách kết thúc tiến trình này.
+- Cả bốn subagent research/audit đã hoàn tất; không còn worker nào chờ.
+
+## 7. Bước tiếp theo theo roadmap
 
 1. Wave 2: Dashboard KPI/hub chi tiết + báo cáo tài xế.
 2. Wave 3: Stock/purchases/kegs/devices.

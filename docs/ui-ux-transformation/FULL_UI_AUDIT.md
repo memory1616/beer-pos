@@ -88,7 +88,26 @@ Phạm vi: `D:\Beer`, commit gốc `6bc7ba4`. Không dùng dữ liệu khách th
 - `routes/products.js` là view legacy: nạp `/css/tailwind.css` không tồn tại.
 - `sync-orders.js` được nạp hai lần trong `sales.html` ở hai nhánh.
 - `formatVND`, `escapeHtml`, `esc`, `showToast`, `closeModal` khai báo nhiều nơi do global scope.
+- Báo cáo bổ sung xác nhận `/report/data` khai báo hai lần (`routes/reportData.js:179`, `routes/report.js:16`); phải xác định handler đúng trước khi dọn.
+- `/products` và `/analytics` là view gần như mồ côi; `/products` nạp `tailwind.css` không tồn tại.
+- Hai hệ công nợ chồng lấn: `routes/api/debts.js`+`DebtService` (mirror `customers.debt`) và `routes/api/debtLedger.js`+`src/services/debt/*` (ledger append-only). Không gộp trong đợt UI.
+- Ước tính 191 selector `drv-` trong `driver.css` và 289 selector `ds-` trong `driver-system.css` không còn dùng; khoảng 26 MB asset landing không tham chiếu. Chỉ dọn ở wave riêng có test.
 
 ## 7. Kết luận audit
 
 Nền tảng design system đã tốt hơn vẻ bề ngoài: token tập trung, contrast lõi được test, responsive shell đúng. Vấn đề lớn nhất không phải "thiếu component" mà là **cường độ màu/trạng thái không thống nhất, quá nhiều inline style/handler, và rủi ro chạm logic khi sửa trực tiếp các view lớn**. Vì vậy đợt chuyển đổi đầu tiên nên thêm một lớp CSS glass dùng chung, áp dụng lên nơi ít rủi ro trước, rồi mới mở rộng.
+
+## 8. Phát hiện bổ sung từ Audit UI quality evidence
+
+Báo cáo UI quality thứ hai (hoàn tất sau phần trên) bổ sung các mức ưu tiên sau, cần đưa vào wave sửa lỗi nền tảng trước khi mở rộng glass:
+
+- **P0**: alias token (`--accent-green`, `--accent-info`, `--accent-yellow`, `--purple`, `--teal`, `--card-hover`, `--bg-base`) chỉ có ở light theme; một số định nghĩa trùng trong light. Dark theme rơi về giá trị cũ hoặc mất token.
+- **P0**: `:focus-visible` dùng `--brand-accent` trong khi token focus là `--focus-ring-color`; nhiều ô nhập bị `outline:none` không có dấu focus thay thế.
+- **P0**: chữ trắng trên nền success/warning/danger/info ở dark thấp hơn 4.5:1; cần đổi cặp chữ/nền hoặc đậm nền.
+- **P1**: rule trùng trong `unified.css` (`.section-title`, `.toast`, `.app-header`, `.fab`, `.card`, `.modal-sheet-v2`); `.app-header` bản sau dùng hex cứng và z-index thay `var(--z-header)`.
+- **P1**: 49 cỡ chữ thực tế, 10–11px xuất hiện 19/34 lần; `font-weight 700–900` hàng trăm lần dù quy chuẩn chỉ 400/500/600.
+- **P1**: vùng chạm 32–42px ở nhiều nút; bottom nav 60px vs 64px; border input chỉ ~1.3:1 so với nền, dưới WCAG 1.4.11.
+- **P2**: `formatVND` 8 định nghĩa; comment tiếng Trung trong CSS; `login.css` dùng Inter; `--ds-version` 1.1.0 nhưng tài liệu ghi lẫn 1.0/1.1.
+- **Bằng chứng cần làm lại**: `axe-results.json` rỗng đáng ngờ; một số ảnh audit trùng hash (driver-delivery/customers 390, desktop/mobile dashboard); cần chạy axe thực tế và chụp lại từng màn theo theme.
+
+Các phát hiện này không làm thay đổi commit wave 1; chúng là danh mục đầu vào cho Wave 2+.

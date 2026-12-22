@@ -43,3 +43,15 @@ Tôi đã tìm và đối chiếu các nguồn sơ cấp/cập nhật, sau đó 
 
 - Ảnh reference được nhắc trong yêu cầu nhưng **không đính kèm nội dung trong cuộc hội thoại này**. Tôi đã dùng mô tả bắt buộc (xanh trắng, kính mờ, border trong suốt, soft shadow) và trang UX Pilot hiện có để validate định hướng. Khi có file ảnh, bước `VISUAL_REFERENCE_VALIDATION.md` cần được cập nhật đối chiếu trực tiếp.
 - UX Pilot chỉ tạo canvas spec (miễn phí, không tiêu credit); không dùng AI design agent vì cần phê duyệt chi phí riêng.
+
+## 6. Bổ sung từ Research UI sources
+
+Một báo cáo nghiên cứu độc lập khác hoàn tất sau phần trên và bổ sung các điểm sau:
+
+- NN/g khuyến cáo không dùng glassmorphism diện rộng cho dữ liệu dày/tài xế ngoài trời do nguy cơ sai tương phản và tăng tải nhận thức. Điều này **không đảo ngược** yêu cầu bắt buộc của người dùng, mà củng cố quyết định dùng G3 Solid cho POS/bảng/form.
+- Container queries của MDN nên dùng cho component tái dùng (KPI, bảng); media query vẫn là chuẩn cho shell 500/720/1120.
+- Kiến trúc token 3 lớp option → semantic → component (Fowler/Figma) phù hợp để mở rộng mà không đổi primitive.
+- Mẫu bảng SaaS: mật độ hàng 36–56px, số căn phải + `tabular-nums`, header cố định, 4 trạng thái empty.
+- GitHub Skills không liên quan UI; không cài thêm skill vì quy tự dự án đã đủ.
+
+Checklist bổ sung: axe baseline → sửa contrast/focus/label → density & empty states → container queries → token hoá phần lặp. Giữ như checklist Wave 2+, không thay đổi thiết kế glass đã được yêu cầu.
