@@ -121,7 +121,7 @@ Không deploy production khi chưa được phê duyệt.
 - Phase 1: `docs/ui-ux-transformation/DS2_AUDIT.md` lập bảng route → view → CSS layer → component class → rủi ro nghiệp vụ và 10 gap có priority.
 - Phase 2: `public/css/tokens.css` bổ sung alias DS2, `--ds-version: "2.0.0"`; `public/css/glass-system.css` nâng `--glass-version: "2.0.0"`, giữ G1/G2/G3/fallback và thêm surface modal/dropdown/drawer/toast/chart.
 - Phase 3: 13 component DS2 được định nghĩa trong `public/css/glass-system.css`; `public/design-system/index.html` có demo đủ component, số giả rõ ràng.
-- Phase 4–7: map component theo selector an toàn cho dashboard, POS, stock, debt, customer, report, delivery và driver login; không viết lại màn hình và không đụa file JS nghiệp vụ.
+- Phase 4–7: map component theo selector an toàn cho dashboard, POS, stock, debt, customer, report, delivery và driver login; class DS2 được gắn trực tiếp vào wrapper HTML tương ứng; không viết lại màn hình và không đụa file JS nghiệp vụ.
 - Phase 8: 144 ảnh trong `audit/ui-ux/screenshots/design-system-2.0/` = 9 route × 8 viewport (375/390/430/768/1024/1366/1440/1920) × light/dark; đăng nhập tài khoản visual-local, API intercept trả dữ liệu rỗng, assertion theme/overflow/hash ảnh, không dùng PII. Baseline `design-system-1.1/` giữ nguyên. Contact sheet nằm outside folder capture tại `design-system-2.0-contact-sheet.png`.
 - Phase 9: full Jest/glass/visual regression, cập nhật report/changelog, final commit; không deploy.
 

@@ -29,11 +29,15 @@ describe('DS2 screen component mapping', () => {
       'views/driver/login.html', 'public/js/layout.js',
     ].map((file) => fs.readFileSync(path.join(ROOT, file), 'utf8')).join('\n');
     [
-      'class="app glass-surface--solid"',
+      'class="app glass-surface--solid glass-table"',
       'dbt-section',
-      'report-tabs', 'date-range-modal-sheet', 'delivery-page',
-      'topbar app-header', 'ds-auth__card', 'kpi-card glass-surface glass-surface--soft',
-      'modal-sheet-v2',
+      'report-tabs glass-tabs',
+      'date-range-modal-sheet glass-modal',
+      'delivery-page',
+      'topbar app-header',
+      'ds-auth__card glass-modal',
+      'kpi-card glass-surface glass-surface--soft glass-kpi-card',
+      'modal-sheet-v2 glass-form',
     ].forEach((token) => expect(markup).toContain(token));
   });
 

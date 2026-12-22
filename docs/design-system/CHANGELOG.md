@@ -31,6 +31,6 @@
 Không có breaking change về API hay schema.
 ### DS2 hoàn tất (2026-12-22)
 - Bổ sung 11 prompt DS2 trong `docs/ui-ux-transformation/prompts/`, audit gap trong `DS2_AUDIT.md`, component library trong `glass-system.css` và demo 13 component trong `public/design-system/index.html`.
-- Áp component DS2 cho dashboard/POS/inventory/debt/customer/report/delivery/driver bằng selector an toàn; không đổi file JS nghiệp vụ. `{{DELIVERY_DATA}}` và nút vàng driver được giữ.
+- Áp component DS2 cho dashboard/POS/inventory/debt/customer/report/delivery/driver bằng class trên wrapper HTML và selector an toàn; không đổi file JS nghiệp vụ. `{{DELIVERY_DATA}}` và nút vàng driver được giữ.
 - 144 ảnh responsive/theme trong `audit/ui-ux/screenshots/design-system-2.0/` (9 route × 8 viewport × 2 theme), chụp lại sau review với login visual-local, route đúng và hash ảnh khác nhau; 15 Jest suites/88 tests, lint:ui và 3 Playwright DS2 tests pass; baseline 1.1 giữ nguyên. Không deploy.
 - Sửa lỗi review: `--glass-tint-g3` không còn tự tham chiếu; G3 table/form/drawer có nền đặc; assertion computed style và DOM thật thay cho kiểm tra chuỗi CSS đơn thuần.

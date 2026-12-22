@@ -420,7 +420,7 @@
 
   <!-- Date Range Picker Modal -->
   <div class="modal-overlay-v2 hidden" id="dateRangeModal" onclick="if(event.target===this)RPT.closeDatePicker()">
-    <div class="date-range-modal-sheet" onclick="event.stopPropagation()">
+    <div class="date-range-modal-sheet glass-modal" onclick="event.stopPropagation()">
       <div class="drp-handle" aria-hidden="true"></div>
       <div class="modal-sheet-v2-header">
         <div class="modal-sheet-v2-title"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg> Chọn khoảng ngày</div>
@@ -486,7 +486,7 @@
           <div class="app-filter-range-label" id="filterRangeLabel"></div>
 
           <!-- TAB STRIP -->
-          <div class="report-tabs" id="reportTabs">
+          <div class="report-tabs glass-tabs" id="reportTabs">
             <button class="report-tab active" data-tab="overview" onclick="RPT.setTab('overview')">Tổng quan</button>
             <button class="report-tab" data-tab="bonus" onclick="RPT.setTab('bonus')">Trả thưởng</button>
             <button class="report-tab" data-tab="products" onclick="RPT.setTab('products')">Sản phẩm</button>
