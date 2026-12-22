@@ -6,6 +6,7 @@
  *  2. Xin quyền thông báo (Notification.requestPermission).
  *  3. Subscribe với VAPID public key lấy từ /api/push/vapid-key.
  *  4. Gửi subscription lên server (POST /api/push/subscribe).
+ *  5. Kiểm tra trạng thái THẬT trên server (/api/push/status) trước khi báo "Đang bật".
  *
  * Yêu cầu bắt buộc của Web Push: chỉ hoạt động trên HTTPS (hoặc localhost).
  * → Trên production (giaohang.biatuoitayninh.store) đã có HTTPS nên OK.
@@ -18,9 +19,11 @@
 
   var SW_URL = '/sw.v2.js?v=' + encodeURIComponent(window.APP_VERSION || '38');
   var VAPID_URL = '/api/push/vapid-key';
+  var STATUS_URL = '/api/push/status';
   var SUBSCRIBE_URL = '/api/push/subscribe';
   var UNSUBSCRIBE_URL = '/api/push/unsubscribe';
   var STORAGE_KEY = 'drv_push_subscription';
+  var VAPID_KEY_STORAGE = 'drv_push_vapid_key';
 
   var registration = null;
 
@@ -43,7 +46,7 @@
     return Notification.permission;
   }
 
-  /** Đảm bảo Service Worker đã đăng ký. */
+  /** Đảm bảo Service Worker /sw.v2.js đã đăng ký (không đăng ký SW thứ 2). */
   function ensureServiceWorker() {
     if (registration) return Promise.resolve(registration);
     if (!('serviceWorker' in navigator)) return Promise.reject(new Error('Trình duyệt không hỗ trợ Service Worker'));
@@ -54,18 +57,24 @@
         registration = reg;
         log('Service Worker registered');
         return reg;
-      })
+      });
   }
 
-  /** Lấy VAPID public key từ server (dùng Bearer token của driver). */
-  function fetchVapidKey() {
-    var headers = {};
+  function authHeaders(extra) {
+    var headers = Object.assign({}, extra || {});
     try {
       var token = localStorage.getItem('driver_session_token');
       if (token) headers['Authorization'] = 'Bearer ' + token;
     } catch (_) {}
+    return headers;
+  }
 
-    return fetch(VAPID_URL, { headers: headers, credentials: 'include' })
+  /** Lấy VAPID public key từ server (dùng Bearer token của driver). */
+  function fetchVapidKey() {
+    return fetch(VAPID_URL, {
+      headers: authHeaders(),
+      credentials: 'include',
+    })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
@@ -78,21 +87,65 @@
 
   /** Gửi subscription lên server. */
   function sendToServer(subscription) {
-    var headers = { 'Content-Type': 'application/json' };
-    try {
-      var token = localStorage.getItem('driver_session_token');
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-    } catch (_) {}
-
     return fetch(SUBSCRIBE_URL, {
       method: 'POST',
-      headers: headers,
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       credentials: 'include',
       body: JSON.stringify({ subscription: subscription.toJSON() }),
     })
       .then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
+      });
+  }
+
+  /** Xoá endpoint cũ khỏi server (khi huỷ / xoay VAPID). */
+  function sendUnsubscribe(endpoint) {
+    if (!endpoint) return Promise.resolve();
+    return fetch(UNSUBSCRIBE_URL, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      credentials: 'include',
+      body: JSON.stringify({ endpoint: endpoint }),
+    }).catch(function () {});
+  }
+
+  /**
+   * Đồng bộ subscription hiện tại với VAPID key của server.
+   * Nếu chưa có subscription HOẶC server đã xoay khoá → huỷ cũ và đăng ký mới.
+   */
+  function syncSubscription(publicKey) {
+    var storedKey = null;
+    try { storedKey = localStorage.getItem(VAPID_KEY_STORAGE); } catch (_) {}
+
+    return registration.pushManager.getSubscription()
+      .then(function (sub) {
+        if (sub && storedKey && storedKey === publicKey) {
+          // Key vẫn khớp → chỉ cần đảm bảo server còn lưu endpoint này
+          return sendToServer(sub).then(function () {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sub.toJSON())); } catch (_) {}
+            return sub;
+          });
+        }
+
+        var oldEndpoint = sub ? sub.endpoint : null;
+        return (sub ? sub.unsubscribe() : Promise.resolve(true))
+          .then(function () { return sendUnsubscribe(oldEndpoint); })
+          .then(function () {
+            return registration.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: urlBase64ToUint8Array(publicKey),
+            });
+          })
+          .then(function (newSub) {
+            return sendToServer(newSub).then(function () {
+              try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(newSub.toJSON()));
+                localStorage.setItem(VAPID_KEY_STORAGE, publicKey);
+              } catch (_) {}
+              return newSub;
+            });
+          });
       });
   }
 
@@ -115,25 +168,11 @@
         }
         return ensureServiceWorker()
           .then(function () { return navigator.serviceWorker.ready; })
-          .then(function () { return fetchVapidKey(); })
-          .then(function (publicKey) {
-            return registration.pushManager
-              .subscribe({
-                userVisibleOnly: true,
-                applicationServerKey: urlBase64ToUint8Array(publicKey),
-              });
-          })
-          .then(function (subscription) {
-            return sendToServer(subscription).then(function () {
-              try {
-                localStorage.setItem(
-                  STORAGE_KEY,
-                  JSON.stringify(subscription.toJSON())
-                );
-              } catch (_) {}
-              log('Push enabled');
-              return { ok: true };
-            });
+          .then(function (reg) { registration = reg; return fetchVapidKey(); })
+          .then(syncSubscription)
+          .then(function () {
+            log('Push enabled');
+            return { ok: true };
           });
       })
       .catch(function (err) {
@@ -149,12 +188,6 @@
   function disable() {
     if (!isSupported()) return Promise.resolve({ ok: false });
 
-    var headers = { 'Content-Type': 'application/json' };
-    try {
-      var token = localStorage.getItem('driver_session_token');
-      if (token) headers['Authorization'] = 'Bearer ' + token;
-    } catch (_) {}
-
     return ensureServiceWorker()
       .then(function () { return registration.pushManager.getSubscription(); })
       .then(function (subscription) {
@@ -162,17 +195,13 @@
         var endpoint = subscription.endpoint;
         return subscription
           .unsubscribe()
-          .then(function () {
-            return fetch(UNSUBSCRIBE_URL, {
-              method: 'POST',
-              headers: headers,
-              credentials: 'include',
-              body: JSON.stringify({ endpoint: endpoint }),
-            });
-          });
+          .then(function () { return sendUnsubscribe(endpoint); });
       })
       .then(function () {
-        try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(VAPID_KEY_STORAGE);
+        } catch (_) {}
         log('Push disabled');
         return { ok: true };
       })
@@ -182,13 +211,34 @@
       });
   }
 
-  /** Trạng thái hiện tại (dùng cho UI). */
+  /** Trạng thái THẬT hiện tại (dùng cho UI): granted + có thiết bị trên server. */
   function status() {
-    return {
-      supported: isSupported(),
-      permission: permission(),
-      enabled: permission() === 'granted',
-    };
+    var supported = isSupported();
+    var perm = permission();
+    var base = { supported: supported, permission: perm, enabled: false };
+
+    if (!supported || perm !== 'granted' || !window.isSecureContext) {
+      return Promise.resolve(base);
+    }
+
+    return fetch(STATUS_URL, { headers: authHeaders(), credentials: 'include' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        var devices = (data && Number(data.devices)) || 0;
+        return {
+          supported: true,
+          permission: perm,
+          enabled: devices > 0,
+          devices: devices,
+        };
+      })
+      .catch(function (err) {
+        log('Status check failed', err);
+        return Object.assign(base, { reason: 'Không kiểm tra được trạng thái đăng ký' });
+      });
   }
 
   /**
@@ -206,25 +256,16 @@
   }
 
   /**
-   * Tự động bật push nếu tài xế đã cho phép trước đó.
-   * Gọi 1 lần khi vào Driver Portal.
+   * Tự động đồng bộ subscription nếu tài xế đã cho phép trước đó.
+   * Gọi 1 lần khi vào Driver Portal — không hỏi lại quyền.
    */
   function autoEnableIfGranted() {
-    if (!isSupported()) return;
-    if (permission() !== 'granted') return;
-    if (localStorage.getItem(STORAGE_KEY)) return; // đã đăng ký rồi
+    if (!isSupported() || permission() !== 'granted' || !window.isSecureContext) return Promise.resolve();
 
-    ensureServiceWorker()
+    return ensureServiceWorker()
       .then(function () { return navigator.serviceWorker.ready; })
-      .then(function () { return fetchVapidKey(); })
-      .then(function (publicKey) {
-        return registration.pushManager
-          .subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(publicKey),
-          })
-          .then(sendToServer);
-      })
+      .then(function (reg) { registration = reg; return fetchVapidKey(); })
+      .then(syncSubscription)
       .catch(function (err) {
         log('Auto enable failed', err);
       });

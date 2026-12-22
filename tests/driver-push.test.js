@@ -568,3 +568,25 @@ describe('SW — Web Push trong sw.v2.js (không còn push-sw.js)', () => {
     expect(pushJs).toContain('/sw.v2.js');
   });
 });
+
+describe('Client push — trạng thái thật & VAPID', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(
+    require('path').join(__dirname, '..', 'public', 'js', 'driver', 'push.js'), 'utf8'
+  );
+
+  test('lưu và so sánh VAPID public key để phát hiện xoay khoá', () => {
+    expect(src).toContain('drv_push_vapid_key');
+    expect(src).toContain('getSubscription()');
+    expect(src).toContain('unsubscribe()');
+  });
+
+  test('status() kiểm tra /api/push/status chứ không chỉ Notification.permission', () => {
+    expect(src).toContain("'/api/push/status'");
+    expect(src).toContain('devices');
+    const idx = src.indexOf('function status(');
+    const body = src.slice(idx, idx + 700);
+    expect(body).toContain('Promise.resolve');
+    expect(body).toContain('devices');
+  });
+});

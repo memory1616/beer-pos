@@ -752,21 +752,29 @@
       return;
     }
 
-    var state = window.DrvPush.status();
+    var state = { permission: window.DrvPush.permission(), enabled: false };
 
-    function render() {
-      state = window.DrvPush.status();
+    async function render() {
+      state = await window.DrvPush.status();
       if (state.permission === 'denied') {
         btn.disabled = true;
         btn.textContent = 'Đã chặn';
         setHint('Bạn đã chặn thông báo trong cài đặt trình duyệt');
         return;
       }
-      if (state.permission === 'granted') {
-        btn.textContent = 'Đang bật';
+      if (state.enabled) {
+        btn.disabled = false;
+        btn.textContent = 'Tắt';
         setHint('Đang bật — bạn sẽ nhận thông báo khi có đơn giao mới');
         return;
       }
+      if (state.permission === 'granted') {
+        btn.disabled = false;
+        btn.textContent = 'Kích hoạt lại';
+        setHint('Cần đồng bộ lại thiết bị để nhận thông báo đẩy');
+        return;
+      }
+      btn.disabled = false;
       btn.textContent = 'Bật';
       setHint('Nhận thông báo khi có đơn giao mới (kể cả khi khoá màn hình)');
     }
@@ -776,7 +784,7 @@
     btn.addEventListener('click', async function () {
       btn.disabled = true;
       try {
-        if (state.permission === 'granted') {
+        if (state.enabled) {
           var off = await window.DrvPush.disable();
           if (off.ok) toast('Đã tắt thông báo đẩy', 'success');
           else toast('Không tắt được thông báo', 'warning');
@@ -788,7 +796,7 @@
       } catch (err) {
         toast('Lỗi: ' + (err.message || 'không rõ'), 'error');
       }
-      render();
+      await render();
       btn.disabled = false;
     });
   }
