@@ -652,3 +652,17 @@ describe('PushService — ưu tiên & dọn subscription chết', () => {
     expect(src).toMatch(/status === 401 \|\| status === 403 \|\| status === 404 \|\| status === 410/);
   });
 });
+
+describe('Client — đơn bỏ lỡ khi mở lại app', () => {
+  const fs = require('fs');
+  const src = fs.readFileSync(
+    require('path').join(__dirname, '..', 'public', 'js', 'driver', 'core.js'), 'utf8'
+  );
+
+  test('có cơ chế kiểm tra đơn mới bỏ lỡ dựa trên tập sale_id đã thấy', () => {
+    expect(src).toContain('drv_seen_delivery_ids');
+    expect(src).toContain('checkMissedOrders');
+    expect(src).toContain('driver:order-assigned');
+    expect(src).toContain('visibilitychange');
+  });
+});

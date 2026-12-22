@@ -124,6 +124,81 @@
   // Nạp 2 module:
   //  - notify.js: hiển thị banner + âm báo + rung khi nhận `order:assigned`.
   //  - push.js  : đăng ký Web Push (Service Worker) cho thiết bị tài xế.
+  // ── Báo đơn PENDING bỏ lỡ khi tài xế mở lại app ─────────────────────────
+  // Socket.IO chỉ báo khi tab đang mở; nếu điện thoại khoá / mạng rớt thì
+  // tài xế có thể bỏ lỡ đơn. Khi mở lại, đối chiếu tập sale_id PENDING từ
+  // /api/driver/deliveries với tập đã thấy lưu locally → phát alert cho đơn mới.
+  // Lần đầu (chưa có tập) chỉ seed, KHÔNG replay đơn cũ.
+  var SEEN_DELIVERIES_KEY = 'drv_seen_delivery_ids';
+  var MAX_SEEN_DELIVERIES = 300;
+  var missedCheckInFlight = false;
+
+  async function checkMissedOrders() {
+    if (missedCheckInFlight || isLoginPage() || !getToken()) return;
+    missedCheckInFlight = true;
+    try {
+      var raw = null;
+      try { raw = localStorage.getItem(SEEN_DELIVERIES_KEY); } catch (_) {}
+      var seen = new Set();
+      var hasSeen = raw !== null;
+      if (hasSeen) {
+        try {
+          var arr = JSON.parse(raw);
+          if (Array.isArray(arr)) arr.forEach(function (id) { seen.add(Number(id)); });
+        } catch (_) { hasSeen = false; }
+      }
+
+      var data = await api('/api/driver/deliveries');
+      var pending = ((data && data.deliveries) || []).filter(function (r) {
+        return r.status === 'PENDING' && r.sale_id != null;
+      });
+
+      if (!hasSeen) {
+        pending.forEach(function (r) { seen.add(Number(r.sale_id)); });
+        try {
+          localStorage.setItem(
+            SEEN_DELIVERIES_KEY,
+            JSON.stringify(Array.from(seen).slice(-MAX_SEEN_DELIVERIES))
+          );
+        } catch (_) {}
+        return;
+      }
+
+      var unseen = [];
+      pending.forEach(function (r) {
+        var id = Number(r.sale_id);
+        if (!seen.has(id)) unseen.push({ id: id, row: r });
+      });
+
+      // Cập nhật tập đã thấy trước khi phát event để tránh phát trùng.
+      unseen.forEach(function (item) { seen.add(item.id); });
+      try {
+        localStorage.setItem(
+          SEEN_DELIVERIES_KEY,
+          JSON.stringify(Array.from(seen).slice(-MAX_SEEN_DELIVERIES))
+        );
+      } catch (_) {}
+
+      unseen.forEach(function (item) {
+        var r = item.row;
+        window.dispatchEvent(new CustomEvent('driver:order-assigned', {
+          detail: {
+            saleId: item.id,
+            customerName: r.customer_name || null,
+            customerAddress: r.customer_address || null,
+            customerPhone: r.customer_phone || null,
+            kegs: r.expected_kegs || 0,
+            liters: r.expected_liters || 0,
+          },
+        }));
+      });
+    } catch (err) {
+      console.warn('[DRIVER] checkMissedOrders failed', err);
+    } finally {
+      missedCheckInFlight = false;
+    }
+  }
+
   function loadNotifyModules() {
     // Trang login chưa có phiên tài xế: không đăng ký SW/push, tránh tốn
     // main-thread và tránh reload vòng lặp khi chưa xác thực.
@@ -141,6 +216,18 @@
       s.defer = true;
       document.head.appendChild(s);
     });
+
+    // Đồng bộ subscription hiện có (nếu đã granted) + kiểm tra đơn bỏ lỡ.
+    setTimeout(function () {
+      if (window.DrvPush && window.DrvPush.autoEnableIfGranted) {
+        window.DrvPush.autoEnableIfGranted();
+      }
+      checkMissedOrders();
+    }, 800);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) checkMissedOrders();
+    });
+    window.addEventListener('online', function () { checkMissedOrders(); });
   }
 
   // ── Token ───────────────────────────────────────────────────────────────
@@ -836,8 +923,11 @@
     setupHeader: setupHeader,
     requireAuth: requireDriverAuth,
     getToken: getToken,
-    setToken: setToken
+    setToken: setToken,
+    checkMissedOrders: checkMissedOrders,
   };
+
+  window.DrvCheckMissedOrders = checkMissedOrders;
 
   // Bản global — tương đương `getBottomNav()` của Admin, dùng trong template.
   window.getDriverBottomNav = getDriverBottomNav;
