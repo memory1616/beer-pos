@@ -26,6 +26,7 @@
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/css/unified.css?v=20261122b">
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
   <script src="/js/icon-map.js?v=20261130a"></script>
@@ -294,7 +295,7 @@
   </style>
 </head>
 <body class="body--app">
-<div class="po-page">
+<div class="po-page glass-page">
   <!-- HERO -->
   <div class="po-hero">
     <div class="po-hero-title">
@@ -313,20 +314,20 @@
   <div class="po-section">
     <div class="po-section-title"><svg class="ico" aria-hidden="true"><use href="#i-chart"></use></svg> Tình trạng</div>
     <div class="po-section-desc">Cấu hình giờ đẩy đơn và xem lịch đơn đang chờ theo từng ngày giao.</div>
-    <div class="po-stat-grid">
-      <div class="po-stat">
+    <div class="po-stat-grid glass-kpi-grid">
+      <div class="po-stat glass-kpi glass-card">
         <div class="po-stat-label">Giờ đẩy đơn</div>
         <div class="po-stat-value po-stat-value--sm" id="poReleaseHour">07:00</div>
       </div>
-      <div class="po-stat">
+      <div class="po-stat glass-kpi glass-card">
         <div class="po-stat-label">Chờ hôm nay</div>
         <div class="po-stat-value" id="poWaitingToday">0</div>
       </div>
-      <div class="po-stat">
+      <div class="po-stat glass-kpi glass-card">
         <div class="po-stat-label">Tổng đang chờ</div>
         <div class="po-stat-value" id="poTotalWaiting">0</div>
       </div>
-      <div class="po-stat">
+      <div class="po-stat glass-kpi glass-card">
         <div class="po-stat-label">Đơn sắp tới</div>
         <div class="po-stat-value po-stat-value--sm" id="poUpcomingText">—</div>
       </div>
@@ -354,7 +355,7 @@
       <input type="date" class="po-input" id="poDateFilter" onchange="loadPreorders()" aria-label="Lọc ngày giao">
       <button class="po-btn" onclick="clearFilters()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Xoá lọc</button>
     </div>
-    <div class="po-table-wrap">
+    <div class="po-table-wrap glass-table">
       <table class="po-table">
         <thead>
           <tr>

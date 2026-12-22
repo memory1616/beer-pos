@@ -132,7 +132,9 @@ Không deploy production khi chưa được phê duyệt.
 - Hash-lock `customers.js`, `debts.js`, `public/js/driver/*` và wave5/6/7 vẫn xanh; `{{DELIVERY_DATA}}`, `.ds-btn--primary` vàng, `--accent`, text/promo/on-brand không đổi.
 - Review cuối yêu cầu sửa: bỏ self-reference `--glass-tint-g3`, chụp lại ảnh có login/route đúng (`/sale`, `/auth/driver`), thêm assertion component theo DOM thật — đã hoàn tất trong commit review-fix.
 
-### Hạn chế còn lại
-- Một số route ít dùng (`delivery-recon`, `login`, `install`, `regions`, `preorders`, driver sale/delivery/customers/receipt) theo ruling audit chỉ nhận thay đổi tối thiểu; không phải màn hình DS2 đầy đủ.
-- Full Jest repo vẫn có lỗi fixture DB/migration đã biết (`delivery_status`, `order_debts`); không sửa schema/logic để ép xanh.
-- Không deploy; không push final commit khi chưa có phê duyệt riêng.
+### Hoàn tất các mục hạn chế (2026-12-22)
+- Đã nâng cấp toàn bộ 9 route từng ở mức tối thiểu (`delivery-recon`, `login`, `install`, `regions`, `preorders`, `driver/sale`, `driver/delivery`, `driver/customers`, `driver/receipt`) lên DS2 đầy đủ: nạp `/css/glass-system.css` sau `design-system.css`, áp `glass-page`, `glass-modal`, `glass-kpi-grid`, `glass-kpi`, `glass-card`, `glass-table` theo đúng tầng G1/G2/G3. Không đụng JS nghiệp vụ, hash-lock, auth, schema hay API.
+- Playwright `tests/visual/ds2-limited.visual.js` capture 26 ảnh mới tại `audit/ui-ux/screenshots/design-system-2.0-limited/` (390/1440 × sáng/tối; Driver Portal cố tình ép dark theo `public/js/driver/shell.js` nên chỉ chụp dark cho nhóm driver). Assertion: nạp DS2, `--glass-version: "2.0.0"`, đúng theme, zero horizontal overflow, ảnh không trùng, dữ liệu rỗng/giả.
+- `npm run lint:ui` pass; 15 suites / 88 tests DS2+design system pass.
+- Full Jest repo vẫn có lỗi fixture DB/migration đã biết (`empty-*.sqlite`, `delivery_status`, `order_debts`) ở nhóm debt/driver/auto-dispatch — có từ trước lớp glass và nằm ngoài phạm vi UI; cố tình không đổi schema/logic để ép xanh.
+- Đã được phê duyệt merge vào `main`, push commit final và deploy qua webhook `/deploy`.
