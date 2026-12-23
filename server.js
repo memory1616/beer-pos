@@ -69,8 +69,11 @@ const HOST = process.env.HOST || '0.0.0.0';
 // Rate limiting — skip /api/discover (LAN scan pings) and /api/auth/me (login check)
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  // 600 req/15 phut. Trước đây 200 → admin mở app nhiều trang + realtime poll
-  // là đủ để dính 429, và TẤT CẢ thiết bị trong LAN cùng IP bị chặn chung.
+  // 600 req/15 phut cho mutation (POST/PUT/PATCH/DELETE). Trước đây 200 →
+  // admin mở app nhiều trang + realtime poll là đủ để dính 429, và TẤT CẢ
+  // thiết bị trong LAN cùng IP bị chặn chung.
+  // GET (đọc dữ liệu/cấu hình, vô hại) có quota riêng 2400/15 phút bên dưới
+  // → không còn bị 429 khi mở /sale cùng nhiều tab/PWA.
   max: 600,
   message: { error: 'Quá nhiều yêu cầu, vui lòng thử lại sau' },
   standardHeaders: true,
@@ -90,10 +93,34 @@ const limiter = rateLimit({
     if (req.path === '/discover' || req.path === '/auth/me') return true;
     // Driver Portal có limiter riêng (thấy bên dưới) — không áp limiter chung.
     if (req.path === '/driver' || req.path.startsWith('/driver/')) return true;
-    return false;
+    // GET tách sang apiReadLimiter để đọc cấu hình/dữ liệu không dính quota mutation.
+    return req.method === 'GET' || req.method === 'HEAD';
   },
 });
 app.use('/api', limiter);
+
+// Đọc API (GET/HEAD) là vô hại nhưng dễ bị bắn hàng trăm lần khi mở nhiều
+// tab/PWA hoặc reload trong lúc deploy → quota riêng, rộng hơn mutation.
+const apiReadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 2400,
+  message: { error: 'Quá nhiều yêu cầu đọc, vui lòng thử lại sau' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { xForwardedForHeader: false },
+  keyGenerator: (req) => {
+    const auth = req.headers.authorization || '';
+    if (auth.startsWith('Bearer ')) return 'r:' + auth.slice(7, 47);
+    const ck = req.cookies && req.cookies.session_token;
+    if (ck) return 'r:' + String(ck).slice(0, 40);
+    return 'r:ip:' + ipKeyGenerator(req.ip);
+  },
+  skip: (req) => {
+    if (req.path === '/discover' || req.path === '/auth/me') return true;
+    return req.path === '/driver' || req.path.startsWith('/driver/');
+  },
+});
+app.use('/api', apiReadLimiter);
 
 // ── Rate limit RIÊNG cho Driver Portal ─────────────────────────────────────
 // Driver Portal chạy trên mạng di động: nhiều tài xế dùng CHUNG IP (NAT).
