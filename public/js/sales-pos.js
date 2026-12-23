@@ -36,7 +36,7 @@ function renderProducts() {
           ' onfocus="onPriceFocus(' + p.id + ')"' +
         '>' +
       '</div>' +
-      '<div class="' + stockClass + '">Ton: ' + p.stock + '</div>' +
+      '<div class="' + stockClass + '">Tồn kho: ' + p.stock + '</div>' +
       '<input type="number" min="0" value="' + qty + '"' +
         ' id="qty-' + p.id + '"' +
         ' class="sale-qty-input"' +
