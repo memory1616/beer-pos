@@ -5,6 +5,88 @@
 // dùng chung `saleState`, người dùng gõ nhầm vào ô phía sau → mất đơn dở,
 // hoặc bấm "BÁN HÀNG" → tạo đơn mới thay vì sửa đơn cũ.
 
+var _editPromoSeq = 0;
+var _editPromoTimer = null;
+
+/**
+ * Xem trước thay đổi khuyến mãi khi sửa đơn (CHỈ ĐỌC).
+ * Gọi server dùng CHUNG RewardEngine + mergeImmediateGifts với PUT /api/sales/:id
+ * để hiển thị đúng dòng thưởng khác loại bia / tổng tiền mới TRƯỚC khi bấm Lưu.
+ * Debounce 180ms + sequence number để bỏ phản hồi cũ.
+ */
+async function refreshEditPromoPreview() {
+  var st = _editModalState;
+  var el = document.getElementById('saleEditPromoPreview');
+  if (!st || !el) return;
+  if (_editPromoTimer) clearTimeout(_editPromoTimer);
+  var seq = ++_editPromoSeq;
+
+  if (st.locked) {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+    return;
+  }
+
+  _editPromoTimer = setTimeout(async function () {
+    var cur = _editModalState;
+    if (!cur || cur.saleId !== st.saleId || seq !== _editPromoSeq) return;
+    try {
+      var res = await fetch('/api/health-reports/sale-edit-preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          saleId: cur.saleId,
+          customerId: cur.customerId || null,
+          items: cur.items.filter(function (it) { return it.qty > 0; }).map(function (it) {
+            return { productId: it.productId, quantity: it.qty, price: it.price };
+          })
+        })
+      });
+      var data = await res.json().catch(function () { return null; });
+      if (!res.ok || !data || !data.success || seq !== _editPromoSeq || !_editModalState) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+      }
+      var b = data.before || {};
+      var a = data.after || {};
+      var oldLines = b.rewardLines || [];
+      var newLines = a.rewardLines || [];
+      var changed = data.giftTypeChanged ||
+        oldLines.length !== newLines.length ||
+        Number(b.total || 0) !== Number(a.total || 0);
+      if (data.locked) {
+        el.classList.remove('hidden');
+        el.innerHTML = '<div class="sale-edit-promo__title">Đơn đã gắn thưởng — không thể sửa</div>' +
+          '<div class="sale-edit-promo__row">' + escHtml(data.lockReason || '') + '</div>';
+        return;
+      }
+      if (!changed && !newLines.length) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+        return;
+      }
+      function lineText(lines) {
+        if (!lines.length) return 'Không có';
+        return lines.map(function (l) {
+          return escHtml(l.productName || ('SP #' + l.productId)) + ': <strong class="ds-num">' +
+            (Number(l.rewardQuantity) || 0) + 'L</strong>';
+        }).join(' + ');
+      }
+      el.classList.remove('hidden');
+      el.innerHTML =
+        '<div class="sale-edit-promo__title">Xem trước khuyến mãi sau khi lưu' +
+          (data.giftTypeChanged ? ' <span class="sale-edit-promo__flag">Đổi loại bia thưởng</span>' : '') +
+        '</div>' +
+        '<div class="sale-edit-promo__row"><span>Trước</span><span>' + lineText(oldLines) +
+          ' · Tổng <strong class="ds-num">' + formatVND(b.total || 0) + '</strong></span></div>' +
+        '<div class="sale-edit-promo__row"><span>Sau</span><span>' + lineText(newLines) +
+          ' · Tổng <strong class="ds-num">' + formatVND(a.total || 0) + '</strong></span></div>' +
+        '<div class="sale-edit-promo__note">Chỉ xem trước — chưa ghi dữ liệu.</div>';
+    } catch (e) { /* không chặn use flow nếu preview lỗi */ }
+  }, 180);
+}
+
 /**
  * Đơn đã gắn thưởng sản lượng / quán mới → server chặn sửa
  * (code MONTHLY_BONUS_PROTECTED). Khoá NGAY khi mở modal, không đợi
@@ -98,6 +180,8 @@ function renderEditModal() {
   var search = document.getElementById('saleEditCustomerSearch');
   if (search && document.activeElement !== search) search.value = st.customerName || '';
 
+  refreshEditPromoPreview();
+
   var list = document.getElementById('saleEditItems');
   if (list) {
     if (st.items.length === 0) {
@@ -150,6 +234,7 @@ function updateEditModalTotal() {
   st.items.forEach(function (it) { total += it.qty * it.price; });
   var totalEl = document.getElementById('saleEditTotal');
   if (totalEl) totalEl.textContent = formatVND(total);
+  refreshEditPromoPreview();
 }
 
 /**
@@ -176,6 +261,9 @@ function closeEditSaleModal() {
   document.body.classList.remove('modal-open');
   var picker = document.getElementById('saleEditProductPicker');
   if (picker) picker.classList.add('hidden');
+  var promoEl = document.getElementById('saleEditPromoPreview');
+  if (promoEl) { promoEl.classList.add('hidden'); promoEl.innerHTML = ''; }
+  _editPromoSeq++;
   _editModalState = null;
 }
 
@@ -236,6 +324,7 @@ function onEditCustomerPicked(customerId) {
   // ⚠️ Đổi khách → giá các dòng đã có phải theo giá của KHÁCH MỚI.
   //    Chỉ dòng chưa bị sửa tay (price === giá mặc định cũ) mới được cập nhật.
   applyEditCustomerPrices();
+  refreshEditPromoPreview();
   renderEditModal();
   showEditCustomerDropdown(false);
 }

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script>
+  (function () {
+    var k = 'theme';
+    var sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    var saved = localStorage.getItem(k);
+    var theme = (saved === 'light' || saved === 'dark') ? saved : sys;
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.remove('light', 'dark');
+    document.documentElement.classList.add(theme);
+  })();
+  </script>
+  <script>window.BASE_PATH = '/';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Đối soát &amp; Sức khoẻ hệ thống</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0E2A47">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BeerPOS">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/unified.css?v=20261121b">
+  <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
+  <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
+  <link rel="stylesheet" href="/css/system-health.css">
+  <script src="/js/auth.js"></script>
+  <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
+  <script src="/js/layout.js"></script>
+  <script>requireAuth();</script>
+</head>
+<body class="bg-main text-primary body--app glass-page settings-page">
+  <div id="app"></div>
+  <script src="/js/system-health.js"></script>
+</body>
+</html>

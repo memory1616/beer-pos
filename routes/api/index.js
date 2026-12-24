@@ -104,6 +104,9 @@ module.exports = function mountApiRoutes({
 
   // A3 — Nhật ký thao tác (ai làm gì, lúc nào). requireAdmin trong file.
   router.use('/audit-log', require('./auditLog'));
+  // Báo cáo đối soát & sức khoẻ hệ thống — CHỈ ĐỌC, CHỈ ADMIN.
+  // Không đụng dữ liệu lịch sử (60 đơn thiếu sale_items, 97 job mồ côi...).
+  router.use('/health-reports', require('./healthReports'));
 
   // Admin-only APIs — hồ sơ tài xế + lương tháng (mount TRƯỚC /api/admin để
   // các path /api/admin/driver-staff/* được router riêng xử lý trước)

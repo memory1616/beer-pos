@@ -104,6 +104,9 @@ module.exports = function installPages(app, { optionalAuth, adminPageGuard }) {
   app.get('/sessions', (req, res) => sendPageNoCache(res, 'sessions.html'));
   // A3 — Nhật ký hệ thống (ai làm gì, lúc nào)
   app.get('/audit-log', (req, res) => sendPageNoCache(res, 'audit-log.html'));
+  // Đối soát & sức khoẻ hệ thống (chỉ đọc): đơn treo, backup, bảo mật,
+  // lương tài xế, cân đối tồn kho, dead-letter đồng bộ
+  app.get('/system-health', (req, res) => sendPageNoCache(res, 'system-health.html'));
   // Web Push cho tài xế — cấu hình + theo dõi trạng thái thiết bị
   app.get('/push-notify', (req, res) => sendPageNoCache(res, 'push-notify.html'));
   // Sổ Công nợ Gia Huy — module quản lý công nợ khách hàng

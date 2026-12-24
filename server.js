@@ -170,24 +170,24 @@ const allowedOrigins = resolveAllowedOrigins();const { createCorsMiddleware } = 
 app.use('/api', createCorsMiddleware(allowedOrigins));
 
 // Security headers with Helmet
-app.use(helmet({
-  contentSecurityPolicy: {
-    directives: {
-      defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
-      scriptSrcAttr: ["'unsafe-inline'"],
-      styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
-      styleSrcElem: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
-      imgSrc: ["'self'", 'data:', 'https:', 'https://img.vietqr.io', 'https://*.basemaps.cartocdn.com', 'https://server.arcgisonline.com', 'https://*.arcgisonline.com'],
-      connectSrc: ["'self'", 'http://103.195.236.38:3000', 'https://103.195.236.38:3000', 'https://admin.biatuoitayninh.store', 'https://biatuoitayninh.store', 'https://giaohang.biatuoitayninh.store', 'https://img.vietqr.io', 'https://unpkg.com', 'https://cdn.jsdelivr.net', 'https://*.basemaps.cartocdn.com', 'https://server.arcgisonline.com', 'https://*.arcgisonline.com', 'https://tile.openstreetmap.org', 'wss://admin.biatuoitayninh.store', 'wss://giaohang.biatuoitayninh.store', 'ws://admin.biatuoitayninh.store', 'ws://giaohang.biatuoitayninh.store'],
-      fontSrc: ["'self'"],
-      objectSrc: ["'none'"],
-      mediaSrc: ["'self'"],
-      frameSrc: ["'none'"],
+  // CSP directives được giữ ở src/http/cspDirectives.js (single source of truth)
+  // để /api/health-reports/security-status đọc BP-SEC-08 mà không đổi header.
+  // Giữ nguyên fontSrc: ["'self'"] và cache immutable cho woff2 tại đây.
+  const CSP_DIRECTIVES = require('./src/http/cspDirectives');
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: CSP_DIRECTIVES,
     },
-  },
-  crossOriginEmbedderPolicy: false,
-}));
+    crossOriginEmbedderPolicy: false,
+  }));
+
+  app.use('/fonts', express.static(path.join(__dirname, 'public', 'fonts'), {
+    maxAge: '1y',
+    immutable: true,
+    setHeaders(res, filePath) {
+      if (filePath.endsWith('.woff2')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    },
+  }));
 
 // Request logging
 app.use(requestLogger);
