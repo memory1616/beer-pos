@@ -20,6 +20,38 @@ const { updateCustomerKegBalance } = require('../../routes/api/payments');
 const AuditService = require('./AuditService');
 const KegBalanceService = require('./KegBalanceService');
 
+const DELIVERY_DAYS_SINCE = require('./DeliveryService').daysSince;
+const DELIVERY_EDIT_LOCK_DAYS = require('./DeliveryService').EDIT_LOCK_DAYS;
+
+/**
+ * Kiểm tra khoá sửa/xoá phiếu thu vỏ theo ngày lập phiếu (giờ VN).
+ * Khớp quy tắc phiếu giao: chỉ thao tác được TRONG ngày lập, sang ngày mới
+ * → EDIT_LOCKED_PAST_DAY (không tự ý sửa số vỏ đã chốt).
+ * Ưu tiên `receipt_no` (PT-YYYYMMDD-XXXX) rồi fallback `created_at`.
+ */
+function checkReceiptDateLock(row) {
+  const vnDate = db.getVietnamDateStr();
+  let receiptDate = null;
+  const m = /^PT-(\d{4})(\d{2})(\d{2})-/.exec(String(row.receipt_no || ''));
+  if (m) receiptDate = `${m[1]}-${m[2]}-${m[3]}`;
+  else if (row.created_at) receiptDate = String(row.created_at).slice(0, 10);
+
+  if (!receiptDate || !/^\d{4}-\d{2}-\d{2}$/.test(receiptDate)) {
+    return { allowed: true, receiptDate: null, daysPassed: 0 };
+  }
+  const daysPassed = DELIVERY_DAYS_SINCE(receiptDate, vnDate);
+  if (daysPassed <= DELIVERY_EDIT_LOCK_DAYS) {
+    return { allowed: true, receiptDate, daysPassed };
+  }
+  return {
+    allowed: false,
+    code: 'EDIT_LOCKED_PAST_DAY',
+    error: `Phiếu thu vỏ ${row.receipt_no} ngày ${receiptDate} đã qua ${daysPassed} ngày — không được sửa hoặc xoá.`,
+    receiptDate,
+    daysPassed,
+  };
+}
+
 const KegReceiptService = {
   /**
    * Sinh số phiếu dạng PT-YYYYMMDD-XXXX (XXXX = 4 số tuần tự trong ngày).
@@ -220,6 +252,11 @@ const KegReceiptService = {
       return { success: false, error: 'Không tìm thấy phiếu thu vỏ' };
     }
 
+    const dateLock = checkReceiptDateLock(row);
+    if (!dateLock.allowed) {
+      return { success: false, code: dateLock.code, error: dateLock.error, daysPassed: dateLock.daysPassed };
+    }
+
     const oldKegs = row.kegs || 0;
     const newKegs = opts.kegs === undefined || opts.kegs === null
       ? oldKegs
@@ -339,6 +376,11 @@ const KegReceiptService = {
       return { success: false, error: 'Không tìm thấy phiếu thu vỏ' };
     }
 
+    const dateLock = checkReceiptDateLock(row);
+    if (!dateLock.allowed) {
+      return { success: false, code: dateLock.code, error: dateLock.error, daysPassed: dateLock.daysPassed };
+    }
+
     const kegs = row.kegs || 0;
     const customer = db
       .prepare('SELECT id, name FROM customers WHERE id = ?')
@@ -404,6 +446,7 @@ const KegReceiptService = {
     const customer = row.customer_id
       ? db.prepare('SELECT name, phone, address FROM customers WHERE id = ?').get(row.customer_id)
       : null;
+    const lock = checkReceiptDateLock(row);
     return {
       id: row.id,
       receipt_no: row.receipt_no,
@@ -417,6 +460,9 @@ const KegReceiptService = {
       balance_after: row.balance_after,
       note: row.note || '',
       created_at: row.created_at,
+      editable: lock.allowed,
+      lock_code: lock.allowed ? null : lock.code,
+      lock_reason: lock.allowed ? '' : lock.error,
     };
   },
 };

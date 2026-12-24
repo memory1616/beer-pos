@@ -1562,8 +1562,12 @@ router.patch('/keg-receipts/:id', requireDriver, (req, res) => {
       kegs: kegs === undefined ? undefined : kegs,
       note: note === undefined ? undefined : note,
       driverUsername: req.user.username,
+      user: req.user,
     });
-    if (!result.success) return res.status(400).json({ error: result.error });
+    if (!result.success) {
+      const status = result.code === 'EDIT_LOCKED_PAST_DAY' ? 403 : 400;
+      return res.status(status).json({ error: result.error, code: result.code || null, daysPassed: result.daysPassed });
+    }
     res.json(result);
   } catch (err) {
     logger.error('[driver] keg receipt update error', { error: err.message });
@@ -1578,7 +1582,10 @@ router.delete('/keg-receipts/:id', requireDriver, (req, res) => {
     if (!id) return res.status(400).json({ error: 'ID phiếu không hợp lệ' });
 
     const result = KegReceiptService.deleteReceipt(id, req.user.username);
-    if (!result.success) return res.status(400).json({ error: result.error });
+    if (!result.success) {
+      const status = result.code === 'EDIT_LOCKED_PAST_DAY' ? 403 : 400;
+      return res.status(status).json({ error: result.error, code: result.code || null, daysPassed: result.daysPassed });
+    }
     res.json(result);
   } catch (err) {
     logger.error('[driver] keg receipt delete error', { error: err.message });

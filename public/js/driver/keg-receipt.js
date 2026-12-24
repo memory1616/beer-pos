@@ -211,6 +211,10 @@
    * ═══════════════════════════════════════════════════════════════════ */
   function openEditForm(receipt) {
     if (!receipt || !receipt.id) return;
+    if (isLocked(receipt)) {
+      D.toast(receipt.lock_reason || 'Phiếu đã qua ngày lập — không được sửa', 'warning');
+      return;
+    }
 
     var body = D.openSheet(
       '<div class="ds-field">' +
@@ -305,6 +309,10 @@
    * ═══════════════════════════════════════════════════════════════════ */
   async function deleteReceipt(receipt) {
     if (!receipt || !receipt.id) return;
+    if (isLocked(receipt)) {
+      D.toast(receipt.lock_reason || 'Phiếu đã qua ngày lập — không được xoá', 'warning');
+      return;
+    }
     var customer = (state.customers || []).find(function (c) { return c.id === receipt.customer_id; });
     var kegsBefore = D.num(receipt.kegs || 0);
     var kegsAfter = D.num((customer ? (customer.keg_balance || 0) : 0) + kegsBefore);
@@ -335,6 +343,19 @@
   /* ═══════════════════════════════════════════════════════════════════
    * Hiển thị phiếu (in / chia sẻ)
    * ═══════════════════════════════════════════════════════════════════ */
+  function isLocked(receipt) {
+    return !!(receipt && (receipt.editable === false || receipt.lock_code === 'EDIT_LOCKED_PAST_DAY'));
+  }
+
+  function lockHint(receipt) {
+    if (isLocked(receipt)) {
+      return '<div class="ds-muted ds-mt-2" style="font-size:.8rem;color:var(--ds-danger);">' +
+        '<svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> ' +
+        'Đã qua ngày lập phiếu — chỉ xem / in, không sửa hoặc xoá.</div>';
+    }
+    return '';
+  }
+
   function receiptHtml(r) {
     return '' +
       '<div class="ds-receipt" id="kr-print-area">' +
@@ -384,10 +405,13 @@
 
     var body = D.openSheet(
       receiptHtml(r) +
+      lockHint(r) +
       '<div class="ds-receipt__actions">' +
         '<button class="ds-btn ds-btn--ghost" id="kr-print" type="button"><svg class="ico" aria-hidden="true"><use href="#i-document"></use></svg> In / Chụp phiếu</button>' +
-        '<button class="ds-btn ds-btn--ghost" id="kr-edit" type="button"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa</button>' +
-        '<button class="ds-btn ds-btn--danger" id="kr-delete" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá</button>' +
+        (!isLocked(r)
+          ? '<button class="ds-btn ds-btn--ghost" id="kr-edit" type="button"><svg class="ico" aria-hidden="true"><use href="#i-edit"></use></svg> Sửa</button>' +
+            '<button class="ds-btn ds-btn--danger" id="kr-delete" type="button"><svg class="ico" aria-hidden="true"><use href="#i-trash"></use></svg> Xoá</button>'
+          : '') +
         '<button class="ds-btn ds-btn--primary" id="kr-copy" type="button"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Copy nội dung</button>' +
       '</div>',
       { title: 'Phiếu ' + r.receipt_no }
@@ -461,12 +485,14 @@
     }
 
     el.innerHTML = state.receipts.map(function (r) {
+      var locked = isLocked(r);
       return '<div class="ds-row ds-card--tap" data-receipt-id="' + r.id + '">' +
         '<span class="ds-row__lead" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-document"></use></svg></span>' +
         '<span class="ds-row__body">' +
           '<span class="ds-row__title">' + esc(r.customer_name || '—') + '</span>' +
           '<span class="ds-row__meta">' +
             esc(r.receipt_no) + ' · ' + esc(timeLabel(r.created_at)) +
+            (locked ? ' · <svg class="ico" aria-hidden="true"><use href="#i-lock"></use></svg> Đã khoá' : '') +
           '</span>' +
         '</span>' +
         '<span class="ds-row__tail">' +
@@ -475,10 +501,12 @@
         '<span class="ds-rowacts">' +
           '<button type="button" class="ds-rowact ds-rowact--view" data-act="view" ' +
             'data-id="' + r.id + '" title="Xem phiếu" aria-label="Xem phiếu">' + SVG.eye + '</button>' +
-          '<button type="button" class="ds-rowact ds-rowact--edit" data-act="edit" ' +
-            'data-id="' + r.id + '" title="Sửa phiếu" aria-label="Sửa phiếu">' + SVG.edit + '</button>' +
-          '<button type="button" class="ds-rowact ds-rowact--delete" data-act="delete" ' +
-            'data-id="' + r.id + '" title="Xoá phiếu" aria-label="Xoá phiếu">' + SVG.trash + '</button>' +
+          (!locked
+            ? '<button type="button" class="ds-rowact ds-rowact--edit" data-act="edit" ' +
+                'data-id="' + r.id + '" title="Sửa phiếu" aria-label="Sửa phiếu">' + SVG.edit + '</button>' +
+              '<button type="button" class="ds-rowact ds-rowact--delete" data-act="delete" ' +
+                'data-id="' + r.id + '" title="Xoá phiếu" aria-label="Xoá phiếu">' + SVG.trash + '</button>'
+            : '') +
         '</span>' +
       '</div>';
     }).join('');
