@@ -305,11 +305,21 @@
    * ═══════════════════════════════════════════════════════════════════ */
   async function deleteReceipt(receipt) {
     if (!receipt || !receipt.id) return;
+    var customer = (state.customers || []).find(function (c) { return c.id === receipt.customer_id; });
+    var kegsBefore = D.num(receipt.kegs || 0);
+    var kegsAfter = D.num((customer ? (customer.keg_balance || 0) : 0) + kegsBefore);
     var ok = await D.confirm(
       'Xoá phiếu <b>' + esc(receipt.receipt_no || '') + '</b> của khách <b>' +
       esc(receipt.customer_name || '—') + '</b>?<br><br>' +
-      '<b>' + D.num(receipt.kegs || 0) + ' vỏ</b> sẽ được hoàn lại cho khách đang giữ.',
-      { title: ' Xoá phiếu thu vỏ', okText: 'Xoá phiếu', danger: true }
+      '<b>' + kegsBefore + ' vỏ</b> sẽ được hoàn lại cho khách đang giữ.',
+      {
+        title: 'Xoá phiếu thu vỏ',
+        okText: 'Xoá phiếu',
+        danger: true,
+        before: kegsBefore + ' vỏ (phiếu)',
+        after: kegsAfter + ' vỏ (khách giữ)',
+        note: 'Thao tác này làm thay đổi số vỏ khách đang giữ. Vui lòng đối chiếu trước khi xác nhận.'
+      }
     );
     if (!ok) return;
     try {

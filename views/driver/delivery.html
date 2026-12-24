@@ -253,20 +253,32 @@
     var customers = data.customers || [];
     var settings = data.settings || {};
 
-    /* Nhãn trạng thái tiếng Việt (fallback nếu API không trả) */
-    var STATUS_LABELS = data.statusLabels || {
+    /* Nhãn trạng thái tiếng Việt — dùng chung 5 nhãn với Admin/DeliveryService.
+     * Có thể cập nhật từ `fresh.statusLabels` ở phần tải lại phía dưới. */
+    var STATUS_FALLBACK = {
       PENDING: 'Chờ giao',
       IN_PROGRESS: 'Đang giao',
       DELIVERED: 'Đã giao',
-      FAILED: 'Giao thất bại',
-      DISCREPANCY: 'Chờ xử lý sai lệch'
+      DISCREPANCY: 'Chờ xử lý sai lệch',
+      FAILED: 'Giao thất bại'
     };
-
-    /** Tra nhãn tiếng Việt của 1 trạng thái giao hàng */
+    var STATUS_LABELS = data.statusLabels
+      ? Object.assign({}, STATUS_FALLBACK, data.statusLabels)
+      : STATUS_FALLBACK;
+    function applyStatusLabels(labels) {
+      if (labels && typeof labels === 'object') {
+        STATUS_LABELS = Object.assign({}, STATUS_FALLBACK, labels);
+      }
+    }
     function statusLabel(key) {
       if (!key) return '';
       return STATUS_LABELS[key] || key;
     }
+    window.DrvDeliveryStatus = {
+      apply: applyStatusLabels,
+      label: statusLabel,
+      get labels() { return STATUS_LABELS; }
+    };
     /** Nhãn tiếng Việt của loại sự kiện trong lịch sử */
     var EVENT_LABELS = {
       CREATED: 'Tạo phiếu giao',
@@ -1271,7 +1283,7 @@
         var fresh = await window.Drv.api.get('/api/driver/delivery/page-data');
         customers = (fresh && fresh.customers) || [];
         if (fresh && fresh.statusLabels) {
-          STATUS_LABELS = fresh.statusLabels;
+          applyStatusLabels(fresh.statusLabels);
         }
         if (fresh && fresh.settings) {
           settings = fresh.settings;

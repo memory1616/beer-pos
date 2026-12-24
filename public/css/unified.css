@@ -6526,6 +6526,39 @@ button.kpi-card {
 
 .sale-product-meta.low-stock { color: var(--red); }
 
+/* Nhóm 6: nhãn tồn kho thấp + nút Báo kho — dùng token, không hex mới */
+.sale-lowstock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: -4px 0 8px;
+  flex-wrap: wrap;
+}
+.sale-lowstock-badge {
+  font-size: 11px;
+  font-weight: var(--font-semibold, 600);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.sale-lowstock-report {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 8px;
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  font-family: var(--font-family);
+  font-size: 12px;
+  font-weight: var(--font-semibold, 600);
+  cursor: pointer;
+}
+.sale-lowstock-report:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--brand-accent));
+  outline-offset: 2px;
+}
+.sale-lowstock-report:disabled { opacity: .6; cursor: default; }
+
 /* Quantity input */
 .sale-qty-input {
   width: 100%;

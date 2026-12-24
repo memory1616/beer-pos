@@ -82,6 +82,11 @@
           '<span class="ds-appbar__sub" id="drv-user">' + sub + '</span>' +
         '</span>' +
         '<span class="ds-appbar__actions">' +
+          '<button type="button" class="ds-appbar__sync" id="drv-sync-indicator" ' +
+            'data-sync-state="online" aria-label="Trạng thái đồng bộ" title="Đã đồng bộ. Nhấn để thử lại.">' +
+            '<svg class="ico" aria-hidden="true"><use href="#i-cloud"></use></svg>' +
+            '<span class="ds-appbar__sync-text">Đã đồng bộ</span>' +
+          '</button>' +
           '<a class="ds-appbar__action ds-appbar__action--link" href="/driver/khach-hang" ' +
             'aria-label="Khách hàng" title="Khách hàng"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg></a>' +
           '<button type="button" class="ds-appbar__action" id="drv-logout" ' +
@@ -206,6 +211,19 @@
           window.Drv.openAccountModal();
         }
       });
+    }
+
+    // Nút trạng thái đồng bộ → kích hoạt refresh các callback của sync.js
+    var syncBtn = document.getElementById('drv-sync-indicator');
+    if (syncBtn) {
+      syncBtn.addEventListener('click', function () {
+        if (window.Drv && typeof window.Drv.retrySyncNow === 'function') {
+          window.Drv.retrySyncNow();
+        }
+      });
+      if (window.Drv && typeof window.Drv.setupSyncIndicator === 'function') {
+        window.Drv.setupSyncIndicator();
+      }
     }
   }
 

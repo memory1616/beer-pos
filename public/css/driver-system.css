@@ -281,6 +281,40 @@ body.ds-app > .app {
 }
 .ds-appbar__action:active { transform: scale(.92); }
 
+/* Nhóm 1: trạng thái đồng bộ trên appbar (đủ 44px, có chữ + biểu tượng) */
+.ds-appbar__sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 10px;
+  border-radius: var(--ds-r-xs);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface-3);
+  color: var(--ds-text-2);
+  font-family: var(--font-family);
+  font-size: var(--ds-f-xs);
+  font-weight: var(--font-semibold);
+  cursor: pointer;
+}
+.ds-appbar__sync .ico { width: 15px; height: 15px; }
+.ds-appbar__sync[data-sync-state="waiting"] {
+  color: var(--brand-accent);
+  border-color: var(--brand-accent);
+}
+.ds-appbar__sync[data-sync-state="offline"] {
+  color: var(--status-danger);
+  border-color: var(--status-danger);
+}
+.ds-appbar__sync:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--accent));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+@media (max-width: 400px) {
+  .ds-appbar__sync-text { display: none; }
+}
+
 /* ── 3.2 Main ───────────────────────────────────────────────────────── */
 .ds-main {
   width: 100%;
@@ -910,6 +944,37 @@ body.ds-app > .app {
 .ds-rowact--edit   { color: var(--ds-brand-500); border-color: rgba(242, 169, 59, .35); }
 .ds-rowact--delete { color: var(--ds-danger); border-color: rgba(246, 70, 93, .35); }
 .ds-rowact--delete:hover { background: var(--ds-danger-dim); }
+
+/* Nhóm 5: nhật ký đồng bộ / offline trên trang chủ */
+.ds-sync-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-s-3);
+  padding: var(--ds-s-3) var(--ds-s-4);
+  border-radius: var(--ds-r-md);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface-2);
+}
+.ds-sync-panel__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ds-sync-panel__title {
+  font-size: var(--ds-f-sm);
+  font-weight: var(--font-semibold);
+  color: var(--ds-text-1);
+}
+.ds-sync-panel__sub {
+  font-size: var(--ds-f-xs);
+  color: var(--ds-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.ds-sync-panel[data-sync-state="waiting"] .ds-sync-panel__title { color: var(--brand-accent); }
+.ds-sync-panel[data-sync-state="offline"] .ds-sync-panel__title { color: var(--status-danger); }
+.ds-sync-panel .ds-btn { flex: 0 0 auto; min-height: 44px; }
 
 /* ── 5.4 Stat / KPI ─────────────────────────────────────────────────── */
 .ds-stats {
@@ -2732,6 +2797,53 @@ body.ds-app .btn--accent-outline {
     border: 1px solid rgba(242, 169, 59, .2);
     padding: var(--ds-s-5);
   }
+}
+
+/* Nhóm 3: nội dung xác nhận thao tác nhạy cảm (có trước/sau) */
+.drv-confirm__msg {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--ds-text-1);
+}
+.drv-confirm__delta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-s-3);
+  padding: var(--ds-s-3) var(--ds-s-4);
+  margin-bottom: var(--ds-s-3);
+  border-radius: var(--ds-r-md);
+  border: 1px solid var(--ds-line-strong);
+  background: var(--ds-surface-2);
+}
+.drv-confirm__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.drv-confirm__label {
+  font-size: var(--ds-f-xs);
+  font-weight: var(--font-semibold);
+  color: var(--ds-text-2);
+}
+.drv-confirm__cell strong {
+  font-size: var(--ds-f-lg);
+  color: var(--ds-text-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.drv-confirm__arrow {
+  color: var(--brand-accent);
+  font-weight: var(--font-semibold);
+}
+.drv-confirm__note {
+  margin: 0 0 14px;
+  font-size: var(--ds-f-xs);
+  color: var(--ds-text-2);
 }
 
 .drv-modal__title {

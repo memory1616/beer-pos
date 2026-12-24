@@ -91,15 +91,22 @@
     .dl-table tr:last-child td { border-bottom: none; }
     .dl-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-    .dl-badge {
-      display: inline-flex; align-items: center; gap: 4px;
+    /* Nhóm 2: trạng thái dùng chung ds-status (chữ + chấm, không chỉ màu) */
+    .ds-status {
+      display: inline-flex; align-items: center; gap: 6px;
       padding: 3px 9px; border-radius: 999px;
-      font-size: 11px; font-weight: 700; white-space: nowrap;
+      font-size: 11px; font-weight: var(--font-semibold, 600); white-space: nowrap;
     }
-    .dl-badge--ok { background: var(--color-success-bg); color: var(--color-success-text); }
-    .dl-badge--warn { background: var(--color-warning-bg); color: var(--color-warning-text); }
-    .dl-badge--err { background: rgba(239,68,68,.15); color: #f87171; }
-    .dl-badge--none { background: rgba(148,163,184,.16); color: #94a3b8; }
+    .ds-status::before {
+      content: ""; width: 7px; height: 7px; border-radius: 999px;
+      background: currentColor; flex-shrink: 0;
+    }
+    .ds-status--PENDING     { background: rgba(148,163,184,.16); color: var(--text-secondary); }
+    .ds-status--IN_PROGRESS { background: var(--color-warning-bg); color: var(--color-warning-text); }
+    .ds-status--DELIVERED   { background: var(--color-success-bg); color: var(--color-success-text); }
+    .ds-status--DISCREPANCY { background: rgba(249,115,22,.16); color: var(--status-warning); }
+    .ds-status--FAILED      { background: rgba(239,68,68,.15); color: var(--status-danger); }
+
     .dl-badge--lock { background: rgba(252,213,53,.16); color: var(--primary); }
 
     .dl-empty { text-align: center; padding: 22px 10px; color: var(--text-muted); font-size: 13px; }
@@ -195,8 +202,8 @@
             <option value="PENDING">Chờ giao</option>
             <option value="IN_PROGRESS">Đang giao</option>
             <option value="DELIVERED">Đã giao</option>
-            <option value="DISCREPANCY">Sai lệch</option>
-            <option value="FAILED">Thất bại</option>
+            <option value="DISCREPANCY">Chờ xử lý sai lệch</option>
+            <option value="FAILED">Giao thất bại</option>
           </select>
           <input class="dl-input" id="dlSearch" type="search" placeholder="Tìm phiếu / khách / tài xế…" style="flex:1; min-width:180px;">
           <button class="dl-btn dl-btn--ghost" id="dlRefresh"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Tải lại</button>

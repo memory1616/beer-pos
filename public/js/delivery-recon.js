@@ -49,12 +49,13 @@
     }
   }
 
+  // Nguồn duy nhất: DeliveryService.STATUS_LABELS — cùng 5 nhãn với Tài xế.
   var STATUS_LABEL = {
     PENDING: 'Chờ giao',
     IN_PROGRESS: 'Đang giao',
     DELIVERED: 'Đã giao',
-    DISCREPANCY: 'Sai lệch',
-    FAILED: 'Thất bại'
+    DISCREPANCY: 'Chờ xử lý sai lệch',
+    FAILED: 'Giao thất bại'
   };
 
   var STATUS_BADGE = {
@@ -69,7 +70,11 @@
     var key = st || 'none';
     var cls = STATUS_BADGE[key] || 'none';
     var text = STATUS_LABEL[key] || key;
-    return '<span class="dl-badge dl-badge--' + esc(cls) + '">' + esc(text) + '</span>';
+    // Dùng class ds-status có sẵn của Design System (chữ + màu, không chỉ màu)
+    var tone = cls === 'ok' ? 'DELIVERED' :
+               cls === 'warn' ? 'IN_PROGRESS' :
+               cls === 'err' ? (key === 'DISCREPANCY' ? 'DISCREPANCY' : 'FAILED') : 'PENDING';
+    return '<span class="ds-status ds-status--' + tone + '">' + esc(text) + '</span>';
   }
 
   function lockBadge(r) {

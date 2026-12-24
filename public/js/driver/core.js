@@ -13,6 +13,97 @@
 
   var SESSION_KEY = 'driver_session_token';
 
+  // ── Nhóm 1: Chống 429 + hiển thị trạng thái đồng bộ ────────────────────
+  // GET lặp lại (settings, products, dashboard từ nhiều tab/PWA) không được
+  // đốt quota mutation. Cache ngắn theo URL + dedupe in-flight, và retry
+  // có tôn trọng `Retry-After` cho GET khi server vẫn trả 429/5xx.
+  var READ_CACHE_MS = 10000;
+  var readCache = Object.create(null);
+  var inflightReads = Object.create(null);
+  var MAX_READ_RETRIES = 1;
+  var readRetryTimers = Object.create(null);
+
+  var lastSyncAt = 0;
+  var syncState = 'online'; // online | waiting | offline
+  var syncListeners = [];
+  var syncTimer = null;
+
+  function emitSyncState() {
+    for (var i = 0; i < syncListeners.length; i++) {
+      try { syncListeners[i](syncState, lastSyncAt); } catch (_) {}
+    }
+    renderSyncIndicator();
+  }
+
+  function setSyncState(state) {
+    if (syncState === state) return;
+    syncState = state;
+    emitSyncState();
+  }
+
+  function markSyncSuccess() {
+    lastSyncAt = Date.now();
+    setSyncState('online');
+    try { localStorage.setItem('drv_last_sync_at', String(lastSyncAt)); } catch (_) {}
+  }
+
+  function markSyncBusy(waitMs) {
+    setSyncState('waiting');
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      syncTimer = null;
+      setSyncState(navigator.onLine === false ? 'offline' : 'online');
+    }, Math.max(1000, Math.min(waitMs || 15000, 60000)));
+  }
+
+  function onSyncState(fn) {
+    if (typeof fn !== 'function') return function () {};
+    syncListeners.push(fn);
+    return function () {
+      var idx = syncListeners.indexOf(fn);
+      if (idx !== -1) syncListeners.splice(idx, 1);
+    };
+  }
+
+  function getSyncStatus() {
+    return { state: syncState, lastSyncAt: lastSyncAt, retryCount: 0 };
+  }
+
+  function renderSyncIndicator() {
+    var el = document.getElementById('drv-sync-indicator');
+    if (!el) return;
+    var labels = {
+      online: navigator.onLine === false ? 'Ngoại tuyến' : 'Đã đồng bộ',
+      waiting: 'Đang chờ đồng bộ',
+      offline: 'Ngoại tuyến'
+    };
+    var text = labels[syncState] || 'Đã đồng bộ';
+    if (syncState === 'online' && lastSyncAt) {
+      var d = new Date(lastSyncAt);
+      var hh = String(d.getHours()).padStart(2, '0');
+      var mm = String(d.getMinutes()).padStart(2, '0');
+      text += ' ' + hh + ':' + mm;
+    }
+    if (el.textContent !== text) el.textContent = text;
+    el.setAttribute('data-sync-state', syncState === 'online' && navigator.onLine === false ? 'offline' : syncState);
+    el.setAttribute('title', text + '. Nhấn để thử đồng bộ lại.');
+  }
+
+  /** Gọi lại các callback refresh của sync.js cùng lúc với nút "Thử lại". */
+  function retrySyncNow() {
+    markSyncBusy(4000);
+    window.dispatchEvent(new CustomEvent('data:mutated', { detail: { entity: 'sync' } }));
+    emitSyncState();
+  }
+
+  window.addEventListener('online', function () {
+    if (syncState !== 'waiting') setSyncState(navigator.onLine === false ? 'offline' : 'online');
+    renderSyncIndicator();
+  });
+  window.addEventListener('offline', function () {
+    setSyncState('offline');
+  });
+
   // ── Chống vòng lặp reload ───────────────────────────────────────────────
   // Nếu trang bị redirect liên tục (login ↔ dashboard), dừng ngay sau N lần
   // trong 10 giây và báo lỗi thay vì reload mãi.
@@ -248,9 +339,17 @@
     }
     checkMissedOrders();
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) checkMissedOrders();
+      if (!document.hidden) {
+        checkMissedOrders();
+        renderSyncIndicator();
+      }
     });
     window.addEventListener('online', function () { checkMissedOrders(); });
+    try {
+      var last = parseInt(localStorage.getItem('drv_last_sync_at') || '0', 10);
+      if (last) lastSyncAt = last;
+    } catch (_) {}
+    renderSyncIndicator();
   }
 
   // ── Token ───────────────────────────────────────────────────────────────
@@ -265,53 +364,103 @@
   // ── API ─────────────────────────────────────────────────────────────────
   async function api(path, options) {
     options = options || {};
-    var headers = Object.assign(
-      { 'Content-Type': 'application/json' },
-      options.headers || {}
-    );
-
-    var token = getToken();
-    if (token) headers['Authorization'] = 'Bearer ' + token;
-
-    var res = await fetch(path, {
-      method: options.method || 'GET',
-      headers: headers,
-      credentials: 'include',
-      cache: 'no-store',
-      body: options.body ? JSON.stringify(options.body) : undefined
-    });
-
-    // CHỈ redirect khi phiên thực sự hết hạn (401).
-    // 429 (rate-limit) / 5xx / lỗi mạng KHÔNG được redirect — nếu không sẽ
-    // tạo vòng lặp reload: 429 → /auth/driver → /driver → 429 → ...
-    if (res.status === 401) {
-      setToken(null);
-      redirectToLogin();
-      throw new Error('Phiên đăng nhập đã hết hạn');
+    var method = (options.method || 'GET').toUpperCase();
+    var isRead = method === 'GET' || method === 'HEAD';
+    if (isRead && !options.skipCache) {
+      var cacheKey = method + ' ' + path;
+      var now = Date.now();
+      var cached = readCache[cacheKey];
+      if (cached && now - cached.at < READ_CACHE_MS) {
+        return cached.data;
+      }
+      if (inflightReads[cacheKey]) return inflightReads[cacheKey];
     }
 
-    var data = null;
-    try { data = await res.json(); } catch (_) { data = {}; }
+    var run = (async function () {
+      var attempt = 0;
+      while (true) {
+        var headers = Object.assign(
+          { 'Content-Type': 'application/json' },
+          options.headers || {}
+        );
 
-    if (!res.ok) {
-      var msg = data.error || 'Lỗi ' + res.status;
-      var err = new Error(msg);
-      err.status = res.status;
-      err.data = data;
-      if (res.status === 429) {
-        err.rateLimited = true;
-        err.retryAfterSec = parseInt(res.headers.get('Retry-After') || '0', 10) || 60;
-        notifyRateLimited(err.retryAfterSec);
+        var token = getToken();
+        if (token) headers['Authorization'] = 'Bearer ' + token;
+
+        var res = await fetch(path, {
+          method: method,
+          headers: headers,
+          credentials: 'include',
+          cache: 'no-store',
+          body: options.body ? JSON.stringify(options.body) : undefined
+        });
+
+        // CHỈ redirect khi phiên thực sự hết hạn (401).
+        // 429 (rate-limit) / 5xx / lỗi mạng KHÔNG được redirect — nếu không sẽ
+        // tạo vòng lặp reload: 429 → /auth/driver → /driver → 429 → ...
+        if (res.status === 401) {
+          setToken(null);
+          redirectToLogin();
+          throw new Error('Phiên đăng nhập đã hết hạn');
+        }
+
+        var data = null;
+        try { data = await res.json(); } catch (_) { data = {}; }
+
+        if (!res.ok) {
+          var waitSec = parseInt(res.headers.get('Retry-After') || '0', 10) || 60;
+
+          // GET/HEAD bị 429/5xx tạm thời → chờ đúng Retry-After rồi thử lại
+          // 1 lần. Không retry mutation (tránh tạo đơn trùng / ghi đôi).
+          // Không retry 401/403/404 (lỗi phiên hoặc không tìm thấy).
+          if (isRead && attempt < MAX_READ_RETRIES && (res.status === 429 || res.status >= 500)) {
+            attempt++;
+            markSyncBusy(waitSec * 1000);
+            await new Promise(function (resolve) {
+              if (readRetryTimers[path]) clearTimeout(readRetryTimers[path]);
+              readRetryTimers[path] = setTimeout(function () {
+                delete readRetryTimers[path];
+                resolve();
+              }, Math.min(Math.max(waitSec, 1), 60) * 1000);
+            });
+            continue;
+          }
+
+          var msg = data.error || 'Lỗi ' + res.status;
+          var err = new Error(msg);
+          err.status = res.status;
+          err.data = data;
+          if (res.status === 429) {
+            err.rateLimited = true;
+            err.retryAfterSec = waitSec;
+            notifyRateLimited(waitSec);
+            markSyncBusy(waitSec * 1000);
+          } else if (res.status >= 500) {
+            markSyncBusy(15000);
+          }
+          // ĐƠN TRÙNG trong ngày (409) → nhấn mạnh để tài xế mở đơn cũ ra sửa,
+          // tránh tạo đơn mới rồi giao 2 lần cho cùng 1 khách.
+          if (res.status === 409 && data && data.code === 'DUPLICATE_SAME_DAY_SALE') {
+            err.duplicateSale = true;
+            err.duplicateSaleId = data.duplicateSaleId || null;
+          }
+          throw err;
+        }
+
+        if (isRead) {
+          readCache[method + ' ' + path] = { at: Date.now(), data: data };
+          markSyncSuccess();
+        }
+        return data;
       }
-      // ĐƠN TRÙNG trong ngày (409) → nhấn mạnh để tài xế mở đơn cũ ra sửa,
-      // tránh tạo đơn mới rồi giao 2 lần cho cùng 1 khách.
-      if (res.status === 409 && data && data.code === 'DUPLICATE_SAME_DAY_SALE') {
-        err.duplicateSale = true;
-        err.duplicateSaleId = data.duplicateSaleId || null;
-      }
-      throw err;
+    })();
+
+    if (isRead && !options.skipCache) {
+      var key = method + ' ' + path;
+      inflightReads[key] = run;
+      try { return await run; } finally { delete inflightReads[key]; }
     }
-    return data;
+    return run;
   }
 
   var API = {
@@ -559,8 +708,9 @@
     var wrap = document.createElement('div');
     wrap.className = 'drv-modal';
     wrap.id = 'drv-modal';
+    var panelClass = opts.className ? 'drv-modal__panel ' + opts.className : 'drv-modal__panel';
     wrap.innerHTML =
-      '<div class="drv-modal__panel">' +
+      '<div class="' + panelClass + '" role="dialog" aria-modal="true">' +
         '<div class="drv-modal__title">' +
           '<span>' + (opts.title || '') + '</span>' +
           '<button class="drv-modal__close" id="drv-modal-close" aria-label="Đóng">&times;</button>' +
@@ -625,27 +775,48 @@
     if (s) s.remove();
   }
 
-  // ── Confirm dialog ─────────────────────────────────────────────────────
+  // ── Confirm dialog (Nhóm 3: có trước/sau + glass-modal) ─────────────────
+  /**
+   * Hộp thoại xác nhận thao tác làm đổi vỏ/công nợ.
+   * opts: { title, okText, danger, before: '...', after: '...', note: '...' }
+   * `message` được giữ nguyên để tương thích các caller cũ.
+   */
   function confirmDialog(message, opts) {
     opts = opts || {};
     return new Promise(function (resolve) {
+      var showDelta = opts.before !== undefined || opts.after !== undefined;
+      var deltaHtml = '';
+      if (showDelta) {
+        deltaHtml =
+          '<div class="drv-confirm__delta">' +
+            '<div class="drv-confirm__cell">' +
+              '<span class="drv-confirm__label">Trước</span>' +
+              '<strong class="ds-num">' + (opts.before !== undefined ? String(opts.before) : '—') + '</strong>' +
+            '</div>' +
+            '<span class="drv-confirm__arrow" aria-hidden="true">→</span>' +
+            '<div class="drv-confirm__cell">' +
+              '<span class="drv-confirm__label">Sau</span>' +
+              '<strong class="ds-num">' + (opts.after !== undefined ? String(opts.after) : '—') + '</strong>' +
+            '</div>' +
+          '</div>';
+      }
+
       var body = openModal(
-        '<p style="margin:0 0 16px;font-size:0.95rem;line-height:1.5;">' + message + '</p>' +
+        (message ? '<p class="drv-confirm__msg">' + message + '</p>' : '') +
+        deltaHtml +
+        (opts.note ? '<p class="drv-confirm__note">' + opts.note + '</p>' : '') +
         '<div class="drv-btn-row">' +
-          '<button class="drv-btn drv-btn--ghost" id="drv-cancel">Huỷ</button>' +
-          '<button class="drv-btn ' + (opts.danger ? 'drv-btn--danger' : 'drv-btn--primary') + '" id="drv-ok">' +
+          '<button type="button" class="drv-btn drv-btn--ghost" id="drv-cancel">Huỷ</button>' +
+          '<button type="button" class="drv-btn ' + (opts.danger ? 'drv-btn--danger' : 'drv-btn--primary') + '" id="drv-ok">' +
             (opts.okText || 'Xác nhận') +
           '</button>' +
         '</div>',
-        { title: opts.title || 'Xác nhận' }
+        { title: opts.title || 'Xác nhận', className: 'glass-modal' }
       );
 
-      document.getElementById('drv-cancel').addEventListener('click', function () {
-        closeModal(); resolve(false);
-      });
-      document.getElementById('drv-ok').addEventListener('click', function () {
-        closeModal(); resolve(true);
-      });
+      function done(val) { closeModal(); resolve(val); }
+      document.getElementById('drv-cancel').addEventListener('click', function () { done(false); });
+      document.getElementById('drv-ok').addEventListener('click', function () { done(true); });
     });
   }
 
@@ -945,6 +1116,10 @@
     logout: logout,
     setNavBadge: setNavBadge,
     setupHeader: setupHeader,
+    setupSyncIndicator: renderSyncIndicator,
+    onSyncState: onSyncState,
+    getSyncStatus: getSyncStatus,
+    retrySyncNow: retrySyncNow,
     requireAuth: requireDriverAuth,
     getToken: getToken,
     setToken: setToken,

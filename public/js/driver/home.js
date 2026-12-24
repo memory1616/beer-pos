@@ -144,6 +144,17 @@
         '<div class="ds-list ds-mt-3" id="home-cash-list"></div>' +
       '</section>' +
 
+      /* ── Nhật ký đồng bộ (Nhóm 5) ── */
+      '<section class="ds-sync-panel ds-mt-4" id="home-sync-panel">' +
+        '<div class="ds-sync-panel__text">' +
+          '<span class="ds-sync-panel__title" id="home-sync-last">Lần đồng bộ cuối: —</span>' +
+          '<span class="ds-sync-panel__sub" id="home-sync-pending">Đơn chờ giao: —</span>' +
+        '</div>' +
+        '<button class="ds-btn ds-btn--ghost" id="home-sync-retry" type="button">' +
+          S.icon('i-refresh') + ' Thử lại' +
+        '</button>' +
+      '</section>' +
+
       /* ── Gợi ý / lỗi ── */
       '<div class="ds-mt-3" id="home-hint" hidden></div>';
   }
@@ -615,9 +626,70 @@
       });
     }
 
+    // ── Nhóm 5: nhật ký đồng bộ + số đơn chờ giao ───────────────────────
+    function setText(id, val) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    function renderSyncPanel(status) {
+      var st = status || (window.Drv && window.Drv.getSyncStatus
+        ? window.Drv.getSyncStatus() : { state: 'online', lastSyncAt: 0 });
+      var timeLabel = '—';
+      if (st.lastSyncAt) {
+        var d = new Date(st.lastSyncAt);
+        timeLabel = String(d.getHours()).padStart(2, '0') + ':' +
+          String(d.getMinutes()).padStart(2, '0');
+      }
+      var stateText = st.state === 'waiting' ? 'Đang chờ đồng bộ' :
+        (st.state === 'offline' || navigator.onLine === false) ? 'Ngoại tuyến' : 'Đã đồng bộ';
+      setText('home-sync-last', 'Lần đồng bộ cuối: ' + timeLabel + ' (' + stateText + ')');
+      var panel = document.getElementById('home-sync-panel');
+      if (panel) panel.setAttribute('data-sync-state', st.state);
+    }
+
+    if (window.Drv && typeof window.Drv.onSyncState === 'function') {
+      window.Drv.onSyncState(renderSyncPanel);
+    }
+    renderSyncPanel();
+
+    var retryBtn = document.getElementById('home-sync-retry');
+    if (retryBtn) {
+      retryBtn.addEventListener('click', function () {
+        if (window.Drv && typeof window.Drv.retrySyncNow === 'function') {
+          window.Drv.retrySyncNow();
+        }
+        loadStats();
+        refreshPendingCount();
+      });
+    }
+
+    // Số đơn chờ giao lấy từ /api/driver/deliveries?date=hôm nay (đếm PENDING).
+    // GET này đã nằm trong cache 10s của Drv.api → không đốt quota.
+    async function refreshPendingCount() {
+      try {
+        var today = new Date();
+        var yyyy = today.getFullYear();
+        var mm = String(today.getMonth() + 1).padStart(2, '0');
+        var dd = String(today.getDate()).padStart(2, '0');
+        var res = await D.api.get('/api/driver/deliveries?date=' + yyyy + '-' + mm + '-' + dd);
+        var rows = (res && (res.deliveries || res.rows || res)) || [];
+        var pending = Array.isArray(rows)
+          ? rows.filter(function (r) { return (r.delivery_status || r.status) === 'PENDING'; }).length
+          : 0;
+        setText('home-sync-pending', 'Đơn chờ giao hôm nay: ' + D.num(pending));
+      } catch (_) {
+        setText('home-sync-pending', 'Đơn chờ giao hôm nay: —');
+      }
+    }
+    refreshPendingCount();
+
     // Quay lại tab → làm mới số liệu (phòng trường hợp socket bị ngắt).
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) loadStats();
+      if (!document.hidden) {
+        loadStats();
+        refreshPendingCount();
+      }
     });
   }
 

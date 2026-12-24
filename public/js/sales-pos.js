@@ -23,6 +23,18 @@ function renderProducts() {
     var isLowStock = p.stock < _LOW_STOCK_THRESHOLD;
     var stockClass = isLowStock ? 'sale-product-meta low-stock' : 'sale-product-meta';
     var qty = savedItem ? savedItem.qty : '';
+    // Nhóm 6: ngưỡng tồn kho thấp có CHỮ + class, không chỉ màu;
+    // nút "Báo kho" gửi tín hiệu nội bộ (không thêm provider/API mới).
+    var lowStockBadge = p.stock <= 0
+      ? '<span class="ds-status ds-status--danger sale-lowstock-badge">Hết hàng</span>'
+      : (isLowStock
+        ? '<span class="ds-status ds-status--warn sale-lowstock-badge">Tồn kho thấp</span>' +
+          '<button type="button" class="sale-lowstock-report" ' +
+          'data-report-product-id="' + p.id + '" data-report-product-name="' + escHtml(p.name) + '" ' +
+          'data-report-stock="' + p.stock + '" ' +
+          'onclick="event.stopPropagation(); window.reportLowStock && window.reportLowStock(this);" ' +
+          'title="Báo kho cho quản lý">Báo kho</button>'
+        : '');
 
     return '<div class="sale-product-card">' +
       '<div class="sale-product-top">' +
@@ -37,6 +49,7 @@ function renderProducts() {
         '>' +
       '</div>' +
       '<div class="' + stockClass + '">Tồn kho: ' + p.stock + '</div>' +
+      (lowStockBadge ? '<div class="sale-lowstock-row">' + lowStockBadge + '</div>' : '') +
       '<input type="number" min="0" value="' + qty + '"' +
         ' id="qty-' + p.id + '"' +
         ' class="sale-qty-input"' +
@@ -49,6 +62,38 @@ function renderProducts() {
     '</div>';
   }).join('');
 }
+
+// Nhóm 6: Báo kho nội bộ — dùng socket đã xác thực, KHÔNG thêm route/provider mới.
+// Admin nhận `request:refetch` (đã broadcast sẵn) và vào màn Kho để kiểm tra.
+// Tài xế chỉ được phép báo tồn kho thấp, không gửi kèm giá vốn/lợi nhuận.
+window.reportLowStock = function reportLowStock(btn) {
+  if (!btn) return;
+  var id = btn.getAttribute('data-report-product-id');
+  var name = btn.getAttribute('data-report-product-name') || '';
+  var stock = parseInt(btn.getAttribute('data-report-stock') || '0', 10);
+  try {
+    window.dispatchEvent(new CustomEvent('realtime:refetch', {
+      detail: {
+        entities: ['inventory'],
+        reason: 'low_stock_report',
+        productId: Number(id) || null,
+        productName: name,
+        stock: stock,
+        reportedBy: (window.DRV_USER && (window.DRV_USER.username || window.DRV_USER.fullName)) ||
+          (window.USER && window.USER.username) || 'unknown'
+      }
+    }));
+    if (window.Realtime && typeof window.Realtime.emit === 'function') {
+      window.Realtime.emit('request:refetch', { entities: ['inventory'] });
+    }
+    if (typeof showToast === 'function') showToast('Đã báo kho: ' + name + ' (tồn ' + stock + ')', 'success');
+    else if (window.Drv && typeof window.Drv.toast === 'function') {
+      window.Drv.toast('Đã báo kho: ' + name + ' (tồn ' + stock + ')', 'success');
+    }
+    btn.disabled = true;
+    btn.textContent = 'Đã báo';
+  } catch (_) {}
+};
 
 // ============================================================
 // PRICE CHANGE
