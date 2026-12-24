@@ -4,10 +4,18 @@
   <!-- NO-FLICKER: Apply theme BEFORE first paint to prevent flash -->
   <script>
   (function () {
-    var k = 'theme';
-    var sys = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    var saved = localStorage.getItem(k);
-    var theme = (saved === 'light' || saved === 'dark') ? saved : sys;
+    var k = 'theme', ek = 'theme-expires-at';
+    var now = new Date(), hour = now.getHours();
+    var auto = (hour >= 6 && hour < 18) ? 'light' : 'dark';
+    var saved = null;
+    try { saved = localStorage.getItem(k); } catch (e) {}
+    var theme = auto;
+    if (saved === 'light' || saved === 'dark') {
+      var exp = 0;
+      try { exp = parseInt(localStorage.getItem(ek) || '0', 10); } catch (e) {}
+      if (exp && exp > now.getTime()) theme = saved;
+      else { try { localStorage.removeItem(k); localStorage.removeItem(ek); } catch (e) {} }
+    }
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.remove('light', 'dark');
     document.documentElement.classList.add(theme);
@@ -31,6 +39,7 @@
   <link rel="stylesheet" href="/css/glass-system.css">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
   <link rel="stylesheet" href="/css/login.css">
+  <script src="/js/dark-mode.js"></script>
     <script src="/js/icon-map.js?v=20261130a"></script>
   <script src="/js/icons.js?v=20261130a"></script>
 <script src="/js/install-prompt.js?v=20261121b" defer></script>

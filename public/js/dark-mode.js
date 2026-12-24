@@ -1,42 +1,71 @@
 // ============================================================
-// Beer POS Pro — Theme Manager v2.0
+// Beer POS Pro — Theme Manager v3.0
 // ============================================================
-// Priority:
-//   1. User override (localStorage: 'light' | 'dark') — LUON UU TIEN CAO NHAT
-//   2. System auto   (matchMedia prefers-color-scheme)
-//   3. Time auto     (06:00–18:00 → light, else → dark)
-//   4. Default       (dark)
+// Mac dinh: AUTO theo gio
+//   06:00–18:00 -> light, ngoai khung gio -> dark
+// Khi nguoi dung bam chuyen theme thu cong:
+//   lua chon do DUOC GIU toi moc gio ke tiep (06:00 hoac 18:00),
+//   den moc gio do se tu quay ve AUTO theo gio.
+// Override het han duoc luu o localStorage 'theme-expires-at'.
+// Luu y: override cu khong co 'theme-expires-at' (ban truoc) bi coi
+// nhu da het han -> he thong tro ve AUTO o lan tai trang tiep theo.
 // ============================================================
 (function () {
   'use strict';
 
   var STORAGE_KEY = 'theme';
-  var DEFAULTS = { light: 'light', dark: 'dark' };
+  var EXPIRES_KEY = 'theme-expires-at';
+  var LIGHT_START_HOUR = 6;
+  var DARK_START_HOUR = 18;
 
-  // ── Core: lay system theme ─────────────────────────────────────
-  function getSystemTheme() {
-    if (typeof window === 'undefined' || !window.matchMedia) return DEFAULTS.dark;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? DEFAULTS.dark
-      : DEFAULTS.light;
+  // ── Storage an toan (localStorage co the bi chan) ─────────────
+  function storageGet(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storageSet(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* bo qua */ }
+  }
+  function storageRemove(key) {
+    try { localStorage.removeItem(key); } catch (e) { /* bo qua */ }
   }
 
-  // ── Core: lay theme theo gio ──────────────────────────────────
-  function getTimeTheme() {
-    var hour = new Date().getHours();
-    return (hour >= 6 && hour < 18) ? DEFAULTS.light : DEFAULTS.dark;
+  // ── Theme theo gio hien tai ───────────────────────────────────
+  function getTimeTheme(now) {
+    now = now || new Date();
+    var hour = now.getHours();
+    return (hour >= LIGHT_START_HOUR && hour < DARK_START_HOUR) ? 'light' : 'dark';
   }
 
-  // ── Core: phan giai theme cuoi cung ────────────────────────────
-  function resolveTheme(userOverride) {
-    if (userOverride === DEFAULTS.light || userOverride === DEFAULTS.dark) {
-      return userOverride; // User da set → dung y het
+  // ── Moc gio ke tiep (06:00 hoac 18:00) sau thoi diem now ───────
+  function getNextBoundary(now) {
+    now = now || new Date();
+    var boundary = new Date(now.getFullYear(), now.getMonth(), now.getDate(), LIGHT_START_HOUR, 0, 0, 0);
+    if (now < boundary) return boundary;
+    boundary.setHours(DARK_START_HOUR, 0, 0, 0);
+    if (now < boundary) return boundary;
+    boundary.setDate(boundary.getDate() + 1);
+    boundary.setHours(LIGHT_START_HOUR, 0, 0, 0);
+    return boundary;
+  }
+
+  // ── Override thu cong con hieu luc (chua toi moc gio ke tiep) ─
+  function getSavedOverride(now) {
+    now = now || new Date();
+    var saved = storageGet(STORAGE_KEY);
+    if (saved !== 'light' && saved !== 'dark') return null;
+    var expiresAt = parseInt(storageGet(EXPIRES_KEY) || '0', 10);
+    if (!expiresAt || expiresAt <= now.getTime()) {
+      // Da het han (hoac override cu khong co han) -> xoa, tro ve AUTO
+      storageRemove(STORAGE_KEY);
+      storageRemove(EXPIRES_KEY);
+      return null;
     }
-    // Auto mode: theo gio (06:00-18:00 → light) truoc,
-    // fallback sang system prefers-color-scheme neu user chua chon.
-    var timeTheme = getTimeTheme();
-    if (timeTheme) return timeTheme;
-    return getSystemTheme();
+    return saved;
+  }
+
+  // ── Phan giai theme cuoi cung: override con han > AUTO theo gio
+  function resolveTheme(now) {
+    return getSavedOverride(now) || getTimeTheme(now);
   }
 
   // ── Core: apply theme len DOM ─────────────────────────────────
@@ -53,7 +82,7 @@
     if (!btn) return;
     var sun = document.getElementById('themeToggleSun');
     var moon = document.getElementById('themeToggleMoon');
-    if (theme === DEFAULTS.dark) {
+    if (theme === 'dark') {
       btn.title = 'Che do sang';
       if (sun) sun.style.display = 'none';
       if (moon) moon.style.display = '';
@@ -64,90 +93,81 @@
     }
   }
 
-  // ── Sync icon khi DOM ready ────────────────────────────────────
+  // ── Checker: ap dung lai theme dung logic (override/AUTO) ─────
+  var boundaryTimer = null;
+
+  function check() {
+    var theme = resolveTheme();
+    if (document.documentElement.getAttribute('data-theme') !== theme) {
+      apply(theme);
+      updateIcon(theme);
+    }
+    scheduleBoundary();
+  }
+
+  // Hen gio dung tai moc 06:00/18:00 ke tiep de tu doi theme,
+  // ke ca khi tab van mo va khong tuong tac.
+  function scheduleBoundary() {
+    if (boundaryTimer) clearTimeout(boundaryTimer);
+    var delay = getNextBoundary().getTime() - Date.now() + 100;
+    if (delay < 100) delay = 100;
+    boundaryTimer = setTimeout(check, delay);
+  }
+
+  // ── Sync icon khi DOM ready ───────────────────────────────────
   document.addEventListener('DOMContentLoaded', function () {
-    var current = document.documentElement.getAttribute('data-theme') || DEFAULTS.dark;
-    updateIcon(current);
+    updateIcon(document.documentElement.getAttribute('data-theme') || getTimeTheme());
   });
 
-  // ── Listen system change (matchMedia) ─────────────────────────
-  (function watchSystemChange() {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    var saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && saved !== 'auto') return; // User da set → khong auto switch
-
-    var mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener('change', function (e) {
-      var s = localStorage.getItem(STORAGE_KEY);
-      if (s && s !== 'auto') return;
-      var t = e.matches ? DEFAULTS.dark : DEFAULTS.light;
-      apply(t);
-      updateIcon(t);
-    });
-  })();
-
-  // ── Timer: kiem tra doi gio moi phut ───────────────────────────
-  (function startTimeWatcher() {
-    var lastCheckedHour = new Date().getHours();
-
-    function check() {
-      var saved = localStorage.getItem(STORAGE_KEY);
-      if (saved && saved !== 'auto') return; // Co user override → bo qua
-      var theme = resolveTheme(saved);
-      var current = document.documentElement.getAttribute('data-theme');
-      if (current !== theme) {
-        apply(theme);
-        updateIcon(theme);
-      }
-      lastCheckedHour = new Date().getHours();
-    }
-
-    // Check lai khi tab quay lai focus (user lam viec o tab khac roi quay lai)
-    document.addEventListener('visibilitychange', function () {
-      if (document.hidden) return;
-      // Chi check neu da sang gio moi (tranh DOM write khong can)
-      if (new Date().getHours() !== lastCheckedHour) check();
-    });
-
-    window.addEventListener('focus', function () {
-      if (new Date().getHours() !== lastCheckedHour) check();
-    });
-  })();
+  // ── Bo hen gio & cac diem kiem tra phu ────────────────────────
+  // Poll dinh ky phong tru truong hop may ngu hoac dong ho he thong doi.
+  setInterval(check, 30000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) check();
+  });
+  window.addEventListener('focus', check);
+  // Dong bo khi tab khac doi theme (vd. bam toggle o cua so khac)
+  window.addEventListener('storage', function (e) {
+    if (e.key === STORAGE_KEY || e.key === EXPIRES_KEY) check();
+  });
 
   // ── PUBLIC: khoi tao — goi TRUOC body render (trong <head>) ────
   function init() {
-    var saved = localStorage.getItem(STORAGE_KEY);
-    var theme = resolveTheme(saved);
+    var theme = resolveTheme();
     apply(theme);
     updateIcon(theme);
+    scheduleBoundary();
   }
 
   // ── PUBLIC: toggle ─────────────────────────────────────────────
   function toggle() {
-    var current = document.documentElement.getAttribute('data-theme') || DEFAULTS.dark;
-    var next = current === DEFAULTS.dark ? DEFAULTS.light : DEFAULTS.dark;
-    setTheme(next);
+    var current = document.documentElement.getAttribute('data-theme') || getTimeTheme();
+    setTheme(current === 'dark' ? 'light' : 'dark');
   }
 
-  // ── PUBLIC: set theme thu cong ────────────────────────────────
+  // ── PUBLIC: set theme thu cong (giu toi moc gio ke tiep) ───────
   function setTheme(theme) {
-    if (theme !== DEFAULTS.light && theme !== DEFAULTS.dark) theme = DEFAULTS.dark;
-    localStorage.setItem(STORAGE_KEY, theme);
+    if (theme !== 'light' && theme !== 'dark') theme = 'dark';
+    storageSet(STORAGE_KEY, theme);
+    storageSet(EXPIRES_KEY, String(getNextBoundary().getTime()));
     apply(theme);
     updateIcon(theme);
+    scheduleBoundary();
   }
 
   // ── PUBLIC: lay theme hien tai ─────────────────────────────────
   function getTheme() {
-    return document.documentElement.getAttribute('data-theme') || DEFAULTS.dark;
+    return document.documentElement.getAttribute('data-theme') || getTimeTheme();
   }
 
-  // ── PUBLIC: xoa override, ve auto ─────────────────────────────
+  // ── PUBLIC: xoa override, ve AUTO theo gio ngay lap tuc ───────
   function resetToAuto() {
-    localStorage.removeItem(STORAGE_KEY);
-    var theme = resolveTheme(null);
+    storageRemove(STORAGE_KEY);
+    storageRemove(EXPIRES_KEY);
+    var theme = resolveTheme();
     apply(theme);
     updateIcon(theme);
+    scheduleBoundary();
   }
 
   // ── Expose globally ─────────────────────────────────────────────
@@ -158,6 +178,9 @@
     get: getTheme,
     reset: resetToAuto,
     updateIcon: updateIcon,
+    getTimeTheme: getTimeTheme,
+    getNextBoundary: getNextBoundary,
+    resolveTheme: resolveTheme,
   };
 
   // Auto-init ngay (ho tro inline script goi truoc <body>)
