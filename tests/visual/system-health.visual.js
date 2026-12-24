@@ -6,6 +6,24 @@ const BASE = process.env.BASE_URL || 'http://127.0.0.1:3037';
 const OUT = path.join(__dirname, '..', '..', 'audit', 'ui-ux', 'screenshots', 'system-health');
 
 const SAMPLES = {
+  '/api/health-reports/operations-overview': {
+    success: true,
+    readOnly: true,
+    date: '2026-12-24',
+    services: {
+      app: { status: 'ok', statusText: 'Đang chạy' },
+      beerZaloHub: { status: 'ok', statusText: 'Kết nối được' },
+    },
+    sales: { salesToday: 24, deliveriesPending: 2, deliveriesUnreconciled: 1 },
+    payments: { sepayManual: 1, cashCollected: 3450000 },
+    notifications: { failed: 0, pending: 2 },
+    sync: { pending: 0 },
+    backup: { status: 'ok', statusText: 'Toàn vẹn', name: 'backup-mau.db' },
+    attention: [
+      { level: 'warn', title: 'Phiếu giao chưa đối soát', detail: '1 phiếu còn mở', tab: 'stock', label: 'Xem chi tiết' },
+      { level: 'warn', title: 'Giao dịch Sepay chờ duyệt tay', detail: '1 giao dịch ngày 2026-12-24', tab: 'orphans', label: 'Xem đối soát' },
+    ],
+  },
   '/api/health-reports/orphans': {
     success: true,
     readOnly: true,
@@ -106,7 +124,7 @@ test('system-health: 390/1440 x light/dark, không tràn ngang, đủ 6 tab', as
   await Promise.all([page.waitForLoadState('domcontentloaded'), page.locator('button[type="submit"]').click()]);
   await page.waitForURL((url) => !url.pathname.endsWith('/login'));
 
-  const tabs = ['orphans', 'deadletter', 'backup', 'security', 'payroll', 'stock'];
+  const tabs = ['overview', 'orphans', 'deadletter', 'backup', 'security', 'payroll', 'stock'];
   for (const width of [390, 1440]) {
     for (const theme of ['light', 'dark']) {
       await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
@@ -129,7 +147,7 @@ test('system-health: 390/1440 x light/dark, không tràn ngang, đủ 6 tab', as
         if (metrics.scrollWidth > metrics.clientWidth + 1) {
           throw new Error(`overflow system-health/${tab}/${width}/${theme}: ${metrics.scrollWidth} > ${metrics.clientWidth}`);
         }
-        if (tab === 'orphans' || (width === 1440 && theme === 'light')) {
+        if (tab === 'overview' || tab === 'orphans' || (width === 1440 && theme === 'light')) {
           const buffer = await page.screenshot({ fullPage: false, animations: 'disabled', caret: 'hide' });
           fs.writeFileSync(path.join(OUT, `${tab}-${width}-${theme}.png`), buffer);
         }

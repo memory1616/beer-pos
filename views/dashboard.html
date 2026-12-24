@@ -1800,25 +1800,33 @@
 
 
 <div id="kegLostModal" class="modal-overlay-v2 hidden center" role="dialog" aria-modal="true" aria-labelledby="kegLostModalTitle">
-  <div class="modal-sheet-v2 bn-modal--tall">
+  <div class="modal-sheet-v2 modal-detail">
     <div class="modal-sheet-v2-header">
-      <div class="modal-sheet-v2-title" id="kegLostModalTitle">Vỏ thất lạc</div>
-      <button type="button" id="kegLostModalClose" class="modal-sheet-v2-close" aria-label="Đóng" style="width:44px;height:44px;">×</button>
+      <div class="modal-sheet-v2-title" id="kegLostModalTitle">
+        <svg class="ico" aria-hidden="true"><use href="#i-alert"></use></svg>
+        <span>Vỏ thất lạc</span>
+      </div>
+      <button type="button" id="kegLostModalClose" class="modal-sheet-v2-close" aria-label="Đóng">×</button>
     </div>
-    <div class="modal-sheet-v2-body" style="max-height:60vh;overflow-y:auto;">
+    <div class="modal-sheet-v2-body modal-detail__body">
+      <div id="kegLostModalSummary" class="modal-detail__summary"></div>
       <div id="kegLostModalBody"></div>
     </div>
   </div>
 </div>
 
 <div id="driverCashModal" class="modal-overlay-v2 hidden center" role="dialog" aria-modal="true" aria-labelledby="driverCashModalTitle">
-  <div class="modal-sheet-v2 bn-modal--tall">
+  <div class="modal-sheet-v2 modal-detail">
     <div class="modal-sheet-v2-header">
-      <div class="modal-sheet-v2-title" id="driverCashModalTitle">Tiền mặt đã thu</div>
-      <button type="button" id="driverCashModalClose" class="modal-sheet-v2-close" aria-label="Đóng" style="width:44px;height:44px;">×</button>
+      <div class="modal-sheet-v2-title" id="driverCashModalTitle">
+        <svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg>
+        <span>Tiền mặt đã thu</span>
+      </div>
+      <button type="button" id="driverCashModalClose" class="modal-sheet-v2-close" aria-label="Đóng">×</button>
     </div>
-    <div class="modal-sheet-v2-body overflow-y-auto" style="max-height:60vh;">
-      <div id="driverCashModalDate" class="text-xs" style="color:var(--text-muted);margin-bottom:12px;"></div>
+    <div class="modal-sheet-v2-body modal-detail__body">
+      <div id="driverCashModalDate" class="modal-detail__date"></div>
+      <div id="driverCashModalSummary" class="modal-detail__summary"></div>
       <div id="driverCashModalBody"></div>
     </div>
   </div>

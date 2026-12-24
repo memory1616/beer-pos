@@ -9,6 +9,7 @@
  * được coi là DỮ LIỆU ĐÚNG → chỉ liệt kê để đối soát, KHÔNG "sửa", KHÔNG "dọn".
  *
  * Endpoints:
+ *  GET /operations-overview    — tổng quan vận hành hôm nay (chỉ đọc)
  *  GET /orphans               — báo cáo đơn thiếu sale_items + job mồ côi
  *  GET /backup-integrity      — kiểm tra bản backup gần nhất (SHA-256 sidecar)
  *  GET /security-status       — trạng thái các finding bảo mật còn mở
@@ -71,6 +72,153 @@ function hasTable(name) {
  */
 function dayExpr(col) {
   return `substr(${col}, 1, 10)`;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// TỔNG QUAN VẬN HÀNH — một cái nhìn nhanh, CHỈ ĐỌC
+// ═══════════════════════════════════════════════════════════════════════════
+function countOrZero(sql, params = []) {
+  try {
+    return Number(db.prepare(sql).get(...params).c) || 0;
+  } catch (_) {
+    return null;
+  }
+}
+
+function safeServiceHealth() {
+  try {
+    const hub = require('../../src/services/notify/provider/BeerZaloHubClient');
+    return hub.health().then((r) => ({
+      status: r && r.success ? 'ok' : 'warn',
+      statusText: r && r.success ? 'Kết nối được' : 'Không kết nối được',
+      detail: r && r.error ? String(r.error).slice(0, 160) : null,
+    })).catch((e) => ({
+      status: 'warn',
+      statusText: 'Không kiểm tra được',
+      detail: String(e && e.message || '').slice(0, 160),
+    }));
+  } catch (e) {
+    return Promise.resolve({
+      status: 'warn',
+      statusText: 'Không kiểm tra được',
+      detail: String(e && e.message || '').slice(0, 160),
+    });
+  }
+}
+
+function latestBackupSummary() {
+  try {
+    const files = fs.readdirSync(BACKUP_DIR)
+      .filter((f) => (f.endsWith('.db') || f.endsWith('.sqlite')) && isAllowedBackupName(f))
+      .map((f) => {
+        const fp = resolveBackupFile(f);
+        if (!fp) return null;
+        try { return { name: f, mtime: fs.statSync(fp).mtimeMs }; } catch (_) { return null; }
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.mtime - a.mtime);
+    if (!files.length) return { status: 'warn', statusText: 'Chưa có bản backup', name: null, modifiedAt: null };
+    const v = verifyBackupFile(resolveBackupFile(files[0].name), files[0].name);
+    return {
+      status: v.status === 'ok' ? 'ok' : v.status === 'warn' ? 'warn' : 'danger',
+      statusText: v.statusText,
+      name: files[0].name,
+      modifiedAt: new Date(files[0].mtime).toISOString(),
+    };
+  } catch (e) {
+    return { status: 'warn', statusText: 'Không đọc được thư mục backup', detail: String(e.message || '').slice(0, 160) };
+  }
+}
+
+router.get('/operations-overview', requireAdmin, async (req, res) => {
+  try {
+    const date = normalizeDate(req.query.date, db.getBusinessDateStr());
+    if (!date) return res.status(400).json({ error: 'Ngày không hợp lệ (YYYY-MM-DD)' });
+
+    const hubHealth = await safeServiceHealth();
+    const backup = latestBackupSummary();
+
+    const salesToday = countOrZero(
+      "SELECT COUNT(*) AS c FROM sales WHERE type = 'sale' AND deleted = 0 AND substr(date, 1, 10) = ?",
+      [date]
+    );
+    const deliveriesPending = countOrZero(
+      "SELECT COUNT(*) AS c FROM delivery_records WHERE status = 'PENDING' AND substr(scheduled_date, 1, 10) = ?",
+      [date]
+    );
+    const deliveriesUnreconciled = countOrZero(
+      "SELECT COUNT(*) AS c FROM delivery_records WHERE reconciled_at IS NULL OR reconciled_at = ''"
+    );
+    const notifyFailed = countOrZero(
+      "SELECT COUNT(*) AS c FROM debt_notification_jobs WHERE status = 'failed' AND substr(created_at, 1, 10) = ?",
+      [date]
+    );
+    const notifyPending = countOrZero(
+      "SELECT COUNT(*) AS c FROM debt_notification_jobs WHERE status IN ('pending', 'queued')"
+    );
+    const sepayManual = countOrZero(
+      "SELECT COUNT(*) AS c FROM sepay_transactions WHERE status = 'manual' AND substr(created_at, 1, 10) = ?",
+      [date]
+    );
+    const syncPending = countOrZero(
+      "SELECT COUNT(*) AS c FROM sync_queue WHERE synced_at IS NULL AND status IN ('pending', 'failed', 'processing')"
+    );
+    let cashCollected = null;
+    try {
+      const DriverCashService = require('../../src/services/DriverCashService');
+      const overview = DriverCashService.getAdminDailyOverview(date);
+      cashCollected = roundMoney((overview && overview.totalAmount) || 0);
+    } catch (_) {
+      cashCollected = null;
+    }
+
+    const attention = [];
+    function add(level, title, detail, tab, label) {
+      attention.push({ level, title, detail, tab, label });
+    }
+    if (backup.status === 'danger' || backup.status === 'warn') {
+      add(backup.status === 'danger' ? 'danger' : 'warn',
+        'Bản backup cần kiểm tra', backup.statusText || 'Không rõ trạng thái', 'backup', 'Xem backup');
+    }
+    if (hubHealth.status !== 'ok') {
+      add('warn', 'BeerZaloHub chưa kết nối được', hubHealth.detail || hubHealth.statusText, 'security', 'XemFinding');
+    }
+    if (deliveriesUnreconciled > 0) {
+      add('warn', 'Phiếu giao chưa đối soát', `${num2(deliveriesUnreconciled)} phiếu còn mở`, 'stock', 'Xem chi tiết');
+    }
+    if (sepayManual > 0) {
+      add('warn', 'Giao dịch Sepay chờ duyệt tay', `${num2(sepayManual)} giao dịch ngày ${date}`, 'orphans', 'Xem đối soát');
+    }
+    if (notifyFailed > 0) {
+      add('danger', 'Job thông báo thất bại', `${num2(notifyFailed)} job trong ngày ${date}`, 'orphans', 'Xem job');
+    }
+    if (syncPending > 0) {
+      add('warn', 'Hàng đợi đồng bộ còn chờ', `${num2(syncPending)} mục trên server`, 'deadletter', 'Xem dead-letter');
+    }
+
+    res.json({
+      success: true,
+      readOnly: true,
+      date,
+      services: {
+        app: { status: 'ok', statusText: 'Đang chạy' },
+        beerZaloHub: hubHealth,
+      },
+      sales: { salesToday, deliveriesPending, deliveriesUnreconciled },
+      payments: { sepayManual, cashCollected },
+      notifications: { failed: notifyFailed, pending: notifyPending },
+      sync: { pending: syncPending },
+      backup,
+      attention,
+    });
+  } catch (err) {
+    logger.error('[health-reports/operations-overview] error', { error: err.message });
+    res.status(500).json({ error: 'Lỗi khi tổng quan vận hành' });
+  }
+});
+
+function num2(n) {
+  return new Intl.NumberFormat('vi-VN').format(Number(n) || 0);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

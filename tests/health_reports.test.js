@@ -91,6 +91,23 @@ describe('/api/health-reports — báo cáo chỉ đọc', () => {
     expect(resBackup.body.readOnly).toBe(true);
   });
 
+  test('operations-overview: chỉ đọc, trả cấu trúc tổng quan không đổi DB', async () => {
+    const beforeSales = db.prepare('SELECT COUNT(*) AS c FROM sales').get().c;
+    const beforeJobs = db.prepare('SELECT COUNT(*) AS c FROM debt_notification_jobs').get().c;
+    const res = await request(app).get('/api/health-reports/operations-overview');
+    expect(res.status).toBe(200);
+    expect(res.body.readOnly).toBe(true);
+    expect(res.body.services).toHaveProperty('app');
+    expect(res.body.services).toHaveProperty('beerZaloHub');
+    expect(res.body.sales).toHaveProperty('salesToday');
+    expect(res.body.payments).toHaveProperty('sepayManual');
+    expect(res.body.sync).toHaveProperty('pending');
+    expect(res.body.backup).toHaveProperty('statusText');
+    expect(Array.isArray(res.body.attention)).toBe(true);
+    expect(db.prepare('SELECT COUNT(*) AS c FROM sales').get().c).toBe(beforeSales);
+    expect(db.prepare('SELECT COUNT(*) AS c FROM debt_notification_jobs').get().c).toBe(beforeJobs);
+  });
+
   test('chỉ ADMIN được gọi nhóm báo cáo', async () => {
     const res = await request(buildApp('DRIVER')).get('/api/health-reports/orphans');
     expect(res.status).toBe(403);

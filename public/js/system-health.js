@@ -6,18 +6,20 @@
    dữ liệu đúng → chỉ hiển thị để đối soát.
 
    Tab:
-     1. Đối soát dữ liệu treo   (Mục 1)
-     4. Dead-letter đồng bộ     (Mục 4)
-     5. Toàn vẹn bản backup     (Mục 5)
-     6. Finding bảo mật         (Mục 6)
+     0. Tổng quan vận hành     (chỉ đọc)
+     1. Đối soát dữ liệu treo  (Mục 1)
+     4. Dead-letter đồng bộ    (Mục 4)
+     5. Toàn vẹn bản backup    (Mục 5)
+     6. Finding bảo mật        (Mục 6)
      7. Chấm công & lương tài xế (Mục 7)
-     8. Nhập–xuất–tồn           (Mục 8)
+     8. Nhập–xuất–tồn          (Mục 8)
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
 
   var state = {
-    tab: 'orphans',
+    tab: 'overview',
+    overview: null,
     orphans: null,
     backup: null,
     security: null,
@@ -90,6 +92,79 @@
       '<strong>Chỉ đọc — không thay đổi dữ liệu.</strong> ' +
       'Các bản ghi lịch sử đang được coi là đúng; trang này chỉ liệt kê để đối soát, không sửa / không xoá / không migration.' +
       '</div>';
+  }
+
+  // ── TAB 0: Tổng quan vận hành ────────────────────────────────────────────
+  async function loadOverview() {
+    state.busy = true;
+    render();
+    try {
+      state.overview = await api('/api/health-reports/operations-overview');
+    } catch (e) {
+      state.overview = { error: e.message };
+    } finally {
+      state.busy = false;
+      render();
+    }
+  }
+
+  function renderOverview() {
+    var d = state.overview;
+    var body = sectionTitle('Tổng quan vận hành', 'Một cái nhìn nhanh hôm nay — chỉ đọc, không thay đổi dữ liệu') +
+      readonlyBanner();
+    if (!d) return body + emptyBox('Đang tải…');
+    if (d.error) return body + errorBox(d.error);
+
+    var s = d.services || {};
+    var sales = d.sales || {};
+    var payments = d.payments || {};
+    var notif = d.notifications || {};
+    var sync = d.sync || {};
+    var backup = d.backup || {};
+    var attention = d.attention || [];
+
+    body += '<div class="sh-kpi-grid">' +
+      kpi('Đơn bán hôm nay', num(sales.salesToday), 'info') +
+      kpi('Phiếu giao chưa đối soát', num(sales.deliveriesUnreconciled), sales.deliveriesUnreconciled > 0 ? 'warn' : 'ok') +
+      kpi('Sepay chờ duyệt tay', num(payments.sepayManual), payments.sepayManual > 0 ? 'warn' : 'ok') +
+      kpi('Tiền mặt thu hôm nay', payments.cashCollected == null ? '—' : money(payments.cashCollected), '') +
+      kpi('Job báo lỗi', num(notif.failed), notif.failed > 0 ? 'danger' : 'ok') +
+      kpi('Sync chờ xử lý', num(sync.pending), sync.pending > 0 ? 'warn' : 'ok') +
+      '</div>';
+
+    body += '<div class="sh-grid-2">' +
+      '<div class="sh-card"><h3>Dịch vụ</h3><table class="sh-table"><tbody>' +
+        '<tr><th>BeerPOS</th><td>' + statusPill((s.app && s.app.statusText) || '—', 'ok') + '</td></tr>' +
+        '<tr><th>BeerZaloHub</th><td>' + statusPill((s.beerZaloHub && s.beerZaloHub.statusText) || 'Không rõ',
+          s.beerZaloHub && s.beerZaloHub.status === 'ok' ? 'ok' : 'warn') +
+          ((s.beerZaloHub && s.beerZaloHub.detail) ? '<div class="sh-hint">' + esc(s.beerZaloHub.detail) + '</div>' : '') +
+        '</td></tr>' +
+        '<tr><th>Backup gần nhất</th><td>' + statusPill(backup.statusText || '—',
+          backup.status === 'ok' ? 'ok' : backup.status === 'danger' ? 'danger' : 'warn') +
+          (backup.name ? '<div class="sh-hint ds-num">' + esc(backup.name) + '</div>' : '') +
+        '</td></tr>' +
+      '</tbody></table></div>' +
+      '<div class="sh-card"><h3>Lưu lượng hôm nay (' + esc(d.date) + ')</h3><table class="sh-table"><tbody>' +
+        '<tr><th>Đơn bán</th><td class="num ds-num">' + num(sales.salesToday) + '</td></tr>' +
+        '<tr><th>Phiếu giao chờ</th><td class="num ds-num">' + num(sales.deliveriesPending) + '</td></tr>' +
+        '<tr><th>Job thông báo chờ</th><td class="num ds-num">' + num(notif.pending) + '</td></tr>' +
+        '<tr><th>Job thông báo lỗi</th><td class="num ds-num">' + num(notif.failed) + '</td></tr>' +
+      '</tbody></table></div></div>';
+
+    body += '<div class="sh-card"><h3>Việc cần chú ý (' + num(attention.length) + ')</h3>' +
+      (attention.length
+        ? '<div class="sh-table-wrap"><table class="sh-table"><thead><tr>' +
+          '<th>Mức</th><th>Vấn đề</th><th>Chi tiết</th><th></th></tr></thead><tbody>' +
+          attention.map(function (a) {
+            return '<tr><td>' + statusPill(a.level === 'danger' ? 'Cao' : 'Chú ý', a.level) + '</td>' +
+              '<td>' + esc(a.title) + '</td>' +
+              '<td class="sh-hint">' + esc(a.detail) + '</td>' +
+              '<td><button type="button" class="btn btn-secondary" data-sh-goto="' + esc(a.tab) + '">' +
+                esc(a.label) + '</button></td></tr>';
+          }).join('') + '</tbody></table></div>'
+        : emptyBox('Không có mục nào cần chú ý.')) +
+      '</div>';
+    return body;
   }
 
   // ── TAB 1: Đối soát dữ liệu treo ────────────────────────────────────────
@@ -522,6 +597,7 @@
   }
 
   function loadTab(tab) {
+    if (tab === 'overview') return loadOverview();
     if (tab === 'orphans') return loadOrphans();
     if (tab === 'backup') return loadBackup();
     if (tab === 'security') return loadSecurity();
@@ -545,10 +621,18 @@
     document.querySelectorAll('[data-sh-backup]').forEach(function (btn) {
       btn.addEventListener('click', function () { loadBackup(btn.getAttribute('data-sh-backup')); });
     });
+    document.querySelectorAll('[data-sh-goto]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.tab = btn.getAttribute('data-sh-goto');
+        render();
+        loadTab(state.tab);
+      });
+    });
   }
 
   function render() {
     var tabs = [
+      { id: 'overview', label: '0 · Tổng quan' },
       { id: 'orphans', label: '1 · Đối soát treo' },
       { id: 'deadletter', label: '4 · Dead-letter' },
       { id: 'backup', label: '5 · Backup' },
@@ -562,7 +646,8 @@
     }).join('') + '</div>';
 
     var content = '';
-    if (state.tab === 'orphans') content = renderOrphans();
+    if (state.tab === 'overview') content = renderOverview();
+    else if (state.tab === 'orphans') content = renderOrphans();
     else if (state.tab === 'deadletter') content = renderDeadLetter();
     else if (state.tab === 'backup') content = renderBackup();
     else if (state.tab === 'security') content = renderSecurity();

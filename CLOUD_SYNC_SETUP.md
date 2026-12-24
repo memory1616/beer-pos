@@ -1,154 +1,51 @@
-# BeerPOS Cloud Sync - Deployment Guide
+# Cloud Sync — hướng dẫn hiện hành
 
-## Vấn đề
-Local development (localhost) và Production server (VPS) sử dụng SQLite database riêng biệt.
-- Local: `database.sqlite` (trống)
-- VPS: `database.sqlite` (có dữ liệu bán hàng thực tế)
+> Tài liệu này **thay thế** hướng dẫn cũ (IP `103.75.183.57`, `ALLOWED_ORIGIN: '*'`,
+> GitHub Actions deploy). Nguồn trạng thái hiện tại: [`docs/ops/TRANG_THAI_PRODUCTION_2026-12-22.md`](docs/ops/TRANG_THAI_PRODUCTION_2026-12-22.md)
+> và [`docs/ops/CACH_VAN_HANH.md`](docs/ops/CACH_VAN_HANH.md).
 
-## Giải pháp
-Cấu hình Cloud Sync để Local browser có thể đọc/ghi dữ liệu từ VPS server.
+## Cloud là gì
 
----
+Cloud sync của BeerPOS là **một máy chủ BeerPOS khác** (Hiện tại: VPS production), không phải Cloudflare R2.
+R2 chỉ làm kho backup off-site (`r2:beerpos-backups`), không chạy Node/Express/API sync.
 
-## Các bước đã thực hiện
+- Production cloud: `https://admin.biatuoitayninh.store` (`ecosystem.config.js`: `IS_CLOUD_SERVER=true`, `CLOUD_MODE=true`, `CLOUD_DOMAIN`).
+- Deploy: push `main` → GitHub webhook `POST /deploy` (HMAC) → `deploy/deploy.sh`. Không thiết lập GitHub Actions song song.
+- CORS/Socket.IO: dùng `ALLOWED_ORIGINS` allowlist; không dùng `*`. Riêng `/api/discover` là endpoint công khai để thiết bị tìm cloud trong LAN nên vẫn phát `Access-Control-Allow-Origin: *`.
 
-### 1. Đã sửa `.env` (Local)
-```env
-CLOUD_SERVER_URL=http://103.75.183.57:3000
-```
+## Cấu hình trên máy khách
 
-### 2. Đã sửa `ecosystem.config.js` (VPS)
-```javascript
-CLOUD_DOMAIN: 'http://103.75.183.57:3000'
-ADMIN_DOMAIN: '103.75.183.57'
-ALLOWED_ORIGIN: '*'  // Cho phép sync từ mọi nơi
-```
+1. Mở app → **Dashboard → ⚙️ → Cloud**.
+2. Chọn「Tìm Cloud trong mạng LAN」hoặc nhập đúng URL production: `https://admin.biatuoitayninh.store` →「Lưu URL Cloud」.
+   - Không dùng `http://localhost:3000` hay IP cũ `103.75.183.57` nếu máy không phải chính cloud server.
+   - Nếu máy này **là** cloud server, bấm「Dùng máy này làm Cloud」(lưu `cloudUrl = window.location.origin`, `isCloudServer = true`).
+3. `cloudUrl` được lưu riêng theo origin trong `localStorage`; Service Worker (`public/sw.v2.js`) nhận URL này để đẩy hàng đợi offline.
 
-### 3. Đã sửa `server.js`
-- CORS: `Access-Control-Allow-Origin: *` cho phép cross-origin requests
+Trạng thái xanh「Đã kết nối Cloud」ở tab Cloud mới được coi là tin cậy khi gọi `/api/ping` thành công; nếu không, kiểm tra lại URL và mạng.
 
-### 4. Đã sửa `public/sync.js`
-- `fetch('/api/sync/push')` → `fetch(`${cloudUrl}/api/sync/push`)`
-- `fetch('/api/sync/pull')` → `fetch(`${cloudUrl}/api/sync/pull`)`
-- `fetch('/api/ping')` → `fetch(`${cloudUrl}/api/ping`)`
+## Phạm vi đồng bộ offline (quan trọng)
 
----
+`/api/sync/*` mở để PWA pull, nhưng từ đợt ổn định 2026-12-22 (`routes/api/sync.js`, `middleware/sync-guard.js`):
 
-## Triển khai lên VPS
+| Thao tác | Ẩn danh / PWA offline | Có phiên ADMIN |
+|---|---|---|
+| `sale` (có `sale_items` hợp lệ), `customer` (không đổi `debt`/`deposit`/`keg_balance`, không xóa), `expense` | Được | Được |
+| `product`, `payment`, `keg_transaction`, `customer` đổi nợ/cọc/vỏ hoặc xóa | **Từ chối 403** (`SYNC_WRITE_FORBIDDEN`) | Được |
 
-### Cách chuẩn: GitHub Actions tự deploy
+Service Worker **không xếp hàng** `product`, `payment`, `keg`, `purchase`, `device` nữa; khi mất mạng các thao tác này trả `503` kèm `queued: false` thay vì hứa sẽ đồng bộ rồi rơi vào dead-letter.
 
-Workflow `.github/workflows/deploy.yml` là luồng deploy chính.
+Xem chi tiết dead-letter / hàng đợi trên máy đang dùng: **Cài đặt → Cloud** hoặc `/system-health` → tab `4 · Dead-letter`.
 
-- Trigger: mỗi lần push lên nhánh `main`
-- Cách chạy: GitHub Actions SSH vào VPS rồi thực thi `./deploy/deploy.sh`
-- Kiểm tra sau deploy: `pm2 status beer-pos` và `curl http://127.0.0.1:3000/health`
-
-#### Secrets cần có trên GitHub
-- `VPS_HOST`
-- `VPS_USER`
-- `VPS_PORT`
-- `VPS_SSH_KEY`
-
-### Fallback: Webhook server riêng
-
-Nếu cần webhook riêng ngoài GitHub Actions:
+## Kiểm tra nhanh
 
 ```bash
-cd ~/beer-pos
-chmod +x server/setup-webhook.sh
-./server/setup-webhook.sh
+curl https://admin.biatuoitayninh.store/health
+curl https://admin.biatuoitayninh.store/api/ping
+curl https://admin.biatuoitayninh.store/api/sync/status   # mục chờ xử lý trên server
 ```
 
-Script này sẽ:
-- copy `server/webhook-deploy.js` sang `/opt/webhook`
-- tạo secret nếu chưa có
-- chạy `webhook-beer-pos` bằng PM2
-- cấu hình biến môi trường để webhook gọi đúng `deploy/deploy.sh`
+Trên trình duyệt: Dashboard → ⚙️ → Cloud →「Sync Now」và quan sát tab `4 · Dead-letter` nếu có thay đổi không đồng bộ được.
 
----
+## R2 dùng vào việc gì
 
-## Kết nối Local với VPS
-
-### Cách 1: Truy cập trực tiếp VPS (Khuyến nghị)
-Mở trình duyệt và truy cập:
-```
-http://103.75.183.57:3000
-```
-→ Browser sẽ sử dụng SQLite DB trên VPS (có dữ liệu)
-
-### Cách 2: Local browser kết nối đến VPS Cloud
-1. Mở Local BeerPOS: `http://localhost:3000`
-2. Mở Developer Console (F12) → Console tab
-3. Chạy lệnh:
-```javascript
-localStorage.setItem('cloudUrl', 'http://103.75.183.57:3000');
-location.reload();
-```
-
-### Cách 3: Copy database từ VPS về Local
-```bash
-# Trên VPS
-scp /root/beer-pos/database.sqlite root@localhost:/path/to/local/beer-pos/
-```
-Sau đó khởi động lại local server.
-
----
-
-## Kiểm tra Sync hoạt động
-
-### Trên Local browser (đã kết nối cloud):
-1. Mở Dashboard → ⚙️ → Tab ☁️
-2. Kiểm tra status: "Đã kết nối Cloud"
-3. Click "Sync Now" để đồng bộ
-
-### Kiểm tra bằng API:
-```bash
-# Check sync status
-curl http://103.75.183.57:3000/api/sync/status
-
-# Check sales
-curl http://103.75.183.57:3000/api/sales
-```
-
----
-
-## Xử lý lỗi thường gặp
-
-### Lỗi: CORS blocked
-→ Đã fix: `Access-Control-Allow-Origin: *`
-
-### Lỗi: Không tìm thấy /api/sync/push
-→ Kiểm tra cloudUrl đúng format: `http://103.75.183.57:3000` (có http, không có trailing slash)
-
-### Lỗi: Database trống sau sync
-→ Chạy `syncNow()` trong console
-→ Hoặc kiểm tra `hasOrderedFirstSync` flag trong localStorage
-
----
-
-## Files đã sửa đổi
-
-| File | Thay đổi |
-|------|----------|
-| `.env` | Thêm `CLOUD_SERVER_URL` |
-| `ecosystem.config.js` | Cập nhật `CLOUD_DOMAIN`, `ALLOWED_ORIGIN: *` |
-| `server.js` | CORS headers mở cho sync |
-| `public/sync.js` | Dùng `cloudUrl` thay vì relative path |
-| `deploy/.env.production` | Tạo mới với config VPS |
-
----
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│  LOCAL BROWSER (localhost:3000)                           │
-│       ↓ fetch về localhost                                │
-│   Local SQLite (trống)                                    │
-│                                                             │
-│  HOẶC kết nối cloud:                                      │
-│       ↓ fetch về 103.75.183.57:3000                       │
-│   VPS SQLite (có dữ liệu) ←──────── Sync                  │
-└─────────────────────────────────────────────────────────────┘
-```
+`scripts/server-backup.sh` mỗi 23:00 nén SQLite (`sqlite3 .backup` → `gzip -9`), kiểm `PRAGMA integrity_check`, rồi `rclone copy` lên `r2:beerpos-backups`, giữ 7 ngày local / 30 ngày off-site. `scripts/ops/restore-drill.sh` diễn tập khôi phục định kỳ. Xem `docs/ops/CACH_VAN_HANH.md`.

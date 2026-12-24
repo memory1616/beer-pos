@@ -690,7 +690,7 @@ describe('C. Giao diện dashboard', () => {
     expect(js).toContain('function renderDriverCashModal');
     expect(js).toContain('cashFromCustomers');
     expect(js).toContain('Escape');
-    expect(js).toContain('min-width:0');
-    expect(js).toContain('flex-shrink:0');
+    expect(js).toContain('modal-detail__name');
+    expect(js).toContain('modal-detail__amount');
   });
 });

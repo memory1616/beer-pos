@@ -205,6 +205,12 @@ const ENTITY_MAP = {
   purchase: 'purchase', payment: 'payment', keg: 'keg', device: 'device',
 };
 
+// Ổn định 2026-12-22: /api/sync/* chặn ẩn danh ghi tồn kho, vỏ, công nợ và
+// các entity không có handler. Không xếp những thao tác này vào hàng đợi offline
+// nữa — nếu không chúng sẽ retry 6 lần rồi dead-letter mãi mà không bao giờ sync được.
+const OFFLINE_UNSUPPORTED_ENTITIES = new Set(['product', 'payment', 'keg', 'purchase', 'device']);
+// POST /api/payments, /api/kegs... nhưng path chứa "payments"/"kegs" nên map ra payment/keg.
+
 function getEntityFromPath(path) {
   const m = path.match(ENTITY_RE);
   return m ? (ENTITY_MAP[m[1]] || 'unknown') : 'unknown';
@@ -249,6 +255,9 @@ async function queueForSync(method, url, body, headers) {
     const store  = tx.objectStore(STORE_SYNC);
     const apiPath = new URL(url).pathname;
     const entity  = getEntityFromPath(apiPath);
+    // Chặn trước khi ghi IndexedDB: entity này server sẽ từ chối 403/invalid_entity
+    // khi không có phiên ADMIN → xếp hàng chỉ tạo dead-letter vô ích.
+    if (OFFLINE_UNSUPPORTED_ENTITIES.has(entity)) return false;
     const dedup   = getDedupKey(method, apiPath, body);
 
     const action = method === 'DELETE' ? 'delete'
@@ -1062,18 +1071,20 @@ async function handleMutation(request) {
       request.headers.forEach((v, k) => { headers[k] = v; });
     } catch {}
 
-    await queueForSync(method, url, body, headers);
+    const queued = await queueForSync(method, url, body, headers);
 
-    if ('serviceWorker' in self && 'sync' in self.registration) {
+    if (queued && 'serviceWorker' in self && 'sync' in self.registration) {
       self.registration.sync.register('sync-queue').catch(() => {});
     }
 
     return new Response(JSON.stringify({
-      error:  'Offline — đã lưu vào hàng đợi, sẽ đồng bộ khi có mạng',
-      queued: true,
+      error: queued
+        ? 'Offline — đã lưu vào hàng đợi, sẽ đồng bộ khi có mạng'
+        : 'Offline — thao tác này không hỗ trợ lưu offline (cần đăng nhập ADMIN / kết nối trực tiếp)',
+      queued: !!queued,
       url:    new URL(url).pathname,
       method
-    }), { status: 202, headers: { 'Content-Type': 'application/json' } });
+    }), { status: queued ? 202 : 503, headers: { 'Content-Type': 'application/json' } });
   }
 }
 

@@ -310,6 +310,23 @@ function closeCloudModal() {
 }
 window.closeCloudModal = closeCloudModal;
 
+// Kiểm tra cloudUrl có thật sự trả lời /api/ping không, có timeout ngắn.
+async function isCloudReachable(cloudUrl) {
+  if (!cloudUrl) return false;
+  try {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl && setTimeout(() => ctrl.abort(), 4000);
+    const res = await fetch(`${cloudUrl}/api/ping`, {
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined,
+    });
+    if (timer) clearTimeout(timer);
+    return res.ok;
+  } catch (_) {
+    return false;
+  }
+}
+
 // Update modal status — uses cached DOM refs
 async function updateCloudModalStatus() {
   const ui = _getCloudUI();
@@ -331,8 +348,17 @@ async function updateCloudModalStatus() {
   } else if (!navigator.onLine) {
     ui.statusEl.innerHTML = '🔴 <span style="color:var(--color-danger)"><strong>Offline</strong></span> — cloud: ' + cloudUrl;
   } else {
-    ui.statusEl.innerHTML = '🟢 <span style="color:var(--color-success)"><strong>Đã kết nối Cloud</strong></span><br><span style="font-size:12px;color:var(--color-text-secondary)">' + cloudUrl + '</span>';
+    const reachable = await isCloudReachable(cloudUrl);
+    ui.statusEl.innerHTML = reachable
+      ? '🟢 <span style="color:var(--color-success)"><strong>Đã kết nối Cloud</strong></span><br><span style="font-size:12px;color:var(--color-text-secondary)">' + escHtmlCloud(cloudUrl) + '</span>'
+      : '🔴 <span style="color:var(--color-danger)"><strong>Không kết nối được Cloud</strong></span> — kiểm tra URL / mạng<br><span style="font-size:12px;color:var(--color-text-secondary)">' + escHtmlCloud(cloudUrl) + '</span>';
   }
+}
+
+function escHtmlCloud(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
 // USE THIS DEVICE AS CLOUD — just save current origin as cloud URL
@@ -928,11 +954,13 @@ async function refreshCloudTab() {
 
   const cloudUrl = getCloudUrl();
   const pending = await countPendingQueue();
-  const status = navigator.onLine ? '🟢' : '🔴';
-  const cls = navigator.onLine ? 'text-success' : 'text-danger';
-  statusEl.innerHTML = `${status} <span class="${cls}"><strong>${cloudUrl ? 'Đã kết nối Cloud' : 'Chưa có Cloud'}</strong></span>`
+  const reachable = navigator.onLine && cloudUrl ? await isCloudReachable(cloudUrl) : false;
+  const status = reachable ? '🟢' : '🔴';
+  const cls = reachable ? 'text-success' : 'text-danger';
+  const label = !cloudUrl ? 'Chưa có Cloud' : reachable ? 'Đã kết nối Cloud' : 'Không kết nối được Cloud';
+  statusEl.innerHTML = `${status} <span class="${cls}"><strong>${label}</strong></span>`
     + (pending > 0 ? ` <span class="text-warning">(${pending} chờ đẩy)</span>` : '')
-    + (cloudUrl ? `<br><span class="text-xs text-muted">${cloudUrl}</span>` : '');
+    + (cloudUrl ? `<br><span class="text-xs text-muted">${escHtmlCloud(cloudUrl)}</span>` : '');
   if (input) input.value = cloudUrl;
 }
 

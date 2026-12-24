@@ -332,18 +332,32 @@ var _lostKegCustomers = [];
 
 function renderLostKegModal() {
   var body = document.getElementById('kegLostModalBody');
+  var summary = document.getElementById('kegLostModalSummary');
   if (!body) return;
   var rows = _lostKegCustomers || [];
+  if (summary) {
+    var totalKegs = rows.reduce(function (sum, row) { return sum + (Number(row.kegs) || 0); }, 0);
+    summary.innerHTML =
+      '<div class="modal-detail__stat">' +
+        '<div class="modal-detail__stat-label">Tổng vỏ thất lạc</div>' +
+        '<div class="modal-detail__stat-value ds-num" style="color:var(--red);">' + Format.number(totalKegs) + ' <span class="modal-detail__unit">vỏ</span></div>' +
+      '</div>' +
+      '<div class="modal-detail__stat">' +
+        '<div class="modal-detail__stat-label">Số khách</div>' +
+        '<div class="modal-detail__stat-value ds-num">' + Format.number(rows.length) + ' <span class="modal-detail__unit">khách</span></div>' +
+      '</div>';
+  }
   if (!rows.length) {
-    body.innerHTML = '<p style="color:var(--text-muted);text-align:center;margin:0;">Không có vỏ thất lạc</p>';
+    body.innerHTML = '<div class="modal-detail__empty">Không có vỏ thất lạc</div>';
     return;
   }
-  body.innerHTML = rows.map(function (row) {
-    return '<div class="flex items-center justify-between gap-2" style="padding:8px 0;border-bottom:1px solid var(--border);">' +
-      '<span style="min-width:0;overflow-wrap:anywhere;">' + escapeHtml(row.name) + '</span>' +
-      '<span class="ds-num" style="flex-shrink:0;">' + Format.number(row.kegs || 0) + ' vỏ</span>' +
+  body.innerHTML = '<div class="modal-detail__list">' + rows.map(function (row, index) {
+    return '<div class="modal-detail__row">' +
+      '<span class="modal-detail__index ds-num">' + (index + 1) + '</span>' +
+      '<span class="modal-detail__name">' + escapeHtml(row.name) + '</span>' +
+      '<span class="modal-detail__amount ds-num modal-detail__amount--danger">' + Format.number(row.kegs || 0) + ' <span class="modal-detail__unit">vỏ</span></span>' +
     '</div>';
-  }).join('');
+  }).join('') + '</div>';
 }
 
 function closeLostKegModal() {
@@ -382,32 +396,53 @@ function bindLostKegModal() {
 function renderDriverCashModal(report) {
   var data = report || {};
   var dateEl = document.getElementById('driverCashModalDate');
+  var summary = document.getElementById('driverCashModalSummary');
   var body = document.getElementById('driverCashModalBody');
-  if (dateEl) dateEl.textContent = data.date ? ('Ngày ' + data.date) : '';
+  if (dateEl) {
+    dateEl.textContent = data.date ? ('Ngày ' + data.date) : '';
+    dateEl.classList.toggle('hidden', !data.date);
+  }
   if (!body) return;
 
   var groups = data.cashFromCustomers || [];
+  var grandTotal = groups.reduce(function (sum, group) { return sum + (Number(group.total) || 0); }, 0);
+  var lineCount = groups.reduce(function (sum, group) { return sum + ((group.lines || []).length); }, 0);
+  if (summary) {
+    summary.innerHTML =
+      '<div class="modal-detail__stat">' +
+        '<div class="modal-detail__stat-label">Tổng tiền mặt</div>' +
+        '<div class="modal-detail__stat-value ds-num" style="color:var(--brand-accent);">' + Format.number(grandTotal) + 'đ</div>' +
+      '</div>' +
+      '<div class="modal-detail__stat">' +
+        '<div class="modal-detail__stat-label">Tài xế / khách</div>' +
+        '<div class="modal-detail__stat-value ds-num">' + Format.number(groups.length) + ' / ' + Format.number(lineCount) + '</div>' +
+      '</div>';
+  }
   if (!groups.length) {
-    body.innerHTML = '<p style="color:var(--text-muted);text-align:center;margin:0;">Chưa thu tiền mặt trong ngày này</p>';
+    body.innerHTML = '<div class="modal-detail__empty">Chưa thu tiền mặt trong ngày này</div>';
     return;
   }
 
-  body.innerHTML = groups.map(function (group) {
+  body.innerHTML = '<div class="modal-detail__groups">' + groups.map(function (group) {
     var lines = (group.lines || []).map(function (line) {
-      return '<div class="flex items-center justify-between gap-2" style="padding:8px 0;border-bottom:1px solid var(--border);">' +
-        '<span style="min-width:0;overflow-wrap:anywhere;">' + escapeHtml(line.customerName) + '</span>' +
-        '<span class="ds-num" style="flex-shrink:0;">' + Format.number(line.amount || 0) + 'đ</span>' +
+      return '<div class="modal-detail__row">' +
+        '<span class="modal-detail__name">' + escapeHtml(line.customerName) + '</span>' +
+        '<span class="modal-detail__amount ds-num">' + Format.number(line.amount || 0) + 'đ</span>' +
       '</div>';
     }).join('');
-    return '<section style="margin-bottom:16px;">' +
-      '<div style="font-weight:700;color:var(--text-primary);">' + escapeHtml(group.fullName || group.username) + '</div>' +
-      lines +
-      '<div class="flex items-center justify-between gap-2" style="padding-top:8px;font-weight:700;">' +
-        '<span style="min-width:0;">Cộng</span>' +
-        '<span class="ds-num" style="flex-shrink:0;">' + Format.number(group.total || 0) + 'đ</span>' +
+    return '<section class="modal-detail__group">' +
+      '<div class="modal-detail__group-head">' +
+        '<svg class="ico" aria-hidden="true"><use href="#i-user"></use></svg>' +
+        '<span class="modal-detail__group-title">' + escapeHtml(group.fullName || group.username) + '</span>' +
+        '<span class="modal-detail__group-count ds-num">' + (group.lines || []).length + ' khách</span>' +
+      '</div>' +
+      '<div class="modal-detail__list">' + lines + '</div>' +
+      '<div class="modal-detail__subtotal">' +
+        '<span>Cộng</span>' +
+        '<span class="ds-num">' + Format.number(group.total || 0) + 'đ</span>' +
       '</div>' +
     '</section>';
-  }).join('');
+  }).join('') + '</div>';
 }
 
 function closeDriverCashModal() {
