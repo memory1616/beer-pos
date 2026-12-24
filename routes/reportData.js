@@ -686,7 +686,13 @@ router.get('/bonus-report', (req, res) => {
       // Tổng hợp cả 2 nguồn thưởng (sản lượng + quán mới)
       totalNeedToPay: Math.round(needToPay + nsRewards.needTotal),
       totalAlreadyPaid: Math.round(alreadyPaid + nsRewards.paidTotal),
-      totalRemaining: Math.round(remaining + nsRewards.remaining)
+      totalRemaining: Math.round(remaining + nsRewards.remaining),
+      totalNeedToPayYellow: Math.round(yellowNeeded + nsRewards.needYellow),
+      totalAlreadyPaidYellow: Math.round(yellowPaid + nsRewards.paidYellow),
+      totalRemainingYellow: Math.round(yellowRemaining + nsRewards.remainingYellow),
+      totalNeedToPayBlack: Math.round(blackNeeded + nsRewards.needBlack),
+      totalAlreadyPaidBlack: Math.round(blackPaid + nsRewards.paidBlack),
+      totalRemainingBlack: Math.round(blackRemaining + nsRewards.remainingBlack)
     });
   } catch(e) {
     res.status(500).json({ error: e.message });

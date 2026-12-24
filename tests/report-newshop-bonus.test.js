@@ -125,6 +125,13 @@ describe('GET /report/bonus-report — có tính thưởng quán mới', () => {
     expect(res.body.totalNeedToPay).toBe(res.body.needToPay + res.body.newShopNeedToPay);
     expect(res.body.totalAlreadyPaid).toBe(res.body.alreadyPaid + res.body.newShopAlreadyPaid);
     expect(res.body.totalRemaining).toBe(res.body.remaining + res.body.newShopRemaining);
+    // Breakdown vàng/đen của tổng phải khớp tổng 2 nguồn (để 3 số lớn đầu trang hiển thị đúng)
+    expect(res.body.totalNeedToPayYellow).toBe(res.body.needToPayYellow + res.body.newShopNeedToPayYellow);
+    expect(res.body.totalNeedToPayBlack).toBe(res.body.needToPayBlack + res.body.newShopNeedToPayBlack);
+    expect(res.body.totalAlreadyPaidYellow).toBe(res.body.alreadyPaidYellow + res.body.newShopAlreadyPaidYellow);
+    expect(res.body.totalAlreadyPaidBlack).toBe(res.body.alreadyPaidBlack + res.body.newShopAlreadyPaidBlack);
+    expect(res.body.totalRemainingYellow).toBe(res.body.remainingYellow + res.body.newShopRemainingYellow);
+    expect(res.body.totalRemainingBlack).toBe(res.body.remainingBlack + res.body.newShopRemainingBlack);
   });
 
   test('khách quán mới KHÔNG bị tính thưởng doanh số (loại trừ chéo 2 nguồn)', async () => {

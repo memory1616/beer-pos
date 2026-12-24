@@ -1240,6 +1240,8 @@
         }
 
         // 3 số lớn: Cần trả / Đã trả / Còn phải trả + breakdown vàng/đen
+        // Luôn là TỔNG thưởng phải trả (sản lượng + quán mới) để "Cần trả"
+        // không thiếu thưởng quán mới; các khối chi tiết bên dưới giữ riêng từng nguồn.
         function figures(need, paid, rem, needY, paidY, remY, needB, paidB, remB) {
           return '<div class="bonus-figure-grid">' +
             '<div class="bonus-figure">' +
@@ -1271,7 +1273,18 @@
 
         var html = '';
 
-        // Thưởng sản lượng
+        // Tổng hợp (sản lượng + quán mới) — 3 số lớn đầu trang
+        html += '<div class="bonus-block">';
+        html += '<div class="bonus-block-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Tổng thưởng phải trả tháng ' +
+          String(rewardMonth).padStart(2, '0') + '/' + rewardYear + '</div>';
+        html += figures(
+          data.totalNeedToPay || 0, data.totalAlreadyPaid || 0, data.totalRemaining || 0,
+          data.totalNeedToPayYellow || 0, data.totalAlreadyPaidYellow || 0, data.totalRemainingYellow || 0,
+          data.totalNeedToPayBlack || 0, data.totalAlreadyPaidBlack || 0, data.totalRemainingBlack || 0
+        );
+        html += '</div>';
+
+        // Thưởng sản lượng (chi tiết riêng)
         html += '<div class="bonus-block">';
         html += '<div class="bonus-block-title"><svg class="ico" aria-hidden="true"><use href="#i-target"></use></svg> Thưởng sản lượng tháng ' +
           String(rewardMonth).padStart(2, '0') + '/' + rewardYear + '</div>';
@@ -1302,19 +1315,6 @@
             data.newShopNeedToPayYellow || 0, data.newShopAlreadyPaidYellow || 0, data.newShopRemainingYellow || 0,
             data.newShopNeedToPayBlack || 0, data.newShopAlreadyPaidBlack || 0, data.newShopRemainingBlack || 0
           );
-          html += '</div>';
-
-          // ── Tổng hợp cả 2 nguồn thưởng ───────────────────────────────
-          html += '<div class="bonus-block">';
-          html += '<div class="bonus-block-title"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Tổng thưởng phải trả</div>';
-          html += '<div class="bonus-figure-grid">';
-          html += '<div class="bonus-figure"><div class="bonus-figure-label">Cần trả</div>' +
-            '<div class="bonus-figure-value accent">' + (data.totalNeedToPay || 0) + 'L</div></div>';
-          html += '<div class="bonus-figure"><div class="bonus-figure-label">Đã trả</div>' +
-            '<div class="bonus-figure-value paid">' + (data.totalAlreadyPaid || 0) + 'L</div></div>';
-          html += '<div class="bonus-figure"><div class="bonus-figure-label">Còn phải trả</div>' +
-            '<div class="bonus-figure-value remaining">' + (data.totalRemaining || 0) + 'L</div></div>';
-          html += '</div>';
           html += '</div>';
         }
 
