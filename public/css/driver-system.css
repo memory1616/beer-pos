@@ -148,7 +148,7 @@ body.ds-app {
     radial-gradient(130% 55% at 50% 0%, rgba(242, 169, 59, .07) 0%, rgba(242, 169, 59, 0) 58%),
     var(--ds-bg);
   color: var(--ds-text-1);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-family);
   font-size: var(--ds-f-base);
   line-height: 1.45;
   overscroll-behavior-y: contain;
@@ -238,7 +238,7 @@ body.ds-app > .app {
 .ds-appbar__title {
   display: block;
   font-size: var(--ds-f-md);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   letter-spacing: .2px;
   line-height: 1.2;
   color: var(--ds-text-1);
@@ -345,7 +345,7 @@ body.ds-app > .app {
   background: none;
   color: var(--ds-text-2);
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .3px;
   text-decoration: none;
   touch-action: manipulation;
@@ -411,7 +411,7 @@ body.ds-app > .app {
 .ds-side__name {
   display: block;
   font-size: var(--ds-f-base);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   letter-spacing: .2px;
   color: var(--ds-text-1);
   line-height: 1.2;
@@ -449,7 +449,7 @@ body.ds-app > .app {
   color: var(--ds-text-2);
   font-family: inherit;
   font-size: var(--ds-f-sm);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .4px;
   text-decoration: none;
   text-align: left;
@@ -496,7 +496,7 @@ body.ds-app > .app {
   border-radius: var(--ds-r-sm);
   color: var(--ds-text-2);
   font-size: var(--ds-f-sm);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .4px;
   text-decoration: none;
   transition: background var(--ds-fast), color var(--ds-fast);
@@ -571,7 +571,7 @@ body.ds-app > .app {
   background: var(--ds-danger);
   color: #fff;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   box-shadow: 0 0 0 2px var(--ds-surface-1);
   z-index: 2;
 }
@@ -594,7 +594,7 @@ body.ds-app > .app {
   color: var(--ds-text-1);
   font-family: inherit;
   font-size: var(--ds-f-base);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
@@ -646,7 +646,7 @@ body.ds-app > .app {
   display: block;
   margin-bottom: var(--ds-s-2);
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .5px;
   text-transform: uppercase;
   color: var(--ds-text-2);
@@ -671,6 +671,19 @@ body.ds-app > .app {
   border-color: var(--ds-brand-500);
   box-shadow: 0 0 0 3px rgba(242, 169, 59, .16);
 }
+.driver-focus-ring:focus-visible,
+.ds-input:focus-visible,
+.ds-select:focus-visible,
+.drv-input:focus-visible,
+.drv-select:focus-visible,
+.ds-btn:focus-visible,
+.ds-nav__item:focus-visible,
+.ds-card--tap:focus-visible,
+.ds-appbar__action:focus-visible,
+.ds-side__item:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--focus-ring-color, var(--accent));
+  outline-offset: var(--focus-ring-offset, 2px);
+}
 .ds-input::placeholder { color: var(--ds-text-3); }
 
 /* ── 4.3 Chip (bộ lọc / trạng thái) ────────────────────────────────── */
@@ -687,7 +700,7 @@ body.ds-app > .app {
   color: var(--ds-text-2);
   font-family: inherit;
   font-size: var(--ds-f-sm);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -706,7 +719,7 @@ body.ds-app > .app {
   border-radius: var(--ds-r-full);
   border: 1px solid transparent;
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .3px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -768,7 +781,7 @@ body.ds-app > .app {
   min-width: 0;
   margin: 0;
   font-size: var(--ds-f-sm);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   letter-spacing: .8px;
   text-transform: uppercase;
   color: var(--ds-text-2);
@@ -786,7 +799,7 @@ body.ds-app > .app {
   background: var(--ds-grad-brand);
   color: var(--ds-brand-ink);
   font-size: var(--ds-f-xs);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
 }
 
 .ds-section__note {
@@ -829,7 +842,7 @@ body.ds-app > .app {
 .ds-row__title {
   display: block;
   font-size: var(--ds-f-base);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   color: var(--ds-text-1);
   max-width: 100%;
   overflow: hidden;
@@ -857,7 +870,7 @@ body.ds-app > .app {
 
 .ds-row__amount {
   font-size: var(--ds-f-base);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   font-variant-numeric: tabular-nums;
   color: var(--ds-brand-500);
   white-space: nowrap;
@@ -885,7 +898,7 @@ body.ds-app > .app {
   color: var(--ds-text-1);
   font-family: inherit;
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   cursor: pointer;
   transition: transform var(--ds-fast), background var(--ds-fast), border-color var(--ds-fast);
 }
@@ -934,7 +947,7 @@ body.ds-app > .app {
 
 .ds-stat__value {
   font-size: var(--ds-f-xl);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   line-height: 1.05;
   letter-spacing: -.5px;
   font-variant-numeric: tabular-nums;
@@ -953,7 +966,7 @@ body.ds-app > .app {
   padding: 2px 8px;
   border-radius: var(--ds-r-full);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   white-space: nowrap;
 }
 .ds-stat__note[hidden] { display: none; }
@@ -979,7 +992,7 @@ body.ds-app > .app {
 }
 .ds-qty b {
   font-size: var(--ds-f-md);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   line-height: 1;
   color: var(--ds-brand-500);
   font-variant-numeric: tabular-nums;
@@ -1054,7 +1067,7 @@ body.ds-app > .app {
   gap: var(--ds-s-3);
   margin: 0 0 var(--ds-s-4);
   font-size: var(--ds-f-md);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
 }
 
 .ds-sheet__close {
@@ -1103,9 +1116,9 @@ body.ds-app > .app {
 }
 .ds-kv + .ds-kv { border-top: 1px solid var(--ds-line); }
 .ds-kv__k { color: var(--ds-text-2); }
-.ds-kv__v { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ds-kv__v { font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
 .ds-kv--total { font-size: var(--ds-f-md); }
-.ds-kv--total .ds-kv__v { color: var(--ds-brand-500); font-weight: 800; }
+.ds-kv--total .ds-kv__v { color: var(--ds-brand-500); font-weight: var(--font-semibold); }
 
 /* ── 5.9 Toast ──────────────────────────────────────────────────────── */
 .ds-toast {
@@ -1170,7 +1183,7 @@ body.ds-app > .app {
 .ds-auth__title {
   margin: 0 0 4px;
   font-size: var(--ds-f-lg);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   text-align: center;
 }
 
@@ -1196,7 +1209,7 @@ body.ds-app > .app {
   .ds-auth__brand-title {
     margin: var(--ds-s-4) 0 var(--ds-s-2);
     font-size: var(--ds-f-xl);
-    font-weight: 900;
+    font-weight: var(--font-semibold);
     letter-spacing: .5px;
     background: var(--ds-grad-text);
     -webkit-background-clip: text;
@@ -1272,7 +1285,7 @@ body.ds-app > .app {
 
 .ds-receipt__brand {
   font-size: var(--ds-f-md);
-  font-weight: 900;
+  font-weight: var(--font-semibold);
   letter-spacing: .5px;
   text-transform: uppercase;
   color: var(--ds-brand-500);
@@ -1281,13 +1294,13 @@ body.ds-app > .app {
 .ds-receipt__title {
   margin-top: var(--ds-s-1);
   font-size: var(--ds-f-lg);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
 }
 
 .ds-receipt__no {
   margin-top: var(--ds-s-1);
   font-size: var(--ds-f-sm);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   color: var(--ds-text-2);
   font-variant-numeric: tabular-nums;
 }
@@ -1304,7 +1317,7 @@ body.ds-app > .app {
 .ds-receipt__grid dt { color: var(--ds-text-2); }
 .ds-receipt__grid dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -1323,14 +1336,14 @@ body.ds-app > .app {
 
 .ds-receipt__amount span {
   font-size: var(--ds-f-sm);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   text-transform: uppercase;
   letter-spacing: .5px;
 }
 
 .ds-receipt__amount b {
   font-size: var(--ds-f-xl);
-  font-weight: 900;
+  font-weight: var(--font-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1365,7 +1378,7 @@ body.ds-app > .app {
 .ds-receipt__sign b {
   display: block;
   font-size: var(--ds-f-sm);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
 }
 
 .ds-receipt__sign i {
@@ -1498,7 +1511,7 @@ body.ds-app .header-logo-text { min-width: 0; }
 body.ds-app .header-title-text {
   display: block;
   font-size: var(--ds-f-md);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   letter-spacing: .2px;
   color: var(--ds-text-1);
   overflow: hidden;
@@ -1567,7 +1580,7 @@ body.ds-app .sale-section-label {
   display: block;
   margin-bottom: var(--ds-s-3);
   font-size: var(--ds-f-sm);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   letter-spacing: .8px;
   text-transform: uppercase;
   color: var(--ds-text-2);
@@ -1646,7 +1659,7 @@ body.ds-app .sale-btn-checkout {
   color: var(--ds-brand-ink) !important;
   border-color: rgba(242, 169, 59, .5) !important;
   box-shadow: 0 6px 18px rgba(226, 163, 58, .26);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   border-radius: var(--ds-r-sm) !important;
 }
 
@@ -1728,7 +1741,7 @@ body.ds-app .sale-product-card {
 
 body.ds-app .sale-product-name {
   font-size: var(--ds-f-base) !important;
-  font-weight: 700 !important;
+  font-weight: var(--font-semibold) !important;
 }
 
 body.ds-app .sale-product-price {
@@ -1739,7 +1752,7 @@ body.ds-app .sale-product-price {
   background: var(--ds-surface-1) !important;
   color: var(--ds-brand-500) !important;
   font-size: var(--ds-f-base) !important;
-  font-weight: 800 !important;
+  font-weight: var(--font-semibold) !important;
 }
 
 /* ── Dropdown khách hàng ─────────────────────────────────────────── */
@@ -1774,7 +1787,7 @@ body.ds-app .sale-history-filter select {
 /* ── Ô tổng tiền: giá trị nổi bật ───────────────────────────────── */
 body.ds-app .sale-checkout-value {
   font-size: var(--ds-f-lg) !important;
-  font-weight: 800 !important;
+  font-weight: var(--font-semibold) !important;
   color: var(--ds-brand-500) !important;
 }
 
@@ -1796,7 +1809,7 @@ body.ds-app .btn--accent-outline {
   border-color: rgba(242, 169, 59, .3) !important;
   background: rgba(242, 169, 59, .1) !important;
   color: var(--ds-brand-500) !important;
-  font-weight: 700 !important;
+  font-weight: var(--font-semibold) !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
@@ -1830,7 +1843,7 @@ body.ds-app .btn--accent-outline {
 .ds-me__body { flex: 1 1 auto; min-width: 0; }
 .ds-me__label {
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .5px;
   text-transform: uppercase;
   color: var(--ds-text-2);
@@ -1838,7 +1851,7 @@ body.ds-app .btn--accent-outline {
 .ds-me__name {
   margin-top: 2px;
   font-size: var(--ds-f-md);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1864,7 +1877,7 @@ body.ds-app .btn--accent-outline {
   gap: 3px;
   padding: 2px 8px;
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   line-height: 1.5;
   color: var(--ds-brand-700);
   background: var(--ds-warn-dim);
@@ -1893,14 +1906,14 @@ body.ds-app .btn--accent-outline {
 }
 .ds-me__salary-label {
   font-size: 10px;
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .4px;
   text-transform: uppercase;
   color: var(--ds-text-2);
 }
 .ds-me__salary-value {
   font-size: var(--ds-f-md);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   color: var(--ds-brand-500);
   line-height: 1.15;
   white-space: nowrap;
@@ -1919,7 +1932,7 @@ body.ds-app .btn--accent-outline {
   background: var(--ds-warn-dim);
   white-space: nowrap;
 }
-.ds-me__salary-advance b { font-weight: 800; }
+.ds-me__salary-advance b { font-weight: var(--font-semibold); }
 
 /* Màn hình hẹp: lương xuống dòng dưới, canh phải */
 @media (max-width: 420px) {
@@ -1970,7 +1983,7 @@ body.ds-app .btn--accent-outline {
   flex: 1 1 auto;
   text-align: center;
   font-size: var(--ds-f-base);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   white-space: nowrap;
 }
 
@@ -2007,7 +2020,7 @@ body.ds-app .btn--accent-outline {
   background: var(--ds-grad-brand);
   border-color: rgba(242, 169, 59, .5);
   color: var(--ds-brand-ink);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
 }
 .ds-day.is-today::after {
   content: '';
@@ -2054,11 +2067,11 @@ body.ds-app .btn--accent-outline {
   font-size: var(--ds-f-sm);
   color: var(--ds-text-2);
 }
-.ds-summary b { color: var(--ds-text-1); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ds-summary b { color: var(--ds-text-1); font-weight: var(--font-semibold); font-variant-numeric: tabular-nums; }
 .ds-summary__label {
   margin-left: auto;
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .6px;
   text-transform: uppercase;
   color: var(--ds-text-3);
@@ -2083,7 +2096,7 @@ body.ds-app .btn--accent-outline {
 .ds-load__title {
   margin: 0;
   font-size: var(--ds-f-sm);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   letter-spacing: .8px;
   text-transform: uppercase;
   color: var(--ds-text-1);
@@ -2195,7 +2208,7 @@ body.ds-app .btn--accent-outline {
   align-items: center;
   gap: 6px;
   font-size: var(--ds-f-md);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -2234,7 +2247,7 @@ body.ds-app .btn--accent-outline {
 }
 
 .ds-delivery__phone {
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   color: var(--ds-brand-500);
   text-decoration: none;
   font-variant-numeric: tabular-nums;
@@ -2248,7 +2261,7 @@ body.ds-app .btn--accent-outline {
 
 .ds-delivery__total {
   margin-left: auto;
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   color: var(--ds-brand-500);
   font-variant-numeric: tabular-nums;
 }
@@ -2271,7 +2284,7 @@ body.ds-app .btn--accent-outline {
   background: rgba(59, 122, 254, .12);
   border: 1px solid rgba(59, 122, 254, .28);
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   color: #7EA6FF;
   white-space: nowrap;
 }
@@ -2300,7 +2313,7 @@ body.ds-app .btn--accent-outline {
   padding: 4px 10px;
   border-radius: var(--ds-r-full);
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   white-space: nowrap;
 }
 .ds-chip--beer {
@@ -2439,7 +2452,7 @@ body.ds-app .btn--accent-outline {
   padding: 3px 9px;
   border-radius: var(--ds-r-full);
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .3px;
   text-transform: uppercase;
   white-space: nowrap;
@@ -2465,7 +2478,7 @@ body.ds-app .btn--accent-outline {
 .ds-dl-item__body { flex: 1 1 auto; min-width: 0; }
 .ds-dl-item__name {
   font-size: var(--ds-f-sm);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2483,7 +2496,7 @@ body.ds-app .btn--accent-outline {
   color: var(--ds-text-1);
   font-family: inherit;
   font-size: var(--ds-f-md);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   text-align: center;
 }
 
@@ -2504,7 +2517,7 @@ body.ds-app .btn--accent-outline {
   gap: var(--ds-s-2);
 }
 .ds-kegs .ds-field { margin: 0; }
-.ds-kegs .ds-input { text-align: center; font-weight: 800; font-size: var(--ds-f-md); }
+.ds-kegs .ds-input { text-align: center; font-weight: var(--font-semibold); font-size: var(--ds-f-md); }
 
 .ds-keg-note {
   margin-top: var(--ds-s-2);
@@ -2540,7 +2553,7 @@ body.ds-app .btn--accent-outline {
   border-radius: var(--ds-r-xs);
   background: linear-gradient(135deg, #0ECB81, #00B370);
   color: #06240f;
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   font-size: var(--ds-f-sm);
   cursor: pointer;
   text-decoration: none;
@@ -2582,7 +2595,7 @@ body.ds-app .btn--accent-outline {
   border-radius: var(--ds-r-xs);
   background: rgba(59, 122, 254, .14);
   color: #7EA6FF;
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   font-size: var(--ds-f-sm);
   text-decoration: none;
   cursor: pointer;
@@ -2728,7 +2741,7 @@ body.ds-app .btn--accent-outline {
   gap: var(--ds-s-3);
   margin: 0 0 var(--ds-s-4);
   font-size: var(--ds-f-md);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
 }
 
 .drv-modal__close {
@@ -2762,7 +2775,7 @@ body.ds-app .btn--accent-outline {
   color: var(--ds-text-1);
   font-family: inherit;
   font-size: var(--ds-f-base);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   cursor: pointer;
   user-select: none;
   transition: transform .07s ease, opacity var(--ds-fast);
@@ -2816,7 +2829,7 @@ body.ds-app .btn--accent-outline {
   display: block;
   margin-bottom: var(--ds-s-2);
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .5px;
   text-transform: uppercase;
   color: var(--ds-text-2);
@@ -2825,7 +2838,7 @@ body.ds-app .btn--accent-outline {
 .drv-section__title {
   margin: var(--ds-s-3) 0 var(--ds-s-2);
   font-size: var(--ds-f-xs);
-  font-weight: 800;
+  font-weight: var(--font-semibold);
   letter-spacing: .6px;
   text-transform: uppercase;
   color: var(--ds-text-2);
@@ -2845,7 +2858,7 @@ body.ds-app .btn--accent-outline {
   padding: 3px 9px;
   border-radius: var(--ds-r-full);
   font-size: var(--ds-f-xs);
-  font-weight: 700;
+  font-weight: var(--font-semibold);
   letter-spacing: .3px;
 }
 .drv-badge--pending   { background: var(--ds-warn-dim);   color: var(--ds-warn); }
@@ -2873,7 +2886,7 @@ body.ds-app .btn--accent-outline {
   font-size: var(--ds-f-base);
 }
 .drv-cart__row:last-child { border-bottom: 0; }
-.drv-cart__row--total { background: var(--ds-surface-3); font-size: var(--ds-f-md); font-weight: 800; }
+.drv-cart__row--total { background: var(--ds-surface-3); font-size: var(--ds-f-md); font-weight: var(--font-semibold); }
 .drv-cart__label { color: var(--ds-text-2); }
 
 /* Empty / loading */
