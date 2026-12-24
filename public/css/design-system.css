@@ -4,21 +4,37 @@
  * Không đổi logic. Chỉ chuẩn hoá lớp nhìn: nút, số, focus, shell desktop.
  */
 
-/* ── Bỏ qua menu (bàn phím) ── */
+/* ── Bỏ qua menu (bàn phím) ──
+   Mượn từ ARC UI: link luôn nằm đầu document, hiện khi focus và có
+   một vùng chạm rõ ràng. Fallback về #main nếu view chưa có target. */
 .ds-skip {
-  position: absolute;
+  position: fixed;
   left: var(--space-3, 12px);
-  top: -48px;
+  top: calc(var(--header-height, 52px) + var(--safe-area-top, 0px) + var(--space-2, 8px));
   z-index: var(--z-tooltip, 11000);
-  padding: var(--space-2, 8px) var(--space-3, 12px);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min, 44px);
+  padding: var(--space-2, 8px) var(--space-4, 16px);
   background: var(--brand-primary, #123252);
   color: var(--on-brand-primary, #fff);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-md, 8px);
+  box-shadow: var(--shadow-md);
   font-size: var(--text-sm, 13px);
+  font-weight: var(--font-medium, 500);
   text-decoration: none;
+  opacity: 0;
+  pointer-events: none;
+  clip-path: inset(50%);
+  transform: translateY(calc(-1 * var(--space-2, 8px)));
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
 }
-.ds-skip:focus {
-  top: var(--space-2, 8px);
+.ds-skip:focus,
+.ds-skip:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+  clip-path: none;
+  transform: none;
 }
 
 /* ── Nút chính admin: navy. Cổng tài xế (.ds-app) giữ nút vàng sẵn có. ── */
@@ -102,11 +118,59 @@ body:not(.ds-app) .btn-primary:disabled {
 .ds-status--warn { color: var(--status-warning); }
 .ds-status--danger { color: var(--status-danger); }
 .ds-status--info { color: var(--status-info); }
+/* Chấm trạng thái có viền để dễ phân biệt ở chế độ tương phản cao,
+   không chỉ dựa vào màu nền/chữ (pattern status của ARC UI). */
+.ds-status::before {
+  border: 1px solid currentColor;
+}
 
-/* ── Focus bàn phím ── */
-:focus-visible {
-  outline: var(--focus-ring-width, 2px) solid var(--brand-accent, var(--accent));
+/* Thông báo trạng thái động: tôn trọng prefers-reduced-motion và
+   không để nội dung bị tràn ngang trên điện thoại 390px. */
+[role="status"],
+[aria-live="polite"] {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* ── Focus bàn phím ──
+   Không bao giờ xoá outline toàn cục: nhiều rule cũ dùng `outline: none`
+   nên :focus-visible ở đây phải thắng lại bằng --brand-accent. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible,
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: var(--focus-ring-width, 2px) solid var(--brand-accent, var(--accent)) !important;
   outline-offset: var(--focus-ring-offset, 2px);
+}
+:where(button, a, input, select, textarea, [tabindex]):focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ── Mật độ (mượn nguyên tắc ARC UI density) ──
+   Chỉ đổi khoảng cách, KHÔNG đổi cỡ chữ hay vùng chạm 44px.
+   Mặc định không đặt attribute → giữ nguyên mọi khoảng cách hiện tại.
+   Bật opt-in: <html data-density="compact"> hoặc trên một vùng danh sách. */
+:root[data-density="compact"] .ds-density {
+  --ds-row-gap: var(--space-2, 8px);
+  --ds-card-pad: var(--space-3, 12px);
+}
+:root[data-density="comfortable"] .ds-density {
+  --ds-row-gap: var(--space-4, 16px);
+  --ds-card-pad: var(--space-6, 24px);
+}
+.ds-density {
+  --ds-row-gap: var(--space-3, 12px);
+  --ds-card-pad: var(--space-4, 16px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-row-gap);
+}
+.ds-density > .card,
+.ds-density > .ds-kpi {
+  padding: var(--ds-card-pad);
 }
 
 /* Header: vùng chạm tối thiểu */
@@ -427,5 +491,9 @@ html.keyboard-open .import-footer {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* Link bỏ qua menu vẫn phải hiện ngay khi focus, không chờ transition. */
+  .ds-skip {
+    transition: none !important;
   }
 }
