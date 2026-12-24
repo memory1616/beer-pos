@@ -15,7 +15,7 @@
   </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Giao hàng</title>
+  <title>Giao hàng - Beer POS</title>
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="BeerPOS">
@@ -23,50 +23,12 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="/css/tokens.css?v=20261216a">
   <link rel="stylesheet" href="/css/glass-system.css">
+  <link rel="stylesheet" href="/css/delivery.css">
   <meta name="theme-color" content="#0E2A47">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <style>
-    body { margin: 0; font-family: var(--font-family, 'Be Vietnam Pro', system-ui, sans-serif); background: var(--bg-primary, #141413); color: var(--text-primary, #EDEAE4); }
-    .header { background: var(--brand-navy, #0E2A47); color: #fff; padding: 15px; display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
-    .header h1 { margin: 0; font-size: 18px; font-weight: 600; }
-    .content { padding: 15px; padding-bottom: calc(64px + 15px); }
-    #map { height: 250px; width: 100%; border-radius: 10px; background: var(--bg-card, #232120); }
-
-    /* Nút chuyển lớp bản đồ (Google / Vệ tinh / Tối) */
-    .drv-map-layers { display: flex; flex-direction: column; gap: 6px; }
-    .drv-map-layer-btn {
-      width: 44px; height: 44px; border-radius: 8px; cursor: pointer;
-      background: rgba(17, 20, 24, 0.85); border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #fff; font-size: 16px; line-height: 1; display: flex; align-items: center; justify-content: center;
-      transition: background .15s, border-color .15s, transform .1s;
-      -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
-    }
-    .drv-map-layer-btn:hover { background: rgba(59, 130, 246, 0.85); }
-    .drv-map-layer-btn:active { transform: scale(0.94); }
-    .drv-map-layer-btn.is-active {
-      background: var(--brand-primary, #3D6AAB); border-color: var(--brand-secondary, #8FB4E8); box-shadow: none;
-    }
-    .drv-map-layer-ico { pointer-events: none; }
-
-    .stats { display: flex; gap: 10px; margin: 15px 0; }
-    .stat-box { flex: 1; background: var(--bg-card, #232120); border: 1px solid var(--border, #302E2C); padding: 15px; border-radius: 10px; text-align: center; }
-    .stat-box .val { font-size: 24px; font-weight: 600; color: var(--brand-accent, #F2A93B); font-variant-numeric: tabular-nums; }
-    .stat-box .lbl { font-size: 12px; color: var(--text-secondary, #A6A19A); }
-    .btn-row { display: flex; gap: 10px; margin-bottom: 15px; }
-    .btn { flex: 1; padding: 12px; border-radius: 8px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 44px; }
-    .btn-gps { background: var(--bg-hover, #2C2A28); color: var(--text-primary, #EDEAE4); }
-    .btn-route { background: var(--brand-primary, #3D6AAB); color: var(--on-brand-primary, #fff); }
-    .card { background: var(--bg-card, #232120); border: 1px solid var(--border, #302E2C); border-radius: 10px; padding: 12px; margin-bottom: 10px; border-left: 3px solid var(--brand-accent, #F2A93B); }
-    .card .name { font-weight: 600; margin-bottom: 4px; }
-    .card .info { font-size: 13px; color: var(--text-secondary, #A6A19A); }
-    .card .btns { display: flex; gap: 8px; margin-top: 8px; }
-    .card .btn-sm { padding: 8px; border-radius: 6px; border: none; font-size: 12px; cursor: pointer; background: var(--bg-hover, #2C2A28); color: var(--text-primary, #EDEAE4); text-decoration: none; text-align: center; min-height: 44px; }
-    .card .btn-del { background: var(--brand-accent-fill, #E2A33A); color: var(--on-brand-accent, #1A1208); }
-    .settings-card { background: var(--bg-card, #232120); color: var(--text-primary, #EDEAE4); border: 1px solid var(--border, #302E2C); border-radius: 12px; padding: 20px; width: 90%; max-width: 350px; }
-    .settings-card label { font-size: 12px; color: var(--text-secondary, #A6A19A); }
-
-    .leaflet-container { background: var(--bg-card, #232120) !important; }
+    .leaflet-container { background: var(--bg-card) !important; }
   </style>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="/css/bottomnav.css?v=20261122a">
@@ -80,53 +42,78 @@
 <body class="glass-page delivery-page">
   <div class="header">
     <h1><svg class="ico" aria-hidden="true"><use href="#i-truck"></use></svg> Giao hàng</h1>
-    <button onclick="showSettings()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#fff;min-width:44px;min-height:44px;"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg></button>
+    <div class="header-actions">
+      <span class="header-date ds-num" id="headerDate"></span>
+      <button type="button" class="header-icon-btn" onclick="showSettings()" aria-label="Cấu hình giao hàng" title="Cấu hình">
+        <svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg>
+      </button>
+    </div>
   </div>
 
   <div class="content">
-    <div id="map"></div>
-    
-    <div class="stats">
-      <div class="stat-box">
-        <div class="val" id="count">0</div>
-        <div class="lbl">Đơn hôm nay</div>
+    <div class="map-frame">
+      <div id="map" role="application" aria-label="Bản đồ tuyến giao hàng"></div>
+      <div class="map-caption">
+        <span id="mapHint">Bản đồ các điểm giao hôm nay</span>
+        <span class="map-legend" aria-label="Chú giải bản đồ">
+          <span class="map-legend-item"><i class="map-dot map-dot--depot"></i> Kho</span>
+          <span class="map-legend-item"><i class="map-dot map-dot--stop"></i> Điểm giao</span>
+          <span class="map-legend-item" id="selfLegend" hidden><i class="map-dot map-dot--self"></i> Vị trí</span>
+        </span>
       </div>
+    </div>
+
+    <div class="stats" aria-label="Tổng quan giao hàng">
       <div class="stat-box">
-        <div class="val" id="km" style="color:var(--success, #3FB37C);">-</div>
-        <div class="lbl">Tổng km</div>
+        <div class="lbl">Đơn hôm nay</div>
+        <div class="val" id="count">0</div>
+        <div class="stat-meta" id="countMeta"></div>
+      </div>
+      <div class="stat-box stat-box--km">
+        <div class="lbl">Tổng quãng đường</div>
+        <div class="stat-row">
+          <div class="val" id="km">-</div>
+          <span class="stat-unit" id="kmUnit" hidden>km</span>
+        </div>
+        <div class="stat-meta" id="kmMeta"></div>
       </div>
     </div>
 
     <div class="btn-row">
-      <button class="btn btn-gps" onclick="getLocation()"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Vị trí</button>
-      <button class="btn btn-route" onclick="optimize()"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg> Tối ưu</button>
+      <button type="button" class="btn btn-gps" onclick="getLocation()"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg> Vị trí</button>
+      <button type="button" class="btn btn-route" onclick="optimize()"><svg class="ico" aria-hidden="true"><use href="#i-bolt"></use></svg> Tối ưu</button>
     </div>
 
-    <div class="section-title" style="font-size:14px;font-weight:600;margin-bottom:10px;color:var(--text-secondary, #A6A19A);"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Danh sách giao hàng</div>
-    <div id="list" class="glass-table"></div>
+    <div class="list-block">
+      <div class="section-title">
+        <span><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Danh sách giao hàng</span>
+        <span class="list-count" id="listCount"></span>
+      </div>
+      <div id="list" class="glass-table"></div>
+    </div>
   </div>
 
-
-
-  <div id="settingsModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:200;align-items:center;justify-content:center;">
+  <div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" style="display:none;position:fixed;inset:0;background:var(--modal-overlay-bg);z-index:var(--z-modal);align-items:center;justify-content:center;">
     <div class="settings-card">
-      <h3 style="margin:0 0 15px 0;"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình</h3>
-      <div style="margin-bottom:12px;">
-        <label>Phí/km (đ)</label>
-        <input type="number" id="costPerKm" class="btn btn-gps" style="width:100%;text-align:left;">
-      </div>
-      <div style="margin-bottom:12px;">
-        <label>Vĩ độ kho</label>
-        <input type="number" id="lat" class="btn btn-gps" style="width:100%;text-align:left;" step="0.0001">
-      </div>
-      <div style="margin-bottom:12px;">
-        <label>Kinh độ kho</label>
-        <input type="number" id="lng" class="btn btn-gps" style="width:100%;text-align:left;" step="0.0001">
-      </div>
-      <div style="display:flex;gap:10px;">
-        <button onclick="hideSettings()" class="btn btn-gps">Hủy</button>
-        <button onclick="saveSettings()" class="btn btn-route" style="flex:1;">Lưu</button>
-      </div>
+      <h3 id="settingsTitle"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình giao hàng</h3>
+      <form id="settingsForm" onsubmit="saveSettings(event)">
+        <div class="field">
+          <label for="costPerKm">Phí/km (đ)</label>
+          <input type="number" id="costPerKm" min="0" step="100">
+        </div>
+        <div class="field">
+          <label for="lat">Vĩ độ kho</label>
+          <input type="number" id="lat" step="0.0001">
+        </div>
+        <div class="field">
+          <label for="lng">Kinh độ kho</label>
+          <input type="number" id="lng" step="0.0001">
+        </div>
+        <div class="modal-actions">
+          <button type="button" onclick="hideSettings()" class="btn btn-gps" style="flex:1;">Hủy</button>
+          <button type="submit" class="btn btn-route" style="flex:1;">Lưu</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -136,12 +123,12 @@
     var data = {{DELIVERY_DATA}};
     var customers = data.customers || [];
     var settings = data.settings || {};
-    
+
     var lat = settings.distributor_lat || 11.3296;
     var lng = settings.distributor_lng || 106.1495;
     var costPerKm = settings.delivery_cost_per_km || 3000;
     var curLat = null, curLng = null;
-    var map = null, userMarker = null;
+    var map = null, userMarker = null, routeLine = null, depotMarker = null;
 
     function dist(lat1, lng1, lat2, lng2) {
       var R = 6371;
@@ -151,10 +138,7 @@
       return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
     }
 
-    // TÊN RIÊNG — KHÔNG được gọi là `icon`.
-    // `function icon(...)` ở top-level sẽ ghi đè `window.icon` do
-    // /js/icons.js định nghĩa → `layout.js` gọi svgIcon() nhận về
-    // L.divIcon object → bottom nav hiện "[object Object]".
+    // TÊN RIÊNG — KHÔNG được gọi là `icon` (xem ghi chú cũ trong template).
     function mapMarkerIcon(color, size) {
       size = size || 12;
       return L.divIcon({ className:'m', html:'<div style="background:'+color+';width:'+size+'px;height:'+size+'px;border-radius:50%;border:2px solid #fff;"></div>', iconSize:[size,size], iconAnchor:[size/2,size/2] });
@@ -164,56 +148,105 @@
       return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     }
 
+    function escapeHtml(text) {
+      var div = document.createElement('div');
+      div.textContent = text == null ? '' : String(text);
+      return div.innerHTML;
+    }
+
+    function cssVar(name, fallback) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+    }
+
+    function renderMapRoute(originLat, originLng) {
+      if (!map) return;
+      var points = [[originLat, originLng]];
+      customers.forEach(function(c) {
+        if (c.lat && c.lng) points.push([parseFloat(c.lat), parseFloat(c.lng)]);
+      });
+      if (routeLine) map.removeLayer(routeLine);
+      if (points.length > 1) {
+        routeLine = L.polyline(points, {
+          color: cssVar('--brand-primary', '#3D6AAB'),
+          weight: 2,
+          opacity: 0.75,
+          dashArray: '6 6'
+        }).addTo(map);
+      }
+      if (depotMarker) map.removeLayer(depotMarker);
+      depotMarker = L.marker([lat, lng], {icon: mapMarkerIcon(cssVar('--success', '#3FB37C'), 16)}).addTo(map).bindPopup('Kho');
+    }
+
     function render() {
-      document.getElementById('count').textContent = customers.length;
-      var totalKm = 0;
       var originLat = curLat || lat;
       var originLng = curLng || lng;
-      var html = '';
+      var totalKm = 0;
       var countWithGPS = 0;
-      
-      customers.forEach(function(c) {
+      var html = '';
+
+      customers.forEach(function(c, idx) {
         var d = 0;
         if (c.lat && c.lng) {
           d = dist(originLat, originLng, parseFloat(c.lat), parseFloat(c.lng));
           totalKm += d;
           countWithGPS++;
         }
-        var gpsIcon = c.lat && c.lng ? '<span style="color:#22c55e;"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>' : '<span style="color:#888;"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>';
+        var hasGPS = !!(c.lat && c.lng);
         var totalStr = c.total ? formatVND(c.total) + 'đ' : '';
-        html += '<div class="card">' +
-          '<div class="name">'+gpsIcon+' '+c.name+'</div>' +
-          '<div class="info"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg> '+(c.phone||'-')+' '+totalStr+'</div>' +
-          '<div class="btns">' +
-            '<a href="https://www.google.com/maps/dir/?api=1&destination='+c.lat+','+c.lng+'" target="_blank" class="btn-sm"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg></a>' +
-            '<a href="/sale?customerId='+c.id+'" class="btn-sm btn-del"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Đơn</a>' +
+        var mapsHref = hasGPS
+          ? 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(c.lat + ',' + c.lng)
+          : '#';
+        html += '<article class="card' + (hasGPS ? '' : ' card--no-gps') + '">' +
+          '<div class="name">' +
+            '<span class="card-order ds-num">' + (idx + 1) + '.</span>' +
+            '<span class="card-title-text">' + escapeHtml(c.name) + '</span>' +
+            '<span class="gps-flag" title="' + (hasGPS ? 'Có tọa độ' : 'Chưa có tọa độ') + '"><svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg></span>' +
           '</div>' +
-        '</div>';
+          (hasGPS ? '<div class="card-money">' + totalStr + '</div>' : '') +
+          '<div class="info">' +
+            '<span class="info-item"><svg class="ico" aria-hidden="true"><use href="#i-phone"></use></svg> ' + escapeHtml(c.phone || '-') + '</span>' +
+            (hasGPS ? '<span class="info-item ds-num">' + d.toFixed(1) + ' km</span>' : '<span class="info-item">Chưa có GPS</span>') +
+            (!hasGPS && totalStr ? '<span class="info-item card-money-inline">' + totalStr + '</span>' : '') +
+          '</div>' +
+          '<div class="btns">' +
+            '<a href="' + mapsHref + '" target="_blank" rel="noopener" class="btn-sm' + (hasGPS ? '' : ' btn-map--disabled') + '" aria-label="Mở đường đi"><svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Bản đồ</a>' +
+            '<a href="/sale?customerId=' + encodeURIComponent(c.id) + '" class="btn-sm btn-del"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Đơn</a>' +
+          '</div>' +
+        '</article>';
       });
-      
+
+      document.getElementById('count').textContent = customers.length;
+      document.getElementById('countMeta').textContent = countWithGPS + ' điểm có tọa độ';
       document.getElementById('km').textContent = countWithGPS > 0 ? totalKm.toFixed(1) : '-';
-      document.getElementById('list').innerHTML = html || '<p style="text-align:center;color:#888;padding:30px;">Chưa có đơn hàng</p>';
+      document.getElementById('kmUnit').hidden = countWithGPS === 0;
+      document.getElementById('kmMeta').textContent = countWithGPS > 0
+        ? formatVND(Math.round(totalKm * costPerKm)) + 'đ phí/km'
+        : 'Chưa có tọa độ để tính';
+      document.getElementById('listCount').textContent = customers.length + ' đơn';
+      document.getElementById('mapHint').textContent = countWithGPS > 0
+        ? countWithGPS + ' điểm giao trên bản đồ'
+        : 'Chưa có điểm giao có tọa độ';
+
+      document.getElementById('list').innerHTML = html || '<div class="empty-state">' +
+        '<svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg>' +
+        '<strong>Chưa có đơn giao hôm nay</strong>' +
+        '<span>Đơn bán sẽ xuất hiện ở đây khi đến giờ giao</span>' +
+      '</div>';
+
+      renderMapRoute(originLat, originLng);
     }
 
     function initMap() {
       map = L.map('map').setView([lat, lng], 12);
-
-      // Google Maps qua proxy của server (không cần API key, không bị chặn Referer)
-      var tiles = null;
       if (window.MapTiles && window.MapTiles.addTiles) {
-        tiles = window.MapTiles.addTiles(map, { layer: 'google' });
+        var tiles = window.MapTiles.addTiles(map, { layer: 'google' });
         window.MapTiles.addLayerSwitcher(map, null, { layer: 'google', tiles: tiles });
       } else {
-        L.tileLayer('/map-tiles/{z}/{x}/{y}.jpg?layer=google', {
-          attribution: ' Google Maps', maxZoom: 19
-        }).addTo(map);
+        L.tileLayer('/map-tiles/{z}/{x}/{y}.jpg?layer=google', { attribution: ' Google Maps', maxZoom: 19 }).addTo(map);
       }
-
-      L.marker([lat, lng], {icon: mapMarkerIcon('#22c55e', 16)}).addTo(map).bindPopup(' Kho');
-      
       customers.forEach(function(c) {
         if (c.lat && c.lng) {
-          L.marker([parseFloat(c.lat), parseFloat(c.lng)], {icon: mapMarkerIcon('#3b82f6', 10)}).addTo(map).bindPopup(c.name);
+          L.marker([parseFloat(c.lat), parseFloat(c.lng)], {icon: mapMarkerIcon(cssVar('--info', '#4C8DD9'), 10)}).addTo(map).bindPopup(c.name);
         }
       });
     }
@@ -223,10 +256,11 @@
       navigator.geolocation.getCurrentPosition(function(p) {
         curLat = p.coords.latitude;
         curLng = p.coords.longitude;
+        document.getElementById('selfLegend').hidden = false;
         if (map) {
           map.setView([curLat, curLng], 14);
           if (userMarker) map.removeLayer(userMarker);
-          userMarker = L.marker([curLat, curLng], {icon: mapMarkerIcon('#ef4444', 14)}).addTo(map).bindPopup(' Bạn');
+          userMarker = L.marker([curLat, curLng], {icon: mapMarkerIcon(cssVar('--danger', '#F2555A'), 14)}).addTo(map).bindPopup('Vị trí của bạn');
         }
         render();
         alert('Đã cập nhật vị trí!');
@@ -237,7 +271,7 @@
       var originLat = curLat || lat;
       var originLng = curLng || lng;
       customers.sort(function(a, b) {
-        return dist(originLat, originLng, parseFloat(a.lat||0), parseFloat(a.lng||0)) - 
+        return dist(originLat, originLng, parseFloat(a.lat||0), parseFloat(a.lng||0)) -
                dist(originLat, originLng, parseFloat(b.lat||0), parseFloat(b.lng||0));
       });
       render();
@@ -249,13 +283,15 @@
       document.getElementById('lat').value = lat;
       document.getElementById('lng').value = lng;
       document.getElementById('settingsModal').style.display = 'flex';
+      document.getElementById('costPerKm').focus();
     };
 
     window.hideSettings = function() {
       document.getElementById('settingsModal').style.display = 'none';
     };
 
-    window.saveSettings = async function() {
+    window.saveSettings = async function(e) {
+      if (e) e.preventDefault();
       costPerKm = parseFloat(document.getElementById('costPerKm').value) || 3000;
       lat = parseFloat(document.getElementById('lat').value) || lat;
       lng = parseFloat(document.getElementById('lng').value) || lng;
@@ -266,9 +302,22 @@
           body: JSON.stringify({delivery_cost_per_km: costPerKm, distributor_lat: lat, distributor_lng: lng})
         });
         hideSettings();
+        render();
         alert('Đã lưu!');
       } catch(e) { alert('Lỗi!'); }
     };
+
+    document.getElementById('settingsModal').addEventListener('click', function(e) {
+      if (e.target === this) hideSettings();
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') hideSettings();
+    });
+
+    if (data.today) {
+      var parts = String(data.today).split('-');
+      document.getElementById('headerDate').textContent = parts.length === 3 ? parts[2] + '/' + parts[1] : data.today;
+    }
 
     initMap();
     render();
@@ -276,6 +325,5 @@
 
   <!-- BOTTOM NAV (điều hướng chính) -->
   <div id="bottomNavContainer"></div>
-
 </body>
 </html>

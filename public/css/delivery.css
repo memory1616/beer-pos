@@ -1,0 +1,646 @@
+/**
+ * ============================================================
+ * DELIVERY — Lớp trình bày riêng (chỉ CSS, không đổi logic/API/token)
+ * ============================================================
+ * Nạp sau glass-system.css / bottomnav.css. Mọi màu, cỡ chữ, khoảng cách
+ * đều lấy từ tokens.css. Dữ liệu khách thật không xuất hiện trong file này.
+ *
+ * Định hướng: «bản đồ tuyến giao» — lạnh, chính xác, có chiều sâu nhẹ.
+ * Điểm nhấn duy nhất là bản đồ + đường nối tuyến; chrome giữ yên.
+ * ============================================================
+ */
+
+/* ── Khung trang ───────────────────────────────────────────── */
+body.delivery-page {
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.delivery-page .header {
+  position: relative;
+  z-index: var(--z-header);
+  min-height: var(--header-height);
+  padding: 0 var(--space-4);
+  padding-top: var(--safe-area-top);
+  background: var(--brand-navy);
+  color: var(--on-brand-primary);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.delivery-page .header h1 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-page-title);
+  font-weight: var(--font-semibold);
+  line-height: var(--lh-tight);
+}
+
+.delivery-page .header h1 .ico {
+  width: 20px;
+  height: 20px;
+  color: var(--brand-accent);
+}
+
+.delivery-page .header .header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.delivery-page .header-date {
+  font-size: var(--type-caption);
+  font-weight: var(--font-normal);
+  color: var(--on-brand-primary);
+  opacity: 0.82;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.delivery-page .header-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--on-brand-primary);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.delivery-page .header-icon-btn:hover {
+  background: var(--bg-active);
+}
+
+.delivery-page .header-icon-btn:focus-visible,
+.delivery-page .btn:focus-visible,
+.delivery-page .card .btn-sm:focus-visible,
+.delivery-page .drv-map-layer-btn:focus-visible,
+.delivery-page .settings-card input:focus-visible,
+.delivery-page .settings-card button:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.delivery-page .content {
+  width: 100%;
+  max-width: var(--shell-max);
+  margin: 0 auto;
+  padding: var(--space-4);
+  padding-bottom: calc(var(--bottomnav-height) + var(--space-7));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ── Bản đồ: một khoảnh khắc giàu có duy nhất ──────────────── */
+.delivery-page .map-frame {
+  position: relative;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--glass-border);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--glass-highlight-soft);
+  overflow: hidden;
+}
+
+.delivery-page #map {
+  height: 280px;
+  width: 100%;
+  border-radius: calc(var(--radius-xl) - 1px);
+  background: var(--bg-card);
+}
+
+.delivery-page .leaflet-container {
+  background: var(--bg-card) !important;
+  font-family: var(--font-family);
+}
+
+.delivery-page .map-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: var(--type-caption);
+  color: var(--text-secondary);
+}
+
+.delivery-page .map-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.delivery-page .map-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.delivery-page .map-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.delivery-page .map-dot--depot { background: var(--success); }
+.delivery-page .map-dot--stop  { background: var(--info); }
+.delivery-page .map-dot--self  { background: var(--danger); }
+
+/* Nút chuyển lớp bản đồ — đồng bộ token, không hardcode màu */
+.delivery-page .drv-map-layers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.delivery-page .drv-map-layer-btn {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border);
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  box-shadow: var(--shadow-xs);
+}
+
+.delivery-page .drv-map-layer-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.delivery-page .drv-map-layer-btn.is-active {
+  background: var(--brand-primary);
+  border-color: var(--brand-secondary);
+  color: var(--on-brand-primary);
+}
+
+.delivery-page .drv-map-layer-btn .ico {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Số liệu: chỉ số, không thêm biểu đồ trang trí ─────────── */
+.delivery-page .stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.delivery-page .stat-box {
+  flex: none;
+  min-width: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-highlight-soft);
+  padding: var(--space-4);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.delivery-page .stat-box .lbl {
+  order: -1;
+  font-size: var(--type-caption);
+  font-weight: var(--font-normal);
+  color: var(--text-secondary);
+  line-height: var(--lh-normal);
+}
+
+.delivery-page .stat-box .val,
+.delivery-page .stat-box .stat-unit {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-semibold);
+  line-height: var(--lh-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.delivery-page .stat-box .stat-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.delivery-page .stat-box .stat-unit {
+  font-size: var(--text-sm);
+  font-weight: var(--font-normal);
+  color: var(--text-secondary);
+}
+
+.delivery-page .stat-box--km .val {
+  color: var(--success);
+}
+
+.delivery-page .stat-box .stat-meta {
+  font-size: var(--type-caption);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Hành động chính ───────────────────────────────────────── */
+.delivery-page .btn-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.delivery-page .btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  font-size: var(--type-body);
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.delivery-page .btn .ico {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.delivery-page .btn-gps {
+  background: var(--bg-card);
+  border-color: var(--glass-border);
+  color: var(--text-primary);
+}
+
+.delivery-page .btn-gps:hover {
+  background: var(--bg-hover);
+}
+
+.delivery-page .btn-route {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--on-brand-primary);
+}
+
+.delivery-page .btn-route:hover {
+  background: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
+}
+
+/* ── Danh sách giao hàng ───────────────────────────────────── */
+.delivery-page .section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-1) 0;
+  font-size: var(--type-section);
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+  line-height: var(--lh-tight);
+}
+
+.delivery-page .section-title > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.delivery-page .section-title .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+}
+
+.delivery-page .list-count {
+  font-size: var(--type-caption);
+  font-weight: var(--font-normal);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.delivery-page #list.glass-table {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.delivery-page .card {
+  position: relative;
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border);
+  border-left: 3px solid var(--brand-accent-fill);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-highlight-soft);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  row-gap: var(--space-3);
+  align-items: center;
+}
+
+.delivery-page .card--no-gps {
+  border-left-color: var(--border-strong);
+}
+
+.delivery-page .card .name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--type-body);
+  font-weight: var(--font-semibold);
+  color: var(--text-primary);
+  line-height: var(--lh-normal);
+  min-width: 0;
+}
+
+.delivery-page .card .name .card-order {
+  font-size: var(--type-caption);
+  font-weight: var(--font-medium);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  min-width: 20px;
+}
+
+.delivery-page .card .name .card-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.delivery-page .card .gps-flag {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--success);
+}
+
+.delivery-page .card--no-gps .gps-flag {
+  color: var(--text-disabled);
+}
+
+.delivery-page .card .gps-flag .ico {
+  width: 16px;
+  height: 16px;
+}
+
+.delivery-page .card .info {
+  grid-column: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--type-table);
+  color: var(--text-secondary);
+  line-height: var(--lh-normal);
+}
+
+.delivery-page .card .info .info-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.delivery-page .card .info .ico {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.delivery-page .card .card-money {
+  grid-column: 2;
+  grid-row: 1;
+  font-size: var(--type-body);
+  font-weight: var(--font-semibold);
+  color: var(--brand-accent);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.delivery-page .card .btns {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.delivery-page .card .btn-sm {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  font-size: var(--type-body);
+  font-weight: var(--font-medium);
+  text-decoration: none;
+  text-align: center;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.delivery-page .card .btn-sm:hover {
+  background: var(--bg-active);
+  border-color: var(--border-strong);
+}
+
+.delivery-page .card .btn-sm .ico {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.delivery-page .card .btn-del {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--on-brand-primary);
+}
+
+.delivery-page .card .btn-del:hover {
+  background: var(--brand-primary-hover);
+  border-color: var(--brand-primary-hover);
+}
+
+.delivery-page .card .btn-map--disabled {
+  opacity: var(--opacity-disabled);
+  pointer-events: none;
+}
+
+.delivery-page .empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-7) var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.delivery-page .empty-state .ico {
+  width: 28px;
+  height: 28px;
+  color: var(--text-disabled);
+}
+
+.delivery-page .empty-state strong {
+  font-size: var(--type-body);
+  font-weight: var(--font-medium);
+  color: var(--text-primary);
+}
+
+.delivery-page .empty-state span {
+  font-size: var(--type-table);
+}
+
+/* ── Modal cấu hình ────────────────────────────────────────── */
+.delivery-page #settingsModal {
+  z-index: var(--z-modal);
+  background: var(--modal-overlay-bg);
+  backdrop-filter: blur(4px);
+  padding: var(--space-4);
+}
+
+.delivery-page .settings-card {
+  width: 100%;
+  max-width: 420px;
+  padding: var(--space-5);
+  background: var(--modal-card-bg);
+  border: 1px solid var(--glass-border-strong);
+  border-radius: var(--modal-radius);
+  box-shadow: var(--shadow-lg);
+  color: var(--text-primary);
+}
+
+.delivery-page .settings-card h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-5);
+  font-size: var(--type-section);
+  font-weight: var(--font-semibold);
+}
+
+.delivery-page .settings-card h3 .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+}
+
+.delivery-page .settings-card .field {
+  margin-bottom: var(--space-4);
+}
+
+.delivery-page .settings-card label {
+  display: block;
+  margin-bottom: var(--space-2);
+  font-size: var(--type-caption);
+  font-weight: var(--font-medium);
+  color: var(--text-secondary);
+}
+
+.delivery-page .settings-card input {
+  width: 100%;
+  height: var(--input-height);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-color);
+  font-family: var(--font-family);
+  font-size: var(--type-body);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.delivery-page .settings-card input:focus {
+  outline: none;
+  border-color: var(--input-focus-border);
+  box-shadow: var(--input-focus-shadow);
+}
+
+.delivery-page .settings-card .modal-actions {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+/* ── Desktop: hai cột, bản đồ dính khi cuộn danh sách ─────── */
+@media (min-width: 768px) {
+  .delivery-page .content {
+    max-width: var(--shell-max-lg);
+    padding: var(--space-6);
+    padding-bottom: var(--space-8);
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+    grid-template-areas:
+      "map   summary"
+      "map   actions"
+      "map   list";
+    align-items: start;
+    column-gap: var(--space-6);
+    row-gap: var(--space-4);
+  }
+
+  .delivery-page .map-frame { grid-area: map; position: sticky; top: var(--space-6); }
+  .delivery-page .stats     { grid-area: summary; }
+  .delivery-page .btn-row   { grid-area: actions; }
+  .delivery-page .list-block { grid-area: list; display: flex; flex-direction: column; gap: var(--space-3); }
+  .delivery-page #map       { height: min(66vh, 560px); }
+}
+
+@media (min-width: 1024px) {
+  .delivery-page .content {
+    grid-template-columns: minmax(0, 1.25fr) minmax(360px, 0.75fr);
+    column-gap: var(--space-7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delivery-page * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "customers": [],
+  "settings": {
+    "delivery_cost_per_km": 5000,
+    "delivery_base_cost": 0,
+    "distributor_lat": 11.3296571,
+    "distributor_lng": 106.1495642
+  },
+  "todayCount": 0,
+  "today": "2026-12-24",
+  "distributorName": "BeerPOS"
+}

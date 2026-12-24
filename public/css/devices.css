@@ -1,0 +1,526 @@
+/**
+ * ============================================================
+ * DEVICES — Lớp trình bày riêng (chỉ CSS, không đổi API/logic/token)
+ * ============================================================
+ * Nạp SAU inline <style> trong views/devices.html để thay thế các giá trị
+ * lỗi thời (gradient tím/xanh, uppercase tracking, hex cứng, bo góc lệch).
+ * Mọi màu/khoảng cách/cỡ chữ đều qua var(--…) của tokens.css.
+ * ============================================================
+ */
+
+body.devices-page {
+  background: var(--bg-primary);
+}
+
+/* ── Shell: dùng đúng shell của design system ──────────────── */
+body.body--app.devices-page .page-content.app-main {
+  width: min(100%, var(--shell-max));
+  max-width: var(--shell-max);
+  padding: var(--space-4);
+  padding-top: calc(var(--header-height) + var(--safe-area-top) + var(--space-2));
+  padding-bottom: calc(var(--bottomnav-height) + var(--space-7));
+  overflow-y: visible;
+  overflow-x: clip;
+}
+
+/* ── KPI: 2 cột, số là nhân vật chính ──────────────────────── */
+.devices-page .device-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 var(--space-5);
+}
+
+.devices-page .device-kpi-card {
+  position: relative;
+  padding: var(--space-4);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-highlight-soft);
+  text-align: left;
+  overflow: hidden;
+  transition: none;
+}
+
+.devices-page .device-kpi-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--border-strong);
+}
+
+.devices-page .device-kpi-card.horizontal::before { background: var(--info); }
+.devices-page .device-kpi-card.vertical::before   { background: var(--color-promotion); }
+
+.devices-page .device-kpi-card:active { transform: none; }
+
+.devices-page .device-kpi-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--info-dim);
+  color: var(--info);
+  margin-bottom: var(--space-3);
+}
+
+.devices-page .device-kpi-card.vertical .device-kpi-icon {
+  background: var(--color-promotion-bg);
+  color: var(--color-promotion-text);
+}
+
+.devices-page .device-kpi-icon .ico {
+  width: 20px;
+  height: 20px;
+}
+
+.devices-page .device-kpi-label {
+  font-size: var(--type-caption);
+  font-weight: var(--font-normal);
+  color: var(--text-secondary);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: var(--space-1);
+}
+
+.devices-page .device-kpi-value {
+  font-size: var(--text-2xl);
+  font-weight: var(--font-semibold);
+  line-height: var(--lh-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.devices-page .device-kpi-card.horizontal .device-kpi-value { color: var(--info); }
+.devices-page .device-kpi-card.vertical .device-kpi-value   { color: var(--color-promotion-strong); }
+
+.devices-page .device-kpi-sub {
+  font-size: var(--type-caption);
+  color: var(--text-secondary);
+  margin-top: var(--space-1);
+}
+
+/* ── Tìm kiếm ──────────────────────────────────────────────── */
+.devices-page .device-search-wrap { margin: 0 0 var(--space-5); }
+.devices-page .device-search-input {
+  height: var(--input-height);
+  padding: var(--space-2) var(--space-3) var(--space-2) 44px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-color);
+  font-family: var(--font-family);
+  font-size: var(--type-body);
+}
+.devices-page .device-search-input:focus {
+  border-color: var(--input-focus-border);
+  box-shadow: var(--input-focus-shadow);
+}
+.devices-page .device-search-icon {
+  left: var(--space-3);
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-secondary);
+}
+.devices-page .device-search-icon .ico { width: 18px; height: 18px; }
+
+/* ── Nhóm danh sách ────────────────────────────────────────── */
+.devices-page .device-section-card {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 var(--glass-highlight-soft);
+  margin-bottom: var(--space-4);
+  overflow: hidden;
+}
+.devices-page .device-section-card:active { transform: none; }
+.devices-page .device-section-header {
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  gap: var(--space-3);
+}
+.devices-page .device-section-title {
+  font-size: var(--type-body);
+  font-weight: var(--font-semibold);
+  gap: var(--space-2);
+}
+.devices-page .device-section-title .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+}
+.devices-page .device-section-badge {
+  background: var(--bg-hover);
+  border-radius: var(--radius-xs);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--type-caption);
+  font-weight: var(--font-normal);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.devices-page .device-section-body { padding: var(--space-2); }
+
+/* ── Dòng khách hàng: icon, tên, số căn 1 cột ──────────────── */
+.devices-page .customer-device-item {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 60px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  transition: background-color var(--transition-fast);
+}
+.devices-page .customer-device-item:hover { background: var(--bg-hover); }
+.devices-page .customer-device-item:active { transform: none; }
+.devices-page .customer-device-item:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+.devices-page .customer-device-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.devices-page .customer-device-avatar .ico { width: 20px; height: 20px; }
+.devices-page .customer-device-name {
+  font-size: var(--type-body);
+  font-weight: var(--font-medium);
+  line-height: var(--lh-normal);
+}
+.devices-page .customer-device-phone {
+  font-size: var(--type-caption);
+  color: var(--text-secondary);
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.devices-page .customer-device-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+  background: var(--info-dim);
+  color: var(--info);
+  font-size: var(--type-body);
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.devices-page .customer-device-count.vertical {
+  background: var(--color-promotion-bg);
+  color: var(--color-promotion-strong);
+}
+.devices-page .customer-device-count .ico { width: 16px; height: 16px; }
+
+/* ── Trạng thái trống ──────────────────────────────────────── */
+.devices-page .device-empty {
+  padding: var(--space-6) var(--space-4);
+}
+.devices-page .device-empty-icon {
+  font-size: 0;
+  margin-bottom: var(--space-2);
+  color: var(--text-disabled);
+}
+.devices-page .device-empty-icon .ico { width: 28px; height: 28px; }
+.devices-page .device-empty-text { font-size: var(--type-table); }
+
+/* ── Nút nổi: còn 44px vùng chạm, nhưng hiển thị gọn ───────── */
+.devices-page .device-fab {
+  bottom: calc(var(--bottomnav-height) + var(--space-4));
+  right: var(--space-4);
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius-lg);
+  background: var(--brand-primary);
+  border: 1px solid var(--brand-primary-hover);
+  color: var(--on-brand-primary);
+  font-size: var(--text-lg);
+  font-weight: var(--font-normal);
+  box-shadow: var(--shadow-md);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.devices-page .device-fab:hover { background: var(--brand-primary-hover); }
+.devices-page .device-fab:active { transform: none; }
+.devices-page .device-fab-edit {
+  bottom: calc(var(--bottomnav-height) + var(--space-4));
+  right: calc(var(--space-4) + var(--touch-min) + var(--space-2));
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius-lg);
+  background: var(--bg-card);
+  border: 1px solid var(--glass-border);
+  color: var(--text-secondary);
+  box-shadow: var(--shadow-sm);
+}
+.devices-page .device-fab-edit .ico { width: 18px; height: 18px; }
+.devices-page .device-fab-edit:hover { color: var(--text-primary); background: var(--bg-hover); }
+.devices-page .device-fab-edit:active { transform: none; }
+.devices-page .device-fab:focus-visible,
+.devices-page .device-fab-edit:focus-visible,
+.devices-page .modal-sheet-v2-close:focus-visible,
+.devices-page .device-stepper-btn:focus-visible,
+.devices-page .device-modal-btn:focus-visible,
+.devices-page .device-input:focus-visible,
+.devices-page .device-type-card:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ── Modal: nền đặc, tiêu đề 400–600, nút dùng token ──────── */
+.devices-page .modal-overlay-v2 {
+  z-index: var(--z-modal);
+  background: var(--modal-overlay-bg);
+  backdrop-filter: none;
+}
+.devices-page .modal-sheet-v2 {
+  background: var(--modal-card-bg);
+  border: 1px solid var(--glass-border-strong);
+  border-bottom: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: var(--shadow-lg);
+  max-width: var(--shell-max);
+}
+.devices-page .modal-sheet-v2-header {
+  padding: var(--space-4) var(--space-5);
+}
+.devices-page .modal-sheet-v2-title {
+  font-size: var(--type-section);
+  font-weight: var(--font-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.devices-page .modal-sheet-v2-title .ico { width: 20px; height: 20px; color: var(--text-secondary); }
+.devices-page .modal-sheet-v2-close {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: var(--text-lg);
+}
+.devices-page .modal-sheet-v2-body { padding: var(--space-5); }
+.devices-page .modal-sheet-v2-footer {
+  padding: var(--space-4) var(--space-5);
+  padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  gap: var(--space-3);
+}
+.devices-page .device-form-section-title,
+.devices-page .device-edit-cell-label,
+.devices-page .detail-section-title {
+  font-size: var(--type-caption);
+  font-weight: var(--font-medium);
+  color: var(--text-secondary);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.devices-page .device-form-section-title .ico,
+.devices-page .device-edit-cell-label .ico,
+.devices-page .detail-section-title .ico { width: 16px; height: 16px; }
+.devices-page .device-field-label {
+  font-size: var(--type-table);
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+}
+.devices-page .device-type-grid { gap: var(--space-3); }
+.devices-page .device-type-card {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  padding: var(--space-4);
+}
+.devices-page .device-type-card.selected {
+  border-color: var(--brand-primary);
+  background: var(--bg-active);
+}
+.devices-page .device-type-card:active { transform: none; }
+.devices-page .device-type-icon {
+  font-size: 0;
+  margin-bottom: var(--space-2);
+  color: var(--text-secondary);
+}
+.devices-page .device-type-card.selected .device-type-icon { color: var(--brand-primary); }
+.devices-page .device-type-icon .ico { width: 28px; height: 28px; }
+.devices-page .device-type-name { font-size: var(--type-body); font-weight: var(--font-medium); }
+
+.devices-page .device-stepper {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+}
+.devices-page .device-stepper:focus-within {
+  border-color: var(--input-focus-border);
+  box-shadow: var(--input-focus-shadow);
+}
+.devices-page .device-stepper-btn {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  border-radius: var(--radius-sm);
+}
+.devices-page .device-stepper-btn.minus { border-right: 1px solid var(--border); border-radius: 0; }
+.devices-page .device-stepper-btn.plus  { border-left: 1px solid var(--border); border-radius: 0; }
+.devices-page .device-stepper-btn:active { transform: none; background: var(--bg-hover); }
+.devices-page .device-stepper-input {
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.devices-page .device-input {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--input-border);
+  background: var(--input-bg);
+  color: var(--input-color);
+  font-size: var(--type-body);
+  min-height: var(--input-height);
+}
+.devices-page .device-input:focus {
+  border-color: var(--input-focus-border);
+  box-shadow: var(--input-focus-shadow);
+}
+.devices-page .device-modal-btn {
+  height: var(--input-height-lg);
+  border-radius: var(--radius-md);
+  font-size: var(--type-body);
+  font-weight: var(--font-medium);
+}
+.devices-page .device-modal-btn:active { transform: none; }
+.devices-page .device-modal-btn.cancel {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+}
+.devices-page .device-modal-btn.primary,
+.devices-page .device-modal-btn.success {
+  background: var(--brand-primary);
+  color: var(--on-brand-primary);
+  box-shadow: none;
+  text-decoration: none;
+}
+.devices-page .device-modal-btn.primary:hover,
+.devices-page .device-modal-btn.success:hover { background: var(--brand-primary-hover); }
+
+/* ── Ô chỉnh tồn kho / chi tiết khách ──────────────────────── */
+.devices-page .device-edit-grid { gap: var(--space-3); }
+.devices-page .device-edit-cell {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  padding: var(--space-3);
+}
+.devices-page .device-edit-cell-icon {
+  font-size: 0;
+  margin-bottom: var(--space-2);
+  color: var(--text-secondary);
+}
+.devices-page .device-edit-cell-icon .ico { width: 24px; height: 24px; }
+.devices-page .detail-header {
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.devices-page .detail-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  margin-bottom: var(--space-3);
+}
+.devices-page .detail-avatar .ico { width: 28px; height: 28px; }
+.devices-page .detail-name { font-size: var(--text-xl); font-weight: var(--font-semibold); }
+.devices-page .detail-phone { font-size: var(--type-table); }
+.devices-page .detail-section {
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  padding: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+.devices-page .detail-device-icon { font-size: 0; }
+.devices-page .detail-device-icon .ico { width: 20px; height: 20px; color: var(--text-secondary); }
+.devices-page .detail-device-count {
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.devices-page .detail-device-count.horizontal { color: var(--info); }
+.devices-page .detail-device-count.vertical   { color: var(--color-promotion-strong); }
+
+.devices-page .device-spinner { border-top-color: var(--brand-primary); }
+.devices-page .device-toast.error { background: var(--danger); color: var(--text-on-accent); }
+.devices-page .device-toast.success { background: var(--success); color: var(--text-on-accent); }
+
+/* ── Desktop: shell rộng hơn, 2 cột KPI + danh sách ───────── */
+@media (min-width: 768px) {
+  body.body--app.devices-page .page-content.app-main {
+    width: min(100%, var(--shell-max-md));
+    max-width: var(--shell-max-md);
+    padding: var(--space-6);
+    padding-top: calc(var(--header-height) + var(--safe-area-top) + var(--space-4));
+    padding-bottom: var(--space-8);
+  }
+  .devices-page .device-fab,
+  .devices-page .device-fab-edit {
+    bottom: var(--space-6);
+  }
+  .devices-page .modal-sheet-v2 {
+    border-radius: var(--modal-radius);
+    border-bottom: 1px solid var(--glass-border-strong);
+    margin-bottom: var(--space-6);
+    max-width: 480px;
+  }
+}
+
+@media (min-width: 1024px) {
+  body.body--app.devices-page .page-content.app-main {
+    width: min(100%, var(--shell-max-lg));
+    max-width: var(--shell-max-lg);
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    column-gap: var(--space-6);
+    align-items: start;
+  }
+  .devices-page .devices-overview {
+    grid-column: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-6));
+  }
+  .devices-page .device-kpi-grid { grid-template-columns: 1fr; margin: 0; }
+  .devices-page .device-kpi-card { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-3); }
+  .devices-page .device-kpi-icon { grid-row: 1 / span 2; margin: 0; }
+  .devices-page .device-kpi-value { grid-column: 3; grid-row: 1 / span 2; text-align: right; }
+  .devices-page .device-kpi-sub { display: none; }
+  .devices-page .devices-lists { grid-column: 2; }
+  .devices-page .device-fab,
+  .devices-page .device-fab-edit { bottom: var(--space-6); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .devices-page * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

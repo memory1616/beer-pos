@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
   <link rel="stylesheet" href="/css/glass-system.css">
   <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
+  <link rel="stylesheet" href="/css/devices.css">
   <script src="/js/auth.js"></script>
   <script src="/js/dark-mode.js"></script>
   <script src="/js/icon-map.js?v=20261130a"></script>
@@ -848,29 +849,32 @@
             </div>
 
             <div id="contentState" class="hidden">
-              <!-- KPI Cards -->
-              <div class="device-kpi-grid">
-                <div class="device-kpi-card horizontal glass-surface glass-surface--soft">
-                  <div class="device-kpi-icon"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></div>
-                  <div class="device-kpi-label">Tủ nằm</div>
-                  <div class="device-kpi-value" id="kpiHorizontal">0</div>
-                  <div class="device-kpi-sub">trong kho</div>
+              <div class="devices-overview">
+                <!-- KPI Cards -->
+                <div class="device-kpi-grid">
+                  <div class="device-kpi-card horizontal glass-surface glass-surface--soft">
+                    <div class="device-kpi-icon"><svg class="ico" aria-hidden="true"><use href="#i-ice"></use></svg></div>
+                    <div class="device-kpi-label">Tủ nằm</div>
+                    <div class="device-kpi-value" id="kpiHorizontal">0</div>
+                    <div class="device-kpi-sub">trong kho</div>
+                  </div>
+                  <div class="device-kpi-card vertical">
+                    <div class="device-kpi-icon"><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg></div>
+                    <div class="device-kpi-label">Tủ đứng</div>
+                    <div class="device-kpi-value" id="kpiVertical">0</div>
+                    <div class="device-kpi-sub">trong kho</div>
+                  </div>
                 </div>
-                <div class="device-kpi-card vertical">
-                  <div class="device-kpi-icon"><svg class="ico" aria-hidden="true"><use href="#i-cold"></use></svg></div>
-                  <div class="device-kpi-label">Tủ đứng</div>
-                  <div class="device-kpi-value" id="kpiVertical">0</div>
-                  <div class="device-kpi-sub">trong kho</div>
+
+                <!-- Search -->
+                <div class="device-search-wrap">
+                  <span class="device-search-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>
+                  <input type="search" id="searchInput" class="device-search-input" placeholder="Tìm khách hàng" aria-label="Tìm khách hàng" oninput="filterDevices()">
                 </div>
               </div>
 
-              <!-- Search -->
-              <div class="device-search-wrap">
-                <span class="device-search-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>
-                <input type="text" id="searchInput" class="device-search-input" placeholder="Tìm kiếm khách hàng..." oninput="filterDevices()">
-              </div>
-
-              <!-- Horizontal Section -->
+              <div class="devices-lists">
+                <!-- Horizontal Section -->
               <div class="device-section-card glass-surface glass-surface--solid" id="horizontalSection">
                 <div class="device-section-header">
                   <div class="device-section-title">
@@ -894,6 +898,7 @@
                 <div class="device-section-body">
                   <div id="verticalList"></div>
                 </div>
+              </div>
               </div>
             </div>
           </div>
