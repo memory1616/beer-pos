@@ -116,6 +116,7 @@
         <li><a href="#quy-trinh">Quy trình</a></li>
         <li><a href="#khu-vuc">Khu vực</a></li>
         <li><a href="#hinh-anh">Hình ảnh</a></li>
+        <li><a href="#faq">Hỏi đáp</a></li>
         <li><a href="#lien-he">Liên hệ</a></li>
       </ul>
       <a class="nav-call" href="tel:0974012652" aria-label="Gọi hotline 0974 012 652">📞</a>
@@ -129,30 +130,31 @@
   </nav>
 
   <!-- ══════════ SECTION 1 — HERO BANNER ══════════ -->
-  <header class="hero">
+  <!-- Lucian UX/UI Prompt #226 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#226 (Grid-beam hero background — port nền hero) -->
+  <!-- Lucian UX/UI Prompt #419 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#419 (SaaS hero — word reveal + entrance so le) -->
+  <header class="hero ux u226-hero" id="u226Hero">
+    <div class="u226-gl" aria-hidden="true"></div>
+    <canvas class="u226-cv" id="u226Canvas" aria-hidden="true"></canvas>
     <div class="container hero-grid">
-      <div>
-        <div class="hero-kicker"><strong>🍺 TÂY NINH BIA TƯƠI</strong> · Nhà phân phối bia tươi tại Tây Ninh</div>
-        <h1>
-          BIA TƯƠI TẠI TÂY NINH
-          <span class="accent">GIAO NHANH TẬN QUÁN</span>
-        </h1>
-        <p class="hero-sub">
+      <div class="u419">
+        <div class="hero-kicker rv" style="--d:.05s"><strong>🍺 TÂY NINH BIA TƯƠI</strong> · Nhà phân phối bia tươi tại Tây Ninh</div>
+        <h1 class="u419-h1" data-l1="BIA TƯƠI TẠI TÂY NINH" data-l2="GIAO NHANH TẬN QUÁN" aria-label="BIA TƯƠI TẠI TÂY NINH GIAO NHANH TẬN QUÁN">BIA TƯƠI TẠI TÂY NINH <span class="accent">GIAO NHANH TẬN QUÁN</span></h1>
+        <p class="hero-sub rv" style="--d:.55s">
           Xem sản phẩm trước, chốt báo giá sau. Kho hàng ngay tại Tây Ninh.
           Nhập từ <strong>100 lít</strong> cho quán nhỏ lẫn quán lớn.
         </p>
 
-        <div class="hero-pillars">
+        <div class="hero-pillars rv" style="--d:.62s">
           <div class="hero-pillar"><span class="ic">📦</span><b>Giao hàng từ 100L</b></div>
           <div class="hero-pillar"><span class="ic">🏆</span><b>Thưởng sản lượng hàng tháng</b></div>
           <div class="hero-pillar"><span class="ic">💡</span><b>Hỗ trợ hộp đèn hàng năm</b></div>
         </div>
 
-        <div class="hero-ctas">
+        <div class="hero-ctas rv" style="--d:.7s">
           <a class="btn btn-zalo" href="https://zalo.me/0974012652" target="_blank" rel="noopener">💬 Nhận báo giá qua Zalo</a>
           <a class="btn btn-gold" href="tel:0974012652">📞 Gọi ngay 0974 012 652</a>
         </div>
-        <p class="hero-note">
+        <p class="hero-note rv" style="--d:.78s">
           <strong>Tây Ninh Bia Tươi</strong> — Kho tại Tây Ninh · Giao tận quán · Hotline 0974 012 652
         </p>
       </div>
@@ -710,6 +712,37 @@
     </div>
   </section>
 
+  <!-- ══════════ FAQ — Lucian #044 ══════════ -->
+  <!-- Lucian UX/UI Prompt #044 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#044 -->
+  <section class="section section-alt" id="faq">
+    <div class="container">
+      <div class="section-head reveal">
+        <span class="eyebrow">Hỏi đáp nhanh</span>
+        <h2 class="section-title">CÂU HỎI QUÁN THƯỜNG HỎI</h2>
+        <p class="section-sub">Chưa rõ phần nào, nhắn Zalo 0974 012 652 — bên mình báo giá theo đúng sản phẩm, số lượng và khu vực của quán.</p>
+      </div>
+
+      <div class="ux u044 reveal" id="u044Faq">
+        <div class="u044-it open">
+          <button class="u044-q" type="button" aria-expanded="true"><span class="u044-n">01</span><span class="u044-t">Nhập tối thiểu bao nhiêu lít?</span><span class="u044-pm" aria-hidden="true"></span></button>
+          <div class="u044-body" role="region"><div><div class="u044-a"><p>Giao hàng từ <strong>100 lít</strong> — quán nhỏ lẫn quán lớn đều nhập được, không cần nhập số lượng lớn.</p><a href="https://zalo.me/0974012652" target="_blank" rel="noopener">Nhận báo giá qua Zalo <i aria-hidden="true">→</i></a></div></div></div>
+        </div>
+        <div class="u044-it">
+          <button class="u044-q" type="button" aria-expanded="false"><span class="u044-n">02</span><span class="u044-t">Báo giá lấy ở đâu, có công khai không?</span><span class="u044-pm" aria-hidden="true"></span></button>
+          <div class="u044-body" role="region"><div><div class="u044-a"><p>Xem sản phẩm trước, chốt báo giá sau. Báo giá tính theo sản phẩm, số lượng và khu vực giao hàng — nhắn Zalo để nhận đúng mức của quán mình.</p><a href="tel:0974012652">Gọi 0974 012 652 <i aria-hidden="true">→</i></a></div></div></div>
+        </div>
+        <div class="u044-it">
+          <button class="u044-q" type="button" aria-expanded="false"><span class="u044-n">03</span><span class="u044-t">Thưởng sản lượng và hộp đèn tính thế nào?</span><span class="u044-pm" aria-hidden="true"></span></button>
+          <div class="u044-body" role="region"><div><div class="u044-a"><p>Thưởng sản lượng ghi nhận theo tháng, quyền lợi áp dụng theo chính sách từng tháng. Hộp đèn được kiểm tra và thay mới khi phai màu theo chính sách hàng năm, áp dụng theo điều kiện hợp tác của từng đại lý.</p><a href="#khuyen-mai">Xem chương trình thưởng <i aria-hidden="true">→</i></a></div></div></div>
+        </div>
+        <div class="u044-it">
+          <button class="u044-q" type="button" aria-expanded="false"><span class="u044-n">04</span><span class="u044-t">Quán ngoài Tây Ninh có giao được không?</span><span class="u044-pm" aria-hidden="true"></span></button>
+          <div class="u044-body" role="region"><div><div class="u044-a"><p>Kho đặt tại Tây Ninh nên đại lý trong tỉnh được ưu tiên. Bình Dương và TP. Hồ Chí Minh đang được phục vụ; khu vực khác cứ nhắn Zalo để kiểm tra khả năng giao tại địa bàn của quán.</p><a href="#khu-vuc">Xem khu vực phục vụ <i aria-hidden="true">→</i></a></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="hinh-anh">
     <div class="container">
       <div class="section-head reveal">
@@ -762,7 +795,9 @@
   </section>
 
   <!-- ══════════ SECTION 10 — CTA CUỐI TRANG ══════════ -->
+  <!-- Lucian UX/UI Prompt #425 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#425 -->
   <section class="final-cta" id="lien-he">
+    <i class="b b1" aria-hidden="true"></i><i class="b b2" aria-hidden="true"></i><span class="u425-gl" aria-hidden="true"></span>
     <div class="container">
       <h2>ĐANG KINH DOANH QUÁN NHẬU TẠI TÂY NINH?</h2>
       <p>
@@ -812,8 +847,9 @@
   </footer>
 
   <!-- STICKY CTA -->
-  <div class="sticky-cta">
-    <button type="button" class="to-top-btn" id="toTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Lên đầu trang">↑</button>
+  <!-- Lucian UX/UI Prompt #450 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#450 -->
+  <div class="sticky-cta ux">
+    <button type="button" class="to-top-btn" id="toTopBtn" aria-label="Lên đầu trang"><svg class="rg" viewBox="0 0 44 44" aria-hidden="true"><circle class="tr" cx="22" cy="22" r="19.5"/><circle class="pr" cx="22" cy="22" r="19.5"/></svg><svg class="ar" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 14.5V4M4.5 8 9 3.5 13.5 8"/></svg></button>
     <a class="sticky-btn call" href="tel:0974012652">📞 GỌI NGAY</a>
     <a class="sticky-btn zalo" href="https://zalo.me/0974012652" target="_blank" rel="noopener">💬 ZALO</a>
   </div>
@@ -863,21 +899,30 @@
       else if (mq.addListener) mq.addListener(onChange);
     })();
 
-    // ── Nút "lên đầu trang": chỉ hiện sau khi scroll 400px ──
+    // ── Nút "lên đầu trang" — Lucian #450: vòng tiến độ đọc + mũi tên bay ──
     (function () {
       var btn = document.getElementById('toTopBtn');
       if (!btn) return;
+      var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var ticking = false;
       function onScroll() {
         if (ticking) return;
         ticking = true;
         window.requestAnimationFrame(function () {
+          var max = document.documentElement.scrollHeight - window.innerHeight;
+          var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+          btn.style.setProperty('--p', p.toFixed(3));
           btn.classList.toggle('is-visible', window.scrollY > 400);
           ticking = false;
         });
       }
       window.addEventListener('scroll', onScroll, { passive: true });
       onScroll();
+      btn.addEventListener('click', function () {
+        btn.classList.remove('is-fly'); void btn.offsetWidth; btn.classList.add('is-fly');
+        window.scrollTo({ top: 0, behavior: rm ? 'auto' : 'smooth' });
+        setTimeout(function () { btn.classList.remove('is-fly'); }, rm ? 0 : 750);
+      });
     })();
 
     // ── Counter animation cho "100L" ──
@@ -1331,6 +1376,136 @@
 
     // KHÔNG tự mở chatbot sau 5s — chỉ mở khi khách chủ động bấm nút.
     window.beerChatAutoOpened = false;
+  })();
+  </script>
+
+  <!-- ══════════ LUCIAN #419 — word reveal hero ══════════ -->
+  <script>
+  (function () {
+    var h1 = document.querySelector('.u419-h1');
+    if (!h1) return;
+    var lines = [h1.getAttribute('data-l1'), h1.getAttribute('data-l2')], k = 0;
+    h1.setAttribute('aria-label', lines.join(' '));
+    h1.textContent = '';
+    lines.forEach(function (line, li) {
+      var ln = document.createElement('span');
+      ln.className = 'ln' + (li === 1 ? ' accent' : '');
+      ln.style.display = 'block';
+      ln.setAttribute('aria-hidden', 'true');
+      var words = line.split(' ');
+      words.forEach(function (w, wi) {
+        var o = document.createElement('span');
+        o.className = 'u419-w' + (li === 1 ? ' gr' : '');
+        var s = document.createElement('span');
+        s.textContent = w; s.style.setProperty('--i', k++);
+        o.appendChild(s); ln.appendChild(o);
+        if (wi < words.length - 1) ln.appendChild(document.createTextNode(' '));
+      });
+      h1.appendChild(ln);
+    });
+  })();
+  </script>
+
+  <!-- ══════════ LUCIAN #226 — grid beam hero (tia vàng, spotlight theo chuột) ══════════ -->
+  <script>
+  (function () {
+    var root = document.getElementById('u226Hero');
+    var cv = document.getElementById('u226Canvas');
+    if (!root || !cv) return;
+    var cx = cv.getContext('2d');
+    if (!cx) return;
+    var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var C = 34, dpr = Math.min(2, window.devicePixelRatio || 1), B = [], acc = 0, W = 0, H = 0;
+    var COL = ['255,204,0', '245,184,0', '255,233,168'];
+    function resize() {
+      var r = root.getBoundingClientRect();
+      W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
+      cv.width = W * dpr; cv.height = H * dpr;
+      cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+    function spawn() {
+      var v = Math.random() < 0.5;
+      var lim = (v ? W : H) / C - 1;
+      if (lim < 2) return;
+      var line = (1 + Math.floor(Math.random() * Math.max(1, lim))) * C - 1, dir = Math.random() < 0.5 ? 1 : -1;
+      B.push({ v: v, l: line, p: dir > 0 ? -60 : (v ? H : W) + 60, d: dir, sp: 110 + Math.random() * 90, len: 50 + Math.random() * 40, c: COL[Math.floor(Math.random() * 3)] });
+    }
+    function draw() {
+      cx.clearRect(0, 0, W, H);
+      B.forEach(function (b) {
+        var x0 = b.v ? b.l : b.p - b.d * b.len, y0 = b.v ? b.p - b.d * b.len : b.l, x1 = b.v ? b.l : b.p, y1 = b.v ? b.p : b.l;
+        var g = cx.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(' + b.c + ',0)'); g.addColorStop(1, 'rgba(' + b.c + ',.95)');
+        cx.strokeStyle = g; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(x0 + 0.5, y0 + 0.5); cx.lineTo(x1 + 0.5, y1 + 0.5); cx.stroke();
+        cx.fillStyle = 'rgba(' + b.c + ',1)'; cx.shadowColor = 'rgba(' + b.c + ',1)'; cx.shadowBlur = 8; cx.beginPath(); cx.arc(x1 + 0.5, y1 + 0.5, 1.8, 0, 6.2832); cx.fill(); cx.shadowBlur = 0;
+      });
+    }
+    var raf = 0, last = 0, vis = true;
+    function frame(now) {
+      raf = 0;
+      if (!root.isConnected || !vis) return;
+      var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+      acc += dt; if (acc > 0.42 && B.length < 9) { acc = 0; spawn(); }
+      B.forEach(function (b) { b.p += b.d * b.sp * dt; });
+      B = B.filter(function (b) { var liv = (b.v ? H : W) + 70; return b.d > 0 ? b.p < liv : b.p > -70; });
+      draw();
+      raf = requestAnimationFrame(frame);
+    }
+    function run() { if (!raf && vis && !rm) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { vis = es[0].isIntersecting; if (vis) run(); else if (raf) { cancelAnimationFrame(raf); raf = 0; } }).observe(root);
+    root.addEventListener('pointermove', function (e) { var r = root.getBoundingClientRect(); root.style.setProperty('--mx', ((e.clientX - r.left)).toFixed(0) + 'px'); root.style.setProperty('--my', ((e.clientY - r.top)).toFixed(0) + 'px'); });
+    root.addEventListener('pointerleave', function () { root.style.setProperty('--mx', '-300px'); root.style.setProperty('--my', '-300px'); });
+    window.addEventListener('resize', resize, { passive: true });
+    resize();
+    for (var i = 0; i < 4; i++) { spawn(); if (B[i]) B[i].p = (B[i].v ? H : W) * (0.2 + i * 0.18); }
+    draw(); run();
+  })();
+  </script>
+
+  <!-- ══════════ LUCIAN #044 — FAQ accordion ══════════ -->
+  <script>
+  (function () {
+    var root = document.getElementById('u044Faq');
+    if (!root) return;
+    var items = Array.prototype.slice.call(root.querySelectorAll('.u044-it'));
+    var qs = items.map(function (it) { return it.querySelector('.u044-q'); });
+    items.forEach(function (it, i) {
+      var q = qs[i], body = it.querySelector('.u044-body');
+      q.id = 'u044-q' + i; body.id = 'u044-a' + i;
+      q.setAttribute('aria-controls', body.id); body.setAttribute('aria-labelledby', q.id);
+    });
+    function set(it, open) {
+      it.classList.toggle('open', open);
+      it.querySelector('.u044-q').setAttribute('aria-expanded', String(open));
+      var a = it.querySelector('.u044-a a'); if (a) a.tabIndex = open ? 0 : -1;
+    }
+    items.forEach(function (it, i) {
+      set(it, it.classList.contains('open'));
+      qs[i].addEventListener('click', function () {
+        var willOpen = !it.classList.contains('open');
+        items.forEach(function (o) { if (o !== it) set(o, false); });
+        set(it, willOpen);
+      });
+      qs[i].addEventListener('keydown', function (e) {
+        var n = e.key === 'ArrowDown' ? i + 1 : e.key === 'ArrowUp' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? qs.length - 1 : -2;
+        if (n === -2) return;
+        e.preventDefault();
+        qs[(n + qs.length) % qs.length].focus();
+      });
+    });
+  })();
+  </script>
+
+  <!-- ══════════ LUCIAN #425 — CTA glow theo chuột ══════════ -->
+  <script>
+  (function () {
+    var cd = document.getElementById('lien-he');
+    if (!cd) return;
+    cd.addEventListener('pointermove', function (e) {
+      var r = cd.getBoundingClientRect();
+      cd.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+      cd.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+    });
   })();
   </script>
 
