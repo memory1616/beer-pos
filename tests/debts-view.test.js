@@ -669,9 +669,39 @@ describe('views/debts.html — hàng đợi thông báo Zalo', () => {
       html.indexOf('function loadNotifyJobs('),
       html.indexOf('function loadSepay(')
     );
-    expect(fn).toMatch(/\/notify\/jobs/);
+    expect(fn).toMatch(/notifyJobsUrl\(\)/);
     expect(fn).toMatch(/\/notify\/summary/);
-    expect(fn).toMatch(/state\.notifyJobFilter/);
+    // Helper dựng URL jobs (trước renderJobQueue) chứa endpoint + bộ lọc + phân trang
+    const helper = html.slice(
+      html.indexOf('function notifyJobsUrl('),
+      html.indexOf('function renderJobQueue(')
+    );
+    expect(helper).toMatch(/\/notify\/jobs\?limit=/);
+    expect(helper).toMatch(/&offset=/);
+    expect(helper).toMatch(/state\.notifyJobFilter/);
+    expect(helper).toMatch(/JOB_PAGE_SIZE/);
+  });
+
+  test('hàng đợi thông báo phân trang: 25 dòng/trang, nút Trước/Sau, đổi lọc về trang 1', () => {
+    expect(html).toMatch(/JOB_PAGE_SIZE = 25/);
+    expect(html).toMatch(/notifyJobPage: 1/);
+    const fn = html.slice(
+      html.indexOf('function renderJobQueue('),
+      html.indexOf('function setNotifyJobFilter(')
+    );
+    expect(fn).toContain('Trang trước');
+    expect(fn).toContain('Trang sau');
+    expect(fn).toMatch(/setNotifyJobPage\(/);
+    expect(fn).toMatch(/data\.total/);
+    expect(html).toMatch(/function\s+setNotifyJobPage\s*\(/);
+    expect(html).toMatch(/window\.setNotifyJobPage\s*=\s*setNotifyJobPage/);
+    const setFilter = html.slice(
+      html.indexOf('function setNotifyJobFilter('),
+      html.indexOf('function setNotifyJobPage(')
+    );
+    expect(setFilter).toMatch(/notifyJobPage = 1/);
+    // Không còn tải 100 job một lần
+    expect(html).not.toMatch(/\/notify\/jobs\?limit=100/);
   });
 
   test('loadNotify vẫn load được lịch sử cũ (tương thích ngược)', () => {

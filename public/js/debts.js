@@ -40,6 +40,8 @@
     notifyFallbackStatus: null,
     // Bộ lọc trạng thái job: '' = tất cả
     notifyJobFilter: '',
+    // Phân trang hàng đợi thông báo: chỉ tải/hiện 1 trang mỗi lần
+    notifyJobPage: 1,
     // Dấu của lệnh nhập nhanh: '+' (thu tiền) hoặc '−' (ghi nợ).
     // Chọn bằng NÚT vì bàn phím điện thoại không có phím "+".
     quickSign: '+',
@@ -1398,6 +1400,18 @@
   }
 
 
+  // Số thông báo hiển thị mỗi trang ở Hàng đợi (tránh đổ hàng trăm dòng một lần)
+  var JOB_PAGE_SIZE = 25;
+
+  // Query phân trang cho API /notify/jobs (limit + offset), kèm bộ lọc trạng thái
+  function notifyJobsUrl() {
+    var page = Math.max(1, parseInt(state.notifyJobPage, 10) || 1);
+    var offset = (page - 1) * JOB_PAGE_SIZE;
+    var q = '/notify/jobs?limit=' + JOB_PAGE_SIZE + '&offset=' + offset;
+    if (state.notifyJobFilter) q += '&status=' + encodeURIComponent(state.notifyJobFilter);
+    return q;
+  }
+
   function renderJobQueue() {
     var data = state.notifyJobs;
     var sum = state.notifyJobSummary || {};
@@ -1466,6 +1480,21 @@
         '</tbody></table></div>'
       : '<div class="dbt-empty" style="margin-top:12px"><svg class="ico" aria-hidden="true"><use href="#i-inbox"></use></svg> Chưa có job thông báo nào</div>';
 
+    // ── Phân trang: chỉ 1 trang JOB_PAGE_SIZE dòng mỗi lần ──
+    var totalJobs = data && typeof data.total === 'number' ? data.total : items.length;
+    var pageSize = (data && data.limit) || JOB_PAGE_SIZE;
+    var totalPages = Math.max(1, Math.ceil(totalJobs / pageSize));
+    var curPage = Math.min(Math.max(1, parseInt(state.notifyJobPage, 10) || 1), totalPages);
+    var fromRow = totalJobs ? (curPage - 1) * pageSize + 1 : 0;
+    var toRow = Math.min(totalJobs, curPage * pageSize);
+    var pagerHtml = totalJobs
+      ? '<div class="dbt-btn-row" style="margin-top:12px;flex-wrap:wrap;gap:8px;align-items:center">' +
+          '<span class="dbt-muted" style="font-size:12px">Hiển thị ' + fromRow + '–' + toRow + ' / ' + totalJobs + ' thông báo · Trang ' + curPage + '/' + totalPages + '</span>' +
+          '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary"' + (curPage <= 1 ? ' disabled' : '') + ' onclick="setNotifyJobPage(' + (curPage - 1) + ')">← Trang trước</button>' +
+          '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary"' + (curPage >= totalPages ? ' disabled' : '') + ' onclick="setNotifyJobPage(' + (curPage + 1) + ')">Trang sau →</button>' +
+        '</div>'
+      : '';
+
     return '<details class="dbt-collapse" style="margin-top:12px" open>' +
       '<summary><svg class="ico" aria-hidden="true"><use href="#i-receipt"></use></svg> Hàng đợi thông báo' +
         '<span class="dbt-collapse__count">' + (sum.total || 0) + '</span>' +
@@ -1478,6 +1507,7 @@
         kpi +
         '<div class="dbt-chips" style="margin-top:12px">' + chips + '</div>' +
         rowsHtml +
+        pagerHtml +
       '</div>' +
     '</details>';
   }
@@ -1488,6 +1518,16 @@
    */
   function setNotifyJobFilter(status) {
     state.notifyJobFilter = status || '';
+    state.notifyJobPage = 1;
+    loadNotifyJobs();
+  }
+
+  /**
+   * Chuyển trang Hàng đợi thông báo (trang đầu = 1).
+   */
+  function setNotifyJobPage(page) {
+    var p = parseInt(page, 10) || 1;
+    state.notifyJobPage = Math.max(1, p);
     loadNotifyJobs();
   }
 
@@ -2907,7 +2947,8 @@
       // Giao dịch đã gạch nợ nhưng chưa gửi tin (chỉ liệt kê, không gửi)
       api(API + '/notify/missing?lookbackDays=30'),
       // Hàng đợi thông báo bền vững + thống kê + trạng thái provider
-      api(API + '/notify/jobs?limit=100' + (state.notifyJobFilter ? '&status=' + encodeURIComponent(state.notifyJobFilter) : '')),
+      // (chỉ tải 1 trang JOB_PAGE_SIZE dòng — phân trang ở server)
+      api(API + notifyJobsUrl()),
       api(API + '/notify/summary'),
       api(API + '/notify/provider-status'),
       api(API + '/notify/keg-lost-template').catch(function (e) {
@@ -2937,8 +2978,7 @@
    * Tải lại riêng hàng đợi thông báo (dùng sau khi gửi lại / bộ lọc đổi).
    */
   function loadNotifyJobs() {
-    var q = '/notify/jobs?limit=100' +
-      (state.notifyJobFilter ? '&status=' + encodeURIComponent(state.notifyJobFilter) : '');
+    var q = notifyJobsUrl();
     return Promise.all([
       api(API + q),
       api(API + '/notify/summary'),
@@ -3376,6 +3416,7 @@
   window.switchNotifyProvider = switchNotifyProvider;
   // Hàng đợi thông báo (notification jobs) + trạng thái provider
   window.setNotifyJobFilter = setNotifyJobFilter;
+  window.setNotifyJobPage = setNotifyJobPage;
   window.retryNotifyJob = retryNotifyJob;
   window.checkProviderConnection = checkProviderConnection;
   // Gạch nợ thông minh (Sepay)
