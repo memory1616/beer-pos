@@ -383,13 +383,13 @@ describe('views/debts.html — bảng vừa màn hình điện thoại', () => {
 
   test('các bảng nhiều cột ĐỀU dùng --wide (giữ được cuộn ngang)', () => {
     const tables = html.match(/<table class="dbt-table[^"]*"/g) || [];
-    // 16 bảng: top debtors (hẹp) + 12 bảng rộng (giao dịch Sepay + lịch sử thông báo
+    // 15 bảng: top debtors (hẹp) + 11 bảng rộng (giao dịch Sepay + lịch sử thông báo
     //         + bảng "Tin chưa gửi" + bảng hàng đợi thông báo) + 2 bảng hẹp mới
     //         của tab Nhóm Zalo ("chưa liên kết" & "tất cả khách")
-    //         + 2 bảng rộng của tab Phase 2K (liên kết hiện tại & danh mục nhóm)
-    expect(tables).toHaveLength(16);
+    //         + 1 bảng rộng của Phase 2K (liên kết hiện tại; danh mục nhóm đã bỏ)
+    expect(tables).toHaveLength(15);
     const wide = tables.filter((t) => t.includes('dbt-table--wide'));
-    expect(wide).toHaveLength(12);
+    expect(wide).toHaveLength(11);
   });
 
   test('.dbt-table--narrow giữ cột tiền nowrap + tên cắt gọn', () => {

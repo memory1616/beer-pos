@@ -32,26 +32,35 @@ describe('views/debts.html — trang Cài đặt Zalo (gộp Phase 2K + Nhóm Za
     expect(html).toMatch(/function loadZaloHub\(\)/);
   });
 
-  test('renderZaloHub xếp 3 bước: Đồng bộ → Liên kết → Thông báo', () => {
+  test('nút Liên kết nhóm Zalo nằm ở đầu trang, không còn khối Danh mục nhóm Zalo', () => {
     const fn = html.slice(html.indexOf('function renderZaloHub()'), html.indexOf('function loadZaloHub()'));
-    expect(fn).toContain('1 · Đồng bộ nhóm Zalo');
-    expect(fn).toContain('2 · Liên kết khách');
+    expect(fn).toContain('onclick="openGroupModal()"');
+    expect(fn.indexOf('onclick="openGroupModal()"')).toBeLessThan(fn.indexOf('renderGroups()'));
+    expect(html).not.toContain('<div class="dbt-section-title" style="margin-top:16px">Danh mục nhóm Zalo</div>');
+    expect(html).not.toContain('<th>Native Group ID</th>');
+  });
+
+  test('renderZaloHub xếp: Liên kết → Trạng thái đồng bộ → Thông báo', () => {
+    const fn = html.slice(html.indexOf('function renderZaloHub()'), html.indexOf('function loadZaloHub()'));
+    expect(fn).toContain('1 · Liên kết khách');
+    expect(fn).toContain('2 · Trạng thái đồng bộ BeerZaloHub');
     expect(fn).toContain('3 · Thông báo công nợ');
-    expect(fn.indexOf('1 · Đồng bộ')).toBeLessThan(fn.indexOf('2 · Liên kết'));
-    expect(fn.indexOf('2 · Liên kết')).toBeLessThan(fn.indexOf('3 · Thông báo'));
+    expect(fn.indexOf('1 · Liên kết')).toBeLessThan(fn.indexOf('2 · Trạng thái'));
+    expect(fn.indexOf('2 · Trạng thái')).toBeLessThan(fn.indexOf('3 · Thông báo'));
     expect(fn).toMatch(/renderPhase2K\(\)/);
     expect(fn).toMatch(/renderGroups\(\)/);
     expect(fn).toMatch(/renderNotify\(\)/);
   });
 
   test('có mô tả tab trong TAB_DESC', () => {
-    expect(html).toMatch(/zalohub: '[^']*Đồng bộ[^']*'/);
+    expect(html).toMatch(/zalohub: '[^']*Liên kết nhóm Zalo[^']*'/);
   });
 
-  test('danh mục Phase 2K chỉ hiện nhóm đang hoạt động (lọc archived/inactive)', () => {
+  test('renderPhase2K không còn bảng danh mục, chỉ còn liên kết hiện tại', () => {
     const fn = html.slice(html.indexOf('function renderPhase2K()'), html.indexOf('function loadPhase2K()'));
-    expect(fn).toMatch(/isActive === false/);
-    expect(fn).toContain("st0 !== 'active'");
+    expect(fn).not.toContain('Native Group ID');
+    expect(fn).not.toContain('>Danh mục nhóm Zalo<');
+    expect(fn).toContain('Liên kết hiện tại');
   });
 
   test('nút trong modal liên kết tự đồng bộ trước khi tải (không cần qua tab BeerZaloHub)', () => {
@@ -129,7 +138,8 @@ describe('views/debts.html — chuỗi trong inline handler của Phase 2K', () 
   test('dùng jsArg() cho mọi chuỗi chèn vào onclick Phase 2K', () => {
     // catalogId / nativeGroupId / groupName đều là chuỗi từ DB phía nhận
     // → bắt buộc escape, không chèn thẳng.
-    expect(html).toMatch(/p2kOpenLink\('\s*\+\s*jsArg\(catalogId\)\s*\+\s*','\s*\+\s*jsArg\(/);
+    // (Khối Danh mục đã bỏ khỏi UI nên không còn nút gọi p2kOpenLink từ bảng;
+    //  hàm vẫn giữ cho tương thích, điểm gọi duy nhất còn lại dùng jsArg.)
     expect(html).toMatch(/p2kSubmitLink\('\s*\+\s*jsArg\(catalogId\)\s*\+\s*','\s*\+\s*jsArg\(/);
   });
 
