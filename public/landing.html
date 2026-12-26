@@ -808,6 +808,55 @@
         <a class="btn btn-gold" href="tel:0974012652">📞 Gọi 0974 012 652</a>
         <a class="btn btn-zalo" href="https://zalo.me/0974012652" target="_blank" rel="noopener">💬 Nhắn Zalo ngay</a>
       </div>
+
+      <form class="lead-form" id="leadForm" novalidate>
+        <h3 class="lead-form-title">Nhận báo giá cho quán của bạn</h3>
+        <p class="lead-form-desc">Để lại số điện thoại — Tây Ninh Bia Tươi gọi lại trong giờ kinh doanh. Không giao hàng dưới 100 lít.</p>
+        <div class="lead-grid">
+          <label class="lead-field">
+            <span>Tên quán *</span>
+            <input type="text" name="store_name" autocomplete="organization" placeholder="VD: Quán nhậu A" required maxlength="120">
+          </label>
+          <label class="lead-field">
+            <span>Số điện thoại *</span>
+            <input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="VD: 0901 234 567" required maxlength="20">
+          </label>
+          <label class="lead-field">
+            <span>Khu vực</span>
+            <select name="area">
+              <option value="">Chọn khu vực…</option>
+              <option>TP. Tây Ninh</option>
+              <option>Hòa Thành</option>
+              <option>Gò Dầu</option>
+              <option>Trảng Bàng</option>
+              <option>Bến Cầu</option>
+              <option>Châu Thành</option>
+              <option>Dương Minh Châu</option>
+              <option>Tân Biên</option>
+              <option>Tân Châu</option>
+              <option>Khác</option>
+            </select>
+          </label>
+          <label class="lead-field">
+            <span>Sản lượng dự kiến</span>
+            <select name="volume">
+              <option value="">Chưa rõ</option>
+              <option>100-300 lít/tháng</option>
+              <option>300-500 lít/tháng</option>
+              <option>500-1000 lít/tháng</option>
+              <option>Trên 1000 lít/tháng</option>
+            </select>
+          </label>
+        </div>
+        <label class="lead-field lead-field-full">
+          <span>Ghi chú (không bắt buộc)</span>
+          <input type="text" name="note" placeholder="VD: đang dùng bia X, muốn thử 200 lít" maxlength="500">
+        </label>
+        <input type="text" name="website" class="lead-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <button type="submit" class="btn btn-gold lead-submit" id="leadSubmit">Nhận báo giá qua điện thoại</button>
+        <p class="lead-form-status" id="leadStatus" role="status" aria-live="polite"></p>
+      </form>
+
       <p class="cta-foot">Tây Ninh Bia Tươi · Nhà phân phối bia tươi tại Tây Ninh · Hotline 0974 012 652</p>
     </div>
   </section>
@@ -1505,6 +1554,57 @@
       var r = cd.getBoundingClientRect();
       cd.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
       cd.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+    });
+  })();
+  </script>
+
+  <!-- ══════════ FORM LEAD — nhận báo giá ══════════ -->
+  <script>
+  (function () {
+    var form = document.getElementById('leadForm');
+    if (!form) return;
+    var statusEl = document.getElementById('leadStatus');
+    var submitBtn = document.getElementById('leadSubmit');
+
+    function setStatus(msg, isOk) {
+      statusEl.textContent = msg || '';
+      statusEl.className = 'lead-form-status' + (isOk ? ' ok' : msg ? ' err' : '');
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var data = new FormData(form);
+      var payload = {
+        store_name: String(data.get('store_name') || '').trim(),
+        phone: String(data.get('phone') || '').trim(),
+        area: String(data.get('area') || '').trim(),
+        volume: String(data.get('volume') || '').trim(),
+        note: String(data.get('note') || '').trim(),
+        website: String(data.get('website') || '').trim()
+      };
+      if (payload.store_name.length < 2) { setStatus('Vui lòng nhập tên quán.'); form.store_name.focus(); return; }
+      if (!/^0[35789]\d{8}$/.test(payload.phone.replace(/[^\d]/g, '').replace(/^84/, '0'))) {
+        setStatus('Số điện thoại chưa đúng — cần 10 số bắt đầu bằng 0.'); form.phone.focus(); return;
+      }
+      submitBtn.disabled = true;
+      setStatus('Đang gửi…');
+      fetch('/api/landing-leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (body) {
+          if (!r.ok || body.success === false) {
+            var first = body.errors ? Object.values(body.errors)[0] : null;
+            throw new Error(first || body.error || 'Gửi chưa thành công');
+          }
+          form.reset();
+          setStatus('✅ Đã nhận! Tây Ninh Bia Tươi sẽ gọi lại số ' + payload.phone + ' trong giờ kinh doanh.', true);
+        });
+      }).catch(function (err) {
+        setStatus('Chưa gửi được (' + err.message + '). Vui lòng gọi 0974 012 652.',
+          false);
+      }).finally(function () { submitBtn.disabled = false; });
     });
   })();
   </script>

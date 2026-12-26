@@ -109,6 +109,8 @@ module.exports = function installPages(app, { optionalAuth, adminPageGuard }) {
   app.get('/system-health', (req, res) => sendPageNoCache(res, 'system-health.html'));
   // Web Push cho tài xế — cấu hình + theo dõi trạng thái thiết bị
   app.get('/push-notify', (req, res) => sendPageNoCache(res, 'push-notify.html'));
+  app.get('/landing-leads', (req, res) => sendPageNoCache(res, 'landing-leads.html'));
+  app.get('/ops-alerts', (req, res) => sendPageNoCache(res, 'ops-alerts.html'));
   // Sổ Công nợ Gia Huy — module quản lý công nợ khách hàng
   app.get('/debts', (req, res) => sendPageNoCache(res, 'debts.html'));
   app.get('/so-cong-no', (req, res) => res.redirect('/debts'));

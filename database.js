@@ -443,6 +443,17 @@ try {
   logger.error('[MIGRATION] Sepay invoice reference error:', error.message);
 }
 
+// 084 — khách tiềm năng từ landing + nhật ký cảnh báo vận hành (bảng mới).
+try {
+  const { runLandingLeadsOpsAlertsMigration } = require('./database/migration');
+  const leadsOps = runLandingLeadsOpsAlertsMigration(db);
+  if (leadsOps.success) {
+    logger.log('[MIGRATION] Landing leads + ops alerts ready');
+  }
+} catch (error) {
+  logger.error('[MIGRATION] Landing leads + ops alerts error:', error.message);
+}
+
 // Helper: get current Vietnam date string (YYYY-MM-DD) in Asia/Ho_Chi_Minh timezone
 function getVietnamDateStr() {
   const now = new Date();

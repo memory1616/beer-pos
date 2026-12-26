@@ -96,6 +96,25 @@ if (status === "success") { state.rate_limit_until = Date.now() + 30000; }
 fs.writeFileSync(path, JSON.stringify(state, null, 2));
 ' "$DEPLOY_STATE_FILE" "$status" "$error_msg" 2>/dev/null || true
     log "   deploy-state.json -> status=$status"
+
+    # Cảnh báo chủ quán khi deploy thất bại (qua endpoint nội bộ của app).
+    # App có thể đang chết ở điểm này → gửi lỗi thì bỏ qua, watchdog là lưới sau.
+    if [ "$status" = "failed" ]; then
+        local ops_secret=""
+        if [ -f "$VPS_PATH/.env" ]; then
+            ops_secret=$(grep -E '^OPS_ALERT_SECRET=' "$VPS_PATH/.env" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r' || true)
+        fi
+        if [ -n "$ops_secret" ]; then
+            local alert_body
+            alert_body=$(printf '{"key":"deploy-failed","text":"🚨 BeerPOS DEPLOY THẤT BẠI trên %s: %s"}' \
+                "$(hostname -s 2>/dev/null || echo vps)" \
+                "$(echo "${error_msg:-không rõ}" | sed 's/"/\\"/g; s/\\/\\\\/g')")
+            curl -sf -m 15 -X POST -H 'Content-Type: application/json' \
+                -H "X-Ops-Alert-Secret: $ops_secret" \
+                -d "$alert_body" "http://127.0.0.1:3000/internal/ops-alert" >/dev/null 2>&1 || true
+            log "   ops-alert (deploy failed) đã thử gửi"
+        fi
+    fi
 }
 
 # Append to log file

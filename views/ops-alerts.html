@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script>
+  (function () {
+    var k = 'theme', ek = 'theme-expires-at';
+    var now = new Date(), hour = now.getHours();
+    var auto = (hour >= 6 && hour < 18) ? 'light' : 'dark';
+    var saved = null;
+    try { saved = localStorage.getItem(k); } catch (e) {}
+    var theme = auto;
+    if (saved === 'light' || saved === 'dark') {
+      var exp = 0;
+      try { exp = parseInt(localStorage.getItem(ek) || '0', 10); } catch (e) {}
+      if (exp && exp > now.getTime()) theme = saved;
+      else { try { localStorage.removeItem(k); localStorage.removeItem(ek); } catch (e) {} }
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.remove('light', 'dark');
+    document.documentElement.classList.add(theme);
+  })();
+  </script>
+  <script>window.BASE_PATH = '/';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Cảnh báo vận hành</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0E2A47">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BeerPOS">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/unified.css?v=20261121b">
+  <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
+  <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
+  <script src="/js/auth.js"></script>
+  <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
+  <script src="/js/layout.js"></script>
+  <script>requireAuth();</script>
+  <style>
+    .oa-section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .oa-title { font-size: 15px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .oa-desc { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.6; }
+    .oa-desc code { font-size: 11px; }
+    .oa-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .oa-row:last-child { border-bottom: none; }
+    .oa-label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .oa-value { font-size: 12px; color: var(--text-muted); text-align: right; }
+    .oa-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+    .oa-badge-ok { background: var(--color-success-bg); color: var(--color-success-text); }
+    .oa-badge-off { background: var(--bg-secondary); color: var(--text-muted); }
+    .oa-select, .oa-input { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); font-size: 14px; }
+    .oa-btn { min-height: 44px; padding: 0 16px; border: none; border-radius: 10px; background: var(--primary); color: #000; font-size: 13px; font-weight: 700; cursor: pointer; }
+    .oa-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .oa-btn-ghost { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border); }
+    .oa-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    .oa-status { margin-top: 12px; font-size: 12px; color: var(--text-muted); min-height: 16px; }
+    .oa-last { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-top: 6px; word-break: break-word; }
+    .oa-switch { position: relative; width: 52px; height: 32px; flex: none; }
+    .oa-switch input { opacity: 0; width: 100%; height: 100%; position: absolute; margin: 0; cursor: pointer; }
+    .oa-switch .track { position: absolute; inset: 0; border-radius: 999px; background: var(--bg-secondary); border: 1px solid var(--border); pointer-events: none; transition: background .2s; }
+    .oa-switch .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: var(--text-muted); transition: transform .2s, background .2s; }
+    .oa-switch input:checked + .track { background: var(--primary); }
+    .oa-switch input:checked + .track::after { transform: translateX(20px); background: #000; }
+    .oa-switch input:focus-visible + .track { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .oa-form-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-top: 12px; }
+    .oa-field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 160px; }
+    .oa-field span { font-size: 11px; font-weight: 700; color: var(--text-muted); }
+  </style>
+  <script src="/js/install-prompt.js?v=20261121b" defer></script>
+</head>
+<body class="bg-main text-primary body--app glass-page settings-page">
+<div id="app">
+  <div style="text-align:center;padding:24px;color:var(--text-muted);font-size:13px">Đang tải trạng thái cảnh báo...</div>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+    var state = { status: null, busy: false };
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function api(url, options) {
+      var opts = Object.assign({ headers: { 'Content-Type': 'application/json' } }, options || {});
+      var fetcher = typeof authFetch === 'function' ? authFetch : fetch;
+      return fetcher(url, opts).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+          return data;
+        });
+      });
+    }
+
+    function fmtTime(sec) {
+      if (!sec) return '—';
+      var vn = new Date((Number(sec) + 7 * 3600) * 1000);
+      return vn.getUTCDate() + '/' + (vn.getUTCMonth() + 1) + '/' + vn.getUTCFullYear() + ' ' +
+        String(vn.getUTCHours()).padStart(2, '0') + ':' + String(vn.getUTCMinutes()).padStart(2, '0');
+    }
+
+    var CHANNEL_LABEL = { telegram: 'Telegram', zalo: 'Zalo OA', webhook: 'Webhook' };
+
+    function render() {
+      var st = state.status || {};
+      var channels = (st.channelStatus || []).map(function (c) {
+        var badge = c.configured
+          ? '<span class="oa-badge oa-badge-ok">Đã cấu hình</span>'
+          : '<span class="oa-badge oa-badge-off">Chưa cấu hình</span>';
+        return '<div class="oa-row"><span class="oa-label">' + esc(c.label) + '</span><span class="oa-value">' + badge + '</span></div>';
+      }).join('');
+
+      var last = (st.lastAlerts || []).slice(0, 5).map(function (a) {
+        return '<div class="oa-last"><b>' + esc(a.alert_key) + '</b> · ' + esc(fmtTime(a.last_sent_at)) +
+          (a.last_text ? '<br>' + esc(a.last_text) : '') + '</div>';
+      }).join('') || '<div class="oa-last">Chưa gửi cảnh báo nào</div>';
+
+      var secretBadge = st.secretConfigured
+        ? '<span class="oa-badge oa-badge-ok">Đã đặt OPS_ALERT_SECRET</span>'
+        : '<span class="oa-badge oa-badge-off">Chưa đặt OPS_ALERT_SECRET</span>';
+
+      var inner =
+        '<div class="oa-section">' +
+          '<div class="oa-title">🔔 Cảnh báo vận hành</div>' +
+          '<div class="oa-desc">Watchdog, deploy và backup đêm gửi cảnh báo về đây qua endpoint nội bộ ' +
+          '<code>POST /internal/ops-alert</code>. Kênh gửi dùng chung cấu hình với trang ' +
+          '<a href="/report-notify" style="color:var(--color-info-text);font-weight:700">Báo cáo tự động</a> ' +
+          '(Telegram / Zalo OA / webhook) — không cần cấu hình lại token.</div>' +
+          '<div class="oa-row"><span class="oa-label">Bật cảnh báo</span>' +
+            '<label class="oa-switch"><input type="checkbox" id="oaEnabled"' + (st.enabled ? ' checked' : '') + ' aria-label="Bật cảnh báo vận hành"><span class="track"></span></label></div>' +
+          '<div class="oa-row"><span class="oa-label">Khoá bí mật cho script</span><span class="oa-value">' + secretBadge + '</span></div>' +
+          '<div class="oa-form-row">' +
+            '<label class="oa-field"><span>Kênh ưu tiên</span>' +
+              '<select class="oa-select" id="oaChannel">' +
+                ['telegram', 'zalo', 'webhook'].map(function (k) {
+                  return '<option value="' + k + '"' + (st.channel === k ? ' selected' : '') + '>' + CHANNEL_LABEL[k] + '</option>';
+                }).join('') +
+              '</select></label>' +
+            '<label class="oa-field"><span>Chống spam (giây)</span>' +
+              '<input class="oa-input" id="oaCooldown" type="number" min="0" max="86400" value="' + esc(st.cooldownSeconds) + '"></label>' +
+          '</div>' +
+          '<div class="oa-actions">' +
+            '<button class="oa-btn" id="oaSave">Lưu cấu hình</button>' +
+            '<button class="oa-btn oa-btn-ghost" id="oaTest">Gửi tin thử</button>' +
+          '</div>' +
+          '<div class="oa-status" id="oaStatus"></div>' +
+        '</div>' +
+        '<div class="oa-section">' +
+          '<div class="oa-title">Kênh thông báo</div>' +
+          '<div class="oa-desc">Cấu hình token/chat tại trang Báo cáo tự động. Kênh lỗi sẽ tự thử kênh tiếp theo đã cấu hình.</div>' +
+          channels +
+        '</div>' +
+        '<div class="oa-section">' +
+          '<div class="oa-title">Cảnh báo gần nhất</div>' + last +
+        '</div>';
+
+      document.getElementById('app').innerHTML =
+        (typeof getHeader === 'function' ? getHeader('Cảnh báo vận hành', '') : '') +
+        (typeof getContent === 'function' ? getContent('<div style="padding:16px">' + inner + '</div>') : '<div style="padding:16px">' + inner + '</div>') +
+        (typeof getBottomNav === 'function' ? getBottomNav('/dashboard') : '');
+
+      bindEvents();
+    }
+
+    function setStatus(msg, ok) {
+      var el = document.getElementById('oaStatus');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.style.color = ok ? 'var(--success)' : 'var(--danger)';
+    }
+
+    function load() {
+      return api('/api/ops-alerts/status').then(function (data) {
+        state.status = data;
+        render();
+      }).catch(function (e) {
+        var app = document.getElementById('app');
+        if (app) app.innerHTML = '<div style="padding:24px;color:var(--danger);font-size:13px">Lỗi tải: ' + esc(e.message) + '</div>';
+      });
+    }
+
+    function bindEvents() {
+      var saveBtn = document.getElementById('oaSave');
+      var testBtn = document.getElementById('oaTest');
+      if (saveBtn) saveBtn.addEventListener('click', function () {
+        if (state.busy) return;
+        state.busy = true; saveBtn.disabled = true;
+        api('/api/ops-alerts/config', {
+          method: 'POST',
+          body: JSON.stringify({
+            enabled: document.getElementById('oaEnabled').checked,
+            channel: document.getElementById('oaChannel').value,
+            cooldownSeconds: parseInt(document.getElementById('oaCooldown').value, 10)
+          })
+        }).then(function (data) {
+          state.busy = false;
+          state.status = data.status || state.status;
+          render();
+          setStatus('✅ Đã lưu cấu hình', true);
+        }).catch(function (e) {
+          state.busy = false; saveBtn.disabled = false;
+          setStatus('❌ ' + e.message);
+        });
+      });
+      if (testBtn) testBtn.addEventListener('click', function () {
+        if (state.busy) return;
+        state.busy = true; testBtn.disabled = true;
+        setStatus('Đang gửi tin thử...');
+        api('/api/ops-alerts/test', { method: 'POST', body: JSON.stringify({}) })
+          .then(function (data) {
+            state.busy = false;
+            setStatus('✅ Đã gửi qua kênh ' + (CHANNEL_LABEL[data.channel] || data.channel), true);
+            return load();
+          }).catch(function (e) {
+            state.busy = false; testBtn.disabled = false;
+            setStatus('❌ ' + e.message);
+          });
+      });
+    }
+
+    load();
+  })();
+</script>
+</body>
+</html>

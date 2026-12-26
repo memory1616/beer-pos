@@ -86,6 +86,8 @@ body {
 }
 
 img { max-width: 100%; height: auto; display: block; }
+picture { display: block; max-width: 100%; }
+picture img { max-width: 100%; }
 a { color: inherit; }
 section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
 
@@ -1224,3 +1226,20 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
 #toTopBtn.is-fly svg.ar { animation: u450-fly .7s cubic-bezier(.5,0,.3,1); }
 @keyframes u450-fly { 45% { transform: translateY(-30px); opacity: 0; } 46% { transform: translateY(26px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #toTopBtn.is-fly svg.ar { animation: none !important; } }
+
+/* — Form lead nhận báo giá (trong .final-cta) — */
+.lead-form { position: relative; z-index: 1; max-width: 720px; margin: 28px auto 0; text-align: left; background: rgba(11,14,17,.72); border: 1px solid var(--line-gold); border-radius: 18px; padding: 22px; }
+.lead-form-title { margin: 0 0 6px; font-size: 20px; color: var(--ink); }
+.lead-form-desc { margin: 0 0 16px; font-size: 14px; color: var(--ink-soft); line-height: 1.55; }
+.lead-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lead-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.lead-field-full { margin-top: 12px; }
+.lead-field input, .lead-field select { min-height: 48px; width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--charcoal, #161a1e); color: var(--ink); padding: 0 12px; font: inherit; font-size: 15px; }
+.lead-field input:focus-visible, .lead-field select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.lead-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.lead-submit { margin-top: 16px; width: 100%; min-height: 52px; font-size: 16px; font-weight: 800; cursor: pointer; border: none; }
+.lead-submit:disabled { opacity: .6; cursor: not-allowed; }
+.lead-form-status { min-height: 20px; margin: 12px 0 0; font-size: 14px; line-height: 1.5; color: var(--gold-soft); }
+.lead-form-status.err { color: #ffb4a2; }
+.lead-form-status.ok { color: #9be7b0; }
+@media (max-width: 560px) { .lead-grid { grid-template-columns: 1fr; } .lead-form { padding: 18px; } }

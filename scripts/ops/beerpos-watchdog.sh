@@ -22,6 +22,14 @@ MEM_LIMIT=600   # MB
 CONFIG_FILE="${BACKUP_ENV_FILE:-/etc/default/beerpos-backup}"
 [ -f "$CONFIG_FILE" ] && . "$CONFIG_FILE"
 ALERT_WEBHOOK_URL="${ALERT_WEBHOOK_URL:-}"
+# Đường chính (2026-12-26): gọi endpoint nội bộ của app để gửi qua kênh
+# Telegram/Zalo OA/webhook đã cấu hình ở trang Cảnh báo vận hành.
+OPS_ALERT_URL="${OPS_ALERT_URL:-http://127.0.0.1:3000/internal/ops-alert}"
+OPS_ALERT_SECRET="${OPS_ALERT_SECRET:-}"
+BEERPOS_ENV_FILE="${BEERPOS_ENV_FILE:-/var/www/beer-pos/.env}"
+if [ -z "$OPS_ALERT_SECRET" ] && [ -f "$BEERPOS_ENV_FILE" ]; then
+    OPS_ALERT_SECRET=$(grep -E '^OPS_ALERT_SECRET=' "$BEERPOS_ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '\r' || true)
+fi
 
 mkdir -p "$STATE_DIR"
 HOST=$(hostname -s 2>/dev/null || echo vps)
@@ -45,17 +53,28 @@ alert() {
     fi
     echo "$NOW" > "$MARK"
     log "ALERT [$KEY]: $MSG"
-    if [ -n "$ALERT_WEBHOOK_URL" ]; then
-        local BODY
-        BODY=$(printf '{"text":"%s"}' "$(echo "$MSG" | sed 's/"/\\"/g')")
+    local BODY
+    BODY=$(printf '{"key":"%s","text":"%s"}' "$KEY" "$(echo "$MSG" | sed 's/"/\\"/g; s/\\/\\\\/g')")
+    if [ -n "$OPS_ALERT_SECRET" ]; then
         if curl -sf -m 15 -X POST -H 'Content-Type: application/json' \
-            -d "$BODY" "$ALERT_WEBHOOK_URL" >/dev/null 2>&1; then
+            -H "X-Ops-Alert-Secret: $OPS_ALERT_SECRET" \
+            -d "$BODY" "$OPS_ALERT_URL" >/dev/null 2>&1; then
+            log "  ops-alert endpoint sent OK"
+            return 0
+        fi
+        log "  WARN: ops-alert endpoint FAILED (app có thể đang chết - sẽ thử webhook dự phòng)"
+    fi
+    if [ -n "$ALERT_WEBHOOK_URL" ]; then
+        local WBody
+        WBody=$(printf '{"text":"%s"}' "$(echo "$MSG" | sed 's/"/\\"/g')")
+        if curl -sf -m 15 -X POST -H 'Content-Type: application/json' \
+            -d "$WBody" "$ALERT_WEBHOOK_URL" >/dev/null 2>&1; then
             log "  webhook sent OK"
         else
             log "  WARN: webhook FAILED"
         fi
     else
-        log "  chua co nhom Zalo ca nhan de nhan canh bao (khong dung Zalo OA)"
+        log "  chua cau hinh kenh canh bao: dat OPS_ALERT_SECRET trong .env (hoac ALERT_WEBHOOK_URL)"
     fi
 }
 

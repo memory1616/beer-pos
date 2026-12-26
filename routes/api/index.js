@@ -93,6 +93,8 @@ module.exports = function mountApiRoutes({
   // Đặt hàng trước (pre-order) — chỉ Admin. Đơn chờ 07:00 ngày giao mới được
   // đẩy vào giao hàng (ghi nhận doanh thu + gán tài xế).
   router.use('/preorders', require('./preorders'));
+  router.use('/landing-leads', require('./landingLeads'));
+  router.use('/ops-alerts', require('./opsAlerts'));
   router.use('/segments', require('./segments'));
   router.use('/sales-staff', require('./sales-staff'));
 

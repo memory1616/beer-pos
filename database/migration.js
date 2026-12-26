@@ -1238,6 +1238,21 @@ function runSepayInvoiceReferenceMigration(db) {
   }
 }
 
+// ── Khách tiềm năng từ landing + cảnh báo vận hành (084) ────────────────────
+// Bảng `landing_leads` (form báo giá ngoài trang chủ) + `ops_alerts`
+// (mốc chống spam cảnh báo). ADDITIVE — chỉ tạo bảng mới.
+function runLandingLeadsOpsAlertsMigration(db) {
+  try {
+    const migration = require('./migrations/084_landing_leads_ops_alerts');
+    migration.up(db);
+    log('[LEADS-OPS] Migration 084 applied');
+    return { success: true };
+  } catch (e) {
+    log('[LEADS-OPS] Migration 084 error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1295,6 +1310,7 @@ module.exports = {
   runKegLossNotificationMigration,
   runPromoProgramsMigration,
   runSepayInvoiceReferenceMigration,
+  runLandingLeadsOpsAlertsMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,

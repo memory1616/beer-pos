@@ -103,6 +103,16 @@ module.exports = function startScheduler({ dbFile }) {
       return { success: true, file: backupFile, integrity: integrityOk };
     } catch (e) {
       logger.error('Backup failed', { error: e.message });
+      // Cảnh báo chủ quán (chống spam theo ops_alert_cooldown_seconds).
+      try {
+        const OpsAlertService = require('../services/OpsAlertService');
+        await OpsAlertService.sendOpsAlert({
+          key: 'backup-nightly',
+          text: `🚨 BeerPOS: SAO LƯU ĐÊM THẤT BẠI — ${e.message}. Kiểm tra thư mục backup ngay.`,
+        });
+      } catch (_) {
+        /* cảnh báo lỗi không được làm hỏng luồng backup */
+      }
       return { success: false, error: e.message };
     }
   }

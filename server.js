@@ -198,6 +198,9 @@ app.use(requestLogger);
 // nằm trong src/deploy/deployWebhook.js.
 const deployWebhook = require('./src/deploy/deployWebhook')(app);
 
+// Cảnh báo vận hành nội bộ (watchdog/deploy gọi từ localhost bằng secret)
+require('./routes/internalOpsAlert')(app);
+
 // Middleware
 // Middleware chung + static/PWA routes → src/http/appMiddleware.js
 require('./src/http/appMiddleware')(app, { APP_VERSION, BUILD_ID });

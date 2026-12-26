@@ -114,6 +114,11 @@ function requireApiSession(req, res, next) {
 
   if (isPublicApiPath(fullPath)) return next();
 
+  // Ngoại lệ DUY NHẤT có chủ đích: khách ngoài gửi form báo giá từ landing.
+  // Chỉ POST /api/landing-leads được qua không đăng nhập; router tự chặn
+  // mọi method khác bằng requireAdmin (xem routes/api/landingLeads.js).
+  if (fullPath === '/api/landing-leads' && req.method === 'POST') return next();
+
   if (!req.user) {
     return res.status(401).json({ error: 'Unauthorized', loginRequired: true });
   }

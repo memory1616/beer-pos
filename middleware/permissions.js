@@ -100,6 +100,7 @@ const DRIVER_DENIED_PATH_PREFIXES = [
   '/api/stock',
   '/api/promotions',
   '/api/preorders',  // Đặt hàng trước — chỉ ADMIN
+  '/api/ops-alerts', // Cảnh báo vận hành — chỉ ADMIN
 ];
 
 // ── Field bị loại bỏ khỏi response cho DRIVER ───────────────────────────────
@@ -305,6 +306,8 @@ const ADMIN_ONLY_PAGES = [
   '/regions',       // Quản lý khu vực giao hàng & phân công tài xế (chỉ ADMIN)
   '/preorders',     // Đặt hàng trước — quản lý đơn chờ 07:00 ngày giao (chỉ ADMIN)
   '/delivery-recon', // A3 — đối soát phiếu giao (chỉ ADMIN)
+  '/landing-leads',  // Khách tiềm năng từ landing (chỉ ADMIN)
+  '/ops-alerts',     // Cảnh báo vận hành (chỉ ADMIN)
 ];
 
 function adminPageGuard(req, res, next) {

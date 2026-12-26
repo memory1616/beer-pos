@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <script>
+  (function () {
+    var k = 'theme', ek = 'theme-expires-at';
+    var now = new Date(), hour = now.getHours();
+    var auto = (hour >= 6 && hour < 18) ? 'light' : 'dark';
+    var saved = null;
+    try { saved = localStorage.getItem(k); } catch (e) {}
+    var theme = auto;
+    if (saved === 'light' || saved === 'dark') {
+      var exp = 0;
+      try { exp = parseInt(localStorage.getItem(ek) || '0', 10); } catch (e) {}
+      if (exp && exp > now.getTime()) theme = saved;
+      else { try { localStorage.removeItem(k); localStorage.removeItem(ek); } catch (e) {} }
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+    document.documentElement.classList.remove('light', 'dark');
+    document.documentElement.classList.add(theme);
+  })();
+  </script>
+  <script>window.BASE_PATH = '/';</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Khách tiềm năng</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0E2A47">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="BeerPOS">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="/icons/icon-192.png">
+  <link rel="stylesheet" href="/css/unified.css?v=20261121b">
+  <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
+  <link rel="stylesheet" href="/css/glass-system.css">
+  <link rel="stylesheet" href="/css/install-prompt.css?v=20261121a">
+  <script src="/js/auth.js"></script>
+  <script src="/js/dark-mode.js"></script>
+  <script src="/js/icon-map.js?v=20261130a"></script>
+  <script src="/js/icons.js?v=20261130a"></script>
+  <script src="/js/layout.js"></script>
+  <script>requireAuth();</script>
+  <style>
+    .ld-section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .ld-title { font-size: 15px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .ld-desc { font-size: 12px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.5; }
+    .ld-item { padding: 12px 0; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .ld-item:last-child { border-bottom: none; }
+    .ld-main { flex: 1; min-width: 0; }
+    .ld-name { font-size: 14px; font-weight: 600; color: var(--text-primary); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ld-meta { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.6; }
+    .ld-badge { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
+    .ld-badge-new { background: var(--color-warning-bg); color: var(--color-warning-text); }
+    .ld-badge-contacted { background: var(--color-info-bg); color: var(--color-info-text); }
+    .ld-badge-converted { background: var(--color-success-bg); color: var(--color-success-text); }
+    .ld-badge-dismissed { background: var(--bg-secondary); color: var(--text-muted); }
+    .ld-btn { min-height: 44px; padding: 0 14px; border: none; border-radius: 10px; background: var(--primary); color: #000; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .ld-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .ld-btn-ghost { background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border); }
+    .ld-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .ld-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .ld-tab { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .ld-tab.active { background: var(--primary); color: #000; border-color: transparent; }
+    .ld-empty { text-align: center; padding: 24px; color: var(--text-muted); font-size: 13px; }
+    .ld-status { margin-top: 10px; font-size: 12px; color: var(--text-muted); min-height: 16px; }
+    .ld-call { color: var(--color-info-text); font-weight: 700; text-decoration: none; }
+  </style>
+  <script src="/js/install-prompt.js?v=20261121b" defer></script>
+</head>
+<body class="bg-main text-primary body--app glass-page settings-page">
+<div id="app">
+  <div class="ld-empty">Đang tải khách tiềm năng...</div>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+    var state = { leads: [], counts: {}, filter: 'new', busy: false };
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function fmtDateTime(v) {
+      if (!v) return '—';
+      var d = new Date(String(v).replace(' ', 'T') + (/Z|[+-]\d{2}:?\d{2}$/.test(String(v)) ? '' : '+07:00'));
+      if (isNaN(d.getTime())) return esc(v);
+      var vn = new Date(d.getTime() + 7 * 3600000);
+      return vn.getUTCDate() + '/' + (vn.getUTCMonth() + 1) + '/' + vn.getUTCFullYear() + ' ' +
+        String(vn.getUTCHours()).padStart(2, '0') + ':' + String(vn.getUTCMinutes()).padStart(2, '0');
+    }
+
+    function api(url, options) {
+      var opts = Object.assign({ headers: { 'Content-Type': 'application/json' } }, options || {});
+      var fetcher = typeof authFetch === 'function' ? authFetch : fetch;
+      return fetcher(url, opts).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (data) {
+          if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
+          return data;
+        });
+      });
+    }
+
+    var STATUS_LABEL = { new: 'Mới', contacted: 'Đã liên hệ', converted: 'Đã thành khách', dismissed: 'Đã bỏ qua' };
+
+    function renderItem(l) {
+      var badge = '<span class="ld-badge ld-badge-' + esc(l.status) + '">' + esc(STATUS_LABEL[l.status] || l.status) + '</span>';
+      var meta = '<a class="ld-call" href="tel:' + esc(l.phone) + '">' + esc(l.phone) + '</a>' +
+        ' · ' + esc(fmtDateTime(l.created_at));
+      if (l.area) meta += '<br>Khu vực: ' + esc(l.area);
+      if (l.volume) meta += '<br>Sản lượng dự kiến: ' + esc(l.volume);
+      if (l.note) meta += '<br>' + esc(l.note);
+      if (l.status === 'converted' && l.converted_customer_name) {
+        meta += '<br>Đã chuyển thành khách: <strong>' + esc(l.converted_customer_name) + '</strong>';
+      }
+
+      var actions = '';
+      if (l.status === 'new' || l.status === 'contacted') {
+        actions = '<div class="ld-actions">' +
+          '<a class="ld-btn ld-btn-ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="tel:' + esc(l.phone) + '">Gọi lại</a>' +
+          (l.status === 'new' ? '<button class="ld-btn ld-btn-ghost" data-act="contacted" data-id="' + l.id + '">Đã liên hệ</button>' : '') +
+          '<button class="ld-btn" data-act="convert" data-id="' + l.id + '">Chuyển thành khách</button>' +
+          '<button class="ld-btn ld-btn-ghost" data-act="dismiss" data-id="' + l.id + '">Bỏ qua</button>' +
+          '</div>';
+      }
+
+      return '<div class="ld-item"><div class="ld-main">' +
+        '<div class="ld-name">' + esc(l.store_name) + ' ' + badge + '</div>' +
+        '<div class="ld-meta">' + meta + '</div>' + actions +
+        '</div></div>';
+    }
+
+    function render() {
+      var tabs = [['new', 'Mới'], ['contacted', 'Đã liên hệ'], ['converted', 'Đã chuyển'], ['dismissed', 'Đã bỏ qua'], ['', 'Tất cả']];
+      var tabHtml = tabs.map(function (t) {
+        var count = t[0] ? ' (' + (state.counts[t[0]] || 0) + ')' : '';
+        return '<button class="ld-tab' + (state.filter === t[0] ? ' active' : '') + '" data-filter="' + esc(t[0]) + '">' + esc(t[1]) + count + '</button>';
+      }).join('');
+
+      var list = state.leads.length
+        ? state.leads.map(renderItem).join('')
+        : '<div class="ld-empty">Chưa có khách tiềm năng nào ở mục này</div>';
+
+      var inner =
+        '<div class="ld-section">' +
+          '<div class="ld-title">🍺 Khách tiềm năng từ landing</div>' +
+          '<div class="ld-desc">Form báo giá trên <b>biatuoitayninh.store</b> đổ về đây. ' +
+          'Bấm <b>Chuyển thành khách</b> để tạo hồ sơ khách thật trong 1 chạm (tự có giá mặc định + mã Sepay).</div>' +
+          '<div class="ld-tabs">' + tabHtml + '</div>' +
+          '<div id="ldList">' + list + '</div>' +
+          '<div class="ld-status" id="ldStatus"></div>' +
+        '</div>' +
+        '<div class="ld-section">' +
+          '<div class="ld-title">Cài đặt cảnh báo</div>' +
+          '<div class="ld-desc">Lead mới cũng được báo về kênh cảnh báo vận hành (Telegram/Zalo OA/webhook).</div>' +
+          '<a class="ld-btn ld-btn-ghost" style="display:inline-flex;align-items:center;text-decoration:none" href="/ops-alerts">Mở Cảnh báo vận hành</a>' +
+        '</div>';
+
+      document.getElementById('app').innerHTML =
+        (typeof getHeader === 'function' ? getHeader('Khách tiềm năng', '') : '') +
+        (typeof getContent === 'function' ? getContent('<div style="padding:16px">' + inner + '</div>') : '<div style="padding:16px">' + inner + '</div>') +
+        (typeof getBottomNav === 'function' ? getBottomNav('/dashboard') : '');
+
+      bindEvents();
+    }
+
+    function setStatus(msg, ok) {
+      var el = document.getElementById('ldStatus');
+      if (!el) return;
+      el.textContent = msg || '';
+      el.style.color = ok ? 'var(--success)' : 'var(--text-muted)';
+    }
+
+    function load() {
+      setStatus('Đang tải...');
+      var q = state.filter ? '?status=' + encodeURIComponent(state.filter) : '';
+      return api('/api/landing-leads' + q).then(function (data) {
+        state.leads = data.leads || [];
+        state.counts = data.counts || {};
+        render();
+      }).catch(function (e) {
+        render();
+        setStatus('Lỗi tải: ' + e.message);
+      });
+    }
+
+    function doAction(act, id, btn) {
+      if (state.busy) return;
+      var labels = { contacted: 'Đánh dấu đã liên hệ với quán này?', dismiss: 'Bỏ qua lead này?', convert: 'Chuyển lead này thành khách hàng thật?' };
+      if (labels[act] && !window.confirm(labels[act])) return;
+      state.busy = true;
+      if (btn) btn.disabled = true;
+      setStatus('Đang xử lý...');
+      api('/api/landing-leads/' + id + '/' + act, { method: 'POST', body: JSON.stringify({}) })
+        .then(function (data) {
+          state.busy = false;
+          if (act === 'convert') {
+            setStatus('✅ Đã tạo khách: ' + (data.customerName || ('#' + data.customerId)), true);
+            state.filter = 'converted';
+          } else {
+            setStatus('✅ Đã lưu', true);
+          }
+          return load();
+        })
+        .catch(function (e) {
+          state.busy = false;
+          setStatus('❌ ' + e.message);
+          if (btn) btn.disabled = false;
+        });
+    }
+
+    function bindEvents() {
+      Array.prototype.forEach.call(document.querySelectorAll('.ld-tab'), function (b) {
+        b.addEventListener('click', function () {
+          state.filter = b.getAttribute('data-filter') || '';
+          load();
+        });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-act]'), function (b) {
+        b.addEventListener('click', function () {
+          doAction(b.getAttribute('data-act'), b.getAttribute('data-id'), b);
+        });
+      });
+    }
+
+    load();
+  })();
+</script>
+</body>
+</html>
