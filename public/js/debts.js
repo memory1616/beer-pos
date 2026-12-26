@@ -1768,7 +1768,35 @@
     reconciliation: 'Đối chiếu đơn hàng với bút toán sổ công nợ, phát hiện sai lệch.',
   };
 
-  function render() {
+  // ── Giữ vị trí cuộn khi render lại ─────────────────────────────────────
+  // render() cũ thay toàn bộ #app (kèm <main id="main"> là vùng cuộn chính)
+  // nên khung cuộn bị tạo lại từ đầu → trình duyệt đưa về đầu trang mỗi lần
+  // chuyển trang. Cách triệt để: GIỮ NGUYÊN phần tử <main id="main">, chỉ
+  // thay innerHTML bên trong nó — scrollTop tự được giữ. Chỉ các lần vẽ
+  // "đổi ngữ cảnh" (đổi tab / mở chi tiết khách, gọi render(false)) mới vẽ
+  // lại toàn bộ và đưa về đầu trang. Fallback (không có getContent) dùng
+  // lưu/khôi phục scrollTop như trước.
+  function captureScroll() {
+    var main = document.getElementById('main');
+    var bodyWrap = document.querySelector('.app-body');
+    return {
+      mainTop: main ? main.scrollTop : 0,
+      bodyTop: bodyWrap ? bodyWrap.scrollTop : 0,
+      winY: window.scrollY || document.documentElement.scrollTop || 0,
+    };
+  }
+
+  function restoreScroll(saved) {
+    if (!saved) return;
+    var main = document.getElementById('main');
+    if (main) main.scrollTop = saved.mainTop;
+    var bodyWrap = document.querySelector('.app-body');
+    if (bodyWrap) bodyWrap.scrollTop = saved.bodyTop;
+    window.scrollTo(0, saved.winY);
+  }
+
+  function render(keepScroll) {
+    var savedScroll = keepScroll === false ? null : captureScroll();
     var tabsHtml = TABS.map(function (t) {
       var isActive = state.tab === t.id ||
         (t.id === 'zalohub' && ['groups', 'phase2k', 'notify'].indexOf(state.tab) >= 0);
@@ -1789,16 +1817,29 @@
       ? '<div class="dbt-tab-desc">' + esc(TAB_DESC[state.tab]) + '</div>'
       : '';
 
+    var pageInner =
+      '<div class="dbt-page">' +
+        '<div class="dbt-tabs">' + tabsHtml + '</div>' +
+        descHtml +
+        '<div id="dbtBody">' + body + '</div>' +
+      '</div>';
+
+    // Giữ khung cuộn #main: khi chuyển trang (keepScroll !== false) và đã có
+    // #main từ lần vẽ trước, chỉ thay nội dung bên trong nó — trình duyệt
+    // giữ nguyên scrollTop, không nhảy về đầu trang.
+    var existingMain = keepScroll === false ? null : document.getElementById('main');
+    if (existingMain && typeof getContent === 'function') {
+      existingMain.innerHTML = pageInner;
+      fillCustomerSelect();
+      setQuickSign(state.quickSign);
+      bindQuickInput();
+      return;
+    }
+
     document.getElementById('app').innerHTML =
       (typeof getHeader === 'function' ? getHeader('Sổ công nợ', '') : '') +
       (typeof getContent === 'function'
-        ? getContent(
-            '<div class="dbt-page">' +
-              '<div class="dbt-tabs">' + tabsHtml + '</div>' +
-              descHtml +
-              '<div id="dbtBody">' + body + '</div>' +
-            '</div>'
-          )
+        ? getContent(pageInner)
         : '<div class="dbt-page" style="padding:16px">' +
             '<div class="dbt-tabs">' + tabsHtml + '</div>' +
             descHtml +
@@ -1809,6 +1850,7 @@
     fillCustomerSelect();
     setQuickSign(state.quickSign);
     bindQuickInput();
+    restoreScroll(savedScroll);
   }
 
   /**
@@ -1868,7 +1910,7 @@
   // ── Actions ────────────────────────────────────────────────────────────
   function showTab(tab) {
     state.tab = tab;
-    render();
+    render(false);
     loadForTab(tab);
   }
 
@@ -1878,14 +1920,14 @@
     state.detailTxPage = 1;
     state.detailOrderPage = 1;
     state.detail = null;
-    render();
+    render(false);
     api(API + '/customers/' + customerId).then(function (res) {
       state.detail = res.data;
-      render();
+      render(false);
     }).catch(function (e) {
       toast(' ' + e.message, 'err');
       state.tab = 'customers';
-      render();
+      render(false);
     });
   }
 

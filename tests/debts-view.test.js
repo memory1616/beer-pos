@@ -722,6 +722,27 @@ describe('views/debts.html — hàng đợi thông báo Zalo', () => {
     expect(overview).not.toMatch(/overviewTopPage/);
   });
 
+  test('chuyển trang giữ nguyên vị trí cuộn (render không đưa về đầu trang)', () => {
+    expect(html).toMatch(/function\s+captureScroll\s*\(/);
+    expect(html).toMatch(/function\s+restoreScroll\s*\(/);
+    const renderFn = html.slice(
+      html.indexOf('function render('),
+      html.indexOf('function bindQuickInput(')
+    );
+    expect(renderFn).toMatch(/keepScroll === false \? null : captureScroll\(\)/);
+    expect(renderFn).toMatch(/restoreScroll\(savedScroll\)/);
+    // Đường chính: giữ nguyên phần tử #main, chỉ thay innerHTML bên trong
+    expect(renderFn).toMatch(/document\.getElementById\('main'\)/);
+    expect(renderFn).toMatch(/existingMain\.innerHTML = pageInner/);
+    // Đổi tab / mở chi tiết khách mới về đầu trang
+    const showTab = html.slice(html.indexOf('function showTab('), html.indexOf('function openDetail('));
+    expect(showTab).toMatch(/render\(false\)/);
+    // Chuyển trang phân trang không được reset cuộn
+    const setPage = html.slice(html.indexOf('function setListPage('), html.indexOf('function api('));
+    expect(setPage).toMatch(/render\(\)/);
+    expect(setPage).not.toMatch(/render\(false\)/);
+  });
+
   test('loadNotify vẫn load được lịch sử cũ (tương thích ngược)', () => {
     const fn = html.slice(
       html.indexOf('function loadNotify('),
