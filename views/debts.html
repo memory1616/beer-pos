@@ -91,13 +91,13 @@
     .dbt-kpi-sub { font-size: var(--text-xs, 12px); color: var(--text-muted); margin-top: 2px; }
 
     /* ── Tabs ────────────────────────────────────────────────────────── */
-    /* Nhiều tab (8) → KHÔNG tràn ngang.
+    /* Nhiều tab (6) → KHÔNG tràn ngang.
        `overflow-x: auto` khiến các tab cuối nằm ngoài khung nhìn và bị "che"
        (không có thanh cuộn nhìn thấy được trên desktop).
-       Lưới 4 cột → mọi tab luôn hiện đủ, không cần cuộn ngang. */
+       Lưới 3 cột → mọi tab luôn hiện đủ, không cần cuộn ngang. */
     .dbt-tabs {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
       padding: 4px 0 12px;
     }
@@ -123,7 +123,7 @@
     }
     .dbt-tab:hover:not(.active) { border-color: var(--primary); }
 
-    /* Màn hình hẹp (điện thoại): 4 cột → mỗi cột ~85px, chữ phải vừa 1 dòng. */
+    /* Màn hình hẹp (điện thoại): 3 cột → mỗi cột rộng vừa chữ, không cần cuộn ngang. */
     @media (max-width: 430px) {
       .dbt-tabs { gap: 5px; }
       .dbt-tab { font-size: 11px; padding: 8px 4px; }

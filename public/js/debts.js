@@ -921,7 +921,12 @@
     } else if (state.p2kGroupsLoading) {
       catalogBody = '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải danh mục nhóm...</div>';
     } else {
-      var items = (state.p2kGroups && state.p2kGroups.items) || [];
+      var items = ((state.p2kGroups && state.p2kGroups.items) || []).filter(function (it) {
+        var st0 = String(it.status || '').trim().toLowerCase();
+        if (it.isActive === false) return false;
+        if (st0 && st0 !== 'active') return false;
+        return true;
+      });
       if (!items.length) {
         catalogBody = '<div class="dbt-empty">Danh mục trống. Bấm "Đồng bộ danh mục" để kéo nhóm từ BeerZaloHub.</div>';
       } else {
@@ -958,7 +963,7 @@
             'onkeydown="if(event.key===\'Enter\'){event.preventDefault();p2kSearchGroups(this.value);}" ' +
             'oninput="p2kSearchGroups(this.value)" autocomplete="off"></div>' +
         (state.isAdmin
-          ? '<button class="dbt-btn dbt-btn-secondary" onclick="p2kSyncCatalog()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Đồng bộ danh mục</button>'
+          ? '<button class="dbt-btn dbt-btn-secondary" onclick="p2kSyncCatalog()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Đồng bộ & tải lại</button>'
           : '') +
       '</div>';
 
@@ -1079,21 +1084,28 @@
    *    Gửi body rỗng: phía nhận tự chọn tài khoản Zalo Personal đang hoạt
    *    động.
    */
-  function p2kSyncCatalog() {
-    toast(' Đang yêu cầu đồng bộ danh mục...');
-    api(P2K_API + '/catalog/sync', { method: 'POST', body: JSON.stringify({}) })
+  function p2kSyncCatalog(onDone) {
+    var done = typeof onDone === 'function' ? onDone : function () {};
+    toast(' Đang đồng bộ danh mục nhóm từ BeerZaloHub...');
+    return api(P2K_API + '/catalog/sync', { method: 'POST', body: JSON.stringify({}) })
       .then(function (res) {
         var d = (res && res.data) || {};
         var status = d.status || 'accepted';
         toast(
           status === 'success'
             ? ' Đã đồng bộ danh mục nhóm Zalo'
-            : ' Đồng bộ xong với trạng thái: ' + status,
+            : ' Đã gửi yêu cầu đồng bộ (trạng thái: ' + status + ') — đang tải lại danh mục',
           status === 'success' ? 'ok' : 'err'
         );
-        setTimeout(function () { p2kLoadGroups(1); }, 1500);
+        // Hub đồng bộ bất đồng bộ: chờ ngắn rồi tải lại catalog đã cập nhật.
+        return new Promise(function (resolve) { setTimeout(resolve, 1500); })
+          .then(function () { return p2kLoadGroups(1); })
+          .then(function () { done(); });
       })
-      .catch(function (e) { toast(' Đồng bộ danh mục thất bại: ' + e.message, 'err'); });
+      .catch(function (e) {
+        toast(' Đồng bộ thất bại: ' + e.message + ' — vẫn tải danh mục hiện có', 'err');
+        return p2kLoadGroups(1).then(function () { done(); });
+      });
   }
 
   /**
@@ -1576,6 +1588,34 @@
       .catch(function (e) { toast(' ' + e.message, 'err'); });
   }
 
+  // ── Render: Cài đặt Zalo (gộp Nhóm Zalo + BeerZaloHub + Thông báo) ─────
+  // Một trang duy nhất theo thứ tự thao tác thật:
+  //   1) Đồng bộ & tải danh mục nhóm (chỉ nhóm đang hoạt động)
+  //   2) Liên kết khách ↔ nhóm (kèm trạng thái Đồng bộ / Có thể gửi)
+  //   3) Bật & cấu hình thông báo công nợ
+  // Các hàm render con được tái dùng nguyên vẹn để không đổi logic gửi tin.
+  function renderZaloHub() {
+    var step1 = '<div class="dbt-section" style="margin-bottom:12px;border-left:3px solid var(--primary)">' +
+      '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> 1 · Đồng bộ nhóm Zalo</div>' +
+      '<div class="dbt-section-desc">Bấm <b>Đồng bộ &amp; tải lại</b> để kéo danh mục mới nhất từ BeerZaloHub. Chỉ nhóm <b>đang hoạt động</b> mới hiển thị — nhóm đã lưu trữ/bị vô hiệu hoá được ẩn.</div>' +
+      '</div>' + renderPhase2K();
+    var step2 = '<div class="dbt-section-title" style="margin-top:18px"><svg class="ico" aria-hidden="true"><use href="#i-link"></use></svg> 2 · Liên kết khách ↔ nhóm Zalo</div>' +
+      renderGroups();
+    var step3 = '<div class="dbt-section-title" style="margin-top:18px"><svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> 3 · Thông báo công nợ</div>' +
+      renderNotify();
+    return step1 + step2 + step3;
+  }
+
+  /** Nạp cả 3 khối của trang Cài đặt Zalo (danh mục/phase2k rồi thông báo). */
+  function loadZaloHub() {
+    if (state.zaloHubLoading) return Promise.resolve();
+    state.zaloHubLoading = true;
+    return loadPhase2K()
+      .then(function () { return loadNotify(); })
+      .catch(function () { /* loadPhase2K/loadNotify đã tự toast + render lỗi */ })
+      .then(function () { state.zaloHubLoading = false; });
+  }
+
   // ── Render: Permissions ────────────────────────────────────────────────
   function renderPermissions() {
     var p = state.permissions || { permissions: [], staff: [] };
@@ -1658,9 +1698,7 @@
     { id: 'overview', label: ' Tổng quan' },
     { id: 'customers', label: ' Khách hàng' },
     { id: 'sepay', label: ' Sepay' },
-    { id: 'groups', label: ' Nhóm Zalo' },
-    { id: 'phase2k', label: ' BeerZaloHub' },
-    { id: 'notify', label: ' Thông báo' },
+    { id: 'zalohub', label: ' Cài đặt Zalo' },
     { id: 'permissions', label: ' Phân quyền' },
     { id: 'reconciliation', label: ' Đối soát' },
   ];
@@ -1674,13 +1712,16 @@
     groups: 'Liên kết từng khách với nhóm Zalo để gửi thông báo công nợ tự động.',
     phase2k: 'Danh mục nhóm Zalo & liên kết khách hàng theo chuẩn BeerZaloHub (nguồn sự thật bên nhận).',
     notify: 'Cấu hình thông báo để tự động báo khách trong nhóm Zalo khi ghi nhận thanh toán.',
+    zalohub: '1 Đồng bộ nhóm → 2 Liên kết khách ↔ nhóm → 3 Bật thông báo. Tất cả thao tác Zalo nằm trên một trang.',
     permissions: 'Phân quyền nhân viên được ghi thanh toán / ghi nợ cho từng khách hàng.',
     reconciliation: 'Đối chiếu đơn hàng với bút toán sổ công nợ, phát hiện sai lệch.',
   };
 
   function render() {
     var tabsHtml = TABS.map(function (t) {
-      return '<button class="dbt-tab' + (state.tab === t.id ? ' active' : '') + '" onclick="showTab(\'' + t.id + '\')">' + t.label + '</button>';
+      var isActive = state.tab === t.id ||
+        (t.id === 'zalohub' && ['groups', 'phase2k', 'notify'].indexOf(state.tab) >= 0);
+      return '<button class="dbt-tab' + (isActive ? ' active' : '') + '" onclick="showTab(\'' + t.id + '\')">' + t.label + '</button>';
     }).join('');
 
     var body = '';
@@ -1688,9 +1729,7 @@
     else if (state.tab === 'customers') body = renderCustomers();
     else if (state.tab === 'detail') body = renderDetail();
     else if (state.tab === 'sepay') body = renderSepay();
-    else if (state.tab === 'groups') body = renderGroups();
-    else if (state.tab === 'phase2k') body = renderPhase2K();
-    else if (state.tab === 'notify') body = renderNotify();
+    else if (state.tab === 'zalohub' || state.tab === 'groups' || state.tab === 'phase2k' || state.tab === 'notify') body = renderZaloHub();
     else if (state.tab === 'permissions') body = renderPermissions();
     else if (state.tab === 'reconciliation') body = renderReconciliation();
 
@@ -2383,7 +2422,7 @@
       '<div class="dbt-field"><label class="dbt-label">Khách hàng</label>' +
         '<select id="gpCustomer" class="dbt-select"' + (isEdit ? ' disabled' : '') + '>' + customerOptions(customerId) + '</select></div>' +
       '<div class="dbt-field"><label class="dbt-label">Nhóm Zalo (BeerZaloHub)</label>' +
-        '<button class="dbt-btn dbt-btn-secondary" style="width:100%" id="gpLoadBtn" onclick="loadOmiGroups()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Tải danh sách nhóm từ BeerZaloHub</button>' +
+        '<button class="dbt-btn dbt-btn-secondary" style="width:100%" id="gpLoadBtn" onclick="loadOmiGroups()"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Đồng bộ & tải danh sách nhóm đang hoạt động</button>' +
         '<div class="dbt-search-wrap">' +
           '<span class="dbt-search-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>' +
           '<input id="gpGroupSearch" class="dbt-input" placeholder="Tìm nhóm theo tên (gõ rồi Enter)…" ' +
@@ -2429,11 +2468,31 @@
    * các trang sâu hơn ta cho phép tải thêm trang khi người dùng bấm
    * "Tải thêm".
    */
-  function loadOmiGroups(append) {
+  function isActiveOmiGroup(c) {
+    if (!c || c.convSubType !== 'group' || c.isStale) return false;
+    if (c.isActive === false) return false;
+    if (c.status && String(c.status).trim().toLowerCase() !== 'active') return false;
+    return true;
+  }
+
+  function loadOmiGroups(append, opts) {
     var sel = document.getElementById('gpOmiGroup');
     var btn = document.getElementById('gpLoadBtn');
     var countEl = document.getElementById('gpGroupCount');
     if (!sel) return;
+
+    // Bấm "Tải danh sách" = đồng bộ danh mục từ BeerZaloHub trước, rồi mới tải.
+    // Người dùng không cần nhớ qua tab BeerZaloHub bấm "Đồng bộ danh mục" trước.
+    // (Tải thêm trang append=true thì không đồng bộ lại.)
+    if (!append && !(opts && opts.skipSync) && !state._omiSyncing) {
+      state._omiSyncing = true;
+      if (btn) { btn.disabled = true; }
+      sel.innerHTML = '<option value="">— Đang đồng bộ danh mục từ BeerZaloHub…</option>';
+      return p2kSyncCatalog(function () {
+        state._omiSyncing = false;
+        loadOmiGroups(false, { skipSync: true });
+      });
+    }
 
     var page = append ? (state.omiGroupPage || 1) + 1 : 1;
 
@@ -2451,10 +2510,8 @@
 
     api(API + '/notify/conversations?size=100&page=' + page + '&groupsOnly=1').then(function (res) {
       var list = (res.data && res.data.conversations) || [];
-      // Chỉ nhóm Zalo đANG SỐNG (bỏ conv đã chết do agent rỗi nhóm).
-      var groups = list.filter(function (c) {
-        return c.convSubType === 'group' && !c.isStale;
-      });
+      // Chỉ nhóm Zalo ĐANG HOẠT ĐỘNG (bỏ conv đã chết/archived).
+      var groups = list.filter(isActiveOmiGroup);
 
       // Gộp, loại trùng theo convId
       var seen = {};
@@ -2510,10 +2567,8 @@
 
     api(API + '/notify/conversations?size=100&keyword=' + encodeURIComponent(kw)).then(function (res) {
       var list = (res.data && res.data.conversations) || [];
-      // Chỉ nhóm Zalo đANG SỐNG (bỏ conv đã chết do agent rỗi nhóm).
-      var groups = list.filter(function (c) {
-        return c.convSubType === 'group' && !c.isStale;
-      });
+      // Chỉ nhóm Zalo ĐANG HOẠT ĐỘNG (bỏ conv đã chết/archived).
+      var groups = list.filter(isActiveOmiGroup);
       // Gộp vào cache để lọc client-side tiếp vẫn thấy
       var seen = {};
       var merged = _omiGroupsCache.slice();
@@ -2803,7 +2858,7 @@
       closeModal();
       toast(' Đã liên kết nhóm Zalo cho khách', 'ok');
       loadGroups();
-      if (state.tab === 'notify') loadNotify();
+      if (state.tab === 'zalohub' || state.tab === 'notify') loadNotify();
     }).catch(function (e) {
       toast(' ' + (e.message || 'Không liên kết được'), 'err');
     });
@@ -3299,9 +3354,8 @@
   function loadForTab(tab) {
     if (tab === 'overview' || tab === 'customers') return refreshOverview();
     if (tab === 'sepay') return loadSepay();
-    if (tab === 'groups') return loadGroups();
-    if (tab === 'phase2k') return loadPhase2K();
-    if (tab === 'notify') return loadNotify();
+    if (tab === 'zalohub') return loadZaloHub();
+    if (tab === 'groups' || tab === 'phase2k' || tab === 'notify') return loadZaloHub();
     if (tab === 'permissions') return loadPermissions();
     if (tab === 'reconciliation') return loadReconciliation();
     return Promise.resolve();

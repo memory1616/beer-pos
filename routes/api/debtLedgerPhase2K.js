@@ -147,7 +147,9 @@ router.get('/catalog/groups', requireAuth, requireAdmin, async (req, res) => {
       keyword: req.query.keyword,
       page: req.query.page,
       limit: req.query.limit,
-      status: req.query.status,
+      // Mặc định CHỈ nhóm đang hoạt động — nhóm archived/inactive không có
+      // ý nghĩa khi liên kết khách mới. Muốn xem tất cả phải truyền ?status= rõ.
+      status: req.query.status || 'active',
       provider: req.query.provider,
       unmappedOnly: req.query.unmappedOnly,
     });

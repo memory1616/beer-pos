@@ -99,6 +99,8 @@ function toUiConversation(item) {
      */
     catalogId: item.catalogId,
     provider: item.provider,
+    status: item.status || (item.isActive === false ? 'archived' : 'active'),
+    isActive: item.isActive ?? (item.status ? String(item.status).toLowerCase() === 'active' : null),
     memberCount: item.memberCount ?? null,
     mappedCustomerId: item.mappedCustomerId ?? null,
     mappedCustomerName: item.mappedCustomerName ?? null
@@ -162,7 +164,15 @@ async function listConversations(opts = {}) {
    * là nhóm đã lưu trữ ở phía nhận - nó vẫn là một nhóm thật, chỉ là không
    * còn active. Đánh dấu `isStale` cho nó để UI bỏ qua, và KHÔNG tự xóa.
    */
-  const conversations = items.map(toUiConversation);
+  // Chỉ nhóm ĐANG HOẠT ĐỘNG: bỏ archived/inactive ngay tại facade để mọi
+  // nơi tiêu thụ (modal liên kết, gửi tin thử) đều không thấy nhóm chết.
+  // Item thiếu cả `status` lẫn `isActive` (catalog cũ) vẫn được giữ.
+  const activeItems = items.filter((item) => {
+    if (item.isActive === false) return false;
+    if (item.status && String(item.status).toLowerCase() !== 'active') return false;
+    return true;
+  });
+  const conversations = activeItems.map(toUiConversation);
 
   return {
     success: true,

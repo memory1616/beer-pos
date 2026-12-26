@@ -14,21 +14,53 @@ const { readDebtsSource } = require('./helpers/readSources');
 const html = readDebtsSource();
 
 // ── Tab ─────────────────────────────────────────────────────────────────────
-describe('views/debts.html — tab Phase 2K', () => {
-  test('có tab "BeerZaloHub" trong danh sách TABS', () => {
-    expect(html).toMatch(/\{ id: 'phase2k', label: '[^']*BeerZaloHub[^']*' \}/);
+describe('views/debts.html — trang Cài đặt Zalo (gộp Phase 2K + Nhóm Zalo + Thông báo)', () => {
+  test('có đúng 1 tab "Cài đặt Zalo", không còn 3 tab rời', () => {
+    expect(html).toMatch(/\{ id: 'zalohub', label: '[^']*Cài đặt Zalo[^']*' \}/);
+    expect(html).not.toMatch(/\{ id: 'phase2k', label:/);
+    expect(html).not.toMatch(/\{ id: 'notify', label:/);
+    expect(html).not.toMatch(/\{ id: 'groups', label:/);
   });
 
-  test('render() dispatch sang renderPhase2K khi tab = phase2k', () => {
-    expect(html).toMatch(/state\.tab === 'phase2k'\) body = renderPhase2K\(\)/);
+  test('render() dispatch sang renderZaloHub (kể cả tab cũ groups/phase2k/notify)', () => {
+    expect(html).toMatch(/body = renderZaloHub\(\)/);
+    expect(html).toMatch(/state\.tab === 'zalohub'/);
   });
 
-  test('loadForTab gọi loadPhase2K', () => {
-    expect(html).toMatch(/tab === 'phase2k'\) return loadPhase2K\(\)/);
+  test('loadForTab gọi loadZaloHub cho trang hợp nhất', () => {
+    expect(html).toMatch(/tab === 'zalohub'\) return loadZaloHub\(\)/);
+    expect(html).toMatch(/function loadZaloHub\(\)/);
+  });
+
+  test('renderZaloHub xếp 3 bước: Đồng bộ → Liên kết → Thông báo', () => {
+    const fn = html.slice(html.indexOf('function renderZaloHub()'), html.indexOf('function loadZaloHub()'));
+    expect(fn).toContain('1 · Đồng bộ nhóm Zalo');
+    expect(fn).toContain('2 · Liên kết khách');
+    expect(fn).toContain('3 · Thông báo công nợ');
+    expect(fn.indexOf('1 · Đồng bộ')).toBeLessThan(fn.indexOf('2 · Liên kết'));
+    expect(fn.indexOf('2 · Liên kết')).toBeLessThan(fn.indexOf('3 · Thông báo'));
+    expect(fn).toMatch(/renderPhase2K\(\)/);
+    expect(fn).toMatch(/renderGroups\(\)/);
+    expect(fn).toMatch(/renderNotify\(\)/);
   });
 
   test('có mô tả tab trong TAB_DESC', () => {
-    expect(html).toMatch(/phase2k: '[^']*BeerZaloHub[^']*'/);
+    expect(html).toMatch(/zalohub: '[^']*Đồng bộ[^']*'/);
+  });
+
+  test('danh mục Phase 2K chỉ hiện nhóm đang hoạt động (lọc archived/inactive)', () => {
+    const fn = html.slice(html.indexOf('function renderPhase2K()'), html.indexOf('function loadPhase2K()'));
+    expect(fn).toMatch(/isActive === false/);
+    expect(fn).toContain("st0 !== 'active'");
+  });
+
+  test('nút trong modal liên kết tự đồng bộ trước khi tải (không cần qua tab BeerZaloHub)', () => {
+    expect(html).toContain('Đồng bộ & tải danh sách nhóm đang hoạt động');
+    const fn = html.slice(html.indexOf('function loadOmiGroups(append, opts)'), html.indexOf('function searchOmiGroups('));
+    expect(fn).toMatch(/p2kSyncCatalog\(function \(\)/);
+    expect(fn).toContain('skipSync');
+    expect(html).toMatch(/function isActiveOmiGroup\(/);
+    expect(html).toMatch(/filter\(isActiveOmiGroup\)/);
   });
 });
 

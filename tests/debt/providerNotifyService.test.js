@@ -107,6 +107,8 @@ describe('ProviderNotifyService', () => {
         isActive: false
       });
       expect(out.isStale).toBe(true);
+      expect(out.status).toBe('archived');
+      expect(out.isActive).toBe(false);
     });
   });
 
@@ -148,6 +150,27 @@ describe('ProviderNotifyService', () => {
       expect(res.healedLinks).toEqual([]);
       expect(OmiCallService.listConversationsBoth).not.toHaveBeenCalled();
       expect(CatalogClient.listGroups).toHaveBeenCalled();
+    });
+
+    test('chi tra nhom DANG HOAT DONG (bo archived/inactive/isActive=false)', async () => {
+      useBeerZaloHub();
+      CatalogClient.listGroups.mockResolvedValue({
+        ok: true,
+        data: {
+          items: [
+            { catalogId: 'c1', nativeGroupId: 'g-active', groupName: 'Nhom dang hoat dong', status: 'active', isActive: true },
+            { catalogId: 'c2', nativeGroupId: 'g-archived', groupName: 'Nhom da luu tru', status: 'archived', isActive: true },
+            { catalogId: 'c3', nativeGroupId: 'g-inactive', groupName: 'Nhom vo hieu hoa', status: 'inactive', isActive: false },
+            { catalogId: 'c4', nativeGroupId: 'g-legacy', groupName: 'Nhom catalog cu (khong status)', isActive: true },
+          ]
+        }
+      });
+      const res = await ProviderNotifyService.listConversations({});
+      expect(res.success).toBe(true);
+      expect(res.conversations.map((c) => c.convId)).toEqual(['g-active', 'g-legacy']);
+      expect(res.conversations[0].status).toBe('active');
+      expect(res.conversations[0].isActive).toBe(true);
+      expect(res.conversations[0].isStale).toBe(false);
     });
 
     test('BeerZaloHub: catalog loi → tra loi CU THE, KHONG fallback sang OmniCall', async () => {
