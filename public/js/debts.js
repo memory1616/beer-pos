@@ -42,6 +42,18 @@
     notifyJobFilter: '',
     // Phân trang hàng đợi thông báo: chỉ tải/hiện 1 trang mỗi lần
     notifyJobPage: 1,
+    // Phân trang client 5 dòng/trang cho mọi danh sách (trừ "Khách nợ cao nhất" — hiển thị đầy đủ)
+    customersPage: 1,
+    detailTxPage: 1,
+    detailOrderPage: 1,
+    sepayTxPage: 1,
+    sepayAccountPage: 1,
+    groupListPage: 1,
+    p2kLinkPage: 1,
+    notifyMissingPage: 1,
+    notifyHistoryPage: 1,
+    permPage: 1,
+    reconPage: 1,
     // Dấu của lệnh nhập nhanh: '+' (thu tiền) hoặc '−' (ghi nợ).
     // Chọn bằng NÚT vì bàn phím điện thoại không có phím "+".
     quickSign: '+',
@@ -101,6 +113,41 @@
     if (m) return m[1] + '-' + m[2] + '-' + m[3] + ' ' + m[4] + ':' + m[5];
     var d = new Date(s);
     return isNaN(d.getTime()) ? String(s) : d.toLocaleString('vi-VN');
+  }
+
+  // ── Phân trang client: mọi danh sách ở Sổ công nợ hiện 5 dòng/trang ──────
+  var LIST_PAGE_SIZE = 5;
+
+  // Cắt danh sách theo trang hiện tại (trang vượt quá tổng số trang → kẹp lại ở trang cuối)
+  function paginate(list, page) {
+    var total = (list || []).length;
+    var totalPages = Math.max(1, Math.ceil(total / LIST_PAGE_SIZE));
+    var cur = Math.min(Math.max(1, parseInt(page, 10) || 1), totalPages);
+    var from = total ? (cur - 1) * LIST_PAGE_SIZE : 0;
+    return {
+      items: (list || []).slice(from, from + LIST_PAGE_SIZE),
+      page: cur,
+      totalPages: totalPages,
+      total: total,
+      from: total ? from + 1 : 0,
+      to: Math.min(total, from + LIST_PAGE_SIZE),
+    };
+  }
+
+  // Thanh chuyển trang dùng chung cho các danh sách client
+  function listPagerHtml(stateKey, info, noun) {
+    if (!info || !info.total) return '';
+    return '<div class="dbt-btn-row" style="margin-top:12px;flex-wrap:wrap;gap:8px;align-items:center">' +
+      '<span class="dbt-muted" style="font-size:12px">Hiển thị ' + info.from + '–' + info.to + ' / ' + info.total + ' ' + (noun || 'dòng') + ' · Trang ' + info.page + '/' + info.totalPages + '</span>' +
+      '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary"' + (info.page <= 1 ? ' disabled' : '') + ' onclick="setListPage(' + jsArg(stateKey) + ',' + (info.page - 1) + ')">← Trang trước</button>' +
+      '<button class="dbt-btn dbt-btn-sm dbt-btn-secondary"' + (info.page >= info.totalPages ? ' disabled' : '') + ' onclick="setListPage(' + jsArg(stateKey) + ',' + (info.page + 1) + ')">Trang sau →</button>' +
+    '</div>';
+  }
+
+  // Đổi trang cho 1 danh sách client (key = tên trường trang trong state)
+  function setListPage(stateKey, page) {
+    state[stateKey] = Math.max(1, parseInt(page, 10) || 1);
+    render();
   }
 
   /**
@@ -189,6 +236,7 @@
     var o = state.overview || {};
     var top = o.topDebtors || [];
 
+    // Ngoại lệ: "Khách nợ cao nhất" hiển thị ĐẦY ĐỦ (không phân trang 5 dòng)
     var topRows = top.length
       ? '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--narrow"><thead><tr>' +
         '<th>Khách hàng</th><th style="text-align:right">Số tiền đang nợ</th></tr></thead><tbody>' +
@@ -255,6 +303,7 @@
     if (!rows.length) {
       return '<div class="dbt-section"><div class="dbt-empty">Không có khách hàng nào được phân công</div></div>';
     }
+    var custInfo = paginate(rows, state.customersPage);
 
     return '<div class="dbt-section">' +
       '<div class="dbt-section-title"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg> Danh sách khách hàng (' + rows.length + ')</div>' +
@@ -265,7 +314,7 @@
         '<th style="text-align:right">Đã trả</th>' +
         '<th style="text-align:right">Số dư</th>' +
       '</tr></thead><tbody>' +
-      rows.map(function (c) {
+      custInfo.items.map(function (c) {
         var groups = (c.groups || []).filter(function (g) { return g.status === 'active'; });
         var groupTxt = groups.length
           ? esc(groups[0].group_name || groups[0].group_id)
@@ -280,7 +329,9 @@
           '<td class="dbt-mono ' + (c.balance > 0 ? 'dbt-amount-neg' : '') + '" style="text-align:right">' + money(c.balance) + '</td>' +
         '</tr>';
       }).join('') +
-      '</tbody></table></div></div>';
+      '</tbody></table></div>' +
+      listPagerHtml('customersPage', custInfo, 'khách') +
+      '</div>';
   }
 
   /**
@@ -327,12 +378,13 @@
     var b = d.breakdown || {};
     var cust = d.customer || {};
 
+    var txInfo = paginate(d.transactions || [], state.detailTxPage);
     var txRows = (d.transactions || []).length
       ? '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--wide"><thead><tr>' +
         '<th>Loại</th><th>Mô tả</th><th>Người tạo</th>' +
         '<th style="text-align:right">Số tiền</th><th style="text-align:right">Số dư</th><th>Thời gian</th>' +
         '</tr></thead><tbody>' +
-        d.transactions.map(function (t) {
+        txInfo.items.map(function (t) {
           var isDecrease = t.direction === 'DECREASE';
           var amt = Number(t.amount || 0);
           return '<tr>' +
@@ -365,12 +417,13 @@
     var openOrders = (d.orderDebts || []).filter(function (od) {
       return od.status !== 'paid' && od.status !== 'cancelled' && (od.remaining_amount || 0) > 0;
     });
+    var orderInfo = paginate(openOrders, state.detailOrderPage);
     var orderRows = openOrders.length
       ? '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--wide"><thead><tr>' +
         '<th>Đơn</th><th>Ngày</th><th>Tổng</th>' +
         '<th style="text-align:right">Đã trả</th><th style="text-align:right">Còn nợ</th><th></th>' +
         '</tr></thead><tbody>' +
-        openOrders.map(function (od) {
+        orderInfo.items.map(function (od) {
           var rem = Number(od.remaining_amount || 0);
           return '<tr>' +
             '<td class="dbt-mono">#' + (od.sale_id || '') + '</td>' +
@@ -414,6 +467,7 @@
             'Nhận tiền từ khách → bấm " Nhập thanh toán" ở trên để ghi vào sổ.' +
           '</div>' +
           orderRows +
+          listPagerHtml('detailOrderPage', orderInfo, 'đơn') +
         '</div>' +
       '</details>' +
 
@@ -421,7 +475,7 @@
         '<summary><svg class="ico" aria-hidden="true"><use href="#i-scroll"></use></svg> Lịch sử giao dịch' +
           '<span class="dbt-collapse__count is-muted">' + ((d.transactions || []).length) + '</span>' +
         '</summary>' +
-        '<div class="dbt-collapse__body">' + txRows + '</div>' +
+        '<div class="dbt-collapse__body">' + txRows + listPagerHtml('detailTxPage', txInfo, 'giao dịch') + '</div>' +
       '</details>' +
 
       '<details class="dbt-collapse">' +
@@ -524,12 +578,13 @@
     var pendingCount = items.filter(function (t) {
       return t.status === 'manual' || t.status === 'pending';
     }).length;
+    var txInfo = paginate(items, state.sepayTxPage);
     var rows = items.length
       ? '<div class="dbt-table-wrap" style="margin-top:12px"><table class="dbt-table dbt-table--wide"><thead><tr>' +
         '<th>Thời gian</th><th>Khách</th><th>Nội dung CK</th>' +
         '<th style="text-align:right">Số tiền</th><th>Trạng thái</th><th></th>' +
         '</tr></thead><tbody>' +
-        items.map(function (t) {
+        txInfo.items.map(function (t) {
           var st = SEPAY_STATUS[t.status] || [t.status, 'dbt-badge-info'];
           var actions = '';
           if (t.status === 'manual' || t.status === 'pending') {
@@ -586,6 +641,7 @@
       '<div class="dbt-collapse__body">' +
         filterHtml +
         rows +
+        listPagerHtml('sepayTxPage', txInfo, 'giao dịch') +
       '</div>' +
     '</details>';
 
@@ -593,12 +649,13 @@
     var accounts = state.sepayBankAccounts || [];
     var smartHtml = '';
     if (state.isAdmin) {
+      var accInfo = paginate(accounts, state.sepayAccountPage);
       var accRows = accounts.length
         ? '<div class="dbt-table-wrap"><table class="dbt-table"><thead><tr>' +
             '<th>Khách</th><th>Số tài khoản</th><th>Chủ TK</th>' +
             '<th style="text-align:right">Đã khớp</th><th></th>' +
           '</tr></thead><tbody>' +
-          accounts.map(function (a) {
+          accInfo.items.map(function (a) {
             return '<tr>' +
               '<td class="dbt-name">' + esc(a.name) + ' (#' + a.id + ')</td>' +
               '<td class="dbt-mono">' + esc(a.bank_account) + '</td>' +
@@ -620,6 +677,7 @@
             'Nội dung CK thực tế: <code>NHAN TU 1988888779779 TRACE 104688 ND BUI TRUONG VAN chuyen tien</code> → hệ thống tự lấy <b>số tài khoản gửi</b> & <b>tên người gửi</b> để dò khách.' +
           '</div>' +
           accRows +
+          listPagerHtml('sepayAccountPage', accInfo, 'tài khoản') +
           '<div class="dbt-action-bar">' +
             '<button class="dbt-btn" onclick="openSepayBankAccountModal(null)"><svg class="ico" aria-hidden="true"><use href="#i-plus"></use></svg> Đăng ký số tài khoản</button>' +
             '<button class="dbt-btn dbt-btn-secondary" onclick="sepaySmartRematch()"><svg class="ico" aria-hidden="true"><use href="#i-brain"></use></svg> Khớp lại giao dịch chờ</button>' +
@@ -723,13 +781,14 @@
     // ── Nội dung theo filter ──────────────────────────────────────────
     var body = '';
 
+    var groupInfo = paginate(filter === 'linked' ? rows : (filter === 'unlinked' ? unlinked : (state.customers || [])), state.groupListPage);
     if (filter === 'linked') {
       body = rows.length
         ? '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--wide"><thead><tr>' +
           '<th>Khách</th><th>Nhóm</th><th>Group ID</th><th>Trạng thái</th><th>Ngày liên kết</th>' +
           (state.isAdmin ? '<th></th>' : '') +
           '</tr></thead><tbody>' +
-          rows.map(function (g) {
+          groupInfo.items.map(function (g) {
             return '<tr>' +
               '<td class="dbt-name">' + esc(g.customer_name || ('#' + g.customer_id)) + '</td>' +
               '<td>' + esc(g.group_name || '—') + '</td>' +
@@ -745,7 +804,7 @@
                 : '') +
             '</tr>';
           }).join('') +
-          '</tbody></table></div>'
+          '</tbody></table></div>' + listPagerHtml('groupListPage', groupInfo, 'khách')
         : '<div class="dbt-empty">Chưa liên kết nhóm Zalo nào</div>';
 
     } else if (filter === 'unlinked') {
@@ -753,7 +812,7 @@
         ? '<div class="dbt-table-wrap"><table class="dbt-table"><thead><tr>' +
           '<th>Khách</th><th>SĐT</th><th>Công nợ</th><th></th>' +
           '</tr></thead><tbody>' +
-          unlinked.map(function (c) {
+          groupInfo.items.map(function (c) {
             var debt = Number(c.balance || 0);
             return '<tr>' +
               '<td class="dbt-name">' + esc(c.name) + ' (#' + c.id + ')</td>' +
@@ -764,7 +823,7 @@
                 : '<td></td>') +
             '</tr>';
           }).join('') +
-          '</tbody></table></div>' +
+          '</tbody></table></div>' + listPagerHtml('groupListPage', groupInfo, 'khách') +
           '<div class="dbt-hint" style="margin-top:10px"><svg class="ico" aria-hidden="true"><use href="#i-bulb"></use></svg> Bấm <b><svg class="ico" aria-hidden="true"><use href="#i-chat"></use></svg> Liên kết</b> để gán nhóm Zalo cho khách này. Khách có công nợ > 0 nên gán nhóm để nhận thông báo tự động.</div>'
         : '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Tất cả khách hàng đều đã có nhóm Zalo</div>';
 
@@ -775,7 +834,7 @@
         ? '<div class="dbt-table-wrap"><table class="dbt-table"><thead><tr>' +
           '<th>Khách</th><th>Nhóm Zalo</th><th></th>' +
           '</tr></thead><tbody>' +
-          allC.map(function (c) {
+          groupInfo.items.map(function (c) {
             var mine = rows.filter(function (g) { return String(g.customer_id) === String(c.id); });
             if (!mine.length && c.groups && c.groups.length) {
               mine = c.groups.map(function (g) { return { group_name: g.group_name, group_id: g.group_id }; });
@@ -789,7 +848,7 @@
                 : '<td></td>') +
             '</tr>';
           }).join('') +
-          '</tbody></table></div>'
+          '</tbody></table></div>' + listPagerHtml('groupListPage', groupInfo, 'khách')
         : '<div class="dbt-empty">Chưa có khách hàng</div>';
     }
 
@@ -810,6 +869,7 @@
    */
   function setGroupFilter(filter) {
     state.groupFilter = filter;
+    state.groupListPage = 1;
     render();
   }
 
@@ -882,12 +942,13 @@
 
     // ── Bảng liên kết ───────────────────────────────────────────────────
     var linkRows = (state.groups || []).filter(function (g) { return g.status === 'active'; });
+    var linkInfo = paginate(linkRows, state.p2kLinkPage);
     var linkBody = linkRows.length
       ? '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--wide"><thead><tr>' +
           '<th>Khách</th><th>Nhóm Zalo</th><th>Group ID</th><th>Đồng bộ</th><th>Có thể gửi</th>' +
           (state.isAdmin ? '<th></th>' : '') +
         '</tr></thead><tbody>' +
-        linkRows.map(function (g) {
+        linkInfo.items.map(function (g) {
           var st = state.p2kLinkStates[String(g.customer_id)] || null;
           var synced = st ? !!st.synced : !!g.mapping_id;
           var maySend = st ? !!st.maySend : (synced && g.status === 'active');
@@ -909,7 +970,7 @@
               : '') +
           '</tr>';
         }).join('') +
-        '</tbody></table></div>'
+        '</tbody></table></div>' + listPagerHtml('p2kLinkPage', linkInfo, 'liên kết')
       : '<div class="dbt-empty">Chưa có liên kết nào. Bấm <b>Liên kết nhóm Zalo</b> ở đầu trang để liên kết khách với nhóm.</div>';
 
     // Không hiển thị "Danh mục nhóm Zalo": chọn nhóm diễn ra trong modal
@@ -1218,6 +1279,7 @@
     // ── Tin chưa gửi (giao dịch đã gạch nợ nhưng không có log thông báo) ──
     //    CHỈ LIỆT KÊ — không tự động gửi. Nhân viên bấm "Gửi lại" từng dòng.
     var missing = state.notifyMissing || [];
+    var missingInfo = paginate(missing, state.notifyMissingPage);
     var missingHtml = '';
     if (state.isAdmin) {
       missingHtml =
@@ -1237,7 +1299,7 @@
                 '<th style="text-align:right">Số tiền</th><th style="text-align:right">Còn nợ</th>' +
                 '<th></th>' +
               '</tr></thead><tbody>' +
-              missing.map(function (m) {
+              missingInfo.items.map(function (m) {
                 return '<tr>' +
                   '<td style="font-size:11.5px;white-space:nowrap">' + esc(fmtDateTime(m.transactionDate)) + '</td>' +
                   '<td class="dbt-name">' + esc(m.customerName) + '</td>' +
@@ -1247,7 +1309,7 @@
                   '<td style="text-align:right"><button class="dbt-btn dbt-btn-sm" onclick="resendNotify(' + m.txId + ', ' + jsArg(m.customerName) + ')"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Gửi lại</button></td>' +
                 '</tr>';
               }).join('') +
-              '</tbody></table></div>'
+              '</tbody></table></div>' + listPagerHtml('notifyMissingPage', missingInfo, 'tin')
               : '<div class="dbt-empty" style="margin-top:12px"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Không có tin nào bị mất</div>') +
           '</div>' +
         '</details>';
@@ -1324,6 +1386,7 @@
 
     // ── Hàng đợi thông báo (durable queue) ─────────────────────────────
     var jobQueueHtml = renderJobQueue();
+    var histInfo = paginate(items, state.notifyHistoryPage);
     var historyHtml =
       '<details class="dbt-collapse" style="margin-top:12px">' +
         '<summary><svg class="ico" aria-hidden="true"><use href="#i-send"></use></svg> Lịch sử gửi tin nhắn' +
@@ -1336,7 +1399,7 @@
             '<th style="text-align:right">Số tiền</th><th style="text-align:right">Số dư sau</th>' +
             '<th>Trạng thái</th><th>Ghi chú</th>' +
             '</tr></thead><tbody>' +
-            items.map(function (x) {
+            histInfo.items.map(function (x) {
               var isKegLost = x.event_type === 'keg_lost';
               var badge = x.status === 'sent'
                 ? '<span class="dbt-badge dbt-badge-ok">Đã gửi</span>'
@@ -1356,7 +1419,7 @@
                 '<td class="dbt-muted" style="font-size:11px">' + esc(x.error || '') + '</td>' +
               '</tr>';
             }).join('') +
-            '</tbody></table></div>'
+            '</tbody></table></div>' + listPagerHtml('notifyHistoryPage', histInfo, 'tin nhắn')
           : '<div class="dbt-empty" style="margin-top:12px"><svg class="ico" aria-hidden="true"><use href="#i-inbox"></use></svg> Chưa có tin nhắn nào được gửi</div>') +
         '</div>' +
       '</details>';
@@ -1401,7 +1464,7 @@
 
 
   // Số thông báo hiển thị mỗi trang ở Hàng đợi (tránh đổ hàng trăm dòng một lần)
-  var JOB_PAGE_SIZE = 25;
+  var JOB_PAGE_SIZE = LIST_PAGE_SIZE;
 
   // Query phân trang cho API /notify/jobs (limit + offset), kèm bộ lọc trạng thái
   function notifyJobsUrl() {
@@ -1608,12 +1671,13 @@
     var perms = p.permissions || [];
     var staff = p.staff || [];
 
+    var permInfo = paginate(perms, state.permPage);
     var body = perms.length
       ? '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--wide"><thead><tr>' +
         '<th>Nhân viên</th><th>Khách</th><th>Ghi thanh toán</th><th>Trạng thái</th>' +
         (state.isAdmin ? '<th></th>' : '') +
         '</tr></thead><tbody>' +
-        perms.map(function (x) {
+        permInfo.items.map(function (x) {
           return '<tr>' +
             '<td class="dbt-name">' + esc(x.staff_id) + '</td>' +
             '<td>' + esc(x.customer_name || ('#' + x.customer_id)) + '</td>' +
@@ -1622,7 +1686,7 @@
             (state.isAdmin ? '<td style="text-align:right"><button class="dbt-btn dbt-btn-danger dbt-btn-sm" onclick="revokePerm(' + jsArg(x.staff_id) + ',' + x.customer_id + ')">Thu hồi</button></td>' : '') +
           '</tr>';
         }).join('') +
-        '</tbody></table></div>'
+        '</tbody></table></div>' + listPagerHtml('permPage', permInfo, 'phân quyền')
       : '<div class="dbt-empty">Chưa phân quyền cho nhân viên nào</div>';
 
     var addBtn = state.isAdmin && staff.length
@@ -1645,11 +1709,12 @@
     var s = r.summary || {};
     var issues = r.issues || [];
 
+    var issueInfo = paginate(issues, state.reconPage);
     var issueRows = issues.length
       ? '<div class="dbt-table-wrap"><table class="dbt-table dbt-table--wide"><thead><tr>' +
         '<th>Mức độ</th><th>Loại</th><th>Chi tiết</th><th style="text-align:right">Giá trị</th>' +
         '</tr></thead><tbody>' +
-        issues.map(function (i) {
+        issueInfo.items.map(function (i) {
           var sev = i.severity === 'critical' ? 'dbt-badge-crit' : (i.severity === 'warning' ? 'dbt-badge-warn' : 'dbt-badge-info');
           var sevTxt = i.severity === 'critical' ? 'Nghiêm trọng' : (i.severity === 'warning' ? 'Cảnh báo' : 'Thông tin');
           return '<tr>' +
@@ -1659,7 +1724,7 @@
             '<td class="dbt-mono" style="text-align:right">' + money(i.amount || 0) + '</td>' +
           '</tr>';
         }).join('') +
-        '</tbody></table></div>'
+        '</tbody></table></div>' + listPagerHtml('reconPage', issueInfo, 'lỗi')
       : '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-check-circle"></use></svg> Không phát hiện sai lệch</div>';
 
     return '<div class="dbt-section">' +
@@ -1810,6 +1875,8 @@
   function openDetail(customerId) {
     state.tab = 'detail';
     state.detailCustomerId = customerId;
+    state.detailTxPage = 1;
+    state.detailOrderPage = 1;
     state.detail = null;
     render();
     api(API + '/customers/' + customerId).then(function (res) {
@@ -3165,6 +3232,7 @@
 
   function filterSepay(status) {
     state.sepayFilter = status || '';
+    state.sepayTxPage = 1;
     loadSepay();
   }
 
@@ -3417,6 +3485,8 @@
   // Hàng đợi thông báo (notification jobs) + trạng thái provider
   window.setNotifyJobFilter = setNotifyJobFilter;
   window.setNotifyJobPage = setNotifyJobPage;
+  // Phân trang client 5 dòng/trang cho mọi danh sách
+  window.setListPage = setListPage;
   window.retryNotifyJob = retryNotifyJob;
   window.checkProviderConnection = checkProviderConnection;
   // Gạch nợ thông minh (Sepay)

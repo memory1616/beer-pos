@@ -682,8 +682,9 @@ describe('views/debts.html — hàng đợi thông báo Zalo', () => {
     expect(helper).toMatch(/JOB_PAGE_SIZE/);
   });
 
-  test('hàng đợi thông báo phân trang: 25 dòng/trang, nút Trước/Sau, đổi lọc về trang 1', () => {
-    expect(html).toMatch(/JOB_PAGE_SIZE = 25/);
+  test('hàng đợi thông báo phân trang: 5 dòng/trang, nút Trước/Sau, đổi lọc về trang 1', () => {
+    expect(html).toMatch(/LIST_PAGE_SIZE = 5/);
+    expect(html).toMatch(/JOB_PAGE_SIZE = LIST_PAGE_SIZE/);
     expect(html).toMatch(/notifyJobPage: 1/);
     const fn = html.slice(
       html.indexOf('function renderJobQueue('),
@@ -702,6 +703,23 @@ describe('views/debts.html — hàng đợi thông báo Zalo', () => {
     expect(setFilter).toMatch(/notifyJobPage = 1/);
     // Không còn tải 100 job một lần
     expect(html).not.toMatch(/\/notify\/jobs\?limit=100/);
+  });
+
+  test('mọi danh sách phân trang 5 dòng/trang, riêng Khách nợ cao nhất hiển thị đầy đủ', () => {
+    expect(html).toMatch(/function\s+paginate\s*\(/);
+    expect(html).toMatch(/LIST_PAGE_SIZE = 5/);
+    expect(html).toMatch(/window\.setListPage\s*=\s*setListPage/);
+    ['customersPage', 'detailTxPage', 'detailOrderPage', 'sepayTxPage', 'sepayAccountPage', 'groupListPage', 'p2kLinkPage', 'notifyMissingPage', 'notifyHistoryPage', 'permPage', 'reconPage'].forEach((k) => {
+      expect(html).toContain("'" + k + "'");
+    });
+    const overview = html.slice(
+      html.indexOf('function renderOverview()'),
+      html.indexOf('function renderCustomers()')
+    );
+    expect(overview).toContain('Khách nợ cao nhất');
+    expect(overview).toMatch(/top\.map\(/);
+    expect(overview).not.toMatch(/paginate\(top/);
+    expect(overview).not.toMatch(/overviewTopPage/);
   });
 
   test('loadNotify vẫn load được lịch sử cũ (tương thích ngược)', () => {
