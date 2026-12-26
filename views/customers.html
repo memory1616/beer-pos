@@ -434,10 +434,12 @@
             </div>
 
             <div class="cust-toolbar-controls">
-              <div class="cust-search">
+              <div class="cust-search ds-search" data-ds-search style="position:relative">
                 <svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>
-                <input type="text" id="searchInput" placeholder="Tìm khách hàng" oninput="filterCustomers()" class="cust-input">
+                <input type="search" id="searchInput" placeholder="Tìm khách hàng" oninput="filterCustomers()" class="cust-input" aria-label="Tìm khách hàng" style="padding-right:52px">
+                <button type="button" class="ds-search__clear" id="customerSearchClear" aria-label="Xoá từ khoá tìm" hidden><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
               </div>
+              <div class="ds-search-count" id="customerSearchCount" role="status" aria-live="polite"></div>
               <select id="regionFilter" onchange="filterByRegion()" class="cust-select" aria-label="Lọc theo khu vực">
                 <option value="">Tất cả khu vực</option>
               </select>
@@ -472,7 +474,7 @@
 
   <!-- Load Customers JS -->
   <!-- realtime.js auto-loaded by layout.js -->
-  <script src="/js/customers.js?v=r7x2ki"></script>
+  <script src="/js/customers.js?v=r7x2ki"></script><script src="/js/ds-ui.js?v=20261226a"></script>
 
   <script>
     async function loadData() {

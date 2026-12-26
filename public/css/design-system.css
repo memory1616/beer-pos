@@ -483,6 +483,258 @@ html.keyboard-open .import-footer {
   }
 }
 
+/* Chip cũ: đang chọn = navy --brand-primary (không hổ phách --primary) */
+.bn-chip--active,
+.app-filter-btn.active,
+.app-filter-btn--custom.active { background: var(--brand-primary) !important; border-color: var(--brand-primary) !important; color: var(--on-brand-primary) !important; }
+.bn-chip--active:hover,
+.app-filter-btn.active:hover { background: var(--brand-primary-hover) !important; color: var(--on-brand-primary) !important; }
+.bn-chip, .app-filter-btn { min-height: var(--touch-min, 44px); }
+
+/* ── Chip lọc dùng chung (mượn cấu trúc từ lucianLabs, token Beer) ──
+   Viên đang chọn: navy --brand-primary (không dùng --primary/hổ phách).
+   Chiều cao tối thiểu 44px (--touch-min), kể cả trên điện thoại. */
+.ds-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1, 4px);
+  min-height: var(--touch-min, 44px);
+  padding: var(--space-2, 8px) var(--space-4, 16px);
+  border: 1px solid var(--border-default, var(--border));
+  border-radius: var(--radius-full, 9999px);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--text-sm, 13px);
+  font-weight: var(--font-semibold, 600);
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+.ds-chip:hover { background: var(--bg-hover); color: var(--text-primary); }
+.ds-chip:active { transform: scale(0.97); }
+.ds-chip[aria-pressed="true"],
+.ds-chip.active,
+.ds-chip--active {
+  background: var(--brand-primary);
+  border-color: var(--brand-primary);
+  color: var(--on-brand-primary);
+}
+.ds-chip[aria-pressed="true"]:hover,
+.ds-chip.active:hover,
+.ds-chip--active:hover { background: var(--brand-primary-hover); color: var(--on-brand-primary); }
+.ds-chip-count {
+  font-variant-numeric: tabular-nums lining-nums;
+  opacity: 0.8;
+  font-weight: var(--font-semibold, 600);
+}
+
+/* ── Ô tìm kèm nút xoá + số kết quả ── */
+.ds-search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3, 12px);
+  flex-wrap: wrap;
+}
+.ds-search {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.ds-search input {
+  width: 100%;
+  min-height: var(--touch-min, 44px);
+  padding: var(--space-2, 8px) calc(var(--touch-min, 44px) + var(--space-2, 8px)) var(--space-2, 8px) var(--space-4, 16px);
+  border: 1px solid var(--input-border, var(--border));
+  border-radius: var(--radius-md, 8px);
+  background: var(--input-bg, var(--bg-secondary));
+  color: var(--input-color, var(--text-primary));
+  font-family: inherit;
+  font-size: var(--text-base, 14px);
+}
+.ds-search__clear {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  min-width: var(--touch-min, 44px);
+  min-height: var(--touch-min, 44px);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.ds-search__clear[hidden] { display: none !important; }
+.ds-search-count {
+  font-size: var(--text-xs, 12px);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums lining-nums;
+  white-space: nowrap;
+}
+.ds-search-count:empty { display: none; }
+.ds-empty-action { margin-top: var(--space-3, 12px); }
+
+/* ── Nút sao chép 1 chạm ── */
+.ds-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2, 8px);
+  min-height: var(--touch-min, 44px);
+  padding: var(--space-2, 8px) var(--space-4, 16px);
+  border: 1px solid var(--border-default, var(--border));
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-sm, 13px);
+  font-weight: var(--font-semibold, 600);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+}
+.ds-copy-btn:hover { background: var(--bg-hover); }
+.ds-copy-btn:active { transform: scale(0.97); }
+.ds-copy-btn:disabled { opacity: var(--opacity-disabled, 0.45); cursor: not-allowed; }
+.ds-copy-btn.is-done {
+  background: var(--color-success-bg, var(--success-dim));
+  border-color: var(--color-success-border, var(--success));
+  color: var(--color-success-text, var(--success));
+}
+.ds-copy-source {
+  overflow-wrap: anywhere;
+}
+/* Bôi chọn sau khi sao chép thất bại: giữ nền chọn đọc được ở cả hai theme. */
+.ds-copy-source::selection { background: var(--brand-primary); color: var(--on-brand-primary); }
+
+/* ── Khối hướng dẫn gập/mở ── */
+.ds-details {
+  border: 1px solid var(--border-default, var(--border));
+  border-radius: var(--radius-lg, 12px);
+  background: var(--bg-secondary);
+}
+.ds-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  min-height: var(--touch-min, 44px);
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  font-weight: var(--font-semibold, 600);
+  cursor: pointer;
+  list-style: none;
+}
+.ds-details > summary::-webkit-details-marker { display: none; }
+.ds-details__plus {
+  flex: none;
+  transition: transform var(--transition-fast);
+}
+.ds-details[open] > summary .ds-details__plus { transform: rotate(45deg); }
+.ds-details__body { padding: 0 var(--space-4, 16px) var(--space-4, 16px); }
+
+/* ── Nút xem thêm từng đợt (danh sách dài) ── */
+.ds-more-row {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4, 16px) 0 var(--space-2, 8px);
+}
+
+/* ── Sân khấu mẫu theo từng thẻ (trang /design-system/) ──
+   Chỉ đổi bề mặt/chữ/viền bằng token fallback có sẵn trong tokens.css;
+   nền ngoài không dùng backdrop-filter để tránh giật khi cuộn. */
+.ds-stage-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  contain: layout paint;
+}
+.ds-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 96px;
+  border-radius: var(--radius-lg, 12px);
+  border: 1px solid var(--border-default, var(--border));
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  padding: var(--space-4, 16px);
+  overflow: hidden;
+}
+.ds-stage[data-theme="light"] {
+  color-scheme: light;
+  --bg-primary: var(--fallback-bg-light);
+  --bg-secondary: var(--fallback-card-light);
+  --bg-card: var(--fallback-card-light);
+  --surface-primary: var(--fallback-bg-light);
+  --surface-secondary: var(--fallback-card-light);
+  --border: var(--fallback-border-light);
+  --border-default: var(--fallback-border-light);
+  --text-primary: var(--fallback-text-on-light);
+  --text-main: var(--fallback-text-on-light);
+  background: var(--fallback-bg-light);
+  color: var(--fallback-text-on-light);
+}
+.ds-stage[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-primary: var(--fallback-bg-dark);
+  --bg-secondary: var(--fallback-card-dark);
+  --bg-card: var(--fallback-card-dark);
+  --surface-primary: var(--fallback-bg-dark);
+  --surface-secondary: var(--fallback-card-dark);
+  --border: var(--fallback-border-dark);
+  --border-default: var(--fallback-border-dark);
+  --text-primary: var(--fallback-text-on-dark);
+  --text-main: var(--fallback-text-on-dark);
+  background: var(--fallback-bg-dark);
+  color: var(--fallback-text-on-dark);
+}
+.ds-stage__toggle {
+  position: absolute;
+  top: var(--space-2, 8px);
+  right: var(--space-2, 8px);
+  display: grid;
+  place-items: center;
+  min-width: var(--touch-min, 44px);
+  min-height: var(--touch-min, 44px);
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid var(--border-default, var(--border));
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.ds-stage-tile .ds-stage__cap {
+  margin-top: var(--space-2, 8px);
+  font-size: var(--text-sm, 13px);
+  font-weight: var(--font-semibold, 600);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-stage-tile .ds-stage__sub {
+  font-size: var(--text-xs, 12px);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums lining-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ds-stage-tile { opacity: 0; transform: translateY(8px); }
+  .ds-stage-tile.is-visible {
+    opacity: 1;
+    transform: none;
+    transition: opacity var(--transition-slow), transform var(--transition-slow);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

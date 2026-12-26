@@ -950,6 +950,11 @@ async function loadPageData(tab, searchQuery = '') {
   }
 }
 
+document.addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('#customerSearchClear') : null;
+  if (b) clearCustomerSearch();
+});
+
 function renderCustomers() {
   const container = document.getElementById('customersList');
   if (!container) return;
@@ -965,11 +970,17 @@ function renderCustomers() {
     return nameMatch || phoneMatch;
   });
 
+  var countEl = document.getElementById('customerSearchCount');
+  if (countEl) countEl.textContent = search ? (filtered.length + ' khách khớp') : '';
+  var _clearBtn = document.getElementById('customerSearchClear');
+  if (_clearBtn) _clearBtn.hidden = !searchInput || !searchInput.value;
+
   if (filtered.length === 0) {
     var noCustomerMsg = search
       ? '<div class="cust-empty"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg>' +
         '<div class="cust-empty-title">Không có khách nào khớp</div>' +
-        '<div class="cust-empty-desc">Thử từ khóa khác hoặc bỏ bộ lọc khu vực</div></div>'
+        '<div class="cust-empty-desc">Thử từ khoá khác hoặc xoá bộ lọc để xem toàn bộ sổ khách</div>' +
+        '<div class="ds-empty-action"><button type="button" class="btn-secondary" onclick="clearCustomerSearch()">Xoá bộ lọc</button></div></div>'
       : '<div class="cust-empty"><svg class="ico" aria-hidden="true"><use href="#i-users"></use></svg>' +
         '<div class="cust-empty-title">Sổ khách còn trống</div>' +
         '<div class="cust-empty-desc">Thêm khách hàng đầu tiên bằng nút góc dưới</div></div>';
@@ -1187,6 +1198,16 @@ async function saveKegBalance() {
     if (btnState) restoreButtonLoading(btnState);
   }
 }
+
+function clearCustomerSearch() {
+  var el = document.getElementById('searchInput');
+  if (el) el.value = '';
+  var region = document.getElementById('regionFilter');
+  if (region) region.value = '';
+  filterCustomers();
+  if (el) el.focus();
+}
+window.clearCustomerSearch = clearCustomerSearch;
 
 function filterCustomers() {
   clearTimeout(searchTimeout);

@@ -100,6 +100,9 @@
 }
 
 .cust-search input::placeholder { color: var(--text-secondary); }
+.cust-search .ds-search__clear { right: 0; color: var(--text-secondary); }
+.cust-search .ds-search__clear[hidden] { display: none !important; }
+.cust-empty .btn, .cust-empty .ds-copy-btn { width: auto; }
 
 .cust-search input:focus {
   outline: none;

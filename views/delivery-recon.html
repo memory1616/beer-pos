@@ -213,7 +213,11 @@
             <option value="DISCREPANCY">Chờ xử lý sai lệch</option>
             <option value="FAILED">Giao thất bại</option>
           </select>
-          <input class="dl-input" id="dlSearch" type="search" placeholder="Tìm phiếu / khách / tài xế…" style="flex:1; min-width:180px;">
+          <span class="ds-search" data-ds-search style="flex:1;min-width:180px;display:block">
+            <input class="dl-input" id="dlSearch" type="search" placeholder="Tìm phiếu / khách / tài xế…" aria-label="Tìm phiếu giao" style="padding-right:52px">
+            <button type="button" class="ds-search__clear" id="dlSearchClear" aria-label="Xoá từ khoá tìm" hidden><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
+          </span>
+          <span class="ds-search-count" id="dlResultCount" role="status" aria-live="polite"></span>
           <button class="dl-btn dl-btn--ghost" id="dlRefresh"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Tải lại</button>
         </div>
         <div class="dl-table-wrap glass-table">
@@ -257,7 +261,7 @@
 
   <div id="bottomNavContainer"></div>
 
-  <script src="/js/delivery-recon.js?v=20261123a"></script>
+  <script src="/js/delivery-recon.js?v=20261123a"></script><script src="/js/ds-ui.js?v=20261226a"></script>
   <script>
     (function () {
       var app = document.getElementById('app');

@@ -40,7 +40,7 @@
   <script src="/js/dark-mode.js"></script>
   <script src="/js/icon-map.js?v=20261130a"></script>
   <script src="/js/icons.js?v=20261130a"></script>
-  <script src="/js/layout.js"></script>
+  <script src="/js/layout.js"></script><script src="/js/ds-ui.js?v=20261226a"></script>
   <script>requireAuth();</script>
   <style>
     .rn-section {
@@ -451,11 +451,12 @@
             '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
               '<input class="rn-input" id="zaloUserId" type="text" value="' + esc(c.recipients.zalo) + '" placeholder="VD: 4572947693969771653" style="flex:1;min-width:220px">' +
               '<button class="rn-btn rn-btn-ghost" id="zaloFetchUsers" type="button" style="white-space:nowrap"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Lấy danh sách</button>' +
+              '<button type="button" class="rn-btn rn-btn-ghost ds-copy-btn" data-copy-target="zaloUserId" style="white-space:nowrap"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Sao chép</button>' +
             '</div>' +
             '<div id="zaloUsersBox" style="margin-top:8px"></div>' +
           '</div>' +
-          '<details style="margin-top:12px;border:1px solid var(--border);border-radius:8px;padding:10px 12px">' +
-            '<summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--text-primary)"><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> Nâng cao — OAuth v4 (tự làm mới token)</summary>' +
+          '<details class="ds-details" style="margin-top:12px">' +
+            '<summary><span><svg class="ico" aria-hidden="true"><use href="#i-key"></use></svg> Nâng cao — OAuth v4 (tự làm mới token)</span><span class="ds-details__plus" aria-hidden="true">+</span></summary>' +
             '<div class="rn-hint" style="margin:8px 0">Access token Zalo hết hạn sau <strong>25 giờ</strong>. Nếu có refresh token + app id + secret key, hệ thống sẽ tự làm mới khi gặp lỗi <code>-216</code>.</div>' +
             '<div class="rn-field">' +
               '<label class="rn-label" for="zaloAppId">App ID</label>' +
@@ -488,6 +489,7 @@
             '<label class="rn-label" for="tgChatId">Chat ID</label>' +
             '<div class="rn-hint">ID nhóm/kênh, bắt đầu bằng <code>-</100...</code> cho nhóm. Nhắn /start cho bot rồi gọi getUpdates để lấy.</div>' +
             '<input class="rn-input" id="tgChatId" type="text" value="' + esc(c.recipients.telegram) + '" placeholder="VD: -1001234567890">' +
+            '<button type="button" class="rn-btn rn-btn-ghost ds-copy-btn" data-copy-target="tgChatId" style="margin-top:8px"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Sao chép Chat ID</button>' +
           '</div>';
       }
 

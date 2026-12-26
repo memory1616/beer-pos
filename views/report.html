@@ -473,19 +473,19 @@
         <div class="page-report">
           <!-- FILTER BAR (sticky under header) -->
           <div class="app-filter-bar" id="reportFilterBar">
-            <button class="app-filter-btn active" data-filter="today" onclick="RPT.setFilter('today')">
+            <button class="app-filter-btn active" aria-pressed="true" data-filter="today" onclick="RPT.setFilter('today')">
               <span class="filter-dot"></span>Hôm Nay
             </button>
-            <button class="app-filter-btn" data-filter="yesterday" onclick="RPT.setFilter('yesterday')">
+            <button class="app-filter-btn" aria-pressed="false" data-filter="yesterday" onclick="RPT.setFilter('yesterday')">
               <span class="filter-dot"></span>Hôm Qua
             </button>
-            <button class="app-filter-btn" data-filter="7days" onclick="RPT.setFilter('7days')">
+            <button class="app-filter-btn" aria-pressed="false" data-filter="7days" onclick="RPT.setFilter('7days')">
               <span class="filter-dot"></span>7 Ngày
             </button>
-            <button class="app-filter-btn" data-filter="month" onclick="RPT.setFilter('month')">
+            <button class="app-filter-btn" aria-pressed="false" data-filter="month" onclick="RPT.setFilter('month')">
               <span class="filter-dot"></span>Tháng Này
             </button>
-            <button class="app-filter-btn app-filter-btn--custom" data-filter="custom" onclick="RPT.setFilter('custom')">
+            <button class="app-filter-btn app-filter-btn--custom" aria-pressed="false" data-filter="custom" onclick="RPT.setFilter('custom')">
               <span class="filter-icon"><svg class="ico" aria-hidden="true"><use href="#i-calendar"></use></svg></span>Tùy Chỉnh
             </button>
           </div>
@@ -1674,6 +1674,7 @@
       function setFilter(filter) {
         document.querySelectorAll('.app-filter-btn').forEach(function (btn) {
           btn.classList.toggle('active', btn.dataset.filter === filter);
+          btn.setAttribute('aria-pressed', btn.dataset.filter === filter ? 'true' : 'false');
         });
 
         _state.filter = filter;

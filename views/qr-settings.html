@@ -40,7 +40,7 @@
   <script src="/js/dark-mode.js"></script>
   <script src="/js/icon-map.js?v=20261130a"></script>
   <script src="/js/icons.js?v=20261130a"></script>
-  <script src="/js/layout.js?v=20260617b-qrpool"></script>
+  <script src="/js/layout.js?v=20260617b-qrpool"></script><script src="/js/ds-ui.js?v=20261226a"></script>
   <script src="/socket.io/socket.io.js"></script>
   <script>requireAuth();</script>
   <style>
@@ -710,6 +710,7 @@
         html += '    </div>';
         html += '  </div>';
         html += '  <div class="qr-card-row"><span>Chủ TK:</span> <strong>' + escHtml(qr.account_name) + '</strong></div>';
+        html += '  <div style="margin-top:6px"><button type="button" class="ds-copy-btn" data-copy="' + escHtml(qr.bank_code + ' ' + qr.account_no + ' - ' + qr.account_name) + '"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Sao chép STK</button></div>';
         html += '  <div class="qr-card-row"><span>Nội dung:</span> <strong>' + escHtml(qr.default_content || 'Thanh toan HD {invoice_id}') + '</strong></div>';
         if (isActive) {
           var qrUrl = 'https://img.vietqr.io/image/' + encodeURIComponent(qr.bank_code) + '-' + encodeURIComponent(qr.account_no) + '-' + encodeURIComponent(qr.template || 'compact2') + '.png?amount=100000&addInfo=Preview&accountName=' + encodeURIComponent((qr.account_name || '').toUpperCase());

@@ -72,6 +72,8 @@ function setAuditFilter(type) {
   document.getElementById('afilterAll').classList.toggle('bn-chip--active', type === 'all');
   document.getElementById('afilterImport').classList.toggle('bn-chip--active', type === 'import');
   document.getElementById('afilterExport').classList.toggle('bn-chip--active', type === 'export');
+  var _r=document.getElementById('afilterRestore'); if(_r) _r.classList.toggle('bn-chip--active', type === 'restore');
+  document.querySelectorAll('.bn-chip').forEach(function(el){ el.setAttribute('aria-pressed', el.classList.contains('bn-chip--active') ? 'true' : 'false'); });
   // Re-render with current data
   if (window._auditCache) renderAuditList(window._auditCache);
 }

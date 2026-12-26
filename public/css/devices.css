@@ -129,6 +129,8 @@ body.body--app.devices-page .page-content.app-main {
   color: var(--text-secondary);
 }
 .devices-page .device-search-icon .ico { width: 18px; height: 18px; }
+.devices-page .device-search-wrap .ds-search__clear { right: 0; color: var(--text-secondary); }
+.devices-page .device-empty .btn-secondary { width: auto; margin-top: var(--space-3); }
 
 /* ── Nhóm danh sách ────────────────────────────────────────── */
 .devices-page .device-section-card {

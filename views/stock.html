@@ -146,10 +146,10 @@
       <div class="modal-sheet-v2-body overflow-y-auto" style="max-height:65vh;">
         <!-- Filter chips -->
         <div class="flex gap-2 mb-4">
-          <button onclick="setAuditFilter('all')" id="afilterAll" class="bn-chip bn-chip--active">Tất cả</button>
-          <button onclick="setAuditFilter('import')" id="afilterImport" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg> Nhập</button>
-          <button onclick="setAuditFilter('export')" id="afilterExport" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Xuất</button>
-          <button onclick="setAuditFilter('restore')" id="afilterRestore" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-recycle"></use></svg> Hoàn</button>
+          <button onclick="setAuditFilter('all')" id="afilterAll" class="bn-chip bn-chip--active" aria-pressed="true">Tất cả</button>
+          <button onclick="setAuditFilter('import')" id="afilterImport" class="bn-chip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-download"></use></svg> Nhập</button>
+          <button onclick="setAuditFilter('export')" id="afilterExport" class="bn-chip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-upload"></use></svg> Xuất</button>
+          <button onclick="setAuditFilter('restore')" id="afilterRestore" class="bn-chip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-recycle"></use></svg> Hoàn</button>
         </div>
         <div id="auditList">
           <!-- Loaded via JS -->

@@ -34,7 +34,7 @@
   .inst-btn { flex: 1; text-align: center; padding: 12px; border-radius: 12px; background: var(--bg-primary, #0B0E11); border: 1px solid var(--border, #2B3139); color: var(--text-primary, #EAECEF); text-decoration: none; font-size: 14px; font-weight: 600; }
   .inst-btn.primary { background: var(--accent); color: #0B0E11; border-color: transparent; }
 </style>
-  <script src="/js/install-prompt.js?v=20261121b" defer></script>
+  <script src="/js/install-prompt.js?v=20261121b" defer></script><script src="/js/ds-ui.js?v=20261226a"></script>
 </head>
 <body class="glass-page">
   <div class="inst-hero">
@@ -57,6 +57,10 @@
     <div class="inst-note">
       Yêu cầu iOS 16.4 trở lên để nhận <strong>thông báo đơn hàng</strong> khi app đang đóng.
     </div>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <code class="ds-copy-source" id="instDomain">biatuoitayninh.store</code>
+      <button type="button" class="ds-copy-btn" data-copy="biatuoitayninh.store"><svg class="ico" aria-hidden="true"><use href="#i-clipboard"></use></svg> Sao chép địa chỉ</button>
+    </div>
   </div>
 
   <div class="inst-card glass-modal">
@@ -69,15 +73,20 @@
     </ol>
   </div>
 
-  <div class="inst-card glass-modal">
-    <h2>Trải nghiệm giống app native</h2>
+  <details class="ds-details" style="margin-bottom:14px">
+    <summary>Xem thêm: trải nghiệm sau khi cài<span class="ds-details__plus" aria-hidden="true">+</span></summary>
+    <div class="ds-details__body">
+      <div class="inst-card glass-modal" style="margin-bottom:0;border:none;box-shadow:none">
+        <h2>Trải nghiệm giống app native</h2>
     <ul class="inst-steps">
       <li>Không còn thanh địa chỉ Safari khi mở từ màn hình chính</li>
       <li>Vuốt lên dưới = đóng app (không phải chuyển tab)</li>
       <li>Ghi đơn khi mất mạng → tự đồng bộ lại khi có mạng</li>
       <li>Dữ liệu tự cập nhật, không cần cài lại app</li>
     </ul>
-  </div>
+      </div>
+    </div>
+  </details>
 
   <div class="inst-links">
     <a class="inst-btn primary" href="/dashboard">Vào ứng dụng</a>

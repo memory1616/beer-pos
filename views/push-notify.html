@@ -40,7 +40,7 @@
   <script src="/js/dark-mode.js"></script>
   <script src="/js/icon-map.js?v=20261130a"></script>
   <script src="/js/icons.js?v=20261130a"></script>
-  <script src="/js/layout.js"></script>
+  <script src="/js/layout.js"></script><script src="/js/ds-ui.js?v=20261226a"></script>
   <script>requireAuth();</script>
   <style>
     .pn-section {
@@ -213,6 +213,9 @@
         'Chưa có tài xế nào bật thông báo</td></tr>';
 
     return '' +
+      '<details class="ds-details" style="margin-bottom:16px" open>' +
+        '<summary><span>Hướng dẫn bật thông báo đẩy</span><span class="ds-details__plus" aria-hidden="true">+</span></summary>' +
+        '<div class="ds-details__body" style="padding-top:12px">' +
       '<div class="pn-banner">' +
         '<strong>Cách hoạt động:</strong> khi bạn chọn tài xế ở màn bán hàng, hệ thống sẽ ' +
         'gửi thông báo "Đơn giao mới" tới điện thoại tài xế đó — kể cả khi họ đang khoá màn hình. ' +
@@ -223,6 +226,8 @@
           '<li>Khi tạo đơn, chọn tài xế ở ô "Giao cho tài xế" trong màn bán hàng.</li>' +
         '</ol>' +
       '</div>' +
+        '</div>' +
+      '</details>' +
 
       '<div class="pn-section">' +
         '<div class="pn-section-title"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Cấu hình</div>' +

@@ -115,8 +115,14 @@
     var body = $('dlBody');
     if (!body) return;
 
+    var _rc = $('dlResultCount');
+    if (_rc) _rc.textContent = state.search ? (state.rows.length + ' phiếu khớp') : '';
     if (!state.rows.length) {
-      body.innerHTML = '<tr><td colspan="8" class="dl-empty">Không có phiếu giao nào</td></tr>';
+      body.innerHTML = '<tr><td colspan="8" class="dl-empty">Không có phiếu giao nào' +
+        (state.search ? ' <button type="button" class="dl-btn dl-btn--ghost" id="dlClearFilters" style="margin-left:8px">Xoá bộ lọc</button>' : '') +
+        '</td></tr>';
+      var _cf = $('dlClearFilters');
+      if (_cf) _cf.addEventListener('click', clearReconFilters);
       return;
     }
 
@@ -270,6 +276,14 @@
       });
   }
 
+  function clearReconFilters() {
+    var s = $('dlSearch'); if (s) { s.value = ''; s.focus(); }
+    var st = $('dlStatus'); if (st) st.value = '';
+    var f = $('dlFilter'); if (f) f.value = '1';
+    state.search = ''; state.status = ''; state.filterReconciled = '1'; state.offset = 0;
+    load();
+  }
+
   // ── Gắn sự kiện ─────────────────────────────────────────────────────────
   function init() {
     var filter = $('dlFilter');
@@ -299,7 +313,10 @@
 
     var timer = null;
     if (search) {
+      var _sc = $('dlSearchClear');
+      if (_sc) _sc.addEventListener('click', function () { search.value = ''; state.search=''; state.offset=0; _sc.hidden = true; search.focus(); load(); });
       search.addEventListener('input', function () {
+        if (_sc) _sc.hidden = !search.value;
         clearTimeout(timer);
         timer = setTimeout(function () {
           state.search = search.value.trim();

@@ -89,12 +89,12 @@
       </div>
       <div class="px-3 pt-2 flex-shrink-0">
         <div class="flex gap-2 overflow-x-auto pb-2">
-          <button onclick="setHistoryFilter('all')" id="filterAll" class="bn-chip bn-chip--active">Tất cả</button>
-          <button onclick="setHistoryFilter('deliver')" id="filterDeliver" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao</button>
-          <button onclick="setHistoryFilter('collect')" id="filterCollect" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Thu</button>
-          <button onclick="setHistoryFilter('import')" id="filterImport" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-factory"></use></svg> Nhập</button>
-          <button onclick="setHistoryFilter('adjust')" id="filterAdjust" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Điều chỉnh</button>
-          <button onclick="setHistoryFilter('lost')" id="filterLost" class="bn-chip"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg> Mất</button>
+          <button onclick="setHistoryFilter('all')" id="filterAll" class="bn-chip bn-chip--active" aria-pressed="true">Tất cả</button>
+          <button onclick="setHistoryFilter('deliver')" id="filterDeliver" class="bn-chip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg> Giao</button>
+          <button onclick="setHistoryFilter('collect')" id="filterCollect" class="bn-chip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-refresh"></use></svg> Thu</button>
+          <button onclick="setHistoryFilter('import')" id="filterImport" class="bn-chip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-factory"></use></svg> Nhập</button>
+          <button onclick="setHistoryFilter('adjust')" id="filterAdjust" class="bn-chip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-settings"></use></svg> Điều chỉnh</button>
+          <button onclick="setHistoryFilter('lost')" id="filterLost" class="bn-chip" aria-pressed="false"><svg class="ico" aria-hidden="true"><use href="#i-x-circle"></use></svg> Mất</button>
         </div>
         <div class="flex gap-2 mb-2">
           <select id="historyCustomerFilter" class="bn-select bn-select--sm flex-1" onchange="loadHistory()">
@@ -287,9 +287,10 @@
       document.querySelectorAll('[id^="filter"]').forEach(function(el) {
         el.classList.remove('bn-chip--active');
       });
-      var map = { all:'All', deliver:'Deliver', collect:'Collect', import:'Import', adjust:'Adjust' };
+      var map = { all:'All', deliver:'Deliver', collect:'Collect', import:'Import', adjust:'Adjust', lost:'Lost' };
       var active = document.getElementById('filter' + map[type]);
       if (active) { active.classList.add('bn-chip--active'); }
+      document.querySelectorAll('.bn-chip').forEach(function(el){ el.setAttribute('aria-pressed', el.classList.contains('bn-chip--active') ? 'true' : 'false'); });
       loadHistory();
     }
 

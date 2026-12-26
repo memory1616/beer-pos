@@ -714,7 +714,7 @@
       { id: 'all', label: ' Tất cả khách', count: (state.customers || []).length },
     ].map(function (ch) {
       return '<button class="dbt-chip' + (filter === ch.id ? ' active' : '') +
-        '" onclick="setGroupFilter(\'' + ch.id + '\')">' + ch.label +
+        '" aria-pressed="' + (filter === ch.id ? 'true' : 'false') + '" onclick="setGroupFilter(\'' + ch.id + '\')">' + ch.label +
         '<span class="dbt-chip-count">' + ch.count + '</span></button>';
     }).join('');
 
@@ -1467,7 +1467,7 @@
     ];
     var chips = filters.map(function (f) {
       return '<button class="dbt-chip' + (state.notifyJobFilter === f.id ? ' active' : '') +
-        '" onclick="setNotifyJobFilter(' + jsArg(f.id) + ')">' + esc(f.label) +
+        '" aria-pressed="' + (state.notifyJobFilter === f.id ? 'true' : 'false') + '" onclick="setNotifyJobFilter(' + jsArg(f.id) + ')">' + esc(f.label) +
         '<span class="dbt-chip-count">' + f.count + '</span></button>';
     }).join('');
 

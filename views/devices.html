@@ -43,7 +43,7 @@
   <script src="/js/dark-mode.js"></script>
   <script src="/js/icon-map.js?v=20261130a"></script>
   <script src="/js/icons.js?v=20261130a"></script>
-  <script src="/js/layout.js?v=20260410-binance"></script>
+  <script src="/js/layout.js?v=20260410-binance"></script><script src="/js/ds-ui.js?v=20261226a"></script>
   <script>requireAuth();</script>
   <style>
     /* ===== DEVICES PAGE STYLES ===== */
@@ -875,10 +875,12 @@
                 </div>
 
                 <!-- Search -->
-                <div class="device-search-wrap">
+                <div class="device-search-wrap ds-search" data-ds-search style="position:relative">
                   <span class="device-search-icon"><svg class="ico" aria-hidden="true"><use href="#i-search"></use></svg></span>
-                  <input type="search" id="searchInput" class="device-search-input" placeholder="Tìm khách hàng" aria-label="Tìm khách hàng" oninput="filterDevices()">
+                  <input type="search" id="searchInput" class="device-search-input" placeholder="Tìm khách hàng" aria-label="Tìm khách hàng" oninput="filterDevices()" style="padding-right:52px;width:100%">
+                  <button type="button" class="ds-search__clear" id="deviceSearchClearBtn" aria-label="Xoá từ khoá tìm" hidden><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
                 </div>
+                <div class="ds-search-count" id="deviceSearchCount" role="status" aria-live="polite" style="margin-bottom:var(--space-3)"></div>
               </div>
 
               <div class="devices-lists">
@@ -964,6 +966,7 @@
           <div class="device-empty">
             <div class="device-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></div>
             <div class="device-empty-text">Chưa có khách giữ tủ nằm</div>
+            <button type="button" class="btn-secondary" onclick="clearDeviceSearch()">Xoá bộ lọc</button>
           </div>
         `;
         return;
@@ -991,6 +994,7 @@
           <div class="device-empty">
             <div class="device-empty-icon"><svg class="ico" aria-hidden="true"><use href="#i-box"></use></svg></div>
             <div class="device-empty-text">Chưa có khách giữ tủ đứng</div>
+            <button type="button" class="btn-secondary" onclick="clearDeviceSearch()">Xoá bộ lọc</button>
           </div>
         `;
         return;
@@ -1008,11 +1012,23 @@
       `).join('');
     }
 
+    function clearDeviceSearch() {
+      var el = document.getElementById('searchInput');
+      if (el) el.value = '';
+      filterDevices();
+      if (el) el.focus();
+    }
+    window.clearDeviceSearch = clearDeviceSearch;
+
     // Filter devices
     function filterDevices() {
       const query = document.getElementById('searchInput').value.toLowerCase().trim();
+      var _cnt = document.getElementById('deviceSearchCount');
+      var _clr = document.getElementById('deviceSearchClearBtn');
+      if (_clr) _clr.hidden = !query;
 
       if (!query) {
+        if (_cnt) _cnt.textContent = '';
         renderHorizontalList(allHorizontalCustomers);
         renderVerticalList(allVerticalCustomers);
         return;
@@ -1027,9 +1043,14 @@
         (c.phone && c.phone.includes(query))
       );
 
+      if (_cnt) _cnt.textContent = (filteredH.length + filteredV.length) + ' khách khớp';
       renderHorizontalList(filteredH);
       renderVerticalList(filteredV);
     }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest ? e.target.closest('#deviceSearchClearBtn') : null;
+      if (b) clearDeviceSearch();
+    });
 
     // Show customer detail
     async function showCustomerDetail(customerId, deviceType) {

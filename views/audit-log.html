@@ -40,7 +40,7 @@
   <script src="/js/dark-mode.js"></script>
   <script src="/js/icon-map.js?v=20261130a"></script>
   <script src="/js/icons.js?v=20261130a"></script>
-  <script src="/js/layout.js"></script>
+  <script src="/js/layout.js"></script><script src="/js/ds-ui.js?v=20261226a"></script>
   <script>requireAuth();</script>
   <style>
     .al-section {
@@ -248,6 +248,7 @@
       stats: null,
       filters: { actor: '', action: '', entity: '', status: '', from: '', to: '', search: '' },
       loading: false,
+      show: 5,
     };
 
     // ── Helpers ────────────────────────────────────────────────────────────
@@ -335,11 +336,12 @@
       return '<div class="al-changes">' + rows + '</div>';
     }
 
-    function renderLogs() {
+    function renderLogs(limit) {
       if (!state.logs.length) {
         return '<div class="al-empty">Không có nhật ký nào phù hợp</div>';
       }
-      return state.logs.map(function (l) {
+      var rows = limit ? state.logs.slice(0, limit) : state.logs;
+      return rows.map(function (l) {
         var roleBadge = l.role === 'DRIVER'
           ? '<span class="al-badge al-badge-driver">Tài xế</span>'
           : (l.role === 'ADMIN' ? '<span class="al-badge al-badge-admin">Admin</span>' : '');
@@ -424,7 +426,8 @@
         renderStats() +
         '<div class="al-section">' +
           '<div class="al-section-title"><svg class="ico" aria-hidden="true"><use href="#i-scroll"></use></svg> Nhật ký (' + state.total + ' bản ghi)</div>' +
-          '<div id="alList">' + (state.loading ? '<div class="al-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải...</div>' : renderLogs()) + '</div>' +
+          '<div id="alList">' + (state.loading ? '<div class="al-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải...</div>' : renderLogs(state.show)) + '</div>' +
+          (state.logs.length > state.show ? '<div class="ds-more-row"><button type="button" class="btn-secondary" id="alMore" style="width:auto">Xem thêm (' + (state.logs.length - state.show) + ' bản ghi nữa)</button></div>' : '') +
           '<div class="al-pager">' +
             '<button class="al-btn al-btn-secondary al-btn-sm" id="alPrev"' + (state.page <= 1 ? ' disabled' : '') + '>← Trước</button>' +
             '<span>Trang ' + state.page + ' / ' + totalPages + '</span>' +
@@ -478,6 +481,15 @@
         state.page++; load();
       });
 
+      var moreBtn = document.getElementById('alMore');
+      if (moreBtn) moreBtn.addEventListener('click', function () {
+        state.show += 5;
+        render();
+        var items = document.querySelectorAll('#alList .al-log');
+        var target = items[state.show - 6];
+        if (target) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: false }); }
+      });
+
       var purge = document.getElementById('alPurge');
       if (purge) purge.addEventListener('click', async function () {
         if (!window.confirm('Xoá nhật ký cũ hơn 90 ngày ở CẢ 3 bảng (nhật ký hệ thống, lịch sử kho, lịch sử giao dịch vỏ)? Hành động này không thể hoàn tác.')) return;
@@ -521,6 +533,7 @@
       try {
         var data = await api('/api/audit-log?' + buildQuery());
         state.logs = data.logs || [];
+        state.show = 5;
         state.total = data.total || 0;
       } catch (err) {
         state.logs = [];

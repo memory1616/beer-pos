@@ -363,7 +363,7 @@ body .pt-14, .pt-14 {
   align-items: center;
   padding: var(--space-1) var(--space-2);
   border-bottom: 1px solid var(--border);
-  min-height: 36px;
+  min-height: var(--touch-min, 44px);
   transition: background var(--transition-fast);
 }
 .ob-row:last-child { border-bottom: none; }
@@ -2314,8 +2314,10 @@ main {
 .bn-chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 4px 12px;
+  min-height: var(--touch-min, 44px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   border-radius: var(--radius-full);
   font-size: 12px;
   font-weight: 600;
@@ -6113,7 +6115,7 @@ button.kpi-card {
   .kpi-card { padding: 10px; }
   .kpi-card-value { font-size: 16px; }
   .app-filter-bar { padding: 10px 12px 12px; }
-  .app-filter-btn { padding: 6px 11px; font-size: 11px; min-height: 34px; }
+  .app-filter-btn { padding: 6px 11px; font-size: 11px; }
   .top-list { padding: 6px 12px 8px; }
 }
 

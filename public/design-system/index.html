@@ -21,12 +21,93 @@
     .ds-demo-table th, .ds-demo-table td { padding: 8px; text-align: left; border-bottom: 1px solid var(--border); }
     .ds-demo-form { display: grid; gap: 8px; padding: 16px; }
     .ds-demo-form input { min-height: 44px; padding: 8px 12px; color: var(--text-primary); background: var(--input-bg); border: 1px solid var(--input-border); border-radius: var(--radius-md); }
+    .gal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+    .gal-note { color: var(--text-secondary); font-size: var(--text-sm); margin: 0 0 12px; }
   </style>
 </head>
 <body class="glass-page">
   <p class="ds-status ds-status--info">Design System 2.0.0 · Premium Glassmorphism · #TAYNINHBIATUOI</p>
   <h1>Tây Ninh Bia Tươi</h1>
   <p class="lead">Beer POS — mẫu component kính mờ. Số liệu dưới đây là giả, không phải khách hàng thật.</p>
+
+
+  <h2>Gallery theo từng thẻ (sáng / tối riêng)</h2>
+  <p class="gal-note">Mượn cấu trúc gallery của lucianLabs: mỗi thẻ có sân khấu tự chuyển sáng/tối, chỉ chạy hiệu ứng vào cảnh khi thẻ hiện trên màn hình. Số liệu là giả.</p>
+  <div class="gal-grid" id="galGrid">
+    <div class="ds-stage-tile">
+      <div class="ds-stage" data-theme="dark">
+        <button type="button" class="ds-stage__toggle" aria-label="Đổi theme thẻ này" aria-pressed="false">◐</button>
+        <div class="ds-chips" role="group" aria-label="Lọc mẫu">
+          <button type="button" class="ds-chip" aria-pressed="true">Hôm nay</button>
+          <button type="button" class="ds-chip" aria-pressed="false">7 ngày</button>
+          <button type="button" class="ds-chip" aria-pressed="false">Tháng này</button>
+        </div>
+      </div>
+      <div class="ds-stage__cap">Chip lọc</div>
+      <div class="ds-stage__sub">44px · aria-pressed · navy</div>
+    </div>
+    <div class="ds-stage-tile">
+      <div class="ds-stage" data-theme="light">
+        <button type="button" class="ds-stage__toggle" aria-label="Đổi theme thẻ này" aria-pressed="true">◐</button>
+        <div class="ds-search-row">
+          <div class="ds-search" data-ds-search>
+            <input type="search" placeholder="Tìm khách hàng (mẫu)" aria-label="Tìm mẫu" value="An">
+            <button type="button" class="ds-search__clear" aria-label="Xoá từ khoá" hidden>×</button>
+          </div>
+          <span class="ds-search-count">3 khách khớp</span>
+        </div>
+      </div>
+      <div class="ds-stage__cap">Tìm + đếm kết quả</div>
+      <div class="ds-stage__sub">Nút xoá 44px · tabular-nums</div>
+    </div>
+    <div class="ds-stage-tile">
+      <div class="ds-stage" data-theme="dark">
+        <button type="button" class="ds-stage__toggle" aria-label="Đổi theme thẻ này" aria-pressed="false">◐</button>
+        <p class="ds-copy-source" id="galCopyText">biatuoitayninh.store</p>
+        <button type="button" class="ds-copy-btn" data-copy="biatuoitayninh.store" style="margin-top:8px">Sao chép địa chỉ</button>
+      </div>
+      <div class="ds-stage__cap">Sao chép 1 chạm</div>
+      <div class="ds-stage__sub">Đổi nhãn · tự trả lại · fallback</div>
+    </div>
+    <div class="ds-stage-tile">
+      <div class="ds-stage" data-theme="dark">
+        <button type="button" class="ds-stage__toggle" aria-label="Đổi theme thẻ này" aria-pressed="false">◐</button>
+        <div class="ds-kpi-grid" style="grid-template-columns:1fr 1fr">
+          <article class="ds-kpi"><p class="ds-kpi__label">Doanh thu</p><p class="ds-kpi__value ds-num">12.450.000</p></article>
+          <article class="ds-kpi"><p class="ds-kpi__label">Số lít</p><p class="ds-kpi__value ds-num">860</p></article>
+        </div>
+        <p style="margin-top:10px;display:flex;gap:12px;flex-wrap:wrap">
+          <span class="ds-status ds-status--ok">Đã giao</span>
+          <span class="ds-status ds-status--warn">Chờ vỏ</span>
+        </p>
+      </div>
+      <div class="ds-stage__cap">KPI + trạng thái</div>
+      <div class="ds-stage__sub">Chữ + chấm, không chỉ màu</div>
+    </div>
+    <div class="ds-stage-tile">
+      <div class="ds-stage" data-theme="light">
+        <button type="button" class="ds-stage__toggle" aria-label="Đổi theme thẻ này" aria-pressed="true">◐</button>
+        <details class="ds-details" open>
+          <summary><span>Hướng dẫn gập / mở</span><span class="ds-details__plus" aria-hidden="true">+</span></summary>
+          <div class="ds-details__body">Nội dung hướng dẫn mẫu. Dấu cộng xoay 45° khi mở.</div>
+        </details>
+      </div>
+      <div class="ds-stage__cap">Khối hướng dẫn</div>
+      <div class="ds-stage__sub">details / summary nguyên bản</div>
+    </div>
+    <div class="ds-stage-tile">
+      <div class="ds-stage" data-theme="dark">
+        <button type="button" class="ds-stage__toggle" aria-label="Đổi theme thẻ này" aria-pressed="false">◐</button>
+        <div class="empty-state">
+          <div class="empty-state-title">Không có khách nào khớp</div>
+          <div class="empty-state-desc">Thử từ khoá khác hoặc xoá bộ lọc</div>
+          <div class="ds-empty-action"><button type="button" class="btn-secondary" style="width:auto">Xoá bộ lọc</button></div>
+        </div>
+      </div>
+      <div class="ds-stage__cap">Trống + hành động</div>
+      <div class="ds-stage__sub">Không để khung trắng</div>
+    </div>
+  </div>
 
   <h2>Lớp kính G1 / G2 / G3</h2>
   <div class="ds-row">
@@ -108,6 +189,39 @@
       root.classList.remove('light', 'dark');
       root.classList.add(next);
     });
+  </script>
+  <script src="/js/ds-ui.js?v=20261226a"></script>
+  <script>
+    (function () {
+      // Đổi theme riêng từng thẻ sân khấu.
+      document.querySelectorAll('.ds-stage__toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var stage = btn.closest('.ds-stage');
+          if (!stage) return;
+          var next = stage.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+          stage.setAttribute('data-theme', next);
+          btn.setAttribute('aria-pressed', next === 'light' ? 'true' : 'false');
+        });
+      });
+      // Chip mẫu: bấm để đổi trạng thái aria-pressed trong nhóm.
+      document.querySelectorAll('.ds-stage-tile .ds-chips').forEach(function (group) {
+        group.addEventListener('click', function (e) {
+          var chip = e.target.closest('.ds-chip');
+          if (!chip) return;
+          group.querySelectorAll('.ds-chip').forEach(function (c) { c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'); });
+        });
+      });
+      // Chỉ cho thẻ hiện hiệu ứng vào cảnh khi vào màn hình; thẻ ngoài màn hình đứng yên.
+      var tiles = document.querySelectorAll('.ds-stage-tile');
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add('is-visible'); io.unobserve(en.target); } });
+        }, { threshold: 0.15 });
+        tiles.forEach(function (t) { io.observe(t); });
+      } else {
+        tiles.forEach(function (t) { t.classList.add('is-visible'); });
+      }
+    })();
   </script>
 </body>
 </html>

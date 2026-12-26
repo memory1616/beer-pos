@@ -46,7 +46,7 @@
   <script src="/js/dark-mode.js"></script>
   <script src="/js/icon-map.js?v=20261130a"></script>
   <script src="/js/icons.js?v=20261130a"></script>
-  <script src="/js/layout.js?v=20260410-binance"></script>
+  <script src="/js/layout.js?v=20260410-binance"></script><script src="/js/ds-ui.js?v=20261226a"></script>
   <script src="/js/numfmt.js"></script>
   <script>requireAuth();</script>
 
@@ -274,7 +274,8 @@
       margin-bottom: 12px;
     }
     .dbt-chip {
-      padding: 5px 11px;
+      min-height: var(--touch-min, 44px);
+      padding: var(--space-2, 8px) var(--space-3, 12px);
       border-radius: 999px;
       border: 1px solid var(--border);
       background: var(--card-soft);
@@ -287,9 +288,9 @@
     }
     .dbt-chip:hover { border-color: var(--primary); color: var(--text-primary); }
     .dbt-chip.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: var(--btn-primary-color, #000);
+      background: var(--brand-primary);
+      border-color: var(--brand-primary);
+      color: var(--on-brand-primary);
     }
     .dbt-chip-count {
       display: inline-block;
@@ -314,6 +315,7 @@
     }
     /* Nút sao chép Group ID */
     .dbt-copy-btn {
+      min-height: var(--touch-min, 44px);
       display: inline-flex;
       align-items: center;
       gap: 5px;
