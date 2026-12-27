@@ -763,7 +763,7 @@ router.get('/bridge', requireAuth, (req, res) => {
  */
 router.post('/quick-entry', requireAuth, requireStaff, (req, res) => {
   try {
-    const { content, customerId, senderId, messageId, groupId } = req.body || {};
+    const { content, customerId, senderId, messageId, groupId, paymentMethod } = req.body || {};
 
     // Nếu nhập số tiền trực tiếp → chuyển thành lệnh chuẩn hoá
     let text = String(content || '').trim();
@@ -784,6 +784,7 @@ router.post('/quick-entry', requireAuth, requireStaff, (req, res) => {
       platform: PLATFORMS.MANUAL,
       senderRole: req.user?.role || null,
       source: SOURCES.MANUAL_UI,
+      paymentMethod,
     });
 
     if (!result.success) {

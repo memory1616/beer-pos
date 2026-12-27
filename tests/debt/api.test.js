@@ -252,6 +252,32 @@ describe('Quick Entry — lệnh + / -', () => {
     expect(res.body.data.amount).toBe(1000000);
     expect(res.body.data.balanceAfter).toBe(2000000);
     expect(DebtLedgerService.computeBalance(cid)).toBe(2000000);
+    expect(res.body.data.paymentMethod).toBe('command');
+    assertIntegrity(cid);
+  });
+
+  test('quick-entry chọn hình thức nhận tiền → trả đúng paymentMethod', async () => {
+    const cid = makeCustomer(3000000);
+    const res = await request(app)
+      .post('/api/debt-ledger/quick-entry')
+      .set(ADMIN)
+      .send({ customerId: cid, content: '+1000', paymentMethod: 'sepay' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.paymentMethod).toBe('sepay');
+    expect(DebtLedgerService.computeBalance(cid)).toBe(2000000);
+    assertIntegrity(cid);
+  });
+
+  test('quick-entry paymentMethod lạ → fallback command', async () => {
+    const cid = makeCustomer(3000000);
+    const res = await request(app)
+      .post('/api/debt-ledger/quick-entry')
+      .set(ADMIN)
+      .send({ customerId: cid, content: '+1000', paymentMethod: 'unknown' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.paymentMethod).toBe('command');
     assertIntegrity(cid);
   });
 

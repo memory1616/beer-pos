@@ -34,6 +34,7 @@ const {
   BRIDGE_STATUS,
   DEFAULT_MAX_COMMAND_AMOUNT,
   DEFAULT_COMMAND_UNIT,
+  PAYMENT_METHODS,
 } = require('./constants');
 
 // Cú pháp: dấu + hoặc - ở đầu, theo sau là 1..N chữ số (không có khoảng trắng
@@ -70,6 +71,18 @@ function getMaxCommandAmount() {
     10
   );
   return Number.isFinite(max) && max > 0 ? max : DEFAULT_MAX_COMMAND_AMOUNT;
+}
+
+/**
+ * Chuẩn hoá hình thức nhận tiền do UI Nhập nhanh gửi lên.
+ *
+ * Chỉ chấp nhận các giá trị đã biết; mặc định 'command' (hành vi cũ) khi
+ * không truyền hoặc truyền giá trị lạ. Lệnh từ Zalo luôn là 'command'.
+ */
+function resolvePaymentMethod(method, platform, isPayment) {
+  if (!isPayment || platform !== PLATFORMS.MANUAL) return PAYMENT_METHODS.COMMAND;
+  const allowed = Object.values(PAYMENT_METHODS);
+  return allowed.includes(method) ? method : PAYMENT_METHODS.COMMAND;
 }
 
 /**
@@ -309,6 +322,7 @@ function handleMessage(message = {}) {
 
   // 6. Ghi bút toán
   const balanceBefore = DebtLedgerService.computeBalance(customerId);
+  const paymentMethod = resolvePaymentMethod(message.paymentMethod, platform, isPayment);
   const result = DebtLedgerService.recordTransaction({
     customerId,
     transactionType: isPayment ? TRANSACTION_TYPES.PAYMENT : TRANSACTION_TYPES.MANUAL_DEBT,
@@ -338,13 +352,17 @@ function handleMessage(message = {}) {
               credit: 0,
               source: 'COMMAND',
               /**
-               * PHASE 2K — lệnh `+` là thanh toán GHI TAY qua Zalo, KHÔNG phải
-               * SePay. Ghi rõ `paymentMethod` để khách không bị thông báo
-               * nhận tiền qua ngân hàng khi thực tế tiền đến từ nhân viên.
+               * PHASE 2K — lệnh `+` là thanh toán ghi tay qua Zalo/UI, KHÔNG
+               * phải SePay trừ khi nhân viên chủ động chọn "Đã chuyển khoản
+               * (SePay)" trên màn Nhập nhanh (khi tiền đã về tài khoản đối
+               * soát). Ghi rõ `paymentMethod` để khách nhận đúng nhãn nguồn tiền.
                */
               transactionType: ctx.transactionType,
-              paymentMethod: 'command',
-              phase2kEventType: 'PAYMENT_RECORDED_MANUALLY',
+              paymentMethod,
+              phase2kEventType:
+                paymentMethod === PAYMENT_METHODS.SEPAY
+                  ? 'PAYMENT_RECEIVED_SEPAY'
+                  : 'PAYMENT_RECORDED_MANUALLY',
               occurredAt: ctx.occurredAt,
               businessDate: ctx.businessDate,
               description: ctx.description,
@@ -460,6 +478,7 @@ function handleMessage(message = {}) {
       amount: parsed.amount,
       balanceBefore,
       balanceAfter: result.balanceAfter,
+      paymentMethod: isPayment ? paymentMethod : null,
       senderId,
       messageId,
     },
@@ -530,4 +549,5 @@ module.exports = {
   buildHelpReply,
   getCommandUnit,
   getMaxCommandAmount,
+  resolvePaymentMethod,
 };

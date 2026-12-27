@@ -115,6 +115,17 @@ const DEFAULT_MAX_COMMAND_AMOUNT = 100000; // 100.000 nghìn = 100.000.000đ
 const DEFAULT_COMMAND_UNIT = 1000; // 1 nghìn đồng = 1.000đ
 const DEFAULT_PARTIAL_DELIVERY_POLICY = 'NONE'; // NONE | PROPORTIONAL
 
+/**
+ * Hình thức nhận tiền được chọn trên UI Nhập nhanh (lệnh `+`).
+ * 'command' giữ nguyên hành vi cũ (tiền mặt / ghi tay qua lệnh), còn
+ * 'manual' / 'sepay' điều chỉnh nhãn thông báo Phase 2K gửi khách.
+ */
+const PAYMENT_METHODS = {
+  COMMAND: 'command',
+  MANUAL: 'manual',
+  SEPAY: 'sepay',
+};
+
 module.exports = {
   TRANSACTION_TYPES,
   SIGN_BY_TYPE,
@@ -131,4 +142,5 @@ module.exports = {
   DEFAULT_MAX_COMMAND_AMOUNT,
   DEFAULT_COMMAND_UNIT,
   DEFAULT_PARTIAL_DELIVERY_POLICY,
+  PAYMENT_METHODS,
 };

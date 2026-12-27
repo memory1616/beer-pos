@@ -514,3 +514,64 @@ describe('Phase2KWiring — DEBT_ADJUSTED dùng số tiền có dấu', () => {
     expect(Math.abs(expected - event.transaction.balanceAfter)).toBeLessThanOrEqual(0.01);
   });
 });
+
+// ═════════════════════════════════════════════════════════════════════════════
+// 5. Quick-entry chọn hình thức nhận tiền → nhãn thông báo Phase 2K theo lựa chọn
+// ═════════════════════════════════════════════════════════════════════════════
+describe('Quick-entry — paymentMethod điều khiển nhãn thông báo', () => {
+  function withJob(method, assertJob) {
+    const custId = makeCustomer();
+    db.prepare(
+      `INSERT INTO debt_transactions
+         (customer_id, transaction_type, amount, direction, reference_type,
+          balance_before, balance_after, description, created_at)
+       VALUES (?, 'MANUAL_DEBT', ?, 'INCREASE', 'NONE', 0, ?, 'Nợ tay test', CURRENT_TIMESTAMP)`
+    ).run(custId, 500000, 500000);
+
+    const DebtCommandService = require('../../src/services/debt/DebtCommandService');
+    const result = DebtCommandService.handleMessage({
+      messageId: `qe_method_${Date.now()}_${createdCustomers.length}`,
+      groupId: `manual:${custId}`,
+      senderId: 'admin',
+      senderRole: 'ADMIN',
+      content: '+200',
+      customerId: custId,
+      platform: 'manual',
+      source: 'MANUAL_UI',
+      paymentMethod: method
+    });
+
+    expect(result.success).toBe(true);
+    expect(result.data.paymentMethod).toBe(
+      method && method !== 'unknown' ? method : 'command'
+    );
+
+    const job = db
+      .prepare('SELECT * FROM debt_notification_jobs WHERE customer_id = ? ORDER BY id DESC LIMIT 1')
+      .get(custId);
+    expect(job).toBeTruthy();
+    createdJobs.push(job.id);
+    assertJob(job);
+  }
+
+  test('mặc định (không chọn) → PAYMENT_RECORDED_MANUALLY + command', () => {
+    withJob(undefined, (job) => {
+      expect(job.phase2k_event_type).toBe('PAYMENT_RECORDED_MANUALLY');
+      expect(job.payment_method).toBe('command');
+    });
+  });
+
+  test('chọn manual → PAYMENT_RECORDED_MANUALLY + manual', () => {
+    withJob('manual', (job) => {
+      expect(job.phase2k_event_type).toBe('PAYMENT_RECORDED_MANUALLY');
+      expect(job.payment_method).toBe('manual');
+    });
+  });
+
+  test('chọn sepay → PAYMENT_RECEIVED_SEPAY + sepay', () => {
+    withJob('sepay', (job) => {
+      expect(job.phase2k_event_type).toBe('PAYMENT_RECEIVED_SEPAY');
+      expect(job.payment_method).toBe('sepay');
+    });
+  });
+});

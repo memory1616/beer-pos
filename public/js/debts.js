@@ -57,6 +57,9 @@
     // Dấu của lệnh nhập nhanh: '+' (thu tiền) hoặc '−' (ghi nợ).
     // Chọn bằng NÚT vì bàn phím điện thoại không có phím "+".
     quickSign: '+',
+    // Hình thức nhận tiền khi quick-entry dấu '+': 'command' (mặc định cũ),
+    // 'manual' hoặc 'sepay' → quyết định nhãn thông báo Phase 2K gửi khách.
+    quickPaymentMethod: 'command',
     // ── Phase 2K: Catalog + Mapping của BeerZaloHub ─────────────────────
     // Cấu hình secret catalog / mapping (KHÔNG lộ secret dạng rõ).
     p2kConfig: null,
@@ -288,6 +291,15 @@
           '<div class="dbt-amount-row">' +
             '<input id="qeCommand" class="dbt-input" inputmode="numeric" placeholder="1000" autocomplete="off">' +
             '<div class="dbt-amount-badge plus" id="qeSignBadge">+</div>' +
+          '</div>' +
+          '<div class="dbt-field" id="qeMethodWrap" style="margin-top:10px">' +
+            '<label class="dbt-label" for="qePaymentMethod">Hình thức nhận tiền</label>' +
+            '<select id="qePaymentMethod" class="dbt-select">' +
+              '<option value="command">Tiền mặt / ghi tay</option>' +
+              '<option value="manual">Thu trực tiếp tại quán</option>' +
+              '<option value="sepay">Đã chuyển khoản (SePay)</option>' +
+            '</select>' +
+            '<div class="dbt-hint">Chỉ áp dụng khi chọn <b>+ Thu tiền</b>. Chọn <b>Đã chuyển khoản (SePay)</b> chỉ khi tiền đã về tài khoản SePay (đã đối soát).</div>' +
           '</div>' +
           '<div class="dbt-hint">Nhập số tiền <b>không cần gõ dấu</b> — chọn dấu ở trên. Đơn vị là nghìn đồng (1000 = 1.000.000đ). Chỉ nhân viên được phân quyền mới ghi được. Lệnh <b>−</b> KHÔNG tạo đơn hàng, chỉ là bút toán công nợ.</div>' +
         '</div>' +
@@ -1880,6 +1892,12 @@
         quickEntry('submit');
       }
     });
+    var methodSel = document.getElementById('qePaymentMethod');
+    if (methodSel) {
+      methodSel.addEventListener('change', function () {
+        setQuickPaymentMethod(methodSel.value);
+      });
+    }
   }
 
   function fillCustomerSelect() {
@@ -1947,6 +1965,11 @@
     if (btnPlus) btnPlus.classList.toggle('active', state.quickSign === '+');
     if (btnMinus) btnMinus.classList.toggle('active', state.quickSign === '-');
 
+    var methodWrap = document.getElementById('qeMethodWrap');
+    if (methodWrap) methodWrap.hidden = state.quickSign !== '+';
+    var methodSel = document.getElementById('qePaymentMethod');
+    if (methodSel) methodSel.value = state.quickPaymentMethod;
+
     var badge = document.getElementById('qeSignBadge');
     if (badge) {
       badge.textContent = state.quickSign;
@@ -1959,6 +1982,11 @@
       input.setAttribute('aria-label',
         state.quickSign === '+' ? 'Số tiền khách thanh toán (nghìn đồng)' : 'Số tiền ghi nợ (nghìn đồng)');
     }
+  }
+
+  function setQuickPaymentMethod(method) {
+    state.quickPaymentMethod = ['command', 'manual', 'sepay'].indexOf(method) !== -1
+      ? method : 'command';
   }
 
   /**
@@ -2006,7 +2034,11 @@
 
     api(API + '/quick-entry', {
       method: 'POST',
-      body: JSON.stringify({ customerId: parseInt(customerId, 10), content: content })
+      body: JSON.stringify({
+        customerId: parseInt(customerId, 10),
+        content: content,
+        paymentMethod: state.quickSign === '+' ? state.quickPaymentMethod : null
+      })
     }).then(function (res) {
       toast(' ' + (res.reply || 'Đã ghi nhận').split('\n').filter(Boolean).slice(-2).join(' · '), 'ok');
       if (input) input.value = '';
@@ -3539,4 +3571,5 @@
   window.jsArg = jsArg;
   // Chọn dấu +/− cho lệnh nhập nhanh (bàn phím mobile không có phím "+")
   window.setQuickSign = setQuickSign;
+  window.setQuickPaymentMethod = setQuickPaymentMethod;
 })();
