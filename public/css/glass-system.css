@@ -300,6 +300,65 @@ body.glass-page.rg-page[data-theme="light"] {
   font-weight: var(--font-semibold);
 }
 
+/* Báo cáo tài xế trên dashboard: giữ tên / số vỏ / số tiền trên 1 dòng,
+   cột hàng cần giao linh hoạt; bảng chỉ cuộn ngang khi thật sự không vừa. */
+body.page-dashboard #driverReportCashCard .kpi-card-value,
+body.page-dashboard #driverReportTotalCash .money {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body.page-dashboard #driverReportCashCard .kpi-card-value .value,
+body.page-dashboard #driverReportTotalCash .money .value {
+  font-size: var(--text-lg);
+  line-height: var(--lh-tight);
+}
+
+@media (max-width: 480px) {
+  body.page-dashboard .grid.grid-cols-3.gap-3.mb-3 > .kpi-card {
+    padding: var(--space-2);
+    text-align: center;
+  }
+  body.page-dashboard .grid.grid-cols-3.gap-3.mb-3 > .kpi-card .kpi-card-label {
+    justify-content: center;
+    white-space: nowrap;
+    font-size: var(--text-xs);
+  }
+  body.page-dashboard .grid.grid-cols-3.gap-3.mb-3 > .kpi-card .kpi-card-value {
+    font-size: var(--text-lg);
+    white-space: nowrap;
+  }
+
+  body.page-dashboard #driverReportTable {
+    min-width: 0;
+    table-layout: auto;
+  }
+  body.page-dashboard #driverReportTable th,
+  body.page-dashboard #driverReportTable td {
+    padding: var(--space-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  body.page-dashboard #driverReportTable th:nth-child(1),
+  body.page-dashboard #driverReportTable td:nth-child(1) {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  body.page-dashboard #driverReportTable th:nth-child(2),
+  body.page-dashboard #driverReportTable td:nth-child(2),
+  body.page-dashboard #driverReportTable th:nth-child(3),
+  body.page-dashboard #driverReportTable td:nth-child(3) {
+    text-align: right;
+  }
+  body.page-dashboard #driverReportTable td:nth-child(4) {
+    white-space: normal;
+  }
+}
+
 @media (min-width: 768px) {
   .glass-kpi-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
