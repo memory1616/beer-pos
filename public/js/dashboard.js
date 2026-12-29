@@ -380,6 +380,21 @@ function bindLostKegModal() {
       openLostKegModal();
     });
   }
+  // Phòng trường hợp PWA giữ bản HTML/JS cũ hoặc listener bị mất sau khi
+  // re-render: ủy quyền 1 lần trên document, tự tìm thẻ theo id khi chạm.
+  // Chỉ xử lý đúng nút #kegLostCard, không ảnh hưởng thẻ KPI khác.
+  if (document.documentElement.dataset.lostKegDelegated !== '1') {
+    document.documentElement.dataset.lostKegDelegated = '1';
+    document.addEventListener('click', function (event) {
+      if (event.defaultPrevented) return;
+      var target = event.target && event.target.closest
+        ? event.target.closest('#kegLostCard')
+        : null;
+      if (!target) return;
+      event.preventDefault();
+      openLostKegModal();
+    });
+  }
   var modal = document.getElementById('kegLostModal');
   if (!modal || modal.dataset.bound === '1') return;
   modal.dataset.bound = '1';

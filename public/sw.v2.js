@@ -1,4 +1,4 @@
-// BeerPOS Service Worker v38 — Version-safe, single-source-of-truth
+// BeerPOS Service Worker v39 — Version-safe, single-source-of-truth
 // ─────────────────────────────────────────────────────
 // Caching strategies:
 //   • App Shell + JS/CSS        → Cache-First  (instant repeat load)
