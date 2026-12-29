@@ -332,30 +332,57 @@ body.page-dashboard #driverReportTotalCash .money .value {
     white-space: nowrap;
   }
 
-  body.page-dashboard #driverReportTable {
-    min-width: 0;
-    table-layout: auto;
-  }
-  body.page-dashboard #driverReportTable th,
+  /* Báo cáo tài xế trên điện thoại: mỗi tài xế là một thẻ xếp dọc,
+     đủ tên / vỏ / tiền / toàn bộ danh sách hàng cần giao, không cụt cột. */
+  body.page-dashboard #driverReportTable,
+  body.page-dashboard #driverReportTable tbody,
+  body.page-dashboard #driverReportTable tr,
   body.page-dashboard #driverReportTable td {
-    padding: var(--space-2);
-    white-space: nowrap;
+    display: block;
+    width: 100%;
+  }
+  body.page-dashboard #driverReportTable thead {
+    display: none;
+  }
+  body.page-dashboard #driverReportTable tbody tr.driver-report-row {
+    padding: var(--space-3);
+    margin-bottom: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+  }
+  body.page-dashboard #driverReportTable tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  body.page-dashboard #driverReportTable td {
+    padding: 0;
+    border: 0;
+    white-space: normal;
     font-variant-numeric: tabular-nums;
   }
-  body.page-dashboard #driverReportTable th:nth-child(1),
-  body.page-dashboard #driverReportTable td:nth-child(1) {
-    max-width: 96px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+  body.page-dashboard #driverReportTable td.driver-report-cell-name {
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: var(--space-2);
   }
-  body.page-dashboard #driverReportTable th:nth-child(2),
-  body.page-dashboard #driverReportTable td:nth-child(2),
-  body.page-dashboard #driverReportTable th:nth-child(3),
-  body.page-dashboard #driverReportTable td:nth-child(3) {
-    text-align: right;
+  body.page-dashboard #driverReportTable td.driver-report-cell-kegs,
+  body.page-dashboard #driverReportTable td.driver-report-cell-cash {
+    display: inline-block;
+    width: auto;
+    white-space: nowrap;
   }
-  body.page-dashboard #driverReportTable td:nth-child(4) {
-    white-space: normal;
+  body.page-dashboard #driverReportTable td.driver-report-cell-kegs {
+    margin-right: var(--space-4);
+  }
+  body.page-dashboard #driverReportTable td.driver-report-cell-cash {
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--border);
+    margin-bottom: var(--space-2);
+    width: 100%;
+    text-align: right !important;
+  }
+  body.page-dashboard #driverReportTable td.driver-report-cell-goods {
+    overflow-wrap: anywhere;
   }
 }
 

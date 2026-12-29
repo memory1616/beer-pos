@@ -550,18 +550,18 @@ function renderDriverCollectionReport(report) {
     var kegs = d.kegsCollected || 0;
     var cash = d.cashCollected || 0;
 
-    return '<tr>' +
-      '<td style="text-align:left;">' +
+    return '<tr class="driver-report-row">' +
+      '<td class="driver-report-cell-name" style="text-align:left;">' +
         '<div style="font-weight:600;color:var(--text-primary);">' + escapeHtml(name) + lockedBadge + '</div>' +
         '<div style="font-size:11px;color:var(--text-muted);">@' + escapeHtml(d.username) + '</div>' +
       '</td>' +
-      '<td style="text-align:right;font-weight:600;color:' + (kegs > 0 ? 'var(--green)' : 'var(--text-muted)') + ';">' +
+      '<td class="driver-report-cell-kegs" style="text-align:right;font-weight:600;color:' + (kegs > 0 ? 'var(--green)' : 'var(--text-muted)') + ';">' +
         Format.number(kegs) + ' vỏ' +
       '</td>' +
-      '<td style="text-align:right;font-weight:600;color:' + (cash > 0 ? 'var(--primary)' : 'var(--text-muted)') + ';">' +
+      '<td class="driver-report-cell-cash" style="text-align:right;font-weight:600;color:' + (cash > 0 ? 'var(--primary)' : 'var(--text-muted)') + ';">' +
         Format.number(cash) + ' đ' +
       '</td>' +
-      '<td style="text-align:left;">' + renderDriverGoods(d.goods || []) + '</td>' +
+      '<td class="driver-report-cell-goods" style="text-align:left;">' + renderDriverGoods(d.goods || []) + '</td>' +
     '</tr>';
   }).join('');
 }
