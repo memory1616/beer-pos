@@ -109,7 +109,10 @@ const PAYMENT_METHOD_BY_SOURCE = {
   MANUAL_UI: 'manual',
   ZALO: 'command',
   COMMAND: 'command',
-  DRIVER_CASH: 'driver_cash',
+  // BeerZaloHub chỉ có template cho `sepay`/`manual`/`command`; `driver_cash`
+  // bị tiếp nhận (202) nhưng không dựng được tin (job 202/tx 693, 2026-12-30).
+  // Nguồn gốc vẫn truy vết qua `source=DRIVER_CASH`.
+  DRIVER_CASH: 'manual',
   POS: 'pos',
   RECONCILIATION: 'reconciliation',
   MIGRATION: 'migration'
@@ -124,6 +127,19 @@ const PAYMENT_METHOD_BY_SOURCE = {
 function paymentMethodForSource(source) {
   if (!source) return null;
   return PAYMENT_METHOD_BY_SOURCE[String(source).toUpperCase()] || null;
+}
+
+/**
+ * Chuẩn hoá paymentMethod về tập BeerZaloHub có template.
+ * Người gọi truyền tường minh 'driver_cash' (DriverCashService) cũng phải
+ * về 'manual' — nếu không job ghi `driver_cash` và lại mất tin.
+ */
+function normalizePaymentMethod(method) {
+  if (!method) return null;
+  const m = String(method).trim().toLowerCase();
+  if (!m) return null;
+  if (m === 'driver_cash' || m === 'drivercash' || m === 'cash') return 'manual';
+  return m;
 }
 
 /**
@@ -207,7 +223,7 @@ function buildPhase2kJobFields(ctx = {}, opts = {}) {
 
   const transactionType = opts.transactionType || ctx.transactionType || null;
   const source = ctx.source || null;
-  const paymentMethod = opts.paymentMethod || paymentMethodForSource(source);
+  const paymentMethod = normalizePaymentMethod(opts.paymentMethod || paymentMethodForSource(source));
   const phase2kEventType =
     opts.phase2kEventType || resolvePhase2kEventType({ transactionType, paymentMethod, source });
 
@@ -236,7 +252,7 @@ function buildPhase2kJobFields(ctx = {}, opts = {}) {
 function buildPhase2kEventFromJob(job = {}) {
   const transactionType = job.transaction_type || null;
   const source = job.source || null;
-  const paymentMethod = job.payment_method || paymentMethodForSource(source);
+  const paymentMethod = normalizePaymentMethod(job.payment_method || paymentMethodForSource(source));
   const phase2kEventType =
     job.phase2k_event_type ||
     resolvePhase2kEventType({ transactionType, paymentMethod, source });
@@ -308,6 +324,7 @@ module.exports = {
   PAYMENT_EVENT_TYPE_BY_METHOD,
   PAYMENT_METHOD_BY_SOURCE,
   paymentMethodForSource,
+  normalizePaymentMethod,
   resolvePhase2kEventType,
   isBeerZaloHubProvider,
   isPhase2kEventsEnabled,

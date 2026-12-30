@@ -96,6 +96,25 @@ describe('BeerZaloHubEventBuilder', () => {
     expect(manual.eventType).toBe('PAYMENT_RECORDED_MANUALLY');
     expect(manual.metadata.paymentMethod).toBe('manual');
 
+    // Hồi quy 2026-12-30 (job 202/tx 693, Bến Củi): tài xế thu tiền mặt gửi
+    // paymentMethod='driver_cash' → BeerZaloHub không có template nên tin
+    // không tới nhóm dù BeerPOS báo sent. Phải chuẩn hoá về 'manual',
+    // giữ source=DRIVER_CASH để truy vết.
+    const driverCash = EventBuilder.buildManualPaymentEvent({
+      customerId: custId,
+      transactionId: 693,
+      amount: 2150000,
+      balanceBefore: 2150000,
+      balanceAfter: 0,
+      source: 'DRIVER_CASH'
+    });
+    expect(driverCash.eventType).toBe('PAYMENT_RECORDED_MANUALLY');
+    expect(driverCash.metadata.paymentMethod).toBe('manual');
+    expect(driverCash.metadata.source).toBe('DRIVER_CASH');
+    expect(EventBuilder.normalizePaymentMethod('driver_cash')).toBe('manual');
+    expect(EventBuilder.normalizePaymentMethod(' DRIVER_CASH ')).toBe('manual');
+    expect(EventBuilder.normalizePaymentMethod('sepay')).toBe('sepay');
+
     const created = EventBuilder.buildDebtCreatedEvent({
       customerId: custId,
       transactionId: 103,

@@ -100,17 +100,44 @@ const BALANCE_DIRECTION_BY_EVENT_TYPE = {
  * ⚠️ `SEPAY` và `COMMAND` là nguồn dùng ở TẦNG THÔNG BÁO (không phải ở tầng
  * ledger) — xem giải thích cùng bảng trong `Phase2KEventWiring`.
  */
+/**
+ * ⚠️ `DRIVER_CASH` → `'manual'` (KHÔNG phải `'driver_cash'`):
+ *   BeerZaloHub chỉ có template cho `sepay` / `manual` / `command`.
+ *   Gửi `paymentMethod: 'driver_cash'` (2026-12-30, job 202 / tx 693,
+ *   khách Bến Củi 2.150.000đ) → BeerZaloHub tiếp nhận (202) nhưng không
+ *   dựng được tin → tin không tới nhóm Zalo dù BeerPOS báo "Đã gửi".
+ *   Thu tiền mặt tại điểm giao về bản chất là nhân viên/tài xế ghi tay
+ *   một khoản tiền mặt — cùng nhóm template `manual`. Nguồn gốc vẫn
+ *   truy vết được qua `metadata.source = 'DRIVER_CASH'`.
+ */
 const PAYMENT_METHOD_BY_SOURCE = {
   SYSTEM: 'sepay',
   SEPAY: 'sepay',
   MANUAL_UI: 'manual',
   ZALO: 'command',
   COMMAND: 'command',
-  DRIVER_CASH: 'driver_cash',
+  DRIVER_CASH: 'manual',
   POS: 'pos',
   RECONCILIATION: 'reconciliation',
   MIGRATION: 'migration'
 };
+
+/**
+ * Chuẩn hoá `paymentMethod` về tập giá trị BeerZaloHub có template.
+ * `driver_cash` (và mọi biến thể hoa/thường, khoảng trắng) → `manual`.
+ * Chỉ áp dụng ở ranh giới gửi sang BeerZaloHub; `source` giữ nguyên
+ * `DRIVER_CASH` để truy vết nghiệp vụ.
+ *
+ * @param {string|null} method
+ * @returns {string|null}
+ */
+function normalizePaymentMethod(method) {
+  if (!method) return null;
+  const m = String(method).trim().toLowerCase();
+  if (!m) return null;
+  if (m === 'driver_cash' || m === 'drivercash' || m === 'cash') return 'manual';
+  return m;
+}
 
 /**
  * Chuẩn hoá số tiền về 2 chữ số thập phân (VND là đơn vị nguyên).
@@ -282,7 +309,8 @@ function buildEvent({
    * (kể cả khoá không xác định) bị loại bỏ ở đây, không phải ở phía nhận.
    */
   const metadata = {};
-  if (paymentMethod) metadata.paymentMethod = truncate(paymentMethod, 50);
+  const normalizedMethod = normalizePaymentMethod(paymentMethod);
+  if (normalizedMethod) metadata.paymentMethod = truncate(normalizedMethod, 50);
   if (transactionType) metadata.transactionType = truncate(transactionType, 50);
   if (source) metadata.source = truncate(source, 50);
   if (businessDate) metadata.businessDate = truncate(businessDate, 20);
@@ -710,6 +738,7 @@ module.exports = {
   EVENT_TYPE_BY_TRANSACTION_TYPE,
   PAYMENT_METHOD_BY_SOURCE,
   BALANCE_DIRECTION_BY_EVENT_TYPE,
+  normalizePaymentMethod,
   normalizeOccurredAt,
   buildEventId,
   buildEvent,
