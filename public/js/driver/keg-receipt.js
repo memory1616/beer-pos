@@ -26,6 +26,8 @@
     receipts: [],
     lastReceipt: null,
     listEl: null,   // container đang hiển thị danh sách phiếu
+    page: 1,        // trang hiện tại của danh sách phiếu thu (trang chủ)
+    pageSize: 5,    // 5 dòng / trang theo yêu cầu màn hình tài xế
   };
 
   /* ═══════════════════════════════════════════════════════════════════
@@ -473,18 +475,81 @@
   /* ═══════════════════════════════════════════════════════════════════
    * Danh sách phiếu (kèm nút Xem / Sửa / Xoá)
    * ═══════════════════════════════════════════════════════════════════ */
+  function totalPages() {
+    return Math.max(1, Math.ceil((state.receipts.length || 0) / state.pageSize));
+  }
+
+  function clampPage() {
+    var tp = totalPages();
+    if (state.page > tp) state.page = tp;
+    if (state.page < 1) state.page = 1;
+    return tp;
+  }
+
+  /** Cụm nút phân trang gắn với danh sách (trang chủ: home-keg-*, trang riêng: kr-*). */
+  function pagerEls(listEl) {
+    var prefix = listEl && listEl.id === 'kr-list' ? 'kr' : 'home-keg';
+    var pager = $(prefix + '-pager');
+    if (!pager) return null;
+    return {
+      pager: pager,
+      prev: $(prefix + '-prev'),
+      next: $(prefix + '-next'),
+      info: $(prefix + '-page-info'),
+      listId: prefix + '-list',
+    };
+  }
+
+  function renderPager(listEl) {
+    var p = pagerEls(listEl);
+    if (!p) return;
+    var tp = clampPage();
+    if (tp <= 1) { p.pager.hidden = true; }
+    else {
+      p.pager.hidden = false;
+      if (p.info) {
+        p.info.textContent = 'Trang ' + state.page + '/' + tp +
+          ' · ' + D.num(state.receipts.length) + ' phiếu';
+      }
+      if (p.prev) p.prev.disabled = state.page <= 1;
+      if (p.next) p.next.disabled = state.page >= tp;
+    }
+    if (!p.pager.dataset.bound) {
+      p.pager.dataset.bound = '1';
+      var go = function (delta) {
+        state.page += delta;
+        clampPage();
+        renderReceipts($(p.listId) || state.listEl);
+      };
+      if (p.prev) p.prev.addEventListener('click', function () { go(-1); });
+      if (p.next) p.next.addEventListener('click', function () { go(1); });
+    }
+  }
+
   function renderReceipts(el) {
     if (!el) return;
 
+    // Badge đếm số phiếu (luôn theo TỔNG, kể cả khi đang ở trang > 1)
+    var badgeEarly = $('home-keg-count');
+    if (badgeEarly) badgeEarly.textContent = state.receipts.length;
+    var badgeKr = $('kr-count');
+    if (badgeKr) badgeKr.textContent = state.receipts.length;
+
     if (!state.receipts.length) {
+      state.page = 1;
       el.innerHTML = window.DrvShell.empty(
         '',
         'Chưa có phiếu thu vỏ nào. Nhấn "Tạo phiếu thu vỏ" để lập phiếu đầu tiên.'
       );
+      renderPager(el);
       return;
     }
 
-    el.innerHTML = state.receipts.map(function (r) {
+    clampPage();
+    var start = (state.page - 1) * state.pageSize;
+    var pageRows = state.receipts.slice(start, start + state.pageSize);
+
+    el.innerHTML = pageRows.map(function (r) {
       var locked = isLocked(r);
       return '<div class="ds-row ds-card--tap" data-receipt-id="' + r.id + '">' +
         '<span class="ds-row__lead" aria-hidden="true"><svg class="ico" aria-hidden="true"><use href="#i-document"></use></svg></span>' +
@@ -511,9 +576,7 @@
       '</div>';
     }).join('');
 
-    // Badge đếm số phiếu (nếu có)
-    var badge = $('home-keg-count');
-    if (badge) badge.textContent = state.receipts.length;
+    renderPager(el);
   }
 
   async function loadReceipts(el) {
@@ -522,6 +585,9 @@
     try {
       var res = await D.api.kegReceipts(30);
       state.receipts = res.receipts || [];
+      // Nạp lại dữ liệu (mở trang / tạo / sửa / xoá) → về trang 1;
+      // phân trang chỉ đổi trang bằng renderReceipts trực tiếp.
+      state.page = 1;
       renderReceipts(target);
     } catch (err) {
       if (target) target.innerHTML = window.DrvShell.empty('', esc(err.message));
@@ -592,6 +658,11 @@
             '<span class="ds-section__badge" id="kr-count">0</span>' +
           '</div>' +
           '<div class="ds-list" id="kr-list"></div>' +
+          '<nav class="ds-pager" id="kr-pager" aria-label="Phân trang phiếu thu vỏ" hidden>' +
+            '<button class="ds-btn ds-btn--ghost ds-btn--sm" id="kr-prev" type="button">Trước</button>' +
+            '<span class="ds-pager__info" id="kr-page-info"></span>' +
+            '<button class="ds-btn ds-btn--ghost ds-btn--sm" id="kr-next" type="button">Sau</button>' +
+          '</nav>' +
         '</section>'
     });
 

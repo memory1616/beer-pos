@@ -104,26 +104,6 @@
         '<div class="ds-list" id="home-load-list"></div>' +
       '</section>' +
 
-      /* ── Hành động nhanh: Phiếu thu vỏ ── */
-      '<section class="ds-section ds-mt-4 ds-home__keg" id="home-keg-section">' +
-        '<button class="ds-btn ds-btn--primary ds-btn--block ds-btn--lg" ' +
-                'id="home-keg-receipt" type="button">' +
-          S.icon('i-keg-return') + ' Tạo phiếu thu vỏ' +
-        '</button>' +
-        '<p class="ds-section__note ds-mt-2">' +
-          'Thu vỏ rỗng khi không giao hàng — lập phiếu để báo cáo với khách. ' +
-          'Số vỏ sẽ trừ khỏi vỏ khách đang giữ.' +
-        '</p>' +
-
-        /* ── Phiếu đã lập: XEM / SỬA / XOÁ ── */
-        '<div class="ds-divider ds-mt-4"></div>' +
-        '<div class="ds-section__head ds-mt-3">' +
-          '<h2 class="ds-section__title">Phiếu thu vỏ đã lập</h2>' +
-          '<span class="ds-section__badge" id="home-keg-count">0</span>' +
-        '</div>' +
-        '<div class="ds-list" id="home-keg-list"></div>' +
-      '</section>' +
-
       /* ── Tiền mặt đã thu trong ngày ── */
       '<section class="ds-section ds-mt-4 ds-home__cash" id="home-cash-section">' +
         '<div class="ds-section__head">' +
@@ -142,6 +122,35 @@
         '</div>' +
         '<div class="ds-keg-note ds-mt-2" id="home-cash-note"></div>' +
         '<div class="ds-list ds-mt-3" id="home-cash-list"></div>' +
+      '</section>' +
+
+      /* ── Hành động nhanh: Phiếu thu vỏ ── */
+      '<section class="ds-section ds-mt-4 ds-home__keg" id="home-keg-section">' +
+        '<button class="ds-btn ds-btn--primary ds-btn--block ds-btn--lg" ' +
+                'id="home-keg-receipt" type="button">' +
+          S.icon('i-keg-return') + ' Tạo phiếu thu vỏ' +
+        '</button>' +
+        '<p class="ds-section__note ds-mt-2">' +
+          'Thu vỏ rỗng khi không giao hàng — lập phiếu để báo cáo với khách. ' +
+          'Số vỏ sẽ trừ khỏi vỏ khách đang giữ.' +
+        '</p>' +
+
+        /* ── Phiếu đã lập: XEM / SỬA / XOÁ ── */
+        '<div class="ds-divider ds-mt-4"></div>' +
+        '<div class="ds-section__head ds-mt-3">' +
+          '<h2 class="ds-section__title">Phiếu thu vỏ đã lập</h2>' +
+          '<span class="ds-section__badge" id="home-keg-count">0</span>' +
+        '</div>' +
+        '<div class="ds-list" id="home-keg-list"></div>' +
+        '<nav class="ds-pager" id="home-keg-pager" aria-label="Phân trang phiếu thu vỏ" hidden>' +
+          '<button class="ds-btn ds-btn--ghost ds-btn--sm" id="home-keg-prev" type="button">' +
+            S.icon('i-chevron-left') + ' Trước' +
+          '</button>' +
+          '<span class="ds-pager__info" id="home-keg-page-info"></span>' +
+          '<button class="ds-btn ds-btn--ghost ds-btn--sm" id="home-keg-next" type="button">' +
+            'Sau ' + S.icon('i-chevron-right') +
+          '</button>' +
+        '</nav>' +
       '</section>' +
 
       /* ── Nhật ký đồng bộ (Nhóm 5) ── */

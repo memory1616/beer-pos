@@ -773,6 +773,21 @@ body.ds-app > .app {
   background: var(--ds-line);
 }
 
+/* ── 4.6 Pager (phân trang danh sách — vd phiếu thu vỏ 5 dòng/trang) ─── */
+.ds-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-s-3);
+  margin-top: var(--ds-s-3);
+}
+.ds-pager[hidden] { display: none; }
+.ds-pager__info {
+  font-size: var(--ds-f-sm);
+  color: var(--ds-text-2);
+  text-align: center;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
  * §5  COMPONENTS
  * ═══════════════════════════════════════════════════════════════════════ */
@@ -3065,7 +3080,8 @@ body.ds-app .btn--accent-outline {
     grid-template-areas:
       "me     me"
       "cal    load"
-      "stats  keg";
+      "stats  cash"
+      "keg    keg";
     column-gap: var(--ds-s-6);
     row-gap: var(--ds-s-5);
     align-items: start;
@@ -3075,11 +3091,13 @@ body.ds-app .btn--accent-outline {
   .ds-main--home > .ds-home__calendar { grid-area: cal; }
   .ds-main--home > .ds-home__stats     { grid-area: stats; }
   .ds-main--home > .ds-home__load      { grid-area: load; }
+  .ds-main--home > .ds-home__cash      { grid-area: cash; }
   .ds-main--home > .ds-home__keg       { grid-area: keg; }
   .ds-main--home > #home-hint          { grid-column: 1 / -1; }
 
   .ds-main--home .ds-home__stats,
   .ds-main--home .ds-home__load,
+  .ds-main--home .ds-home__cash,
   .ds-main--home .ds-home__keg,
   .ds-main--home .ds-home__calendar { margin-top: 0; }
 }
