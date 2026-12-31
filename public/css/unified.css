@@ -7563,6 +7563,13 @@ body.body--app .app-body {
   text-align: center;
 }
 
+/* `.empty-state` (display:flex, khai báo SAU `.hidden`) thắng `.hidden`
+   khi cả hai cùng đứng trên 1 phần tử → khung trống hiện thừa dù đã có
+   dữ liệu (vd màn Chi phí). Utility `.hidden` phải thắng tuyệt đối. */
+.empty-state.hidden {
+  display: none !important;
+}
+
 .empty-state__icon {
   font-size: 48px;
   margin-bottom: var(--space-3, 12px);
