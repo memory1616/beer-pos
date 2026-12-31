@@ -179,15 +179,10 @@
       '</div>' +
 
       '<div class="ds-field">' +
-        '<button class="ds-btn ds-btn--ghost ds-btn--block" id="nc-toggle-prices" type="button" aria-expanded="false">' +
-          '<span>Bảng giá riêng cho khách</span>' +
-          '<svg class="ico" aria-hidden="true"><use href="#i-chevron-down"></use></svg>' +
-        '</button>' +
-        '<div id="nc-prices-wrap" hidden>' +
-          '<p class="ds-muted ds-mt-2">Để trống = dùng giá chung ghi trong ô. Nhập giá nào thì đó là giá riêng của khách (giống trang admin).</p>' +
-          '<div class="ds-list ds-mt-2" id="nc-price-list">' +
-            '<div class="ds-loading">Đang tải sản phẩm…</div>' +
-          '</div>' +
+        '<div class="ds-label">Bảng giá riêng cho khách</div>' +
+        '<p class="ds-muted ds-mt-2">Để trống = dùng giá chung ghi trong ô. Nhập giá nào thì đó là giá riêng của khách (giống trang admin).</p>' +
+        '<div class="ds-list ds-mt-2" id="nc-price-list">' +
+          '<div class="ds-loading">Đang tải sản phẩm…</div>' +
         '</div>' +
       '</div>' +
 
@@ -226,17 +221,7 @@
       });
     }
 
-    var toggleBtn = $('nc-toggle-prices');
-    var pricesWrap = $('nc-prices-wrap');
-    var pricesLoaded = false;
-    if (toggleBtn && pricesWrap) {
-      toggleBtn.addEventListener('click', function () {
-        var open = pricesWrap.hidden;
-        pricesWrap.hidden = !open;
-        toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        if (open && !pricesLoaded) { pricesLoaded = true; loadPrices(); }
-      });
-    }
+    loadPrices();
 
     $('nc-cancel').addEventListener('click', D.closeSheet);
     $('nc-save').addEventListener('click', async function () {

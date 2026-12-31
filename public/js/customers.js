@@ -385,13 +385,9 @@ function resetAddForm() {
   var regionSearch = document.getElementById('addRegionSearch');
   if (regionSearch) regionSearch.value = '';
   clearPhoneWarning();
-  var pf = document.getElementById('addPriceFields');
-  if (pf && !pf.classList.contains('hidden')) pf.classList.add('hidden');
-  var tb = document.getElementById('togglePriceBtnWrapper');
-  if (tb) {
-    tb.classList.remove('is-open');
-    tb.setAttribute('aria-expanded', 'false');
-  }
+  document.querySelectorAll('#addPriceList input[data-product]').forEach(function (input) {
+    input.value = '';
+  });
   addProductsLoaded = false;
   var addAddressEl = document.getElementById('addAddress');
   if (addAddressEl) addAddressEl.value = '';
@@ -459,6 +455,7 @@ async function loadSalesList() {
 async function openAddCustomerModal() {
   showModal('addModal');
   loadSalesList();
+  if (!addProductsLoaded) loadAddProducts();
   await loadBusinessRegions();
   renderRegionOptions(document.getElementById('addRegionId'), '');
   attachRegionQuickSearch(
@@ -1526,26 +1523,6 @@ async function savePrices() {
 }
 
 let addProductsLoaded = false;
-function toggleAddPrices() {
-  var priceFields = document.getElementById('addPriceFields');
-  var toggleBtn = document.getElementById('togglePriceBtnWrapper');
-  if (!priceFields) return;
-
-  if (priceFields.classList.contains('hidden')) {
-    priceFields.classList.remove('hidden');
-    if (toggleBtn) {
-      toggleBtn.classList.add('is-open');
-      toggleBtn.setAttribute('aria-expanded', 'true');
-    }
-    if (!addProductsLoaded) loadAddProducts();
-  } else {
-    priceFields.classList.add('hidden');
-    if (toggleBtn) {
-      toggleBtn.classList.remove('is-open');
-      toggleBtn.setAttribute('aria-expanded', 'false');
-    }
-  }
-}
 
 async function loadAddProducts() {
   try {

@@ -186,16 +186,9 @@
         <!-- Giá riêng -->
         <div class="cust-section">
           <div class="cust-section-title">Bảng giá riêng</div>
+          <div class="cust-option-desc" style="margin-bottom: var(--space-2);">Để trống = dùng giá chung. Nhập giá nào thì đó là giá riêng của khách.</div>
 
-          <button type="button" onclick="toggleAddPrices()" id="togglePriceBtnWrapper" class="cust-toggle" aria-expanded="false">
-            <span class="cust-toggle-left">
-              <svg class="ico" aria-hidden="true"><use href="#i-money"></use></svg>
-              Thêm giá riêng cho khách
-            </span>
-            <svg class="ico cust-toggle-arrow" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
-          </button>
-
-          <div id="addPriceFields" class="cust-price-body hidden">
+          <div id="addPriceFields" class="cust-price-body">
             <div id="addPriceList">
               <div class="cust-empty-desc" style="text-align:center; padding: var(--space-3) 0;">Đang tải sản phẩm…</div>
             </div>
