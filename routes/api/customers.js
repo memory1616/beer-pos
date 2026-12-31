@@ -216,7 +216,12 @@ router.get('/:id', (req, res) => {
 
 // POST /api/customers
 router.post('/', (req, res) => {
-  const { name, phone, deposit, prices, horizontal_fridge, vertical_fridge, sales_id, region_id } = req.body;
+  const { name, phone, deposit, prices, horizontal_fridge, vertical_fridge, sales_id, region_id, address, lat, lng } = req.body || {};
+  const latVal = parseFloat(lat);
+  const lngVal = parseFloat(lng);
+  const latNum = Number.isFinite(latVal) && latVal >= -90 && latVal <= 90 ? latVal : null;
+  const lngNum = Number.isFinite(lngVal) && lngVal >= -180 && lngVal <= 180 ? lngVal : null;
+  const addressVal = address && String(address).trim() ? sanitizeInput(String(address)) : null;
 
   // Validate required fields
   if (!name || typeof name !== 'string' || name.trim() === '') {
@@ -234,14 +239,17 @@ router.post('/', (req, res) => {
   const sanitizedPhone = phone ? sanitizeInput(phone) : null;
 
   try {
-    const stmt = db.prepare('INSERT INTO customers (name, phone, deposit, keg_balance, horizontal_fridge, vertical_fridge, region_id) VALUES (?, ?, ?, 0, ?, ?, ?)');
+    const stmt = db.prepare('INSERT INTO customers (name, phone, deposit, keg_balance, horizontal_fridge, vertical_fridge, region_id, address, lat, lng) VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?, ?)');
     const result = stmt.run(
       sanitizedName,
       sanitizedPhone,
       parseFloat(deposit) || 0,
       parseInt(horizontal_fridge) || 0,
       parseInt(vertical_fridge) || 0,
-      regionCheck.regionId
+      regionCheck.regionId,
+      addressVal,
+      latNum,
+      lngNum
     );
     const customerId = result.lastInsertRowid;
 

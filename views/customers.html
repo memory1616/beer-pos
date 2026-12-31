@@ -110,6 +110,31 @@
           </div>
         </div>
 
+        <!-- Vị trí -->
+        <div class="cust-section">
+          <div class="cust-section-title">Vị trí</div>
+          <div class="cust-field-group">
+            <label for="addAddress" class="cust-label">Địa chỉ</label>
+            <input type="text" name="address" id="addAddress" autocomplete="street-address" enterkeyhint="next" data-field="address" placeholder="Nhập địa chỉ hoặc bấm Lấy vị trí GPS" class="cust-input">
+          </div>
+          <button type="button" onclick="getAddGPSLocation()" class="cust-btn cust-btn-ghost" style="width: 100%;">
+            <svg class="ico" aria-hidden="true"><use href="#i-pin"></use></svg>
+            Lấy vị trí GPS
+          </button>
+          <div id="addGpsStatus" style="margin-top: var(--space-2); font-size: var(--text-sm); color: var(--text-secondary);"></div>
+          <div class="cust-grid-2" style="margin-top: var(--space-2);">
+            <div>
+              <label for="addLat" class="cust-label">Vĩ độ (lat)</label>
+              <input type="text" id="addLat" inputmode="decimal" placeholder="VD: 11.3119" class="cust-input">
+            </div>
+            <div>
+              <label for="addLng" class="cust-label">Kinh độ (lng)</label>
+              <input type="text" id="addLng" inputmode="decimal" placeholder="VD: 106.0984" class="cust-input">
+            </div>
+          </div>
+          <div class="cust-option-desc" style="margin-top: var(--space-1);">Toạ độ tự điền khi bấm GPS, hoặc nhập tay. Chỉ đường tới khách sẽ dùng toạ độ này.</div>
+        </div>
+
         <!-- Tài sản & Thiết bị -->
         <div class="cust-section">
           <div class="cust-section-title">Tài sản và thiết bị</div>
@@ -474,7 +499,7 @@
 
   <!-- Load Customers JS -->
   <!-- realtime.js auto-loaded by layout.js -->
-  <script src="/js/customers.js?v=r7x2ki"></script><script src="/js/ds-ui.js?v=20261226a"></script>
+  <script src="/js/customers.js?v=20261231addgps"></script><script src="/js/ds-ui.js?v=20261226a"></script>
 
   <script>
     async function loadData() {

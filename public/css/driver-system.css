@@ -788,6 +788,25 @@ body.ds-app > .app {
   text-align: center;
 }
 
+/* ── 4.7 Dòng nhập giá riêng (form Thêm khách — tài xế) ─────────────── */
+.ds-price-row {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-s-3);
+  min-height: var(--ds-touch);
+}
+.ds-price-row__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--ds-f-base);
+  overflow-wrap: anywhere;
+}
+.ds-price-row__input {
+  flex: 0 0 132px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
  * §5  COMPONENTS
  * ═══════════════════════════════════════════════════════════════════════ */

@@ -315,6 +315,22 @@ async function submitAddForm() {
   data.vertical_fridge = parseInt(addVerticalFridgeEl ? addVerticalFridgeEl.value : '0') || 0;
   data.sales_id = addSalesIdEl && addSalesIdEl.value ? parseInt(addSalesIdEl.value) : null;
 
+  var addAddressEl = document.getElementById('addAddress');
+  var addLatEl = document.getElementById('addLat');
+  var addLngEl = document.getElementById('addLng');
+  var addAddress = addAddressEl ? addAddressEl.value.trim() : '';
+  var addLat = addLatEl ? parseFloat(String(addLatEl.value).replace(',', '.')) : NaN;
+  var addLng = addLngEl ? parseFloat(String(addLngEl.value).replace(',', '.')) : NaN;
+  if (addAddress) data.address = addAddress;
+  if (Number.isFinite(addLat) && addLat >= -90 && addLat <= 90) data.lat = addLat;
+  if (Number.isFinite(addLng) && addLng >= -180 && addLng <= 180) data.lng = addLng;
+  if ((addLatEl && addLatEl.value.trim()) || (addLngEl && addLngEl.value.trim())) {
+    if (!Number.isFinite(addLat) || !Number.isFinite(addLng)) {
+      showToast('Vĩ độ/kinh độ không hợp lệ', 'error');
+      return;
+    }
+  }
+
   const prices = {};
   document.querySelectorAll('#addPriceList input[data-product]').forEach(input => {
     const raw = input.value.replace(/,/g, '');
@@ -377,6 +393,49 @@ function resetAddForm() {
     tb.setAttribute('aria-expanded', 'false');
   }
   addProductsLoaded = false;
+  var addAddressEl = document.getElementById('addAddress');
+  if (addAddressEl) addAddressEl.value = '';
+  var addLatEl = document.getElementById('addLat');
+  if (addLatEl) addLatEl.value = '';
+  var addLngEl = document.getElementById('addLng');
+  if (addLngEl) addLngEl.value = '';
+  var addGpsStatusEl = document.getElementById('addGpsStatus');
+  if (addGpsStatusEl) addGpsStatusEl.textContent = '';
+}
+
+// Lấy GPS cho form Thêm khách hàng: điền toạ độ + tự tra địa chỉ qua
+// /api/geocode/reverse (giống modal Cập nhật vị trí sẵn có).
+function getAddGPSLocation() {
+  var statusEl = document.getElementById('addGpsStatus');
+  var addressEl = document.getElementById('addAddress');
+  var latEl = document.getElementById('addLat');
+  var lngEl = document.getElementById('addLng');
+  if (!navigator.geolocation) {
+    if (statusEl) statusEl.textContent = 'Trình duyệt không hỗ trợ lấy vị trí — vui lòng nhập tay.';
+    return;
+  }
+  if (statusEl) statusEl.textContent = 'Đang lấy vị trí GPS…';
+  navigator.geolocation.getCurrentPosition(async function (position) {
+    var lat = position.coords.latitude;
+    var lng = position.coords.longitude;
+    if (latEl) latEl.value = lat.toFixed(6);
+    if (lngEl) lngEl.value = lng.toFixed(6);
+    if (statusEl) statusEl.textContent = 'Đã lấy GPS: ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — đang tra địa chỉ…';
+    try {
+      var res = await fetch('/api/geocode/reverse?lat=' + lat + '&lng=' + lng);
+      var data = await res.json();
+      if (data.success && data.address) {
+        if (addressEl && !addressEl.value.trim()) addressEl.value = data.address;
+        if (statusEl) statusEl.textContent = '✓ Đã điền địa chỉ từ GPS';
+      } else if (statusEl) {
+        statusEl.textContent = 'Đã lấy toạ độ — chưa tra được địa chỉ, nhập tay giúp nhé';
+      }
+    } catch (_) {
+      if (statusEl) statusEl.textContent = 'Đã lấy toạ độ — chưa tra được địa chỉ, nhập tay giúp nhé';
+    }
+  }, function () {
+    if (statusEl) statusEl.textContent = 'Không lấy được vị trí GPS — vui lòng nhập tay hoặc thử lại.';
+  }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
 }
 
 // Load danh sách sales cho dropdown

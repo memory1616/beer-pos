@@ -982,7 +982,12 @@ router.get('/customers/:id', requireDriver, (req, res) => {
 // Nếu không truyền regionId → tự động gán khu vực đầu tiên đang phụ trách.
 router.post('/customers', requireDriver, (req, res) => {
   try {
-    const { name, phone, address, lat, lng, deposit, regionId } = req.body || {};
+    const { name, phone, address, deposit, regionId, prices } = req.body || {};
+    let { lat, lng } = req.body || {};
+    lat = parseFloat(lat);
+    lng = parseFloat(lng);
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90) lat = null;
+    if (!Number.isFinite(lng) || lng < -180 || lng > 180) lng = null;
     if (!name || !String(name).trim()) {
       return res.status(400).json({ error: 'Tên khách hàng là bắt buộc' });
     }
@@ -1018,8 +1023,39 @@ router.post('/customers', requireDriver, (req, res) => {
         regionIdValue || null
       );
 
-    const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(result.lastInsertRowid);
-    res.status(201).json({ success: true, id: result.lastInsertRowid, customer });
+    const customerId = result.lastInsertRowid;
+
+    // Bảng giá riêng của khách mới — giống POST /api/customers (admin):
+    // có nhập giá nào > 0 thì lưu các giá đó làm giá riêng; không nhập gì
+    // → tự gán giá mặc định (products.sell_price) cho mọi sản phẩm active
+    // để khách mới bán được ngay, không bị thiếu giá.
+    const customPrices = prices && typeof prices === 'object' ? prices : null;
+    const validPrices = [];
+    if (customPrices) {
+      for (const [key, raw] of Object.entries(customPrices)) {
+        const price = parseFloat(raw);
+        if (!Number.isFinite(price) || price <= 0) continue;
+        const pid = parseInt(key, 10);
+        if (!Number.isFinite(pid) || pid <= 0) continue;
+        const prod = db.prepare('SELECT id, slug FROM products WHERE id = ? AND archived = 0').get(pid);
+        if (prod) validPrices.push({ id: prod.id, slug: prod.slug, price });
+      }
+    }
+    const insertPrice = db.prepare('INSERT OR REPLACE INTO prices (customer_id, product_id, product_slug, price) VALUES (?, ?, ?, ?)');
+    if (validPrices.length) {
+      db.transaction(() => {
+        for (const p of validPrices) insertPrice.run(customerId, p.id, p.slug, p.price);
+      })();
+    } else {
+      const rows = db.prepare('SELECT id, slug, sell_price FROM products WHERE archived = 0').all();
+      const insertDefault = db.prepare('INSERT OR IGNORE INTO prices (customer_id, product_id, product_slug, price) VALUES (?, ?, ?, ?)');
+      db.transaction(() => {
+        for (const p of rows) insertDefault.run(customerId, p.id, p.slug, p.sell_price || 0);
+      })();
+    }
+
+    const customer = db.prepare('SELECT * FROM customers WHERE id = ?').get(customerId);
+    res.status(201).json({ success: true, id: customerId, customer });
 
     // ── TỰ ĐỘNG TRA ĐỊA CHỈ TỪ GPS ──────────────────────────────────────
     // Tài xế tạo khách ngay tại điểm giao (có tọa độ) nhưng chưa nhập địa chỉ

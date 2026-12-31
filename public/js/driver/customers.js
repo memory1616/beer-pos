@@ -156,61 +156,143 @@
   }
 
   function createCustomer() {
-    window.__ncLat = null;
-    window.__ncLng = null;
-    D.openModal(
-      '<div class="drv-field"><label class="drv-field__label">Tên khách *</label>' +
-        '<input class="drv-input" id="nc-name" type="text" autocomplete="off"></div>' +
-      '<div class="drv-field"><label class="drv-field__label">Số điện thoại</label>' +
-        '<input class="drv-input" id="nc-phone" type="tel" inputmode="tel" autocomplete="off"></div>' +
-      '<div class="drv-field"><label class="drv-field__label">Địa chỉ</label>' +
-        '<input class="drv-input" id="nc-address" type="text" autocomplete="off">' +
-        '<div id="nc-gps" class="drv-field__hint" style="margin-top:6px;"></div></div>' +
-      '<div class="drv-btn-row">' +
-        '<button class="drv-btn drv-btn--ghost" id="nc-cancel" type="button">Huỷ</button>' +
-        '<button class="drv-btn drv-btn--primary" id="nc-save" type="button">Tạo</button>' +
-      '</div>',
-      { title: 'Thêm khách hàng' }
-    );
+    var gps = { lat: null, lng: null };
 
-    document.getElementById('nc-cancel').addEventListener('click', D.closeModal);
-    document.getElementById('nc-save').addEventListener('click', async function () {
-      var name = document.getElementById('nc-name').value.trim();
-      if (!name) { D.toast('Vui lòng nhập tên khách', 'warning'); return; }
+    var body = D.openSheet(
+      '<div class="ds-field">' +
+        '<label class="ds-label" for="nc-name">Tên khách *</label>' +
+        '<input class="ds-input" id="nc-name" type="text" autocomplete="off" placeholder="VD: Quán nhậu A">' +
+      '</div>' +
+
+      '<div class="ds-field">' +
+        '<label class="ds-label" for="nc-phone">Số điện thoại</label>' +
+        '<input class="ds-input" id="nc-phone" type="tel" inputmode="tel" autocomplete="off" placeholder="0xxx xxx xxx">' +
+      '</div>' +
+
+      '<div class="ds-field">' +
+        '<label class="ds-label" for="nc-address">Vị trí / Địa chỉ</label>' +
+        '<input class="ds-input" id="nc-address" type="text" autocomplete="off" placeholder="Nhập địa chỉ hoặc bấm Lấy vị trí GPS">' +
+        '<button class="ds-btn ds-btn--ghost ds-mt-2" id="nc-gps-btn" type="button">' +
+          '<svg class="ico" aria-hidden="true"><use href="#i-map"></use></svg> Lấy vị trí GPS' +
+        '</button>' +
+        '<div id="nc-gps" class="ds-muted ds-mt-2"></div>' +
+      '</div>' +
+
+      '<div class="ds-field">' +
+        '<button class="ds-btn ds-btn--ghost ds-btn--block" id="nc-toggle-prices" type="button" aria-expanded="false">' +
+          '<span>Bảng giá riêng cho khách</span>' +
+          '<svg class="ico" aria-hidden="true"><use href="#i-chevron-down"></use></svg>' +
+        '</button>' +
+        '<div id="nc-prices-wrap" hidden>' +
+          '<p class="ds-muted ds-mt-2">Để trống = dùng giá chung ghi trong ô. Nhập giá nào thì đó là giá riêng của khách (giống trang admin).</p>' +
+          '<div class="ds-list ds-mt-2" id="nc-price-list">' +
+            '<div class="ds-loading">Đang tải sản phẩm…</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="ds-btn-row ds-mt-4">' +
+        '<button class="ds-btn ds-btn--ghost" id="nc-cancel" type="button">Huỷ</button>' +
+        '<button class="ds-btn ds-btn--primary" id="nc-save" type="button">Tạo khách hàng</button>' +
+      '</div>',
+      { title: 'Thêm khách hàng mới' }
+    );
+    if (!body) return;
+
+    function parsePrice(v) {
+      var n = parseFloat(String(v || '').replace(/[^\d]/g, ''));
+      return Number.isFinite(n) && n > 0 ? n : 0;
+    }
+
+    function loadPrices() {
+      var box = $('nc-price-list');
+      if (!box) return;
+      D.api.products().then(function (res) {
+        var products = (res && res.products) || [];
+        if (!products.length) {
+          box.innerHTML = '<div class="ds-empty">Chưa có sản phẩm nào</div>';
+          return;
+        }
+        box.innerHTML = products.map(function (p) {
+          var def = Number(p.sell_price) > 0 ? D.num(Math.round(Number(p.sell_price))) : '';
+          return '<div class="ds-price-row">' +
+            '<span class="ds-price-row__name">' + esc(p.name) + '</span>' +
+            '<input class="ds-input ds-price-row__input" type="text" inputmode="numeric" ' +
+              'data-product="' + p.id + '" value="" placeholder="' + esc(def) + '">' +
+          '</div>';
+        }).join('');
+      }).catch(function () {
+        if (box) box.innerHTML = '<div class="ds-empty">Không tải được sản phẩm</div>';
+      });
+    }
+
+    var toggleBtn = $('nc-toggle-prices');
+    var pricesWrap = $('nc-prices-wrap');
+    var pricesLoaded = false;
+    if (toggleBtn && pricesWrap) {
+      toggleBtn.addEventListener('click', function () {
+        var open = pricesWrap.hidden;
+        pricesWrap.hidden = !open;
+        toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open && !pricesLoaded) { pricesLoaded = true; loadPrices(); }
+      });
+    }
+
+    $('nc-cancel').addEventListener('click', D.closeSheet);
+    $('nc-save').addEventListener('click', async function () {
+      var name = $('nc-name').value.trim();
+      if (!name) { D.toast('Vui lòng nhập tên khách', 'warning'); $('nc-name').focus(); return; }
+      var prices = {};
+      document.querySelectorAll('#nc-price-list input[data-product]').forEach(function (input) {
+        var v = parsePrice(input.value);
+        if (v > 0) prices[input.getAttribute('data-product')] = v;
+      });
+      var saveBtn = $('nc-save');
+      saveBtn.disabled = true;
       try {
         await D.api.createCustomer({
           name: name,
-          phone: document.getElementById('nc-phone').value.trim(),
-          address: document.getElementById('nc-address').value.trim(),
-          lat: window.__ncLat || null,
-          lng: window.__ncLng || null
+          phone: $('nc-phone').value.trim() || null,
+          address: $('nc-address').value.trim() || null,
+          lat: gps.lat,
+          lng: gps.lng,
+          prices: prices
         });
-        D.closeModal();
+        D.closeSheet();
         D.toast('Đã tạo khách hàng', 'success');
         load($('cust-search').value);
-      } catch (err) { D.toast(err.message, 'error'); }
+      } catch (err) {
+        D.toast(err.message, 'error');
+        saveBtn.disabled = false;
+      }
     });
 
-    // ── Tự động lấy GPS + địa chỉ ────────────────────────────────────────
-    // Tài xế đang đứng tại điểm giao → lấy tọa độ và tự tra địa chỉ.
-    captureGpsIntoAddress();
+    // ── GPS: tự lấy khi mở form (tài xế đang đứng tại điểm giao) ─────────
+    // và cho bấm lại nếu lần đầu bị từ chối / chưa có quyền.
+    function captureGps() {
+      return captureGpsIntoAddress(gps);
+    }
+    var gpsBtn = $('nc-gps-btn');
+    if (gpsBtn) gpsBtn.addEventListener('click', captureGps);
+    captureGps();
   }
 
   /**
    * Lấy tọa độ hiện tại → tra địa chỉ (server reverse-geocode) → điền vào ô
-   * "Địa chỉ" nếu người dùng chưa tự nhập.
+   * "Địa chỉ" nếu người dùng chưa tự nhập. `gps` là object {lat,lng} giữ
+   * tọa độ để gửi kèm khi tạo khách (server tự tra lại nếu thiếu địa chỉ).
    */
-  async function captureGpsIntoAddress() {
+  async function captureGpsIntoAddress(gps) {
     var gpsEl = $('nc-gps');
     var addressEl = $('nc-address');
     if (!gpsEl || !addressEl) return;
 
     if (!navigator.geolocation) {
-      gpsEl.textContent = 'Thiết bị không hỗ trợ GPS.';
+      gpsEl.textContent = 'Thiết bị không hỗ trợ GPS — vui lòng nhập địa chỉ tay.';
       return;
     }
 
-    gpsEl.textContent = ' Đang lấy vị trí GPS...';
+    gpsEl.textContent = 'Đang lấy vị trí GPS…';
     try {
       var pos = await new Promise(function (resolve, reject) {
         navigator.geolocation.getCurrentPosition(resolve, reject, {
@@ -221,23 +303,18 @@
       });
       var lat = pos.coords.latitude;
       var lng = pos.coords.longitude;
+      if (gps) { gps.lat = lat; gps.lng = lng; }
 
-      // Lưu tọa độ để gửi kèm khi tạo khách (server sẽ tự tra địa chỉ nếu thiếu).
-      window.__ncLat = lat;
-      window.__ncLng = lng;
-
-      gpsEl.textContent = ' ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — đang tra địa chỉ...';
+      gpsEl.textContent = lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — đang tra địa chỉ…';
 
       var res = await fetch('/api/geocode/reverse?lat=' + lat + '&lng=' + lng);
-      var data = await res.json();
+      var data = await res.json().catch(function () { return {}; });
 
       if (data.success && data.address) {
-        if (!addressEl.value.trim()) {
-          addressEl.value = data.address;
-        }
-        gpsEl.textContent = '✓ Đã tự động điền địa chỉ từ GPS';
+        if (!addressEl.value.trim()) addressEl.value = data.address;
+        gpsEl.textContent = '✓ GPS: ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — đã điền địa chỉ từ GPS';
       } else {
-        gpsEl.textContent = ' ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — chưa tra được địa chỉ, nhập tay giúp nhé';
+        gpsEl.textContent = 'GPS: ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — chưa tra được địa chỉ, nhập tay giúp nhé';
       }
     } catch (err) {
       gpsEl.textContent = 'Không lấy được vị trí GPS — vui lòng nhập địa chỉ tay.';
