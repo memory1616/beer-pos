@@ -315,7 +315,7 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
 .section { padding: var(--section-y) 0; position: relative; }
 .section-alt { background: var(--charcoal); }
 .section-dark {
-  background: linear-gradient(165deg, #14181d 0%, #0b0e11 100%);
+  background: linear-gradient(165deg, #14181d 0%, var(--black) 100%);
   color: var(--ink);
 }
 .section-head {
@@ -678,7 +678,7 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
    ================================================================ */
 .final-cta {
   position: relative; overflow: hidden;
-  background: linear-gradient(140deg, #171c22 0%, #0b0e11 60%, #05070a 100%);
+  background: linear-gradient(140deg, #171c22 0%, var(--black) 60%, #05070a 100%);
   padding: var(--section-y) 0; text-align: center;
   border-top: 1px solid var(--line);
 }
@@ -1234,7 +1234,7 @@ section, footer { scroll-margin-top: calc(var(--nav-h) + 8px); }
 .lead-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .lead-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--ink); }
 .lead-field-full { margin-top: 12px; }
-.lead-field input, .lead-field select { min-height: 48px; width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--charcoal, #161a1e); color: var(--ink); padding: 0 12px; font: inherit; font-size: 15px; }
+.lead-field input, .lead-field select { min-height: 48px; width: 100%; border-radius: 10px; border: 1px solid var(--line); background: var(--charcoal); color: var(--ink); padding: 0 12px; font: inherit; font-size: 15px; }
 .lead-field input:focus-visible, .lead-field select:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .lead-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .lead-submit { margin-top: 16px; width: 100%; min-height: 52px; font-size: 16px; font-weight: 800; cursor: pointer; border: none; }

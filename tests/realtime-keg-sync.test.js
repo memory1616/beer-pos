@@ -130,11 +130,11 @@ describe('Server — app.set("io") và APP_MODE cho trang driver', () => {
   });
 });
 
-describe('optionalAuth — hỗ trợ ?token=', () => {
-  test('middleware/permissions.js đọc req.query.token', () => {
+describe('optionalAuth — BP-SEC-09: không đọc ?token= cho HTTP', () => {
+  test('middleware/permissions.js không còn đọc req.query.token', () => {
     const perm = read('middleware/permissions.js');
-    expect(perm).toContain('const queryToken = req.query?.token;');
-    expect(perm).toMatch(/adminCookieToken\s*\|\|\s*queryToken/);
+    expect(perm).not.toContain('const queryToken = req.query?.token;');
+    expect(perm).toMatch(/headerToken \|\| driverCookieToken \|\| adminCookieToken/);
   });
 });
 

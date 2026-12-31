@@ -371,7 +371,7 @@ module.exports = function installDeployWebhook(app) {
   // ── Token webhook: POST /webhook/deploy ─────────────────────────
   app.post('/webhook/deploy', async (req, res) => {
     const authHeader = req.headers.authorization;
-    const token = authHeader?.replace(/^Bearer\s+/i, '') || req.body?.token || req.query?.token;
+    const token = authHeader?.replace(/^Bearer\s+/i, '') || req.body?.token;
     await handleDeployWebhook(req, res, { trigger: 'token', token });
   });
 

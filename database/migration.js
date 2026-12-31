@@ -1253,6 +1253,21 @@ function runLandingLeadsOpsAlertsMigration(db) {
   }
 }
 
+// ── Chi phí nhân công gắn với trả lương (085) ────────────────────────────────
+// Thêm ref_type/ref_id/ref_key vào expenses để chống trùng bút toán lương.
+// ADDITIVE — chỉ thêm cột nullable + index, không đụng dữ liệu hiện có.
+function runSalaryExpenseRefMigration(db) {
+  try {
+    const migration = require('./migrations/085_salary_expense_ref');
+    migration.up(db);
+    log('[SALARY-EXPENSE] Migration 085 applied');
+    return { success: true };
+  } catch (e) {
+    log('[SALARY-EXPENSE] Migration 085 error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1311,6 +1326,7 @@ module.exports = {
   runPromoProgramsMigration,
   runSepayInvoiceReferenceMigration,
   runLandingLeadsOpsAlertsMigration,
+  runSalaryExpenseRefMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,

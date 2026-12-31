@@ -7,9 +7,9 @@ const AuditLogService = require('../src/services/AuditLogService');
 
 // GET /login - Hiển thị form login
 router.get('/', (req, res) => {
+  // BP-SEC-09: không đọc ?token= (tránh rò token qua URL/log).
   const token = req.cookies?.[AUTH_CONFIG.cookieName] ||
-                req.headers.authorization?.replace('Bearer ', '') ||
-    req.query?.token;
+                req.headers.authorization?.replace('Bearer ', '');
 
   if (token && getSession(token)) {
     return res.redirect('/'); // Admin is at root /
@@ -72,9 +72,9 @@ router.post('/', express.json(), (req, res) => {
 // GET /logout vẫn giữ (dùng bởi link / truy cập trực tiếp) nhưng giờ cũng
 // ngắt socket tương ứng.
 function handleLogout(req, res) {
+  // BP-SEC-09: không đọc ?token= (tránh rò token qua URL/log).
   const token = req.cookies?.[AUTH_CONFIG.cookieName] ||
-                req.headers.authorization?.replace('Bearer ', '') ||
-                req.query?.token;
+                req.headers.authorization?.replace('Bearer ', '');
 
   // A3: lấy thông tin phiên TRƯỚC khi xoá để ghi nhật ký
   const session = token ? getSession(token) : null;

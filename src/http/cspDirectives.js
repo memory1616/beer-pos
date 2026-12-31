@@ -6,9 +6,16 @@
  * đọc được cấu hình hiện tại mà KHÔNG phải require server.js (tránh khởi động
  * vòng lặp / mở port khi chạy test).
  *
- * ⚠️ Giữ NGUYÊN giá trị như trước — không siết unsafe-inline đột ngột (nhiều
- * view đang dùng inline script/style). Finding BP-SEC-08 được báo cáo OPEN.
+ * ⚠️ Giữ unsafe-inline cho script/style tới khi mọi inline script chuyển
+ * sang nonce/hash (nhiều view đang dùng inline script/style). Finding
+ * BP-SEC-08 vẫn OPEN có chủ đích. IP trần cũ trong connectSrc đã gỡ —
+ * khai báo nguồn kết nối bổ sung qua CSP_EXTRA_CONNECT_SRC (phân tách dấu phẩy).
  */
+const extraConnectSrc = String(process.env.CSP_EXTRA_CONNECT_SRC || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 module.exports = {
   defaultSrc: ["'self'"],
   scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
@@ -26,8 +33,7 @@ module.exports = {
   ],
   connectSrc: [
     "'self'",
-    'http://103.195.236.38:3000',
-    'https://103.195.236.38:3000',
+    ...extraConnectSrc,
     'https://admin.biatuoitayninh.store',
     'https://biatuoitayninh.store',
     'https://giaohang.biatuoitayninh.store',

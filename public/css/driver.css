@@ -30,7 +30,7 @@
 
   /* Nền gradient vàng nhạt — dùng cho header + card nổi bật */
   --drv-grad-gold: linear-gradient(160deg, rgba(242, 169, 59, .14) 0%, rgba(242, 169, 59, 0) 52%);
-  --drv-grad-gold-strong: linear-gradient(135deg, #F2A93B 0%, #C4922E 100%);
+  --drv-grad-gold-strong: linear-gradient(135deg, var(--accent) 0%, var(--brand-gold) 100%);
   --drv-grad-gold-soft: linear-gradient(160deg, rgba(242, 169, 59, .10) 0%, rgba(242, 169, 59, .02) 60%);
   --drv-grad-surface: linear-gradient(160deg, var(--bg-card) 0%, var(--bg-secondary) 100%);
 

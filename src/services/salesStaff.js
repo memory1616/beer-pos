@@ -2,6 +2,7 @@
 // Xử lý tính lương và hoa hồng cho nhân viên sales
 
 const db = require('../../database');
+const SalaryExpense = require('./salaryExpense');
 let logger;
 try {
   logger = require('../../src/utils/logger');
@@ -380,31 +381,64 @@ const SalesStaffService = {
     return results;
   },
 
+  // Ghi chú chi phí nhân công cho nhân viên bán
+  _salaryExpenseDescription(salesId, year, month, calc) {
+    const staff = this.getById(salesId);
+    const name = (staff && staff.name) || ('Nhân viên #' + salesId);
+    const mm = String(month).padStart(2, '0');
+    let desc = 'Trả lương nhân viên bán ' + name + ' tháng ' + mm + '/' + year;
+    desc += ' — lương sản lượng ' + SalaryExpense.fmt(calc.totalSalary) + 'đ (' + (calc.totalLiters || 0) + ' L)';
+    if (calc.commissionAmount > 0) {
+      desc += '; hoa hồng mở cửa hàng ' + SalaryExpense.fmt(calc.commissionAmount) + 'đ (' + (calc.newCustomersCount || 0) + ' khách đạt)';
+    }
+    desc += '; thực trả ' + SalaryExpense.fmt(calc.totalAmount) + 'đ';
+    return desc;
+  },
+
   // Lưu kết quả tính lương vào database
   saveMonthlySalary(salesId, year, month) {
     const calc = this.calculateMonthlySalary(salesId, year, month);
-    
-    const existing = db.prepare(`
-      SELECT id FROM sales_monthly_salary WHERE sales_id = ? AND year = ? AND month = ?
-    `).get(salesId, year, month);
+    let expenseResult = null;
+    let recordId = null;
+    const self = this;
 
-    if (existing) {
-      db.prepare(`
-        UPDATE sales_monthly_salary SET
-          total_liters = ?,
-          salary_amount = ?,
-          commission_amount = ?,
-          total_amount = ?,
-          updated_at = CURRENT_TIMESTAMP
-        WHERE id = ?
-      `).run(calc.totalLiters, calc.totalSalary, calc.commissionAmount, calc.totalAmount, existing.id);
-    } else {
-      db.prepare(`
-        INSERT INTO sales_monthly_salary (sales_id, year, month, total_liters, salary_amount, commission_amount, total_amount)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
-      `).run(salesId, year, month, calc.totalLiters, calc.totalSalary, calc.commissionAmount, calc.totalAmount);
-    }
+    const tx = db.transaction(() => {
+      const existing = db.prepare(`
+        SELECT id, status FROM sales_monthly_salary WHERE sales_id = ? AND year = ? AND month = ?
+      `).get(salesId, year, month);
 
+      if (existing) {
+        db.prepare(`
+          UPDATE sales_monthly_salary SET
+            total_liters = ?,
+            salary_amount = ?,
+            commission_amount = ?,
+            total_amount = ?
+          WHERE id = ?
+        `).run(calc.totalLiters, calc.totalSalary, calc.commissionAmount, calc.totalAmount, existing.id);
+        recordId = existing.id;
+        if (existing.status === 'paid') {
+          expenseResult = SalaryExpense.upsertSalaryExpense({
+            refType: 'sales_salary', refId: recordId,
+            refKey: SalaryExpense.buildRefKey('sales_salary', salesId, year, month),
+            amount: calc.totalAmount,
+            description: self._salaryExpenseDescription(salesId, year, month, calc),
+          });
+        }
+      } else {
+        const ins = db.prepare(`
+          INSERT INTO sales_monthly_salary (sales_id, year, month, total_liters, salary_amount, commission_amount, total_amount)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `).run(salesId, year, month, calc.totalLiters, calc.totalSalary, calc.commissionAmount, calc.totalAmount);
+        recordId = ins.lastInsertRowid;
+      }
+    });
+    tx();
+    SalaryExpense.emitSalaryExpense(expenseResult);
+    calc.id = recordId;
+    calc.salaryExpense = expenseResult && expenseResult.expense
+      ? { action: expenseResult.action, id: expenseResult.expense.id, amount: expenseResult.expense.amount }
+      : null;
     return calc;
   },
 
@@ -436,13 +470,82 @@ const SalesStaffService = {
     return { success: true };
   },
 
-  // Đánh dấu lương tháng đã trả
-  markSalaryPaid(salesId, year, month) {
-    db.prepare(`
-      UPDATE sales_monthly_salary SET status = 'paid', paid_at = CURRENT_TIMESTAMP
-      WHERE sales_id = ? AND year = ? AND month = ?
-    `).run(salesId, year, month);
-    return { success: true };
+  // Đánh dấu lương tháng đã trả (hoặc hoàn tác khi paid=false).
+  // Đã trả -> tự ghi chi phí nhân công (số thực trả); hoàn tác -> archived.
+  markSalaryPaid(salesId, year, month, paid = true) {
+    const sid = parseInt(salesId, 10);
+    const y = parseInt(year, 10);
+    const m = parseInt(month, 10);
+    if (!sid || !y || !m) return { success: false, error: 'Thiếu nhân viên hoặc kỳ lương' };
+    const refKey = SalaryExpense.buildRefKey('sales_salary', sid, y, m);
+    let expenseResult = null;
+    let recordId = null;
+    let totalAmount = 0;
+    const self = this;
+
+    const tx = db.transaction(() => {
+      const existing = db.prepare(`
+        SELECT * FROM sales_monthly_salary WHERE sales_id = ? AND year = ? AND month = ?
+      `).get(sid, y, m);
+
+      if (!paid) {
+        if (existing) {
+          db.prepare(`
+            UPDATE sales_monthly_salary SET status = 'pending', paid_at = NULL
+            WHERE id = ?
+          `).run(existing.id);
+          recordId = existing.id;
+        }
+        const archived = SalaryExpense.archiveSalaryExpense(refKey);
+        expenseResult = archived ? { action: 'archived', expense: archived } : null;
+        return;
+      }
+
+      // Đã có bản ghi lương -> dùng ĐÚNG số tiền đã lưu (admin đã xem/chốt),
+      // không tính lại theo doanh số (tránh ghi đè về 0 khi chưa có đơn).
+      // Chưa có bản ghi -> tính và lưu ngay trong cùng transaction.
+      let calc;
+      if (existing) {
+        calc = {
+          totalLiters: Number(existing.total_liters) || 0,
+          totalSalary: Number(existing.salary_amount) || 0,
+          commissionAmount: Number(existing.commission_amount) || 0,
+          totalAmount: Number(existing.total_amount) || 0,
+          newCustomersCount: 0,
+        };
+        totalAmount = calc.totalAmount;
+        db.prepare(`
+          UPDATE sales_monthly_salary SET status = 'paid', paid_at = CURRENT_TIMESTAMP
+          WHERE id = ?
+        `).run(existing.id);
+        recordId = existing.id;
+      } else {
+        calc = self.calculateMonthlySalary(sid, y, m);
+        totalAmount = calc.totalAmount;
+        const ins = db.prepare(`
+          INSERT INTO sales_monthly_salary
+            (sales_id, year, month, total_liters, salary_amount, commission_amount, total_amount, status, paid_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', CURRENT_TIMESTAMP)
+        `).run(sid, y, m, calc.totalLiters, calc.totalSalary, calc.commissionAmount, calc.totalAmount);
+        recordId = ins.lastInsertRowid;
+      }
+      expenseResult = SalaryExpense.upsertSalaryExpense({
+        refType: 'sales_salary', refId: recordId, refKey,
+        amount: calc.totalAmount,
+        description: self._salaryExpenseDescription(sid, y, m, calc),
+      });
+    });
+    tx();
+    SalaryExpense.emitSalaryExpense(expenseResult);
+    return {
+      success: true,
+      status: paid ? 'paid' : 'pending',
+      salaryId: recordId,
+      totalAmount,
+      salaryExpense: expenseResult && expenseResult.expense
+        ? { action: expenseResult.action, id: expenseResult.expense.id, amount: expenseResult.expense.amount, description: expenseResult.expense.description }
+        : null,
+    };
   },
 
   // Lấy tổng hợp doanh số theo sản phẩm cho 1 sales

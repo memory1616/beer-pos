@@ -153,13 +153,14 @@ function requireAuth(req, res, next) {
   const adminCookieToken = req.cookies?.[AUTH_CONFIG.cookieName];
   const driverCookieToken = req.cookies?.[DRIVER_COOKIE_NAME];
   const headerToken = req.headers.authorization?.replace('Bearer ', '');
-  const queryToken = req.query?.token;
+  // BP-SEC-09 (2026-12-30): HTTP KHÔNG còn đọc ?token= vì token trong query
+  // lọt vào log/Referer/lịch sử trình duyệt. Socket.IO handshake vẫn giữ
+  // query token riêng ở src/socket/socketAuth.js (diện hẹp, ngắn hạn).
 
   // ── Thứ tự ưu tiên token ────────────────────────────────────────────────
   // 1. Authorization header  — client chủ động gửi token đúng ý mình.
   // 2. Cookie driver_session_token — session riêng của Driver Portal.
   // 3. Cookie session_token (admin).
-  // 4. ?token=.
   //
   // BUG ĐÃ SỬA: trước đây cookie admin được ưu tiên trên Authorization header.
   // Khi 1 trình duyệt có CẢ cookie admin lẫn session driver, mọi request của
@@ -168,7 +169,7 @@ function requireAuth(req, res, next) {
   //
   // Duyệt lần lượt & chỉ nhận session HỢP LỆ (chưa hết hạn) → không hồi quy
   // khi token header đã cũ nhưng cookie admin còn sống.
-  const candidates = [headerToken, driverCookieToken, adminCookieToken, queryToken];
+  const candidates = [headerToken, driverCookieToken, adminCookieToken];
   let session = null;
   for (let i = 0; i < candidates.length; i++) {
     if (!candidates[i]) continue;

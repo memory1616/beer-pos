@@ -109,12 +109,17 @@ router.get('/salary-summary/:year/:month', (req, res) => {
   }
 });
 
-// POST /api/sales-staff/mark-salary-paid - Đánh dấu lương đã trả
+// POST /api/sales-staff/mark-salary-paid - Đánh dấu lương đã trả (paid=false để hoàn tác)
 router.post('/mark-salary-paid', (req, res) => {
   try {
-    const { salesId, year, month } = req.body;
-    SalesStaffService.markSalaryPaid(parseInt(salesId), parseInt(year), parseInt(month));
-    res.json({ success: true });
+    const { salesId, year, month, paid } = req.body || {};
+    const result = SalesStaffService.markSalaryPaid(
+      parseInt(salesId, 10), parseInt(year, 10), parseInt(month, 10), paid !== false
+    );
+    if (result && result.success === false) {
+      return res.status(400).json({ success: false, error: result.error || 'Lỗi cập nhật lương' });
+    }
+    res.json({ success: true, data: result || null });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }

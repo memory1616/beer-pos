@@ -173,9 +173,9 @@ router.get('/operations-overview', requireAdmin, async (req, res) => {
     }
 
     const attention = [];
-    function add(level, title, detail, tab, label) {
+    const add = (level, title, detail, tab, label) => {
       attention.push({ level, title, detail, tab, label });
-    }
+    };
     if (backup.status === 'danger' || backup.status === 'warn') {
       add(backup.status === 'danger' ? 'danger' : 'warn',
         'Bản backup cần kiểm tra', backup.statusText || 'Không rõ trạng thái', 'backup', 'Xem backup');
@@ -529,8 +529,8 @@ router.get('/security-status', requireAdmin, (req, res) => {
         id: 'BP-SEC-08',
         title: 'CSP cho phép unsafe-inline (script/style)',
         severity: 'P3',
-        status: csp.unsafeInline ? 'OPEN' : 'CLOSED',
-        evidence: csp.unsafeInline
+        status: unsafeInline ? 'OPEN' : 'CLOSED',
+        evidence: unsafeInline
           ? 'Helmet CSP đang bật scriptSrc/scriptSrcAttr/styleSrc unsafe-inline (nhiều view dùng inline script/style).'
           : 'Không phát hiện unsafe-inline trong CSP hiện tại.',
         nextStep: 'Rà soát inline script/style trên từng view trước khi siết CSP; không siết đột ngột.',
@@ -539,9 +539,9 @@ router.get('/security-status', requireAdmin, (req, res) => {
         id: 'BP-SEC-09',
         title: 'Chấp nhận ?token= trong query string',
         severity: 'P3',
-        status: 'OPEN',
-        evidence: 'middleware/auth.js & middleware/permissions.js vẫn đọc req.query.token (có thể lọt qua Referer/log).',
-        nextStep: 'Giữ lại chỉ cho luồng tương thích cũ; ưu tiên xoá dần sau khi kiểm tra mọi client.',
+        status: 'CLOSED',
+        evidence: 'Đã gỡ req.query.token khỏi middleware/auth.js, middleware/permissions.js và routes/login.js (2026-12-30). Socket.IO handshake vẫn giữ query token riêng ở src/socket/socketAuth.js.',
+        nextStep: 'Không áp lại cho HTTP. Token chỉ qua Authorization header hoặc cookie httpOnly.',
       },
       {
         id: 'BP-DEP-02',

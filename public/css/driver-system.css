@@ -121,7 +121,7 @@
   --ds-grad-brand: linear-gradient(135deg, var(--ds-brand-500) 0%, var(--ds-brand-600) 100%);
   --ds-grad-surface: linear-gradient(165deg, var(--ds-surface-2) 0%, var(--ds-surface-1) 100%);
   --ds-grad-tint: linear-gradient(165deg, rgba(242, 169, 59, .12) 0%, rgba(242, 169, 59, 0) 55%);
-  --ds-grad-text: linear-gradient(120deg, #F2A93B 0%, #E2A33A 55%, #F2A93B 100%);
+  --ds-grad-text: linear-gradient(120deg, var(--ds-brand-500) 0%, var(--ds-brand-600) 55%, var(--ds-brand-500) 100%);
 
   /* ── Motion ────────────────────────────────────────────────────────── */
   --ds-ease: cubic-bezier(.22, 1, .36, 1);
@@ -2522,7 +2522,7 @@ body.ds-app .btn--accent-outline {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.ds-status--PENDING       { background: rgba(226, 163, 58, .16); color: #E2A33A; border: 1px solid rgba(226, 163, 58, .3); }
+.ds-status--PENDING       { background: var(--ds-warn-dim); color: var(--ds-warn); border: 1px solid var(--ds-warn-dim); }
 .ds-status--IN_PROGRESS   { background: rgba(59, 122, 254, .16); color: #7EA6FF; border: 1px solid rgba(59, 122, 254, .3); }
 .ds-status--DELIVERED     { background: rgba(14, 203, 129, .16); color: #0ECB81; border: 1px solid rgba(14, 203, 129, .3); }
 .ds-status--FAILED        { background: rgba(246, 70, 93, .16); color: #F6465D; border: 1px solid rgba(246, 70, 93, .3); }

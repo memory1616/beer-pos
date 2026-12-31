@@ -195,10 +195,10 @@ function optionalAuth(req, res, next) {
   const adminCookieToken = req.cookies?.session_token;
   const driverCookieToken = req.cookies?.driver_session_token;
   const headerToken = req.headers.authorization?.replace('Bearer ', '');
-  const queryToken = req.query?.token;
-  // Thứ tự ưu tiên giống requireAuth: header > driver cookie > admin cookie > query.
+  // BP-SEC-09: không đọc ?token= cho HTTP (xem middleware/auth.js).
+  // Thứ tự ưu tiên giống requireAuth: header > driver cookie > admin cookie.
   // Nếu không, cookie admin sẽ "đè" session driver → resolve sai role.
-  const token = headerToken || driverCookieToken || adminCookieToken || queryToken;
+  const token = headerToken || driverCookieToken || adminCookieToken;
 
   if (token) {
     try {

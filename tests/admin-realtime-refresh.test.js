@@ -53,6 +53,7 @@ function createHarness() {
     readyState: 'complete',
     hidden: false,
     cookie: '',
+    documentElement: makeNode('html'),
     getElementById(id) {
       if (!nodes.has(id)) nodes.set(id, makeNode(id));
       return nodes.get(id);

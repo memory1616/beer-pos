@@ -454,6 +454,19 @@ try {
   logger.error('[MIGRATION] Landing leads + ops alerts error:', error.message);
 }
 
+// 085 — cột liên kết bút toán chi phí nhân công với bản ghi lương (ref_*).
+// Chạy riêng ngoài các try cũ; helper salaryExpense cũng tự bổ sung cột
+// khi cần (phòng DB mới chưa có bảng expenses lúc chạy migration).
+try {
+  const { runSalaryExpenseRefMigration } = require('./database/migration');
+  const salaryExpenseRef = runSalaryExpenseRefMigration(db);
+  if (salaryExpenseRef.success) {
+    logger.log('[MIGRATION] Salary expense ref ready');
+  }
+} catch (error) {
+  logger.error('[MIGRATION] Salary expense ref error:', error.message);
+}
+
 // Helper: get current Vietnam date string (YYYY-MM-DD) in Asia/Ho_Chi_Minh timezone
 function getVietnamDateStr() {
   const now = new Date();
@@ -1285,6 +1298,9 @@ try {
       km INTEGER,
       order_id INTEGER,
       is_auto INTEGER DEFAULT 0,
+      ref_type TEXT,
+      ref_id INTEGER,
+      ref_key TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     )
   `);

@@ -740,6 +740,7 @@
               <div class="ss-sec-title" id="detailStaffName">Chi tiết lương</div>
               <button type="button" class="ss-btn ss-btn--sm" id="salesPayslipBtn" onclick="openSalesPayslip()">In phiếu lương</button>
               <button type="button" class="ss-btn ss-btn--success ss-btn--sm" id="markPaidBtn" onclick="markSalaryPaid()">✓ Đánh dấu đã trả</button>
+              <button type="button" class="ss-btn ss-btn--sm" id="unmarkPaidBtn" style="display:none;" onclick="unmarkSalaryPaid()">↩ Bỏ đánh dấu</button>
             </div>
             <div id="detailContent"></div>
           </div>
@@ -2075,7 +2076,7 @@
         if (data.success) {
           loadDriverSalarySummary();
           showDriverSalaryDetail(selectedDriverId);
-          toast('Đã bỏ đánh dấu', 'info');
+          toast(data.data && data.data.salaryExpense ? 'Đã bỏ đánh dấu — chi phí nhân công đã được lưu trữ' : 'Đã bỏ đánh dấu', 'info');
         } else {
           toast(data.error || 'Lỗi', 'error');
         }
@@ -2250,7 +2251,7 @@
         if (data.success) {
           closeDriverSalaryModal();
           loadDriverSalarySummary();
-          toast('Đã lưu lương', 'success');
+          toast(data.data && data.data.salaryExpense ? 'Đã lưu lương — đã đồng bộ chi phí nhân công' : 'Đã lưu lương', 'success');
         } else {
           toast(data.error || 'Lỗi lưu', 'error');
         }
@@ -2277,7 +2278,7 @@
         });
         var data = await res.json();
         if (data.success) {
-          toast('Đã đánh dấu đã trả', 'success');
+          toast(data.data && data.data.salaryExpense ? 'Đã đánh dấu đã trả — đã ghi chi phí nhân công' : 'Đã đánh dấu đã trả', 'success');
           loadDriverSalarySummary();
           if (selectedDriverId === driverId) showDriverSalaryDetail(driverId);
         } else {
@@ -2529,6 +2530,8 @@
         salesSalaryCurrentDetail = s;
         var markPaidBtn = document.getElementById('markPaidBtn');
         markPaidBtn.style.display = s.isPaid ? 'none' : 'inline-flex';
+        var unmarkPaidBtn = document.getElementById('unmarkPaidBtn');
+        if (unmarkPaidBtn) unmarkPaidBtn.style.display = s.isPaid ? 'inline-flex' : 'none';
 
         var breakdownHtml = '';
         if (breakdownData.success && breakdownData.data.length > 0) {
@@ -2675,9 +2678,37 @@
         });
         var data = await res.json();
         if (data.success) {
-          toast('Đã đánh dấu đã trả!', 'success');
+          toast(data.data && data.data.salaryExpense ? 'Đã đánh dấu đã trả — đã ghi chi phí nhân công!' : 'Đã đánh dấu đã trả!', 'success');
           loadSalarySummary();
           loadSalaryDetail(selectedStaffId, monthVal);
+        } else {
+          toast(data.error || 'Lỗi', 'error');
+        }
+      } catch (e) {
+        toast('Lỗi kết nối', 'error');
+      }
+    }
+
+    async function unmarkSalaryPaid() {
+      if (!selectedStaffId) return;
+      var monthVal = document.getElementById('salaryMonth').value;
+      if (!monthVal) return;
+      var parts = monthVal.split('-');
+      if (!confirm('Bỏ đánh dấu đã trả cho nhân viên này? Chi phí nhân công sẽ được lưu trữ.')) return;
+
+      try {
+        var res = await authFetch('/api/sales-staff/mark-salary-paid', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ salesId: selectedStaffId, year: parts[0], month: parts[1], paid: false })
+        });
+        var data = await res.json();
+        if (data.success) {
+          toast(data.data && data.data.salaryExpense ? 'Đã bỏ đánh dấu — chi phí nhân công đã được lưu trữ' : 'Đã bỏ đánh dấu', 'info');
+          loadSalarySummary();
+          loadSalaryDetail(selectedStaffId, monthVal);
+        } else {
+          toast(data.error || 'Lỗi', 'error');
         }
       } catch (e) {
         toast('Lỗi kết nối', 'error');
@@ -2979,6 +3010,7 @@
       deleteStaff: deleteStaff,
       selectStaff: selectStaff,
       markSalaryPaid: markSalaryPaid,
+      unmarkSalaryPaid: unmarkSalaryPaid,
       openSalesPayslip: openSalesPayslip,
       openDriverPayslip: openDriverPayslip,
       closePayslip: closePayslip,

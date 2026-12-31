@@ -70,11 +70,11 @@ const SAMPLES = {
     success: true,
     readOnly: true,
     csp: { unsafeInline: true },
-    openCount: 3,
+    openCount: 2,
     findings: [
       { id: 'BP-SEC-06', title: 'Nginx public proxy /api/*', severity: 'P2', status: 'OPEN', evidence: 'Chưa chặn /api/ trên domain public', nextStep: 'Duyệt cấu hình đề xuất trước khi áp' },
       { id: 'BP-SEC-08', title: 'CSP unsafe-inline', severity: 'P3', status: 'OPEN', evidence: 'Nhiều view dùng inline script/style', nextStep: 'Rà soát từng view' },
-      { id: 'BP-SEC-09', title: '?token= trong query', severity: 'P3', status: 'OPEN', evidence: 'middleware/auth.js vẫn đọc query token', nextStep: 'Bỏ dần sau khi kiểm tra client' },
+      { id: 'BP-SEC-09', title: '?token= trong query', severity: 'P3', status: 'CLOSED', evidence: 'HTTP không còn đọc req.query.token (2026-12-30)', nextStep: 'Không áp lại cho HTTP' },
     ],
   },
   '/api/health-reports/driver-payroll': {

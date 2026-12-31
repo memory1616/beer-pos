@@ -62,12 +62,29 @@
     toast.innerHTML = `
       <span class="toast__icon" aria-hidden="true">${icon}</span>
       <div class="toast__content">
-        ${title ? `<div class="toast__title" id="toast-title-${id}">${title}</div>` : ''}
+        ${title ? `<div class="toast__title" id="toast-title-${id}">${escapeHtml(title)}</div>` : ''}
         <div class="toast__message">${escapeHtml(message)}</div>
       </div>
-      ${action ? `<button class="btn btn--sm btn--ghost" onclick="window.__toastAction('${id}', '${action.handler}')">${action.label}</button>` : ''}
-      <button class="toast__close" aria-label="Đóng thông báo" onclick="window.__dismissToast('${id}')"><svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg></button>
     `;
+    if (action && (typeof action.onClick === 'function' || typeof action.handler === 'function')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn--sm btn--ghost';
+      btn.textContent = action.label || '';
+      const cb = typeof action.onClick === 'function' ? action.onClick : action.handler;
+      btn.addEventListener('click', () => {
+        try { cb(); } catch (e) { /* Toast action error silently ignored */ }
+        dismiss(id);
+      });
+      toast.appendChild(btn);
+    }
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'toast__close';
+    closeBtn.setAttribute('aria-label', 'Đóng thông báo');
+    closeBtn.innerHTML = '<svg class="ico" aria-hidden="true"><use href="#i-close"></use></svg>';
+    closeBtn.addEventListener('click', () => dismiss(id));
+    toast.appendChild(closeBtn);
 
     container.appendChild(toast);
     toasts.push({ id, element: toast });
@@ -125,17 +142,10 @@
     dismissAll
   };
 
-  // Global helper functions
+  // Global helper (backward-compat cho mã gọi đóng toast theo id).
+  // KHÔNG còn __toastAction/new Function: action dùng callback trực tiếp
+  // (options.action.onClick) gắn bằng addEventListener trong show().
   window.__dismissToast = (id) => dismiss(parseFloat(id));
-  window.__toastAction = (id, handler) => {
-    try {
-      const fn = new Function('return ' + handler)();
-      if (typeof fn === 'function') fn();
-    } catch (e) {
-      // Toast action error silently ignored
-    }
-    dismiss(parseFloat(id));
-  };
 
   // Shortcut functions
   window.toast = window.__toast.show.bind(window.__toast);

@@ -1027,9 +1027,10 @@ describe('Driver Portal — RBAC & Data Protection', () => {
       const permSrc = fs.readFileSync(
         path.join(__dirname, '../middleware/permissions.js'), 'utf8');
 
-      // requireAuth: thử header TRƯỚC cookie admin
+      // requireAuth: thử header TRƯỚC cookie admin; BP-SEC-09: HTTP không còn ?token=
       expect(authSrc).toMatch(
-        /candidates\s*=\s*\[headerToken,\s*driverCookieToken,\s*adminCookieToken,\s*queryToken\]/);
+        /candidates\s*=\s*\[headerToken,\s*driverCookieToken,\s*adminCookieToken\]/);
+      expect(authSrc).not.toMatch(/req\.query\?\.token/);
       // optionalAuth: cùng thứ tự ưu tiên
       expect(permSrc).toMatch(/headerToken \|\| driverCookieToken \|\| adminCookieToken/);
     });

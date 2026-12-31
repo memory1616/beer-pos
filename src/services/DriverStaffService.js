@@ -18,6 +18,7 @@ const UserService = require('./UserService');
 const logger = require('../../src/utils/logger');
 const DriverSalaryCalculator = require('./DriverSalaryCalculator');
 const DriverAttendanceService = require('./DriverAttendanceService');
+const SalaryExpense = require('./salaryExpense');
 
 const ROLE_DRIVER = 'DRIVER';
 
@@ -491,10 +492,14 @@ class DriverStaffService {
     // TỔNG THỰC TRẢ = tổng gốc − đã ứng (không âm)
     const finalTotal = Math.max(0, Math.round((grossTotal - advanceTotal) * 100) / 100);
 
-    try {
+    let salaryExpenseResult = null;
+    let salaryId = existing ? existing.id : null;
+    const persistTx = db.transaction(() => {
+      let recordId;
+      let status;
       if (existing) {
         // Giữ nguyên trạng thái đã trả nếu không chỉ định lại
-        const status = payload.status || existing.status || SALARY_STATUS.PENDING;
+        status = payload.status || existing.status || SALARY_STATUS.PENDING;
         db.prepare(
           `UPDATE driver_monthly_salary
            SET base_salary = ?, bonus = ?, deduction = ?, total = ?, note = ?,
@@ -506,32 +511,54 @@ class DriverStaffService {
                updated_at = datetime('now')
            WHERE id = ?`
         ).run(base, bonus, deduction, finalTotal, note, status, manualWorkDays, calc.dailyRate, advanceTotal, status, existing.id);
+        recordId = existing.id;
       } else {
-        db.prepare(
+        status = payload.status || SALARY_STATUS.PENDING;
+        const ins = db.prepare(
           `INSERT INTO driver_monthly_salary
              (driver_id, year, month, base_salary, bonus, deduction, total, status, note, work_days, daily_rate, advance_paid)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
         ).run(
-          driverId,
-          year,
-          month,
-          base,
-          bonus,
-          deduction,
-          finalTotal,
-          payload.status || SALARY_STATUS.PENDING,
-          note,
-          manualWorkDays,
-          calc.dailyRate,
-          advanceTotal
+          driverId, year, month, base, bonus, deduction, finalTotal,
+          status, note, manualWorkDays, calc.dailyRate, advanceTotal
         );
+        recordId = ins.lastInsertRowid;
       }
+      salaryId = recordId;
+
+      // Đã trả lương -> ghi/cập nhật chi phí nhân công đúng số thực trả.
+      // Chưa trả -> lưu trữ bút toán (nếu đang có) để không tính trùng.
+      const refKey = SalaryExpense.buildRefKey('driver_salary', driverId, year, month);
+      if (status === SALARY_STATUS.PAID) {
+        const name = driver.full_name || driver.username || ('Tài xế #' + driverId);
+        const mm = String(month).padStart(2, '0');
+        let desc = 'Trả lương tài xế ' + name + ' tháng ' + mm + '/' + year +
+          ' — ' + calc.workDays + ' ngày làm x ' + SalaryExpense.fmt(calc.dailyRate) + 'đ/ngày';
+        if (bonus > 0) desc += '; thưởng ' + SalaryExpense.fmt(bonus) + 'đ';
+        if (deduction > 0) desc += '; trừ ' + SalaryExpense.fmt(deduction) + 'đ';
+        if (advanceTotal > 0) desc += '; đã ứng ' + SalaryExpense.fmt(advanceTotal) + 'đ (trừ vào lương)';
+        desc += '; thực trả ' + SalaryExpense.fmt(finalTotal) + 'đ';
+        salaryExpenseResult = SalaryExpense.upsertSalaryExpense({
+          refType: 'driver_salary', refId: recordId, refKey,
+          amount: finalTotal, description: desc,
+        });
+      } else {
+        const archived = SalaryExpense.archiveSalaryExpense(refKey);
+        salaryExpenseResult = archived ? { action: 'archived', expense: archived } : null;
+      }
+      return recordId;
+    });
+
+    try {
+      persistTx();
+      SalaryExpense.emitSalaryExpense(salaryExpenseResult);
 
       return {
         success: true,
         driverId,
         year,
         month,
+        salaryId,
         total: finalTotal,
         grossTotal,
         advanceTotal,
@@ -539,6 +566,9 @@ class DriverStaffService {
         workDays: calc.workDays,
         dailyRate: calc.dailyRate,
         proratedBase,
+        salaryExpense: salaryExpenseResult && salaryExpenseResult.expense
+          ? { action: salaryExpenseResult.action, id: salaryExpenseResult.expense.id, amount: salaryExpenseResult.expense.amount }
+          : null,
       };
     } catch (err) {
       logger.error('[DriverStaffService] setMonthlySalary error', { error: err.message });
@@ -554,6 +584,7 @@ class DriverStaffService {
       const record = DriverStaffService.getMonthlySalary(driverId, year, month);
       if (!record || record.id === null) {
         // Chưa có bản ghi → tạo bản ghi từ lương cố định rồi đánh dấu trả
+        // (setMonthlySalary tự ghi chi phí nhân công khi status = paid)
         const created = DriverStaffService.setMonthlySalary(driverId, year, month, {
           baseSalary: record.base_salary,
           bonus: record.bonus,
@@ -561,17 +592,58 @@ class DriverStaffService {
           status: paid ? SALARY_STATUS.PAID : SALARY_STATUS.PENDING,
         });
         if (!created.success) return created;
-        return { success: true, status: paid ? SALARY_STATUS.PAID : SALARY_STATUS.PENDING };
+        return {
+          success: true,
+          status: paid ? SALARY_STATUS.PAID : SALARY_STATUS.PENDING,
+          salaryId: created.salaryId || null,
+          total: created.total,
+          salaryExpense: created.salaryExpense || null,
+        };
       }
 
       const status = paid ? SALARY_STATUS.PAID : SALARY_STATUS.PENDING;
-      db.prepare(
-        `UPDATE driver_monthly_salary
-         SET status = ?, paid_at = ?, updated_at = datetime('now')
-         WHERE driver_id = ? AND year = ? AND month = ?`
-      ).run(status, paid ? new Date().toISOString() : null, driverId, year, month);
+      const refKey = SalaryExpense.buildRefKey('driver_salary', driverId, year, month);
+      let salaryExpenseResult = null;
+      const tx = db.transaction(() => {
+        db.prepare(
+          `UPDATE driver_monthly_salary
+           SET status = ?, paid_at = ?, updated_at = datetime('now')
+           WHERE driver_id = ? AND year = ? AND month = ?`
+        ).run(status, paid ? new Date().toISOString() : null, driverId, year, month);
 
-      return { success: true, status };
+        if (paid) {
+          const drv = DriverStaffService.getById(driverId);
+          const name = (drv && (drv.full_name || drv.username)) || ('Tài xế #' + driverId);
+          const mm = String(month).padStart(2, '0');
+          const net = Number(record.total) || 0;
+          const advance = Number(record.advance_total) || 0;
+          const gross = Number(record.gross_total) || (net + advance);
+          let desc = 'Trả lương tài xế ' + name + ' tháng ' + mm + '/' + year +
+            ' — ' + (record.work_days || 0) + ' ngày làm';
+          if (advance > 0) desc += '; tổng gốc ' + SalaryExpense.fmt(gross) + 'đ, đã ứng ' + SalaryExpense.fmt(advance) + 'đ (trừ vào lương)';
+          desc += '; thực trả ' + SalaryExpense.fmt(net) + 'đ';
+          // Lưu ý: nếu lương có thưởng/phạt, tổng gốc ở trên đã gồm thưởng−phạt.
+          salaryExpenseResult = SalaryExpense.upsertSalaryExpense({
+            refType: 'driver_salary', refId: record.id, refKey,
+            amount: net, description: desc,
+          });
+        } else {
+          const archived = SalaryExpense.archiveSalaryExpense(refKey);
+          salaryExpenseResult = archived ? { action: 'archived', expense: archived } : null;
+        }
+      });
+      tx();
+      SalaryExpense.emitSalaryExpense(salaryExpenseResult);
+
+      return {
+        success: true,
+        status,
+        salaryId: record.id,
+        total: Number(record.total) || 0,
+        salaryExpense: salaryExpenseResult && salaryExpenseResult.expense
+          ? { action: salaryExpenseResult.action, id: salaryExpenseResult.expense.id, amount: salaryExpenseResult.expense.amount, description: salaryExpenseResult.expense.description }
+          : null,
+      };
     } catch (err) {
       return { success: false, error: err.message };
     }
@@ -750,20 +822,42 @@ class DriverStaffService {
    * Bản ghi lương chưa tồn tại → không tạo (chờ admin chốt).
    */
   static recalcSalaryTotal(driverId, year, month) {
+    let expenseResult = null;
     try {
       const record = db
-        .prepare('SELECT id FROM driver_monthly_salary WHERE driver_id = ? AND year = ? AND month = ?')
+        .prepare('SELECT id, status FROM driver_monthly_salary WHERE driver_id = ? AND year = ? AND month = ?')
         .get(driverId, year, month);
       if (!record) return null;
 
       const salary = DriverStaffService.getMonthlySalary(driverId, year, month);
+      const tx = db.transaction(() => {
+        db.prepare(
+          `UPDATE driver_monthly_salary
+           SET total = ?, advance_paid = ?, updated_at = datetime('now')
+           WHERE id = ?`
+        ).run(salary.total, salary.advance_total, record.id);
 
-      db.prepare(
-        `UPDATE driver_monthly_salary
-         SET total = ?, advance_paid = ?, updated_at = datetime('now')
-         WHERE id = ?`
-      ).run(salary.total, salary.advance_total, record.id);
-
+        // Đã trả lương mà total đổi (ứng/huỷ ứng) -> đồng bộ bút toán chi phí.
+        if (record.status === SALARY_STATUS.PAID) {
+          const drv = DriverStaffService.getById(driverId);
+          const name = (drv && (drv.full_name || drv.username)) || ('Tài xế #' + driverId);
+          const mm = String(month).padStart(2, '0');
+          const net = Number(salary.total) || 0;
+          const advance = Number(salary.advance_total) || 0;
+          const gross = Number(salary.gross_total) || (net + advance);
+          let desc = 'Trả lương tài xế ' + name + ' tháng ' + mm + '/' + year +
+            ' — ' + (salary.work_days || 0) + ' ngày làm';
+          if (advance > 0) desc += '; tổng gốc ' + SalaryExpense.fmt(gross) + 'đ, đã ứng ' + SalaryExpense.fmt(advance) + 'đ (trừ vào lương)';
+          desc += '; thực trả ' + SalaryExpense.fmt(net) + 'đ';
+          expenseResult = SalaryExpense.upsertSalaryExpense({
+            refType: 'driver_salary', refId: record.id,
+            refKey: SalaryExpense.buildRefKey('driver_salary', driverId, year, month),
+            amount: net, description: desc,
+          });
+        }
+      });
+      tx();
+      SalaryExpense.emitSalaryExpense(expenseResult);
       return salary.total;
     } catch (err) {
       logger.error('[DriverStaffService] recalcSalaryTotal error', { error: err.message });

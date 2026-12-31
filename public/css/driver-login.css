@@ -12,7 +12,7 @@
 
 :root {
   --dt-version: "9.0.0-beer";
-  --ds-version: "1.1.0";
+  --ds-version: "2.0.0";
   --font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --text-xs: 12px;
   --text-sm: 13px;
@@ -123,7 +123,7 @@
   --ds-grad-brand: linear-gradient(135deg, var(--ds-brand-500) 0%, var(--ds-brand-600) 100%);
   --ds-grad-surface: linear-gradient(165deg, var(--ds-surface-2) 0%, var(--ds-surface-1) 100%);
   --ds-grad-tint: linear-gradient(165deg, rgba(242, 169, 59, .12) 0%, rgba(242, 169, 59, 0) 55%);
-  --ds-grad-text: linear-gradient(120deg, #F2A93B 0%, #E2A33A 55%, #F2A93B 100%);
+  --ds-grad-text: linear-gradient(120deg, var(--brand-accent) 0%, var(--brand-accent-fill) 55%, var(--brand-accent) 100%);
   --ds-fast: .15s ease;
 }
 

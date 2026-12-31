@@ -25,6 +25,35 @@ function isAdminSyncRequest(req) {
   return Boolean(req && req.user && req.user.role === ROLE_ADMIN);
 }
 
+// ── Chặn lộ giá vốn/lợi nhuận qua kênh sync PUBLIC (audit 2026-12-30) ──────
+// /api/sync/* đi qua được khi chưa đăng nhập (PWA offline). Response đọc
+// (delta/pull/export) phải gỡ trường tài chính nhạy cảm cho mọi request
+// không phải ADMIN. Client LAN vẫn nhận sell_price/stock/total để bán offline.
+const SENSITIVE_SYNC_FIELDS = new Set([
+  'cost_price', 'costPrice', 'purchase_price', 'purchasePrice',
+  'profit', 'totalProfit', 'total_profit', 'grossProfit', 'gross_profit',
+  'netProfit', 'net_profit', 'margin', 'marginPercent', 'margin_percent',
+  'profitMargin', 'profit_margin', 'grossMargin', 'netMargin',
+]);
+
+function stripSensitiveSyncFields(value, depth = 0) {
+  if (depth > 12 || value === null || value === undefined) return value;
+  if (Array.isArray(value)) return value.map((v) => stripSensitiveSyncFields(v, depth + 1));
+  if (typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) {
+      if (SENSITIVE_SYNC_FIELDS.has(k)) continue;
+      out[k] = stripSensitiveSyncFields(v, depth + 1);
+    }
+    return out;
+  }
+  return value;
+}
+
+function syncReadPayload(req, payload) {
+  return isAdminSyncRequest(req) ? payload : stripSensitiveSyncFields(payload);
+}
+
 function assertSyncWriteAllowed(req, entity, action = null, data = null) {
   let protectedEntity = PROTECTED_SYNC_WRITES.has(entity);
   // `customer` vẫn dùng cho PWA offline (BP-SEC-04), nhưng không được phép
@@ -462,7 +491,7 @@ router.get('/delta', (req, res) => {
       LIMIT 200
     `).all(sinceTimestamp / 1000, sinceTimestamp / 1000);
 
-    res.json({
+    res.json(syncReadPayload(req, {
       success: true,
       changes,
       meta: {
@@ -475,7 +504,7 @@ router.get('/delta', (req, res) => {
           expenses: changes.expenses.length,
         }
       }
-    });
+    }));
   } catch (err) {
     logger.error('[SYNC/DELTA] Error:', err);
     res.status(500).json({ success: false, error: err.message });
@@ -664,7 +693,7 @@ router.post('/pull', (req, res) => {
       logger.warn('sync_queue table not found, skipping');
     }
 
-    res.json({ success: true, changes, pendingQueue, serverTime: new Date().toISOString(), lastSync });
+    res.json(syncReadPayload(req, { success: true, changes, pendingQueue, serverTime: new Date().toISOString(), lastSync }));
   } catch (err) {
     logger.error('Sync pull error', { error: err.message });
     res.status(500).json({ error: err.message });
@@ -691,7 +720,7 @@ router.get('/export', (req, res) => {
       } catch (tableErr) {}
     });
 
-    res.json(result);
+    res.json(syncReadPayload(req, result));
   } catch (err) {
     logger.error('Sync export error', { error: err.message });
     res.status(500).json({ error: err.message });

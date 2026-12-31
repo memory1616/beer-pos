@@ -269,4 +269,6 @@ scripts/tmp-*.js
 # Playwright (ảnh kiểm tra nằm trong audit/ui-ux/screenshots)
 /test-results/
 /playwright-report/
+# Ảnh chụp audit UI local — không commit hàng loạt (chỉ commit báo cáo .md chọn lọc)
+/audit/ui-ux/screenshots/*.png
 

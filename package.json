@@ -3,6 +3,9 @@
   "version": "2.2.0",
   "description": "Beer distributor management system PRO+",
   "main": "server.js",
+  "engines": {
+    "node": ">=20 <23"
+  },
   "jest": {
     "testEnvironment": "node",
     "maxWorkers": 1,
