@@ -82,18 +82,30 @@
     });
   }
 
+  function shouldShowCustomBanner() {
+    return !isStandalone() && !dismissed() && isMobileViewport();
+  }
+
   window.addEventListener('beforeinstallprompt', function (e) {
-    // preventDefault() để chặn mini-infobar native của Chrome.
-    // Hệ quả: Chrome sẽ log cảnh báo "Banner not shown..." — ĐÂY LÀ THÔNG BÁO
-    // THÔNG TỦ, KHÔNG PHẢI LỖI. Nút "Cài ngay" trong banner của app vẫn hoạt động
-    // vì gọi deferredPrompt.prompt().
+    // Chỉ preventDefault() khi app THẬT SỰ sẽ hiện banner tùy chỉnh
+    // (mobile, chưa cài, chưa tắt banner). Trước đây cứ chặn mọi trường hợp
+    // kể cả desktop — nơi banner không bao giờ hiện — nên Chrome log
+    // "Banner not shown: beforeinstallpromptevent.preventDefault() called.
+    // The page must call beforeinstallpromptevent.prompt()...".
+    if (!shouldShowCustomBanner()) return;
     e.preventDefault();
     deferredPrompt = e;
-    // Nếu banner đã hiện (iOS-style) → đổi sang chế độ có nút cài trực tiếp
+    // Banner đã hiện (iOS-style) → đổi nút thành "Cài ngay" trực tiếp.
     var action = document.getElementById('ipbAction');
     if (action && barVisible) {
       action.textContent = 'Cài ngay';
       bindAction(action);
+      return;
+    }
+    // Hiện banner ngay khi Chrome sẵn sàng (đừng chờ đủ 2,5 giây) để
+    // người dùng thấy nút "Cài ngay" và bấm prompt() chủ động.
+    if (document.readyState !== 'loading') {
+      setTimeout(show, 300);
     }
   });
 

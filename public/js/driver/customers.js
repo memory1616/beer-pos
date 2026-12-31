@@ -252,14 +252,19 @@
       }
     });
 
-    // ── GPS: tự lấy khi mở form (tài xế đang đứng tại điểm giao) ─────────
-    // và cho bấm lại nếu lần đầu bị từ chối / chưa có quyền.
+    // ── GPS: CHỈ xin vị trí khi tài xế chủ động bấm nút ─────────────────
+    // Không tự xin ngay khi mở form: trình duyệt sẽ log
+    // "User has not allowed access to system location" và hiện hộp xin
+    // quyền đột ngột dù tài xế chưa muốn lấy GPS.
     function captureGps() {
       return captureGpsIntoAddress(gps);
     }
     var gpsBtn = $('nc-gps-btn');
     if (gpsBtn) gpsBtn.addEventListener('click', captureGps);
-    captureGps();
+    var gpsHint = $('nc-gps');
+    if (gpsHint) {
+      gpsHint.textContent = 'Chưa lấy GPS — bấm "Lấy vị trí GPS" để dùng vị trí hiện tại, hoặc nhập địa chỉ tay.';
+    }
   }
 
   /**
@@ -302,7 +307,9 @@
         gpsEl.textContent = 'GPS: ' + lat.toFixed(5) + ', ' + lng.toFixed(5) + ' — chưa tra được địa chỉ, nhập tay giúp nhé';
       }
     } catch (err) {
-      gpsEl.textContent = 'Không lấy được vị trí GPS — vui lòng nhập địa chỉ tay.';
+      gpsEl.textContent = err && err.code === 1
+        ? 'Bạn chưa cho phép truy cập vị trí — cho phép ở biểu tượng ổ khóa trên thanh địa chỉ, hoặc nhập địa chỉ tay.'
+        : 'Không lấy được vị trí GPS — vui lòng nhập địa chỉ tay.';
     }
   }
 
