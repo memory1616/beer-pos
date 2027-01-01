@@ -170,3 +170,15 @@ Thá»© tá»± khuyáº¿n nghá»‹: **2 â†’ 4 â†’ 1 â†’ 3** (lÃ m dáº§n, Ä‘o láº¡i sau m
 | `/sw.v2.js` | `no-store...` | gi? nguyên `no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0` (kèm `no-cache` d? phòng c?a Express) |
 
 HTML dashboard/driver-sale/driver-home/login tr? t? origin dã dúng th? t?: font ? tokens ? theme ? icons ? unified/driver CSS, m?i URL d?u có `?v=<content-hash>`; không còn `@import`, không còn Dexie ? driver-sale, không còn socket.io sync ? dashboard. Trang bán hàng admin: Dexie n?m tru?c `/db.js` trong chu?i loadScript ? body, không còn ? `<head>`.
+
+---
+
+## 5. Trang /sale ch?m m?i l?n vào (2027-01-01 ~17:58) — ÐÃ S?A (commit 7d3d8e8)
+
+HTML /sale ch? ~0,35-0,5s qua Cloudflare; ch?m là ? khâu JS sau dó:
+
+1. **302 m?i script**: m?i `loadScript` dùng `?v=<git hash APP_VERSION>` trong khi server ch? ch?p nh?n `?v=<content-hash>` ? m?i file b? 302 m?t vòng r?i m?i 200. Server nay inject `window.ASSET_VERSIONS` (content-hash per-file cho utils/format/dexie/db/sync/fuse/fuzzy/product-grid/toast + 8 module sales) và view dùng dúng hash ? 200 th?ng, HTTP cache immutable dùng du?c.
+2. **T?i tu?n t?**: 14 file `await` n?i ti?p. Nay t?i song song v?i `async=false` (t?i d?ng th?i, th?c thi dúng th? t? chèn: state ? core ? invoice ? edit ? pos ? checkout ? kegs ? sales; db.js v?n ch?y sau Dexie) và `/sale/data` du?c fetch ngay t? d?u thay vì ch? cu?i.
+3. **SW b? HTTP cache**: `networkFetchWithRetry` ép `cache:'no-store'` cho M?I request, k? c? JS/CSS immutable ? l?n vào nào cung t?i l?i ~350KB JS qua m?ng. Nay `networkFirstAsset` truy?n `respectCache:true` ? URL versioned dúng hash du?c HTTP cache ph?c v? ngay; navigation/API v?n no-store nhu cu.
+
+Ðo l?i origin/CF sau deploy: HTML v?n ~0,43-0,5s TTFB (ph?n Cloudflare), nhung `/js/sales.js`, `/db.js`, `/js/utils.js` v?i `?v=<hash trong ASSET_VERSIONS>` tr? th?ng 200 `immutable` (tru?c: 302). Luu ý trình duy?t c?n t?i SW m?i m?t l?n (script SW v?n no-store nên t? c?p nh?t, thu?ng ngay l?n m? trang sau deploy).
