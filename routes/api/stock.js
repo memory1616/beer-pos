@@ -6,6 +6,7 @@ const { syncKegInventory } = require('./products');
 const socketServer = require('../../src/socket/socketServer');
 const AuditService = require('../../src/services/AuditService');
 const KegBalanceService = require('../../src/services/KegBalanceService');
+const profitCalc = require('../../src/services/profitCalc');
 
 // Validate ID parameter
 function validateId(id) {
@@ -236,7 +237,13 @@ router.post('/multiple', (req, res) => {
 
       const results = [];
       for (const item of validItems) {
-        updateStmt.run(item.quantity, item.productId);
+        const prodBefore = stmtGetProduct.get(item.productId);
+        if (prodBefore && item.quantity > 0) {
+          const newCost = profitCalc.computeWeightedAvgCost(prodBefore.stock || 0, prodBefore.cost_price || 0, item.quantity, item.unitPrice);
+          db.prepare('UPDATE products SET stock = stock + ?, cost_price = ? WHERE id = ?').run(item.quantity, newCost, item.productId);
+        } else {
+          updateStmt.run(item.quantity, item.productId);
+        }
         insertItemStmt.run(purchaseId, item.productId, item.quantity, item.unitPrice, item.quantity * item.unitPrice);
 
         const product = stmtGetProduct.get(item.productId);

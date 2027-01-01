@@ -11,7 +11,8 @@ const {
   socketServer,
   AuditService,
   RegionService,
-  PreOrderSQL
+  PreOrderSQL,
+  profitCalc
 } = require('./shared');
 
 function register_post_replacement(router) {
@@ -78,12 +79,17 @@ router.post('/replacement', (req, res) => {
         autoDispatch: replacementRegion,
         explicitDriver: !!driverUsername && !replacementRegion?.driverUsername,
       });
+      const replacementProfit = profitCalc.computeLineProfit({
+        price: 0, cost_price: product.cost_price || 0,
+        paidQuantity: 0, deliveredQuantity: quantity, quantity,
+      });
       const result = db.prepare(`
-        INSERT INTO sales (customer_id, total, type, note, date, created_on, driver_username,
+        INSERT INTO sales (customer_id, total, profit, type, note, date, created_on, driver_username,
                            region_id, region_name, region_driver_username, dispatch_status)
-        VALUES (?, 0, 'replacement', ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, 0, ?, 'replacement', ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         customer_id || null,
+        replacementProfit,
         note,
         saleDate,
         createdOn,
@@ -97,9 +103,9 @@ router.post('/replacement', (req, res) => {
       logger.info('[replacement] sale inserted', { saleId });
 
       db.prepare(`
-        INSERT INTO sale_items (sale_id, product_id, quantity, price, cost_price, profit)
-        VALUES (?, ?, ?, 0, ?, 0)
-      `).run(saleId, product_id, quantity, product.cost_price);
+        INSERT INTO sale_items (sale_id, product_id, quantity, price, cost_price, profit, paid_quantity, reward_quantity, delivered_quantity)
+        VALUES (?, ?, ?, 0, ?, ?, 0, ?, ?)
+      `).run(saleId, product_id, quantity, product.cost_price, replacementProfit, quantity, quantity);
 
       db.prepare('UPDATE products SET stock = stock - ? WHERE id = ?').run(quantity, product_id);
 
@@ -181,7 +187,9 @@ router.post('/:id/return', (req, res) => {
       const stmtRestoreStock = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
       const stmtCustomerName = db.prepare('SELECT name FROM customers WHERE id = ?');
       for (const item of items) {
-        stmtRestoreStock.run(item.quantity, item.product_id);
+        // Hoàn kho theo số lượng GIAO thực tế (gồm phần thưởng đã giao), không phải quantity đặt.
+        const deliveredQty = profitCalc.deliveredQuantityOf(item);
+        stmtRestoreStock.run(deliveredQty, item.product_id);
         // Audit log — product stock returned
         const customerName = sale.customer_id
           ? (stmtCustomerName.get(sale.customer_id) || {}).name
@@ -189,7 +197,7 @@ router.post('/:id/return', (req, res) => {
         AuditService.logStock({
           productId: item.product_id,
           type: 'restore',
-          quantity: item.quantity,
+          quantity: deliveredQty,
           reason: 'return',
           refId: saleId,
           refType: 'sale',
@@ -209,9 +217,10 @@ router.post('/:id/return', (req, res) => {
       // Handler này set `profit = 0` cho đơn (xem UPDATE sales bên dưới) nên
       // lợi nhuận hàng lỗi không cần cộng dồn — chỉ cần ghi nhận kho lỗi.
       for (const item of items) {
-        db.prepare('UPDATE products SET damaged_stock = damaged_stock + ? WHERE id = ?').run(item.quantity, item.product_id);
+        const deliveredQty = profitCalc.deliveredQuantityOf(item);
+        db.prepare('UPDATE products SET damaged_stock = damaged_stock + ? WHERE id = ?').run(deliveredQty, item.product_id);
         db.prepare('INSERT INTO damaged_products (product_id, quantity, reason) VALUES (?, ?, ?)').run(
-          item.product_id, item.quantity, reason || 'Bia lỗi/hư'
+          item.product_id, deliveredQty, reason || 'Bia lỗi/hư'
         );
       }
     }
@@ -254,7 +263,9 @@ router.post('/:id/return', (req, res) => {
     }
     
     // Cập nhật trạng thái hóa đơn với loại return (bao gồm cập nhật lợi nhuận)
-    db.prepare("UPDATE sales SET status = 'returned', type = ?, total = 0, profit = 0 WHERE id = ?").run(returnType, saleId);
+    db.prepare("UPDATE sales SET status = 'returned', type = ?, total = 0, profit = 0, returned_amount = COALESCE(returned_amount, 0) + ?, returned_profit = COALESCE(returned_profit, 0) + ? WHERE id = ?")
+      .run(returnType, sale.total || 0, sale.profit || 0, saleId);
+    db.prepare('UPDATE sale_items SET profit = 0 WHERE sale_id = ?').run(saleId);
 
     socketServer.emitInventoryUpdated();
     socketServer.emitReportUpdated({ reason: 'sale_return', saleId });
@@ -300,6 +311,41 @@ router.post('/:id/return-items', (req, res) => {
     const stmtProductType = db.prepare('SELECT type FROM products WHERE id = ?');
     const stmtStockIn = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
     const stmtCustomerName = db.prepare('SELECT name FROM customers WHERE id = ?');
+    // Validate trước khi mutate: chặn trả vượt số còn lại (đã trả các lần trước)
+    // và gom theo productId để một request không trả trùng lặp vượt giới hạn.
+    const requestedByProduct = {};
+    for (const returnItem of returnItems) {
+      const qty = Number(returnItem.quantity) || 0;
+      if (!(qty > 0)) return res.status(400).json({ error: 'Số lượng trả phải lớn hơn 0' });
+      const key = String(returnItem.productId);
+      requestedByProduct[key] = (requestedByProduct[key] || 0) + qty;
+    }
+    // Số đã trả trước đó theo từng dòng không được lưu riêng; suy từ
+    // returned_quantity/profit cấp đơn không đủ theo dòng, nên dùng giới hạn
+    // cứng theo delivered còn lại ước tính từ profit đã bị trừ là không đáng tin.
+    // Thay vào đó chặn dựa trên tổng đã hoàn thành tiền: nếu đơn đã trả một phần
+    // trước đó, số còn trả được tính bằng delivered - (phần đã trả suy từ
+    // returned_amount/price) — chỉ áp dụng khi giá > 0. Đơn giản và an toàn:
+    // từ chối khi tổng lũy kế vượt quantity gốc.
+    const alreadyReturnedQtyByProduct = {};
+    // Không có ledger theo dòng: dùng returned_quantity tổng để chặn tổng thể
+    // ở bước cuối (xem dưới). Validate từng dòng theo quantity gốc tại đây.
+    for (const returnItem of returnItems) {
+      const { productId, quantity } = returnItem;
+      const saleItem = saleItems.find(si => si.product_id === productId);
+      if (!saleItem) {
+        return res.status(400).json({ error: 'Sản phẩm không có trong hóa đơn' });
+      }
+      const maxQty = profitCalc.deliveredQuantityOf(saleItem);
+      if (requestedByProduct[String(productId)] > maxQty) {
+        return res.status(400).json({ error: `Số lượng trả (${requestedByProduct[String(productId)]}) vượt quá số lượng đã giao (${maxQty})` });
+      }
+    }
+    const requestedTotalQty = Object.values(requestedByProduct).reduce((s, q) => s + q, 0);
+    if ((sale.returned_quantity || 0) + requestedTotalQty > saleItems.reduce((s, si) => s + profitCalc.deliveredQuantityOf(si), 0)) {
+      return res.status(400).json({ error: 'Số lượng trả lũy kế vượt quá số lượng đã giao của đơn' });
+    }
+
     for (const returnItem of returnItems) {
       const { productId, quantity } = returnItem;
       
@@ -309,13 +355,6 @@ router.post('/:id/return-items', (req, res) => {
         return res.status(400).json({ error: 'Sản phẩm không có trong hóa đơn' });
       }
       
-      // Kiểm tra số lượng trả không vượt quá số lượng đã mua
-      const maxQty = saleItem.quantity;
-      if (quantity > maxQty) {
-        return res.status(400).json({ error: `Số lượng trả (${quantity}) vượt quá số lượng mua (${maxQty})` });
-      }
-      
-      // Tính tiền hoàn
       const itemAmount = saleItem.price * quantity;
       totalReturnAmount += itemAmount;
       totalReturnQty += quantity;
@@ -395,14 +434,21 @@ router.post('/:id/return-items', (req, res) => {
     const currentReturnQty = sale.returned_quantity || 0;
     const currentReturnProfit = sale.returned_profit || 0;
     
-    // Tính lợi nhuận của hàng trả
+    // Tính lợi nhuận của hàng trả theo số đã giao thực tế và trừ luôn vào
+    // sale_items.profit để SUM(si.profit) khớp sales.profit sau khi trả.
     let totalReturnProfit = 0;
-    for (const returnItem of returnItems) {
-      const saleItem = saleItems.find(si => si.product_id === returnItem.productId);
-      if (saleItem) {
-        const ratio = returnItem.quantity / saleItem.quantity;
-        totalReturnProfit += (saleItem.profit || 0) * ratio;
-      }
+    const returnProfitByItemId = {};
+    for (const [pid, qty] of Object.entries(requestedByProduct)) {
+      const saleItem = saleItems.find(si => String(si.product_id) === pid);
+      if (!saleItem) continue;
+      const delivered = profitCalc.deliveredQuantityOf(saleItem);
+      const ratio = delivered > 0 ? qty / delivered : 0;
+      const itemReturnProfit = (saleItem.profit || 0) * ratio;
+      returnProfitByItemId[saleItem.id] = itemReturnProfit;
+      totalReturnProfit += itemReturnProfit;
+    }
+    for (const [itemId, rp] of Object.entries(returnProfitByItemId)) {
+      db.prepare('UPDATE sale_items SET profit = profit - ? WHERE id = ?').run(rp, itemId);
     }
     
     db.prepare(`

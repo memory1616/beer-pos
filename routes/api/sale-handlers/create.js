@@ -10,6 +10,7 @@ const {
   RewardEngine,
   recordDeferredFor,
   mergeImmediateGifts,
+  profitCalc,
   buildPriceMapForCustomer,
   getEffectivePrice,
   notifyAssignedDriver
@@ -364,8 +365,9 @@ router.post('/', async (req, res) => {
         it.rewardQuantity = p.rewardQuantity;
         it.deliveredQuantity = p.deliveredQuantity;
         it.purchasedQuantity = p.purchasedQuantity;
-        // Loi nhuan tinh tren phan TINH TIEN (khong tinh loi nhuan tren bia thuong).
-        it.profit = (it.price - it.cost_price) * p.paidQuantity;
+        // Lợi nhuận kinh tế (2027-01-01): trừ giá vốn của toàn bộ số giao
+        // (gồm phần thưởng) — chi phí thưởng được ghi nhận thay vì bị bỏ qua.
+        it.profit = profitCalc.computeLineProfit(it);
       });
 
       // Cac dong thuong rieng (khach khong dat loai bia do) -> them vao don.
@@ -381,7 +383,10 @@ router.post('/', async (req, res) => {
           quantity: 0,
           price: 0,
           cost_price: product.cost_price || 0,
-          profit: 0,
+          profit: profitCalc.computeLineProfit({
+            price: 0, cost_price: product.cost_price || 0,
+            paidQuantity: 0, deliveredQuantity: p.deliveredQuantity, quantity: 0,
+          }),
           type: 'keg',
           paidQuantity: 0,
           rewardQuantity: p.rewardQuantity,
@@ -398,19 +403,25 @@ router.post('/', async (req, res) => {
         it.rewardQuantity = 0;
         it.deliveredQuantity = it.quantity;
         it.purchasedQuantity = it.quantity;
-        it.profit = (it.price - it.cost_price) * it.quantity;
+        it.profit = profitCalc.computeLineProfit(it);
       });
     }
 
     saleItems.splice(0, saleItems.length, ...mergeImmediateGifts(saleItems, customerId, preorderDate || db.getBusinessDateStr(), null));
 
-    // Tinh tong/doanh thu/loi nhuan tren PHAN TINH TIEN.
-    total = 0;
-    profit = 0;
+    // Tổng doanh thu tính trên phần TÍNH TIỀN; lợi nhuận kinh tế trừ giá vốn
+    // của toàn bộ số lượng giao (gồm thưởng) — xem src/services/profitCalc.js.
+    // Sau mergeImmediateGifts, tính lại profit từng dòng để nhất quán
+    // (dòng đã mua được cộng thêm quà extra phải trừ thêm giá vốn phần quà).
     for (const item of saleItems) {
-      const paidQty = Number(item.paidQuantity) || 0;
-      total += item.price * paidQty;
-      profit += item.profit || 0;
+      item.profit = profitCalc.computeLineProfit(item);
+    }
+    const totals = profitCalc.computeTotals(saleItems);
+    total = totals.total;
+    profit = totals.profit;
+    const belowCostItems = profitCalc.findBelowCostItems(saleItems);
+    if (belowCostItems.length > 0) {
+      logger.warn('[SALE CREATE] Bán dưới giá vốn', { customerId, belowCostItems });
     }
 
     // ========== MAX DEBT CHECK ==========
@@ -807,6 +818,7 @@ router.post('/', async (req, res) => {
       newDebt: debtResult?.balanceAfter ?? null,
       debtSkipped: debtResult?.skipped ? debtResult.reason : null,
       debtLimitWarning,
+      belowCostWarning: belowCostItems.length > 0 ? belowCostItems : null,
       promo: promoInfo,
       autoReward: autoRewardResult,
       // Đặt hàng trước — thông tin cho UI hiển thị xác nhận

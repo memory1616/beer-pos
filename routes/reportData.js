@@ -7,6 +7,7 @@
 
 const express = require('express');
 const { PAID_QUANTITY_SQL } = require('../src/services/rewardDeduction');
+const profitCalc = require('../src/services/profitCalc');
 const router = express.Router();
 const db = require('../database');
 const promoCalc = require('../src/services/promotionCalc');
@@ -309,7 +310,7 @@ router.get('/data', (req, res) => {
 
     // Profit by product (loại trừ items free/price=0)
     const profitByProduct = db.prepare(
-      'SELECT p.id, p.name, p.type, SUM('+ PAID_QUANTITY_SQL +') as quantity_sold, COUNT(DISTINCT si.sale_id) as order_count, SUM('+ PAID_QUANTITY_SQL +' * si.price) as revenue, SUM('+ PAID_QUANTITY_SQL +' * si.cost_price) as cost, SUM(si.profit) as profit FROM sale_items si JOIN products p ON p.id = si.product_id JOIN sales s ON s.id = si.sale_id WHERE s.archived = 0 AND s.type = \'sale\' AND si.price > 0 AND (s.status IS NULL OR s.status != \'returned\') AND ' + dateCond + ' AND ' + countedCond +
+      'SELECT p.id, p.name, p.type, SUM('+ PAID_QUANTITY_SQL +') as quantity_sold, COUNT(DISTINCT si.sale_id) as order_count, SUM('+ PAID_QUANTITY_SQL +' * si.price) as revenue, SUM('+ profitCalc.DELIVERED_QUANTITY_SQL +' * si.cost_price) as cost, SUM(si.profit) as profit FROM sale_items si JOIN products p ON p.id = si.product_id JOIN sales s ON s.id = si.sale_id WHERE s.archived = 0 AND s.type = \'sale\' AND si.price > 0 AND (s.status IS NULL OR s.status != \'returned\') AND ' + dateCond + ' AND ' + countedCond +
       ' GROUP BY p.id ORDER BY SUM(si.profit) DESC LIMIT 20'
     ).all(...dateParams);
 
@@ -317,7 +318,7 @@ router.get('/data', (req, res) => {
     // Dùng SUM(si.profit) thay vì SUM(s.profit) để tránh duplicate khi JOIN tạo multiple rows
     let profitByCustomer = db.prepare(
       'SELECT c.id, c.name, COUNT(DISTINCT s.id) as order_count, SUM(s.total) as revenue, SUM(si.profit) as profit, SUM('+ PAID_QUANTITY_SQL +') as qty ' +
-      'FROM sales s JOIN customers c ON c.id = s.customer_id JOIN sale_items si ON si.sale_id = s.id AND si.price > 0 WHERE s.archived = 0 AND s.type = \'sale\' AND ' + dateCond + ' AND ' + countedCond +
+      'FROM sales s JOIN customers c ON c.id = s.customer_id JOIN sale_items si ON si.sale_id = s.id WHERE s.archived = 0 AND s.type = \'sale\' AND (s.status IS NULL OR s.status != \'returned\') AND ' + dateCond + ' AND ' + countedCond +
       ' GROUP BY c.id ORDER BY profit DESC'
     ).all(...dateParams);
 

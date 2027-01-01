@@ -16,6 +16,7 @@
 
 const db = require('../../database');
 const RewardEngine = require('../services/RewardEngine');
+const profitCalc = require('../services/profitCalc');
 
 /**
  * @param {object} params
@@ -45,8 +46,9 @@ function normalizeSaleRewards({ customerId, items }) {
       type: product.type || '',
       quantity: Math.max(0, Number(it.quantity) || 0),
       price: Math.max(0, Number(it.price) || 0),
-      costPrice: Number(it.cost_price) || 0,
-      profit: Number(it.profit) || 0,
+      // Server là SSOT giá vốn: dùng products.cost_price trong DB, bỏ qua cost_price/profit client.
+      costPrice: Number(product.cost_price) || 0,
+      profit: 0,
       paidQuantity: Math.max(0, Number(it.quantity) || 0),
       rewardQuantity: 0,
       deliveredQuantity: Math.max(0, Number(it.quantity) || 0),
@@ -86,8 +88,10 @@ function normalizeSaleRewards({ customerId, items }) {
       it.rewardQuantity = Number(p.rewardQuantity) || 0;
       it.deliveredQuantity = Number(p.deliveredQuantity) || 0;
       it.purchasedQuantity = Number(p.purchasedQuantity) || 0;
-      // Lợi nhuận trên phần TÍNH TIỀN (không tính lợi nhuận bia thưởng) — giống online.
-      it.profit = (it.price - it.costPrice) * it.paidQuantity;
+      it.profit = profitCalc.computeLineProfit({
+        price: it.price, cost_price: it.costPrice,
+        paidQuantity: it.paidQuantity, deliveredQuantity: it.deliveredQuantity, quantity: it.quantity,
+      });
       if (it.rewardQuantity > 0) rewardApplied = true;
     });
 
@@ -105,7 +109,10 @@ function normalizeSaleRewards({ customerId, items }) {
         quantity: 0,
         price: 0,
         costPrice: Number(product.cost_price) || 0,
-        profit: 0,
+        profit: profitCalc.computeLineProfit({
+          price: 0, cost_price: Number(product.cost_price) || 0,
+          paidQuantity: 0, deliveredQuantity: Number(p.deliveredQuantity) || 0, quantity: 0,
+        }),
         paidQuantity: 0,
         rewardQuantity: Number(p.rewardQuantity) || 0,
         deliveredQuantity: Number(p.deliveredQuantity) || 0,
@@ -115,6 +122,15 @@ function normalizeSaleRewards({ customerId, items }) {
       if ((Number(p.rewardQuantity) || 0) > 0) rewardApplied = true;
     });
   }
+
+  // Tính lại profit từng dòng theo công thức kinh tế mới cho mọi đường
+  // (kể cả không thưởng) — không bao giờ dùng profit client gửi lên.
+  resolved.forEach((it) => {
+    it.profit = profitCalc.computeLineProfit({
+      price: it.price, cost_price: it.costPrice,
+      paidQuantity: it.paidQuantity, deliveredQuantity: it.deliveredQuantity, quantity: it.quantity,
+    });
+  });
 
   const rewardSource = rewardApplied ? 'MONTHLY_BONUS' : null;
   const rewardMonth = rewardApplied ? (entitlements.month || null) : null;
@@ -151,15 +167,17 @@ function normalizeSaleRewards({ customerId, items }) {
     else yellowLiters += q;
   }
 
+  // Luôn tính lại total/profit phía server cho MỌI đơn có items (không tin client),
+  // kể cả đơn không thưởng — đơn không có items giữ null để caller fallback dữ liệu cũ.
   let total = null;
   let profit = null;
-  if (rewardApplied) {
-    total = 0;
-    profit = 0;
-    for (const it of resolved) {
-      total += it.price * it.paidQuantity;
-      profit += it.profit || 0;
-    }
+  if (resolved.length > 0) {
+    const totals = profitCalc.computeTotals(resolved.map((it) => ({
+      price: it.price, cost_price: it.costPrice,
+      paidQuantity: it.paidQuantity, deliveredQuantity: it.deliveredQuantity, quantity: it.quantity,
+    })));
+    total = totals.total;
+    profit = totals.profit;
   }
 
   return {

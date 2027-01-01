@@ -16,6 +16,7 @@ const PreOrderSQL = require('../../../src/services/PreOrderSQL');
 const RewardEngine = require('../../../src/services/RewardEngine');
 const { quoteImmediateGifts, applyExtraGifts } = require('../../../src/services/immediateGift');
 const deferredGift = require('../../../src/services/deferredProductGift');
+const profitCalc = require('../../../src/services/profitCalc');
 
 // ========== HELPER: Resolve product by id (numeric) or slug ==========
 function deferredGiftsFor(customerId, saleId) {
@@ -56,7 +57,14 @@ function mergeImmediateGifts(items, customerId, orderDate, saleId) {
       productSlug: product ? (product.slug || '') : '',
       productName: product ? product.name : '',
       cost_price: product ? (product.cost_price || 0) : 0,
-      profit: 0,
+      // Lợi nhuận kinh tế: dòng thưởng riêng không thu tiền → profit = -cost*delivered.
+      profit: profitCalc.computeLineProfit({
+        price: 0,
+        cost_price: product ? (product.cost_price || 0) : 0,
+        paidQuantity: 0,
+        deliveredQuantity: Number(item.deliveredQuantity) || Number(item.rewardQuantity) || 0,
+        quantity: Number(item.quantity) || 0,
+      }),
       type: product ? (product.type || 'box') : 'box',
       isRewardOnly: true,
     };
@@ -245,6 +253,7 @@ module.exports = {
   deferredGiftsFor,
   recordDeferredFor,
   mergeImmediateGifts,
+  profitCalc,
   resolveProduct,
   buildPriceMapForCustomer,
   getEffectivePrice,

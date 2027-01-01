@@ -8,6 +8,7 @@ const {
   RewardEngine,
   recordDeferredFor,
   mergeImmediateGifts,
+  profitCalc,
   resolveProduct
 } = require('./shared');
 
@@ -169,12 +170,16 @@ router.put('/:id', (req, res) => {
     planned.splice(0, planned.length, ...mergeImmediateGifts(planned, effectiveCustomerId || customerId, currentSale.date, currentSale.id));
 
     // ── TÍNH TỔNG / LỢI NHUẬN (thuần tính toán, ngoài transaction) ──
-    let newTotal = 0;
-    let newProfit = 0;
+    // Lợi nhuận kinh tế: price*paid - cost*delivered (trừ chi phí thưởng/quà).
     for (const item of planned) {
-      const costPrice = item.cost_price || 0;
-      newTotal += item.price * item.paidQuantity;
-      newProfit += (item.price - costPrice) * item.paidQuantity;
+      item.profit = profitCalc.computeLineProfit(item);
+    }
+    const updTotals = profitCalc.computeTotals(planned);
+    const newTotal = updTotals.total;
+    const newProfit = updTotals.profit;
+    const belowCostItems = profitCalc.findBelowCostItems(planned);
+    if (belowCostItems.length > 0) {
+      logger.warn('[SALE UPDATE] Bán dưới giá vốn', { saleId, belowCostItems });
     }
 
     // ── XỬ LÝ KHUYẾN MÃI QUÁN MỚI (nếu có) ─────────────────
@@ -292,8 +297,7 @@ router.put('/:id', (req, res) => {
         }
 
         const costPrice = item.cost_price || 0;
-        // Lợi nhuận tính trên phần TÍNH TIỀN (không tính lợi nhuận trên bia thưởng).
-        const itemProfit = (item.price - costPrice) * item.paidQuantity;
+        const itemProfit = profitCalc.computeLineProfit(item);
 
         stmtInsertItem.run(
             saleId, product.id, product.slug, item.quantity, item.price, costPrice, itemProfit, item.price,
@@ -474,7 +478,7 @@ router.put('/:id', (req, res) => {
     const updatedSale = db.prepare('SELECT * FROM sales WHERE id = ?').get(saleId);
     logger.info(`[api/sales] Sale updated successfully: id=${saleId}, newTotal=${newTotal}, deliver_kegs=${updatedSale.deliver_kegs}`);
     socketServer.emitOrderUpdated(updatedSale);
-    res.json({ success: true, total: newTotal, profit: newProfit, deliver_kegs: updatedSale.deliver_kegs });
+    res.json({ success: true, total: newTotal, profit: newProfit, belowCostWarning: belowCostItems.length > 0 ? belowCostItems : null, deliver_kegs: updatedSale.deliver_kegs });
   } catch (err) {
     logger.error('Update sale error', { error: err.message, stack: err.stack });
     res.status(500).json({ error: 'Cập nhật thất bại: ' + err.message });

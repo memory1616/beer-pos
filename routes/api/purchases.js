@@ -6,15 +6,23 @@ const { syncKegInventory } = require('./products');
 const socketServer = require('../../src/socket/socketServer');
 const AuditService = require('../../src/services/AuditService');
 const KegBalanceService = require('../../src/services/KegBalanceService');
+const profitCalc = require('../../src/services/profitCalc');
 
 // ========== HELPER: Resolve product by id (numeric) or slug ==========
 function resolveProduct(query) {
   if (!query) return null;
   const numId = parseInt(query);
   if (!isNaN(numId) && numId > 0) {
-    return db.prepare('SELECT id, name, type FROM products WHERE id = ?').get(numId);
+    return db.prepare('SELECT id, name, type, stock, cost_price FROM products WHERE id = ?').get(numId);
   }
-  return db.prepare('SELECT id, name, type FROM products WHERE slug = ?').get(String(query));
+  return db.prepare('SELECT id, name, type, stock, cost_price FROM products WHERE slug = ?').get(String(query));
+}
+
+function applyInboundStockTx(productId, qty, unitPrice) {
+  const p = db.prepare('SELECT stock, cost_price FROM products WHERE id = ?').get(productId);
+  if (!p || !(qty > 0)) return;
+  const newCost = profitCalc.computeWeightedAvgCost(p.stock || 0, p.cost_price || 0, qty, unitPrice);
+  db.prepare('UPDATE products SET stock = stock + ?, cost_price = ? WHERE id = ?').run(qty, newCost, productId);
 }
 
 // POST /api/purchases - Tạo phiếu nhập hàng mới
@@ -60,10 +68,11 @@ router.post('/', (req, res) => {
       const purchaseResult = db.prepare('INSERT INTO purchases (total_amount, note) VALUES (?, ?)').run(totalAmount, note || null);
       const purchaseId = purchaseResult.lastInsertRowid;
 
-      // ========== BƯỚC 3: Thêm chi tiết và cập nhật tồn kho ==========
+      // ========== BƯỚC 3: Thêm chi tiết và cập nhật tồn kho + giá vốn bình quân ==========
       for (const item of resolvedItems) {
         stmtInsertItem.run(purchaseId, item.resolvedProduct.id, item.qty, item.unitPrice, item.qty * item.unitPrice);
-        stmtStockIn.run(item.qty, item.resolvedProduct.id);
+        if (item.qty > 0) applyInboundStockTx(item.resolvedProduct.id, item.qty, item.unitPrice);
+        else stmtStockIn.run(item.qty, item.resolvedProduct.id);
       }
 
       // ========== BƯỚC 4: Cập nhật vỏ rỗng ==========
@@ -187,9 +196,9 @@ router.put('/:id', (req, res) => {
 
         stmtInsertItem.run(req.params.id, product.id, quantity, unitPrice, totalPrice);
 
-        // Update stock and cost_price
+        // Update stock and weighted-average cost_price (không ghi đè thẳng unit_price)
         if (quantity > 0) {
-          stmtStockIn.run(quantity, unitPrice, product.id);
+          applyInboundStockTx(product.id, quantity, unitPrice);
         }
       }
     }

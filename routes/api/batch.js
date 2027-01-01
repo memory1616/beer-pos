@@ -31,6 +31,7 @@ const {
 const db = require('../../database');
 const { cache, cacheKeys } = require('../../src/cache');
 const PreOrderSQL = require('../../src/services/PreOrderSQL');
+const { PAID_QUANTITY_SQL } = require('../../src/services/rewardDeduction');
 
 /**
  * POST /api/batch
@@ -398,12 +399,12 @@ function getProductAnalytics(period) {
   const { startDate, endDate } = dates;
 
   return db.prepare(`
-    SELECT p.id, p.name, SUM(si.quantity) as qty, SUM(si.profit) as profit,
-           SUM(si.quantity * si.price) as revenue
+    SELECT p.id, p.name, SUM(${PAID_QUANTITY_SQL}) as qty, SUM(si.profit) as profit,
+           SUM(${PAID_QUANTITY_SQL} * si.price) as revenue
     FROM sale_items si
     JOIN sales s ON s.id = si.sale_id
     JOIN products p ON p.id = si.product_id
-    WHERE s.type = 'sale' AND (s.status IS NULL OR s.status != 'returned')
+    WHERE s.archived = 0 AND s.type = 'sale' AND (s.status IS NULL OR s.status != 'returned')
       AND s.date >= ? AND s.date <= ?
       AND ${PreOrderSQL.COUNTED_FILTER}
       AND ${PreOrderSQL.NOT_FUTURE_FILTER}

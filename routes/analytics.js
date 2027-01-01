@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../database');
 const PreOrderSQL = require('../src/services/PreOrderSQL');
+const { PAID_QUANTITY_SQL } = require('../src/services/rewardDeduction');
 
 // GET /analytics - Serve analytics page
 router.get('/', (req, res) => {
@@ -19,7 +20,7 @@ router.get('/summary', (req, res) => {
       SELECT
         COALESCE(SUM(total), 0) as revenue,
         COALESCE(SUM(profit), 0) as profit
-      FROM sales WHERE archived = 0 AND date LIKE ?
+      FROM sales WHERE archived = 0 AND type = 'sale' AND (status IS NULL OR status != 'returned') AND date LIKE ?
         AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
         AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
     `).get(today + '%', today);
@@ -30,17 +31,17 @@ router.get('/summary', (req, res) => {
       SELECT
         COALESCE(SUM(total), 0) as revenue,
         COALESCE(SUM(profit), 0) as profit
-      FROM sales WHERE archived = 0 AND date >= ? AND date <= ?
+      FROM sales WHERE archived = 0 AND type = 'sale' AND (status IS NULL OR status != 'returned') AND date >= ? AND date <= ?
         AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
         AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
     `).get(startOfMonthStr, today, today);
 
     const topProducts = db.prepare(`
-      SELECT p.name, SUM(si.quantity) as qty
+      SELECT p.name, SUM(${PAID_QUANTITY_SQL}) as qty
       FROM sale_items si
       JOIN products p ON p.id = si.product_id
       JOIN sales s ON s.id = si.sale_id
-      WHERE s.archived = 0 AND si.price > 0 AND s.date >= ? AND s.date <= ?
+      WHERE s.archived = 0 AND s.type = 'sale' AND (s.status IS NULL OR s.status != 'returned') AND si.price > 0 AND s.date >= ? AND s.date <= ?
         AND ${PreOrderSQL.COUNTED_FILTER}
         AND ${PreOrderSQL.NOT_FUTURE_FILTER}
       GROUP BY p.id
@@ -54,7 +55,7 @@ router.get('/summary', (req, res) => {
       SELECT c.name, SUM(s.total) as revenue
       FROM sales s
       JOIN customers c ON c.id = s.customer_id
-      WHERE s.archived = 0 AND c.archived = 0
+      WHERE s.archived = 0 AND s.type = 'sale' AND (s.status IS NULL OR s.status != 'returned') AND c.archived = 0
         AND ${PreOrderSQL.COUNTED_FILTER}
       GROUP BY c.id
       ORDER BY revenue DESC
@@ -75,7 +76,7 @@ router.get('/summary', (req, res) => {
         SUM(total) as revenue,
         SUM(profit) as profit
       FROM sales
-      WHERE archived = 0 AND date >= ?
+      WHERE archived = 0 AND type = 'sale' AND (status IS NULL OR status != 'returned') AND date >= ?
         AND ${PreOrderSQL.COUNTED_FILTER_NO_ALIAS}
         AND ${PreOrderSQL.NOT_FUTURE_FILTER_NO_ALIAS}
       GROUP BY month

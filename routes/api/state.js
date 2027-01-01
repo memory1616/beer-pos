@@ -13,6 +13,7 @@ const router = express.Router();
 const db = require('../../database');
 const logger = require('../../src/utils/logger');
 const PreOrderSQL = require('../../src/services/PreOrderSQL');
+const profitCalc = require('../../src/services/profitCalc');
 
 // ── GET /api/state/full ──────────────────────────────────────────────────────
 
@@ -286,14 +287,24 @@ router.post('/batch', (req, res) => {
             break;
           }
 
-          case 'sale:update':
+          case 'sale:update': {
+            // Server SSOT: tính lại total/profit từ sale_items trong DB, không tin client.
+            const rows = db.prepare('SELECT price, cost_price, paid_quantity, reward_quantity, reward_source, delivered_quantity, quantity FROM sale_items WHERE sale_id = ?').all(data.id);
+            let total = data.total;
+            let profit = data.profit;
+            if (rows.length > 0) {
+              const t = profitCalc.computeTotals(rows);
+              total = t.total;
+              profit = t.profit;
+            }
             db.prepare(`
               UPDATE sales SET total = ?, profit = ?, updated_at = CURRENT_TIMESTAMP,
                              version = version + 1
               WHERE id = ?
-            `).run(data.total, data.profit, data.id);
-            result = { success: true, id: data.id };
+            `).run(total, profit, data.id);
+            result = { success: true, id: data.id, total, profit };
             break;
+          }
 
           default:
             result = { success: false, error: 'Unknown operation' };
