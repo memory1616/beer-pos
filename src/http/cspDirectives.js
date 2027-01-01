@@ -18,10 +18,13 @@ const extraConnectSrc = String(process.env.CSP_EXTRA_CONNECT_SRC || '')
 
 module.exports = {
   defaultSrc: ["'self'"],
-  scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
+  scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com', 'https://static.cloudflareinsights.com'],
   scriptSrcAttr: ["'unsafe-inline'"],
   styleSrc: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
   styleSrcElem: ["'self'", "'unsafe-inline'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
+  // Cloudflare Web Analytics beacon (Cloudflare tu chen khi proxy bat):
+  // script tai static.cloudflareinsights.com, gui so lieu toi cloudflareinsights.com/cdn-cgi/rum
+  // Ket noi qua connectSrc ben duoi. Khong co thi trinh duyet chan + bao loi CSP o console.
   imgSrc: [
     "'self'",
     'data:',
@@ -44,6 +47,7 @@ module.exports = {
     'https://server.arcgisonline.com',
     'https://*.arcgisonline.com',
     'https://tile.openstreetmap.org',
+    'https://cloudflareinsights.com',
     'wss://admin.biatuoitayninh.com',
     'wss://giaohang.biatuoitayninh.com',
     'ws://admin.biatuoitayninh.com',
