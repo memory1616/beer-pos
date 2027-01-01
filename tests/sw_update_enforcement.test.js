@@ -35,7 +35,13 @@ describe('SW script KHÔNG bị cache dài hạn', () => {
     const block = serverSrc.slice(idx, idx + 700);
     const elseIdx = block.indexOf('} else {');
     expect(elseIdx).toBeGreaterThan(-1);
-    expect(block.slice(0, elseIdx)).not.toContain('immutable');
+    // Chỉ kiểm tra code thực thi — bỏ dòng comment (comment có chữ "immutable"
+    // khi giải thích "KHÔNG immutable" cho URL không ?v=).
+    const codeBeforeElse = block.slice(0, elseIdx)
+      .split('\n')
+      .filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l))
+      .join('\n');
+    expect(codeBeforeElse).not.toContain('immutable');
   });
 
   test('KHÔNG redirect SW script (browser chặn SW đứng sau redirect)', () => {

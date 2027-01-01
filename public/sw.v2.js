@@ -690,7 +690,11 @@ function getDeviceIdFromScope(scope) {
  * → Giờ: retry 2 lần (mỗi lần nghỉ ~1.2s) trước khi kết luận offline.
  * Lỗi 502/503/504 từ server (deploy đang restart) cũng được retry.
  */
-async function networkFetchWithRetry(request, retries = 2, delayMs = 1200) {
+async function networkFetchWithRetry(request, retries = 2, delayMs = 1200, opts = {}) {
+  // respectCache=true (dùng cho JS/CSS versioned): giữ HTTP cache của browser.
+  // Trước đây mọi fetch đều ép no-store → URL immutable 1 năm vẫn phải tải lại
+  // qua mạng mỗi lần vào trang (trang /sale chậm). Chỉ navigation/API mới cần no-store.
+  const cacheMode = opts.respectCache ? 'default' : 'no-store';
   let lastError = null;
 
   // Clone MỘT LẦN: request body chỉ đọc được 1 lần, tạo Request lại nhiều
@@ -705,7 +709,7 @@ async function networkFetchWithRetry(request, retries = 2, delayMs = 1200) {
   for (let i = 0; i <= retries; i++) {
     try {
       const req = (i === 0) ? request : baseRequest.clone();
-      const resp = await fetch(new Request(req, { cache: 'no-store' }));
+      const resp = await fetch(new Request(req, { cache: cacheMode }));
 
       // ── Server redirect 302 (vd. /js/x.js?v=CŨ → /js/x.js?v=APP_VERSION) ────
       // Chrome KHÔNG follow redirect khi request mang `cache: 'no-store'` →
@@ -718,7 +722,7 @@ async function networkFetchWithRetry(request, retries = 2, delayMs = 1200) {
         const loc = resp.headers.get('Location');
         if (loc) {
           const nextUrl = new URL(loc, request.url).toString();
-          const resp2 = await fetch(nextUrl, { cache: 'no-store', redirect: 'follow' });
+          const resp2 = await fetch(nextUrl, { cache: opts.respectCache ? 'default' : 'no-store', redirect: 'follow' });
           if (resp2.ok || resp2.status === 200) return resp2;
           if (i < retries) {
             await new Promise(r => setTimeout(r, delayMs));
@@ -967,7 +971,9 @@ async function networkFirst(request) {
 async function networkFirstAsset(request) {
   try {
     // Giữ HTTP cache của browser (default) — URL versioned nên an toàn.
-    const resp = await networkFetchWithRetry(request, 2, 1200);
+    // respectCache: URL có ?v=<content-hash đúng> → HTTP cache immutable phục vụ ngay,
+    // không tải lại qua mạng. URL không ?v=/sai hash → vẫn đi mạng (hoặc 302 cũ).
+    const resp = await networkFetchWithRetry(request, 2, 1200, { respectCache: true });
     if (resp && resp.ok) {
       try { await cachePut(request, resp.clone()); } catch { /* quota đầy → bỏ qua */ }
     }

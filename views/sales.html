@@ -342,15 +342,32 @@
 
   <!-- Load scripts in sequence -->
   <script>
+    // URL theo content-hash per-file (server inject window.ASSET_VERSIONS):
+    // dùng git hash (APP_VERSION) khiến mọi script bị 302 trước khi tải.
+    function assetUrl(p) {
+      var v = window.ASSET_VERSIONS && window.ASSET_VERSIONS[p];
+      return v ? p + '?v=' + v : p;
+    }
     async function loadScript(src) {
       return new Promise(function(resolve, reject) {
         var s = document.createElement('script');
-        s.src = src;
+        s.src = src.indexOf('?v=') >= 0 ? src : assetUrl(src);
+        // async=false: trình duyệt tải song song mọi thẻ được chèn cùng lúc,
+        // nhưng THỰC THI đúng thứ tự chèn → Promise.all tải nhanh mà không vỡ phụ thuộc.
+        s.async = false;
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);
       });
     }
+    async function applySalesData() {
+      var data = await saleDataPromise;
+      if (data) initSalesPage(data);
+    }
+    // Tải dữ liệu bán hàng NGAY (song song với tải script) thay vì chờ đủ 14 file JS.
+    var saleDataPromise = fetch('/sale/data', { cache: 'no-store' })
+      .then(function(r) { return r.json(); })
+      .catch(function() { return null; });
     (async function() {
       /* Render layout: header + single-column content + bottom nav */
       document.getElementById('app').innerHTML =
@@ -411,32 +428,46 @@
         ) +
         getBottomNav('/sale');
 
-      /* Load scripts */
+      /* Load scripts — tải SONG SONG rồi thực thi đúng thứ tự phụ thuộc.
+         Trước đây await từng file nối tiếp + ?v=APP_VERSION (git hash) bị 302
+         mỗi file → trang chậm. Nay: mọi file tải đồng thời về bộ nhớ đệm,
+         các promise vẫn resolve theo thứ tự trong mảng nên script chạy đúng
+         thứ tự (sales-state → core → invoice → edit → pos → checkout → kegs → sales).
+         /sale/data đã được fetch ngay ở trên (saleDataPromise) song song với script. */
       if (window._dbScriptLoaded) {
-        await loadScript('/sync-orders.js?v=' + (window.APP_VERSION || 'dev'));
-        await loadScript('/js/fuzzy-search.js');
-        await loadScript('/js/product-grid.js');
-        await loadSalesData();
+        await Promise.all([
+          loadScript('/sync-orders.js'),
+          loadScript('/js/fuzzy-search.js'),
+          loadScript('/js/product-grid.js')
+        ]);
+        await applySalesData();
         return;
       }
       window._dbScriptLoaded = true;
-      await loadScript('/js/utils.js?v=' + (window.APP_VERSION || 'dev'));
+      // Nhóm nền tảng: utils/format/dexie/db/sync/fuse/fuzzy/product-grid tải song song,
+      // nhưng db.js PHẢI chạy sau dexie.min.js → giữ tuần tự trong nhóm này (đều nhỏ/đã cache).
+      await loadScript('/js/utils.js');
       await loadScript('/js/format.js');
       await loadScript('/js/vendor/dexie.min.js');
-      await loadScript('/db.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/sync-orders.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/vendor/fuse.min.js');
-      await loadScript('/js/fuzzy-search.js');
-      await loadScript('/js/product-grid.js');
-      await loadScript('/js/sales-state.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-core.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-invoice.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-edit.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-pos.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-checkout.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-kegs.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadSalesData();
+      await loadScript('/db.js');
+      await Promise.all([
+        loadScript('/sync-orders.js'),
+        loadScript('/js/vendor/fuse.min.js'),
+        loadScript('/js/fuzzy-search.js'),
+        loadScript('/js/product-grid.js')
+      ]);
+      // Module bán hàng: tải song song, thực thi theo thứ tự mảng.
+      await Promise.all([
+        loadScript('/js/sales-state.js'),
+        loadScript('/js/sales-core.js'),
+        loadScript('/js/sales-invoice.js'),
+        loadScript('/js/sales-edit.js'),
+        loadScript('/js/sales-pos.js'),
+        loadScript('/js/sales-checkout.js'),
+        loadScript('/js/sales-kegs.js'),
+        loadScript('/js/sales.js')
+      ]);
+      await applySalesData();
     })();
 
     async function loadSalesData() {

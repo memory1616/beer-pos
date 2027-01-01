@@ -366,12 +366,23 @@ module.exports = function installAppMiddleware(app, { APP_VERSION, BUILD_ID }) {
           // Inject app context globals
           const effectiveMode = isDriverPage ? 'driver' : mode;
           const brandHash = assetVersion('/brand/logo-96.png') || '';
+          // Content-hash per-file cho script nạp ĐỘNG (loadScript trong view):
+          // view dùng window.ASSET_VERSIONS['/js/x.js'] thay cho APP_VERSION (git hash)
+          // → URL đúng hash ngay lần đầu, không bị 302, được HTTP cache immutable.
+          const dynamicAssets = ['/js/utils.js', '/js/format.js', '/js/vendor/dexie.min.js',
+            '/db.js', '/sync-orders.js', '/js/vendor/fuse.min.js', '/js/fuzzy-search.js',
+            '/js/product-grid.js', '/js/toast.js', '/js/sales-state.js', '/js/sales-core.js',
+            '/js/sales-invoice.js', '/js/sales-edit.js', '/js/sales-pos.js',
+            '/js/sales-checkout.js', '/js/sales-kegs.js', '/js/sales.js'];
+          const assetVersions = {};
+          dynamicAssets.forEach((p) => { const v = assetVersion(p); if (v) assetVersions[p] = v; });
           const ctxScript = `<script>
 window.APP_MODE = '${effectiveMode}';
 window.BASE_PATH = ${basePath ? `'${basePath}'` : 'null'};
 window.APP_VERSION = '${APP_VERSION}';
 window.BRAND_VERSION = '${brandHash}';
 window.SW_VERSION = '${assetVersion('/sw.v2.js') || APP_VERSION}';
+window.ASSET_VERSIONS = ${JSON.stringify(assetVersions)};
 </script>`;
 
           if (!html.includes('window.APP_MODE')) {
