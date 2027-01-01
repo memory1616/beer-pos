@@ -34,8 +34,9 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
 
-  <!-- PERFORMANCE: Preload critical path — layout.js needed for first paint -->
-  <link rel="preload" href="/js/layout.js?v=20260411-design-system" as="script">
+  <!-- KHÔNG preload layout.js: SW fetch handler trả response mới (Network-First) nên
+       preload bị bỏ qua kèm cảnh báo "skip policy does not match". Script đồng bộ
+       ở dưới đã nạp trực tiếp, nhanh hơn đường preload→SW. -->
   <link rel="preload" href="/css/unified.css?v=20261121b" as="style">
 
   <!-- PERFORMANCE: Prefetch next-page modules (download in background) -->
@@ -1729,6 +1730,14 @@
   let deferredPrompt = null;
 
   window.addEventListener('beforeinstallprompt', (e) => {
+    // Chỉ chặn banner mặc định của Chrome khi banner tuỳ chỉnh THẬT SỰ hiện.
+    // Trước đây preventDefault() vô điều kiện: nếu user đã tắt banner
+    // (a2hsDismissed) hoặc app đã chạy dạng standalone thì showInstallBanner()
+    // return sớm → Chrome log "Banner not shown: ...must call prompt()...".
+    var a2hsStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+    if (a2hsStandalone || localStorage.getItem('a2hsDismissed') ||
+        document.getElementById('a2hsBanner')) return;
     e.preventDefault();
     deferredPrompt = e;
     showInstallBanner();
