@@ -39,17 +39,8 @@
        ở dưới đã nạp trực tiếp, nhanh hơn đường preload→SW. -->
   <link rel="preload" href="/css/unified.css?v=20261121b" as="style">
 
-  <!-- PERFORMANCE: Prefetch next-page modules (download in background) -->
-  <link rel="prefetch" href="/js/sales-state.js">
-  <link rel="prefetch" href="/js/sales-core.js">
-  <link rel="prefetch" href="/js/sales-invoice.js">
-  <link rel="prefetch" href="/js/sales-edit.js">
-  <link rel="prefetch" href="/js/sales-pos.js">
-  <link rel="prefetch" href="/js/sales-checkout.js">
-  <link rel="prefetch" href="/js/sales-kegs.js">
-  <link rel="prefetch" href="/js/sales.js">
-  <link rel="prefetch" href="/js/customers.js">
-  <link rel="prefetch" href="/js/stock.js">
+  <!-- Đã bỏ prefetch 10 module sales/customers/stock (~147 KB): tranh băng thông
+       với asset chặn render trên mạng yếu; chuyển trang đã có HTTP cache immutable. -->
 
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
@@ -68,8 +59,9 @@
   <script src="/js/utils.js" defer></script>
   <!-- Socket.IO for real-time updates -->
   <script src="/socket.io/socket.io.js"></script>
-  <!-- Fuse.js for fuzzy search -->
-  <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
+  <!-- Fuse.js: dashboard không dùng trực tiếp (fuzzy-search.js tự kiểm tra
+       window.Fuse và fallback tìm thường; sales tự nạp khi cần) → không nạp ở đây
+       để khỏi chặn render bằng một request CDN đồng bộ. -->
   <!-- Real-time client + dashboard updates -->
   <script src="/js/dashboard.js?v=20261129c"></script>
 

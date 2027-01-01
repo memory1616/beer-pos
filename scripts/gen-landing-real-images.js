@@ -10,6 +10,9 @@ const { execFileSync } = require('child_process');
 
 const ROOT = path.join(__dirname, '..');
 const ASSET_DIR = path.join(ROOT, 'public', 'landing-assets');
+// Ảnh gốc JPG/PNG (2–5 MB) đã chuyển khỏi public/ (2027-01-01) để không bị
+// phục vụ trực tiếp — script đọc ảnh gốc ở đây, ghi bản WebP đã nén vào public/.
+const SOURCE_DIR = path.join(ROOT, 'assets-source', 'landing-originals');
 
 const JOBS = [
   { base: 'bia-bom-vang', src: 'Bia Bom Vàng.JPG', widths: [480, 800, 1024] },
@@ -27,7 +30,7 @@ function hash8(buf) {
 (async () => {
   const manifest = {};
   for (const job of JOBS) {
-    const srcPath = path.join(ASSET_DIR, job.src);
+    const srcPath = path.join(SOURCE_DIR, job.src);
     if (!fs.existsSync(srcPath)) {
       console.log(`[skip] ${job.base}: thiếu ${job.src}`);
       continue;

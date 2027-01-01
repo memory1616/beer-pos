@@ -95,7 +95,9 @@ module.exports = {
       merge_logs: true,
 
       // ── Process management ──────────────────────────────────────────
-      max_memory_restart: '500M',
+      // 800M (trước 500M): heap thực tế ~36 MiB, RSS ~140 MB; ngưỡng cũ dễ chạm
+      // khi tải/batch lớn → restart giữa ca. Máy chủ còn ~1 GB available.
+      max_memory_restart: '800M',
       autorestart: true,
       restart_delay: 4000,
       max_restarts: 10,

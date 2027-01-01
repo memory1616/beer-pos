@@ -126,19 +126,16 @@ module.exports = function installAppMiddleware(app, { APP_VERSION, BUILD_ID }) {
     if (!isLocalCode) return next();
 
     const q = req.query.v;
-    // Không có ?v= → vẫn redirect để thêm content-hash.
-    // Lý do (2026-12-01): `@import url('/css/tokens.css')` trong unified.css
-    // KHÔNG có ?v= (server chỉ inject ?v= vào thẻ <link>/<script> của HTML,
-    // không vào trong file CSS). Nếu không redirect, tokens.css được serve với
-    // `Cache-Control: immutable, max-age=31536000` → browser giữ bản cũ vĩnh
-    // viễn → token mới (vd. --accent) không được định nghĩa → `var(--accent)`
-    // rỗng → CSS property dùng nó bị bỏ qua (mất màu nhấn).
+    // Không có ?v= → phục vụ thẳng 200 (KHÔNG 302 — audit hiệu năng 2027-01-01).
+    // Trước đây redirect sang ?v=<hash> tốn thêm 1 round-trip/asset ở lần đầu
+    // (dashboard ~10 asset) và response 302 là no-store nên không cache được.
+    // An toàn nhờ: HTML đã được server gắn ?v=<hash> cho mọi thẻ script/link;
+    // URL không-v chỉ còn từ @import trong CSS / loadScript động → static
+    // handler gắn cache ngắn + must-revalidate cho nhóm này (xem setHeaders)
+    // nên không bị kẹt immutable khi file đổi.
     if (q === undefined) {
-      const current = assetVersion(p);
-      if (!current) return next(); // file không tồn tại → 404 bình thường
-      const newUrl = `${req.originalUrl.split('?')[0]}?v=${current}`;
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-      return res.redirect(302, newUrl);
+      req._assetNoVersion = true;
+      return next();
     }
 
     // Hash hiện tại của file trên đĩa (mtime+size). Nếu file không tồn tại
@@ -204,6 +201,11 @@ module.exports = function installAppMiddleware(app, { APP_VERSION, BUILD_ID }) {
             );
             res.setHeader('Pragma', 'no-cache');
             res.setHeader('Expires', '0');
+          } else if (res.req && res.req._assetNoVersion) {
+            // URL không ?v= (từ @import / loadScript động): KHÔNG immutable —
+            // cache ngắn 1h + must-revalidate để file đổi vẫn cập nhật kịp
+            // mà không tốn thêm round-trip 302 như trước.
+            res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
           } else {
             // JS/CSS local có ?v=<content-hash> → URL đổi mỗi khi file đổi.
             // → cache dài hạn (1 năm) là an toàn: URL mới = nội dung mới.
