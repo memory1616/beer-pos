@@ -135,3 +135,27 @@ Thá»© tá»± khuyáº¿n nghá»‹: **2 â†’ 4 â†’ 1 â†’ 3** (lÃ m dáº§n, Ä‘o láº¡i sau m
 - Kiá»ƒm chá»©ng visual báº¯t buá»™c cho bÆ°á»›c 1 vÃ  3: má»Ÿ trang local 390px + 1440px, sÃ¡ng/tá»‘i, soÃ¡t chá»¯ cáº¯t/trÃ n (theo `visual-quality.mdc`), cháº¡y `npm run lint:ui`.
 
 **Ghi chÃº:** láº§n audit nÃ y khÃ´ng Ä‘o Ä‘Æ°á»£c RUM/Core Web Vitals tháº­t (chÆ°a cÃ³ dá»¯ liá»‡u ngÆ°á»i dÃ¹ng tháº­t), khÃ´ng cháº¡y `EXPLAIN QUERY PLAN` vÃ  chÆ°a má»Ÿ app trÃªn trÃ¬nh duyá»‡t Ä‘á»ƒ cháº¥m Ä‘iá»ƒm thá»‹ giÃ¡c â€” cÃ¡c bÆ°á»›c Ä‘Ã³ nÃªn lÃ m trÆ°á»›c khi Ä‘á»™ng vÃ o script sync/CSS dÃ¹ng chung.
+
+---
+
+## 4. Vòng 2 (2027-01-01 ~17:51) — ĞÃ TRI?N KHAI
+
+Ğo header cache th?c t? t?i origin (`curl --resolve ...:443:127.0.0.1`) phát hi?n:
+
+| URL | Header origin TRU?C vòng 2 | Nguyên nhân |
+|---|---|---|
+| `/js/layout.js?v=<hash>` | `cache-control: no-cache` | Nginx location `\.(js\|css)$` g?n `no-cache, must-revalidate` ghi dè `immutable` c?a Express |
+| `/css/unified.css?v=<hash>` | `cache-control: no-cache` | nhu trên ? trình duy?t h?i l?i t?ng file m?i l?n m? trang |
+
+### Ğã s?a
+
+1. **Nginx (`deploy/nginx/beerpos.conf`)**: b? `expires -1` + `add_header Cache-Control "no-cache"` ? c? 2 vhost (public + admin) cho location JS/CSS tinh ? Express quy?t d?nh: có `?v=<content-hash>` ? `immutable` 1 nam; không `?v=` ? `max-age=3600, must-revalidate`. Location `= /sw.js` và `= /sw.v2.js` gi? nguyên `no-store` tuy?t d?i.
+2. **B? chu?i `@import` CSS**: `unified.css` (tokens ? theme ? icons), `tokens.css` (? font), `driver-system.css`, `driver.css`, `bottomnav.css` không còn `@import url(`. Font/tokens/theme/icons du?c n?p b?ng `<link>` song song trong `<head>` c?a 34 view + 2 HTML sinh t? route (`routes/products.js`, `routes/expenses.js`), gi? nguyên th? t? cascade. Server nay version-bust c? `/core/` và `/fonts/` (tru?c dây ch? `/js/`, `/css/`).
+3. **Dexie 95 KB**: `views/sales.html` b? `<script dexie sync>` ? `<head>`, n?p tu?n t? ngay tru?c `/db.js` trong chu?i `loadScript` (db.js dùng `new Dexie` ngay khi ch?y). `views/driver/sale.html` b? h?n Dexie — toàn b? module tài x?/sales không dùng `window.db`/Dexie nào.
+4. **Socket.IO client**: b? `<script src="/socket.io/socket.io.js">` sync ? `dashboard.html` (dashboard.js không dùng `io()` tr?c ti?p; `realtime.js` do layout.js t? n?p s? t? t?i client khi c?n) và b? `await loadScript('/socket.io/socket.io.js')` tu?n t? ? `sales.html` (dang ch?n 6 module sales phía sau).
+
+### Ki?m ch?ng
+
+- `npm run lint:ui` s?ch.
+- Test m?i `tests/perf-round2.test.js` (7 test) khoá l?i 4 m?c trên; các suite liên quan (design_system, theme_contrast, driver-login-performance, asset_version, sw_asset_cache, driver-portal, pwa-ios, ds2_screens) d?u d?t.
+- Ch? do l?i header origin sau deploy: k? v?ng `layout.js?v=<hash>` và `unified.css?v=<hash>` tr? `Cache-Control: public, max-age=31536000, immutable`.

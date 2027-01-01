@@ -37,6 +37,10 @@
   <!-- KHÔNG preload layout.js: SW fetch handler trả response mới (Network-First) nên
        preload bị bỏ qua kèm cảnh báo "skip policy does not match". Script đồng bộ
        ở dưới đã nạp trực tiếp, nhanh hơn đường preload→SW. -->
+<link rel="stylesheet" href="/fonts/be-vietnam-pro.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/core/theme.css">
+<link rel="stylesheet" href="/css/icons.css">
   <link rel="preload" href="/css/unified.css?v=20261121b" as="style">
 
   <!-- Đã bỏ prefetch 10 module sales/customers/stock (~147 KB): tranh băng thông
@@ -57,8 +61,7 @@
   <script src="/js/vendor/dexie.min.js" defer></script>
   <script src="/js/format.js" defer></script>
   <script src="/js/utils.js" defer></script>
-  <!-- Socket.IO for real-time updates -->
-  <script src="/socket.io/socket.io.js"></script>
+  <!-- Socket.IO client: realtime.js tu tai khi can (window.io) — khong nap sync o day de khoi chan render -->
   <!-- Fuse.js: dashboard không dùng trực tiếp (fuzzy-search.js tự kiểm tra
        window.Fuse và fallback tìm thường; sales tự nạp khi cần) → không nạp ở đây
        để khỏi chặn render bằng một request CDN đồng bộ. -->

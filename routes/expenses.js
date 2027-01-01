@@ -196,6 +196,10 @@ router.get('/', (req, res, next) => {
 '  <link rel="apple-touch-icon" href="/icon-192.png">' +
 '  <link rel="icon" type="image/png" href="/icons/icon-192.png">' +
 '  <link rel="stylesheet" href="/css/tailwind.css">' +
+'  <link rel="stylesheet" href="/fonts/be-vietnam-pro.css">' +
+'  <link rel="stylesheet" href="/css/tokens.css">' +
+'  <link rel="stylesheet" href="/core/theme.css">' +
+'  <link rel="stylesheet" href="/css/icons.css">' +
 '  <link rel="stylesheet" href="/css/unified.css?v=20260414">' +
 '  <script src="/js/dark-mode.js"></script>' +
 '  <script src="/js/auth.js"></script>' +

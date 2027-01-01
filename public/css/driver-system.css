@@ -29,10 +29,8 @@
  */
 
 /* Token gốc dùng chung với Admin (màu, font, spacing) */
-@import url('/css/tokens.css');
 
 /* Hệ icon nội bộ (SVG sprite) — dùng chung với Admin */
-@import url('/css/icons.css');
 
 /* ═══════════════════════════════════════════════════════════════════════
  * §1  TOKENS

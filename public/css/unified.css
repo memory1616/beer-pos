@@ -7,9 +7,8 @@
 */
 
 /* DESIGN TOKENS — canonical source of truth */
-@import url('/css/tokens.css');
-@import url('/core/theme.css');
-@import url('/css/icons.css');
+/* tokens/theme/icons/font được nạp bằng <link> song song trong <head> (perf2:
+   bỏ @import waterfall). Thứ tự giữ nguyên: font -> tokens -> theme -> icons -> file này. */
 
 /* =====================   BASE STYLES — Binance Finance Clean === */
 *, *::before, *::after {

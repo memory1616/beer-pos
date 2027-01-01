@@ -122,7 +122,7 @@ module.exports = function installAppMiddleware(app, { APP_VERSION, BUILD_ID }) {
     if (p === '/sw.js' || p === '/sw.v2.js') return next();
 
     const isLocalCode =
-      p.startsWith('/js/') || p.startsWith('/css/') || p === '/db.js' || p === '/sync.js' || p === '/sync-orders.js';
+      p.startsWith('/js/') || p.startsWith('/css/') || p.startsWith('/core/') || p.startsWith('/fonts/') || p === '/db.js' || p === '/sync.js' || p === '/sync-orders.js';
     if (!isLocalCode) return next();
 
     const q = req.query.v;
@@ -333,6 +333,8 @@ module.exports = function installAppMiddleware(app, { APP_VERSION, BUILD_ID }) {
               const isLocalCode =
                 path.startsWith('/js/') ||
                 path.startsWith('/css/') ||
+                path.startsWith('/core/') ||
+                path.startsWith('/fonts/') ||
                 path.startsWith('/brand/') ||
                 path.startsWith('/icons/') ||
                 path === '/apple-touch-icon.png' ||

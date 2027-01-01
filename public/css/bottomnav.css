@@ -8,7 +8,7 @@
    Bản rút gọn có fallback token nội bộ nên không phụ thuộc tokens.css.
    ============================================================ */
 
-@import url('/css/icons.css');
+/* icons.css được nạp bằng <link> trong <head> (perf2) */
 
 .bottomnav {
   --bn-height: 64px;

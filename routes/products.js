@@ -25,6 +25,10 @@ router.get('/', (req, res) => {
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
   <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="stylesheet" href="/fonts/be-vietnam-pro.css">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/core/theme.css">
+  <link rel="stylesheet" href="/css/icons.css">
   <link rel="stylesheet" href="/css/unified.css">
   <script src="/js/dark-mode.js"></script>
 </head>

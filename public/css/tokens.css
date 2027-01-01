@@ -17,7 +17,8 @@
  * ============================================================
  */
 
-@import url('/fonts/be-vietnam-pro.css');
+/* Font Be Vietnam Pro được nạp bằng <link> riêng trong <head> — không dùng @import
+   để trình duyệt tải song song ngay từ đầu, không chờ tải xong tokens.css (perf2). */
 
 :root {
   --dt-version: "9.0.0-beer";

@@ -7,10 +7,8 @@
  * ============================================================
  */
 
-@import url('/css/tokens.css');
 
 /* Hệ icon nội bộ (SVG sprite) — dùng chung với Admin */
-@import url('/css/icons.css');
 
 :root {
   --driver-nav-h: 68px;

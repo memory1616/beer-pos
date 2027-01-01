@@ -40,6 +40,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/icons/icon-192.png">
+<link rel="stylesheet" href="/fonts/be-vietnam-pro.css">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/core/theme.css">
+<link rel="stylesheet" href="/css/icons.css">
   <link rel="stylesheet" href="/css/unified.css?v=20261121b">
   <link rel="stylesheet" href="/css/design-system.css?v=20261216a">
   <link rel="stylesheet" href="/css/glass-system.css">
@@ -49,7 +53,6 @@
   <script src="/js/icon-map.js?v=20261130a"></script>
   <script src="/js/icons.js?v=20261130a"></script>
   <script src="/js/layout.js?v=20260412b-app-shell"></script>
-    <script src="/js/vendor/dexie.min.js?v=20260408"></script>
   <script>requireAuth();</script>
   <script src="/js/install-prompt.js?v=20261121b" defer></script>
 </head>
@@ -419,12 +422,12 @@
       window._dbScriptLoaded = true;
       await loadScript('/js/utils.js?v=' + (window.APP_VERSION || 'dev'));
       await loadScript('/js/format.js');
+      await loadScript('/js/vendor/dexie.min.js');
       await loadScript('/db.js?v=' + (window.APP_VERSION || 'dev'));
       await loadScript('/sync-orders.js?v=' + (window.APP_VERSION || 'dev'));
       await loadScript('/js/vendor/fuse.min.js');
       await loadScript('/js/fuzzy-search.js');
       await loadScript('/js/product-grid.js');
-      await loadScript('/socket.io/socket.io.js');
       await loadScript('/js/sales-state.js?v=' + (window.APP_VERSION || 'dev'));
       await loadScript('/js/sales-core.js?v=' + (window.APP_VERSION || 'dev'));
       await loadScript('/js/sales-invoice.js?v=' + (window.APP_VERSION || 'dev'));
