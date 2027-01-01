@@ -421,7 +421,7 @@
       await loadScript('/js/format.js');
       await loadScript('/db.js?v=' + (window.APP_VERSION || 'dev'));
       await loadScript('/sync-orders.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js');
+      await loadScript('/js/vendor/fuse.min.js');
       await loadScript('/js/fuzzy-search.js');
       await loadScript('/js/product-grid.js');
       await loadScript('/socket.io/socket.io.js');
