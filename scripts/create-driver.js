@@ -93,10 +93,10 @@ function cmdCreate(args, role = ROLE_DRIVER) {
   }
   if (role === ROLE_ADMIN) {
     console.log(`\nDa tao tai khoan QUAN TRI "${username}" (ID ${result.id}).`);
-    console.log('  Dang nhap tai: https://admin.biatuoitayninh.store/\n');
+    console.log('  Dang nhap tai: https://admin.biatuoitayninh.com/\n');
   } else {
     console.log(`\nDa tao tai khoan tai xet "${username}" (ID ${result.id}).`);
-    console.log('  Dang nhap tai: https://giaohang.biatuoitayninh.store/auth/driver\n');
+    console.log('  Dang nhap tai: https://giaohang.biatuoitayninh.com/auth/driver\n');
   }
 }
 
@@ -191,7 +191,7 @@ function cmdStaffCreate(args) {
   }
   console.log(`\nDa tao ho so tai xet "${username}" (ID ${result.id}).`);
   console.log(`  Tai khoan dang nhap: ${result.accountCreated ? 'da tao moi' : 'da ton tai'}`);
-  console.log('  Dang nhap tai: https://giaohang.biatuoitayninh.store/auth/driver\n');
+  console.log('  Dang nhap tai: https://giaohang.biatuoitayninh.com/auth/driver\n');
 }
 
 function cmdStaffSalary(args) {

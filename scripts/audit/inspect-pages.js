@@ -36,7 +36,7 @@ async function main() {
         if (local && fs.existsSync(local)) body = fs.readFileSync(local, 'utf8');
         return r.fulfill({ status: resp.status(), headers, body });
       });
-      await page.goto('https://admin.biatuoitayninh.store' + pageInfo.path, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      await page.goto('https://admin.biatuoitayninh.com' + pageInfo.path, { waitUntil: 'domcontentloaded', timeout: 30000 });
       await page.waitForTimeout(1200);
       const report = await page.evaluate(() => {
         const q = (s) => document.querySelector(s);

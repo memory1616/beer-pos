@@ -4,7 +4,7 @@
  */
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 
-const BASE = process.env.PROD_BASE || 'https://admin.biatuoitayninh.store';
+const BASE = process.env.PROD_BASE || 'https://admin.biatuoitayninh.com';
 
 async function req(path, { method = 'GET', body, token } = {}) {
   const headers = { 'Content-Type': 'application/json' };
@@ -97,7 +97,7 @@ async function req(path, { method = 'GET', body, token } = {}) {
   ok('tài khoản đã khoá không đăng nhập được', dlogin2.status === 401, dlogin2);
 
   // 9. Trang Driver Portal vẫn hoạt động
-  const dpage = await fetch('https://giaohang.biatuoitayninh.store/auth/driver');
+  const dpage = await fetch('https://giaohang.biatuoitayninh.com/auth/driver');
   ok('trang đăng nhập Driver Portal trả 200', dpage.status === 200, dpage.status);
 
   console.log(`\n=== KẾT QUẢ: ${pass} pass / ${fail} fail ===`);

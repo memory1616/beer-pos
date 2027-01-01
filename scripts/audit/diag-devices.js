@@ -24,7 +24,7 @@ const fs = require('fs');
     if (u.pathname === '/css/devices.css') body = fs.readFileSync('public/css/devices.css', 'utf8');
     return r.fulfill({ status: resp.status(), headers: h, body });
   });
-  await p.goto('https://admin.biatuoitayninh.store/devices', { waitUntil: 'domcontentloaded' });
+  await p.goto('https://admin.biatuoitayninh.com/devices', { waitUntil: 'domcontentloaded' });
   await p.waitForTimeout(1200);
   console.log('URL_AFTER', p.url());
   console.log('url', p.url(), 'kpi', await p.locator('#kpiHorizontal').count(), 'app len', await p.locator('#app').count());

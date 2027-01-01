@@ -8,7 +8,7 @@ const path = require('path');
 const os = require('os');
 const WebSocket = require('ws');
 
-const TARGET = process.argv[2] || 'https://giaohang.biatuoitayninh.store/';
+const TARGET = process.argv[2] || 'https://giaohang.biatuoitayninh.com/';
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const PORT = 9407;
 const SECS = parseInt(process.argv[3] || '15', 10);

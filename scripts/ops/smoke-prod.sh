@@ -39,7 +39,7 @@ for p in /auth/driver /driver/ban-hang /driver/giao-hang /driver/khach-hang /dri
   check "$p" 200
 done
 printf 'driver subdomain / -> '
-curl -s -o /dev/null -w '%{http_code} (expected 200)\n' -H 'Host: driver.biatuoitayninh.store' "$BASE/"
+curl -s -o /dev/null -w '%{http_code} (expected 200)\n' -H 'Host: driver.biatuoitayninh.com' "$BASE/"
 
 echo
 echo "=== ASSET ĐÃ XÓA (phải 404) ==="

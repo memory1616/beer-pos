@@ -9,7 +9,7 @@
  *  5. Kiểm tra trạng thái THẬT trên server (/api/push/status) trước khi báo "Đang bật".
  *
  * Yêu cầu bắt buộc của Web Push: chỉ hoạt động trên HTTPS (hoặc localhost).
- * → Trên production (giaohang.biatuoitayninh.store) đã có HTTPS nên OK.
+ * → Trên production (giaohang.biatuoitayninh.com) đã có HTTPS nên OK.
  *
  * Mọi lỗi đều được nuốt (log console) — KHÔNG được làm hỏng trang.
  */

@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const ROOT = path.join(__dirname, '..', '..');
-const ORIGIN = 'https://admin.biatuoitayninh.store';
+const ORIGIN = 'https://admin.biatuoitayninh.com';
 
 const MOCK_CUSTOMERS = [
   { id: 101, name: 'Quán mẫu Tân Biên', phone: '0900000001', lat: 11.4907, lng: 105.9246, sale_id: 2001, date: '2026-12-24', total: 1250000, hasGPS: true },

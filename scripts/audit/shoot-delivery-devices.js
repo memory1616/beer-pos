@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const ORIGIN = 'https://admin.biatuoitayninh.store';
+const ORIGIN = 'https://admin.biatuoitayninh.com';
 const OUT = path.join(__dirname, '..', '..', 'audit', 'ui-ux', 'screenshots', 'delivery-devices');
 
 const MOCK_CUSTOMERS = [

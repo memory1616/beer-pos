@@ -4,7 +4,7 @@
  */
 const { contrastRatio } = require('../tests/helpers/contrast');
 
-const BASE = process.env.BASE_URL || 'https://admin.biatuoitayninh.store';
+const BASE = process.env.BASE_URL || 'https://admin.biatuoitayninh.com';
 
 async function get(path) {
   const r = await fetch(BASE + path, { headers: { 'Cache-Control': 'no-cache' } });
