@@ -159,3 +159,14 @@ Thá»© tá»± khuyáº¿n nghá»‹: **2 â†’ 4 â†’ 1 â†’ 3** (lÃ m dáº§n, Ä‘o láº¡i sau m
 - `npm run lint:ui` s?ch.
 - Test m?i `tests/perf-round2.test.js` (7 test) khoá l?i 4 m?c trên; các suite liên quan (design_system, theme_contrast, driver-login-performance, asset_version, sw_asset_cache, driver-portal, pwa-ios, ds2_screens) d?u d?t.
 - Ch? do l?i header origin sau deploy: k? v?ng `layout.js?v=<hash>` và `unified.css?v=<hash>` tr? `Cache-Control: public, max-age=31536000, immutable`.
+
+### Ðo l?i sau deploy (commit 42cccb2, origin tr?c ti?p)
+
+| URL | Tru?c vòng 2 | Sau vòng 2 |
+|---|---|---|
+| `/js/layout.js?v=<hash>` | `no-cache` | `public, max-age=31536000, immutable` |
+| `/css/unified.css?v=<hash m?i>` | `no-cache` | `public, max-age=31536000, immutable` |
+| `/css/tokens.css` (không `?v=`) | `no-cache` (+ SW/Network-First có th? ép revalidate) | `public, max-age=3600, must-revalidate` |
+| `/sw.v2.js` | `no-store...` | gi? nguyên `no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0` (kèm `no-cache` d? phòng c?a Express) |
+
+HTML dashboard/driver-sale/driver-home/login tr? t? origin dã dúng th? t?: font ? tokens ? theme ? icons ? unified/driver CSS, m?i URL d?u có `?v=<content-hash>`; không còn `@import`, không còn Dexie ? driver-sale, không còn socket.io sync ? dashboard. Trang bán hàng admin: Dexie n?m tru?c `/db.js` trong chu?i loadScript ? body, không còn ? `<head>`.
