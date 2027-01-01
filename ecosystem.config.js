@@ -55,7 +55,7 @@ module.exports = {
         ADMIN_DOMAIN: envOr('ADMIN_DOMAIN', 'admin.biatuoitayninh.com'),
         PUBLIC_DOMAIN: envOr('PUBLIC_DOMAIN', 'biatuoitayninh.com'),
         DISTRIBUTOR_NAME: envOr('DISTRIBUTOR_NAME', 'BeerPOS Pro+'),
-        ALLOWED_ORIGINS: envOr('ALLOWED_ORIGINS', 'https://admin.biatuoitayninh.com,https://biatuoitayninh.com,https://giaohang.biatuoitayninh.com,https://admin.biatuoitayninh.store,https://biatuoitayninh.store,https://giaohang.biatuoitayninh.store'),
+        ALLOWED_ORIGINS: envOr('ALLOWED_ORIGINS', 'https://admin.biatuoitayninh.com,https://biatuoitayninh.com,https://giaohang.biatuoitayninh.com'),
         IS_CLOUD_SERVER: envOr('IS_CLOUD_SERVER', 'true'),
         CLOUD_MODE: envOr('CLOUD_MODE', 'true'),
         CLOUD_DOMAIN: envOr('CLOUD_DOMAIN', 'https://admin.biatuoitayninh.com'),

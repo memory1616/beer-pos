@@ -71,10 +71,10 @@
 
   const WS_URL = (function () {
     var host = (window.location && window.location.hostname) || '';
-    if (host === 'admin.biatuoitayninh.com' || host === 'admin.biatuoitayninh.store') {
+    if (host === 'admin.biatuoitayninh.com') {
       return 'https://' + host;
     }
-    if (host === 'biatuoitayninh.com' || host === 'biatuoitayninh.store') {
+    if (host === 'biatuoitayninh.com') {
       return 'https://' + host;
     }
     // Development / localhost — connect to same origin
