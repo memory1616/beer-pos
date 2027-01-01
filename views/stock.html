@@ -230,13 +230,13 @@
 
       // CRITICAL: load Dexie + db.js BEFORE stock.js / loadData
       // requestIdleCallback is too slow — load synchronously here
-      await loadScript('/js/vendor/dexie.min.js?v=20260408');
-      await loadScript('/db.js?v=' + (window.APP_VERSION || 'dev'));
+      await loadScript('/js/vendor/dexie.min.js?v=' + ((window.ASSET_VERSIONS||{})['/js/vendor/dexie.min.js'] || '1'));
+      await loadScript('/db.js?v=' + ((window.ASSET_VERSIONS||{})['/db.js'] || window.APP_VERSION || 'dev'));
 
       // Wait for DOM paint, then load stock.js, then call loadData()
       await new Promise(resolve => requestAnimationFrame(resolve));
       await new Promise(resolve => setTimeout(resolve, 0));
-      await loadScript('/js/stock.js?v=20260410-searchfix');
+      await loadScript('/js/stock.js?v=' + ((window.ASSET_VERSIONS||{})['/js/stock.js'] || '1'));
 
       // Ensure DOM is ready before rendering
       if (document.readyState === 'loading') {
@@ -264,7 +264,7 @@
     _ric(function() {
       // Only load sync.js — dexie + db.js already loaded by IIFE
       var s3 = document.createElement('script');
-      s3.src = '/sync.js?v=20260408';
+      s3.src = '/sync.js?v=' + ((window.ASSET_VERSIONS||{})['/sync.js'] || '20260405');
       document.head.appendChild(s3);
     }, { timeout: 8000 });
 

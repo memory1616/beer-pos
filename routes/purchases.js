@@ -17,7 +17,7 @@ router.get('/', (req, res) => {
 router.get('/data', (req, res) => {
   const products = db.prepare('SELECT id, slug, name, stock, cost_price, sell_price, type, damaged_stock FROM products WHERE archived = 0 ORDER BY name').all();
   const purchases = db.prepare(`
-    SELECT p.*,
+    SELECT p.id, p.date, p.total_amount, p.note,
       (SELECT GROUP_CONCAT(pi.quantity || 'x ' || pr.name) FROM purchase_items pi JOIN products pr ON pi.product_id = pr.id WHERE pi.purchase_id = p.id) as items_summary,
       (SELECT COUNT(*) FROM purchase_items WHERE purchase_id = p.id) as item_count
     FROM purchases p

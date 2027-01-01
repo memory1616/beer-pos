@@ -57,7 +57,12 @@ router.get('/data', (req, res) => {
   }
 
   const baseQuery = `
-    SELECT c.*,
+    SELECT c.id, c.name, c.phone, c.deposit, c.keg_balance, c.created_at, c.debt,
+      c.address, c.lat, c.lng, c.last_order_date, c.horizontal_fridge, c.vertical_fridge,
+      c.note, c.archived, c.exclude_expected, c.monthly_expected, c.first_order_date,
+      c.monthly_purchased_liters, c.reward_tier, c.reward_claimed, c.reward_claimed_at,
+      c.promotion_enabled, c.new_shop_enabled, c.reward_enabled, c.tier, c.segment_id,
+      c.region_id, c.debt_code,
       r.name AS region_name,
       r.code AS region_code,
       (SELECT GROUP_CONCAT(p.name || ': ' || pr.price) FROM prices pr JOIN products p ON pr.product_id = p.id WHERE pr.customer_id = c.id) as prices,

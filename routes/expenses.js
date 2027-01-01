@@ -55,7 +55,7 @@ router.get('/', (req, res, next) => {
   `).all(startDay, endDay);
 
   const recentExpenses = db.prepare(`
-    SELECT * FROM expenses
+    SELECT id, category, amount, description, date, type, km, order_id, is_auto, time, ref_type, ref_id FROM expenses
     WHERE archived = 0 AND date(date) >= date(?) AND date(date) <= date(?)
     ORDER BY date DESC, id DESC LIMIT 50
   `).all(startDay, endDay);

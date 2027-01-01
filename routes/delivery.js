@@ -46,7 +46,7 @@ router.get('/', (req, res) => {
       }));
 
       const settings = {};
-      db.prepare('SELECT `key`, value FROM settings').all().forEach(s => { settings[s.key] = s.value; });
+      db.prepare("SELECT `key`, value FROM settings WHERE `key` IN ('delivery_cost_per_km','delivery_base_cost','distributor_lat','distributor_lng')").all().forEach(s => { settings[s.key] = s.value; });
       const numSettings = {
         delivery_cost_per_km: parseFloat(settings.delivery_cost_per_km) || 3000,
         delivery_base_cost: parseFloat(settings.delivery_base_cost) || 0,

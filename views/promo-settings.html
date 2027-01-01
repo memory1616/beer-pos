@@ -853,7 +853,7 @@
       s1.src = '/js/vendor/dexie.min.js?v=20260405';
       s1.onload = function() {
         var s = document.createElement('script');
-        s.src = '/db.js?v=' + (window.APP_VERSION || 'dev');
+        s.src = '/db.js?v=' + ((window.ASSET_VERSIONS||{})['/db.js'] || window.APP_VERSION || 'dev');
         document.head.appendChild(s);
       };
       document.head.appendChild(s1);

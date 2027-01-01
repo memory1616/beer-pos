@@ -373,7 +373,11 @@ module.exports = function installAppMiddleware(app, { APP_VERSION, BUILD_ID }) {
             '/db.js', '/sync-orders.js', '/js/vendor/fuse.min.js', '/js/fuzzy-search.js',
             '/js/product-grid.js', '/js/toast.js', '/js/sales-state.js', '/js/sales-core.js',
             '/js/sales-invoice.js', '/js/sales-edit.js', '/js/sales-pos.js',
-            '/js/sales-checkout.js', '/js/sales-kegs.js', '/js/sales.js'];
+            '/js/sales-checkout.js', '/js/sales-kegs.js', '/js/sales.js', '/sync.js',
+            '/js/stock.js', '/js/driver/core.js', '/js/driver/api-shim.js',
+            '/js/driver/shell.js', '/js/driver/sync.js', '/js/driver/customers.js',
+            '/js/driver/home.js', '/js/driver/keg-receipt.js', '/js/driver/receipt-view.js',
+            '/js/driver/receipt-print.js', '/js/sw-register.js'];
           const assetVersions = {};
           dynamicAssets.forEach((p) => { const v = assetVersion(p); if (v) assetVersions[p] = v; });
           const ctxScript = `<script>

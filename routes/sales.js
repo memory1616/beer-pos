@@ -20,7 +20,12 @@ router.get('/data', (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   const customers = db.prepare(`
-    SELECT c.*, r.name AS region_name, r.code AS region_code,
+    SELECT c.id, c.name, c.phone, c.deposit, c.keg_balance, c.address, c.lat, c.lng,
+           c.note, c.archived, c.region_id, c.debt_code, c.debt, c.monthly_expected,
+           c.monthly_purchased_liters, c.first_order_date, c.last_order_date,
+           c.promotion_enabled, c.new_shop_enabled, c.reward_enabled, c.reward_tier,
+           c.horizontal_fridge, c.vertical_fridge, c.exclude_expected, c.created_at,
+           r.name AS region_name, r.code AS region_code,
            a.driver_username AS region_driver_username,
            a.driver_id AS region_driver_id
     FROM customers c
@@ -30,7 +35,7 @@ router.get('/data', (req, res) => {
     WHERE c.archived = 0
     ORDER BY c.name
   `).all();
-  const products = db.prepare('SELECT id, slug, name, stock, cost_price, sell_price, type, damaged_stock FROM products WHERE archived = 0 ORDER BY name').all();
+  const products = db.prepare('SELECT id, slug, name, stock, sell_price, type, damaged_stock FROM products WHERE archived = 0 ORDER BY name').all();
 
   // Get prices for each customer-product combination
   const prices = db.prepare('SELECT customer_id, product_id, product_slug, price FROM prices').all();
@@ -124,7 +129,15 @@ router.get('/history', (req, res) => {
 router.get('/:id', (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   const sale = db.prepare(`
-    SELECT s.*, COALESCE(c.name, 'Khách lẻ') as customer_name,
+    SELECT s.id, s.customer_id, s.date, s.total, s.profit, s.deliver_kegs, s.return_kegs,
+      s.keg_balance_after, s.type, s.note, s.status, s.returned_amount, s.returned_quantity,
+      s.distance_km, s.duration_min, s.route_index, s.route_polyline, s.payment_status,
+      s.archived, s.promo_free_liters, s.promo_type, s.reward_liters_used, s.sales_id,
+      s.sale_time, s.driver_username, s.delivery_status, s.is_credit, s.created_on,
+      s.region_id, s.region_name, s.region_driver_username, s.dispatch_status,
+      s.preorder_status, s.preorder_date, s.preorder_released_at, s.returned_profit,
+      s.created_at, s.updated_at,
+      COALESCE(c.name, 'Khách lẻ') as customer_name,
       c.keg_balance as customer_keg_balance,
       c.debt_code as customer_debt_code
     FROM sales s

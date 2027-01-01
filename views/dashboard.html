@@ -1407,11 +1407,11 @@
       }
 
       var s1 = document.createElement('script');
-      s1.src = '/db.js?v=' + (window.APP_VERSION || 'dev');
+      s1.src = '/db.js?v=' + ((window.ASSET_VERSIONS||{})['/db.js'] || window.APP_VERSION || 'dev');
       document.head.appendChild(s1);
 
       var s2 = document.createElement('script');
-      s2.src = '/sync.js?v=20260405';
+      s2.src = '/sync.js?v=' + ((window.ASSET_VERSIONS||{})['/sync.js'] || '20260405');
       document.head.appendChild(s2);
     }, { timeout: 5000 });
 
@@ -1579,7 +1579,7 @@
       } else {
         // Fallback: try loading sync.js on-demand
         var s = document.createElement('script');
-        s.src = '/sync.js?v=20260405';
+        s.src = '/sync.js?v=' + ((window.ASSET_VERSIONS||{})['/sync.js'] || '20260405');
         s.onload = function() { if (typeof refreshCloudTab === 'function') refreshCloudTab(); };
         document.head.appendChild(s);
       }
@@ -1664,7 +1664,7 @@
           // Load sync.js dynamically if not yet loaded
           await new Promise((resolve, reject) => {
             const s = document.createElement('script');
-            s.src = '/sync.js?v=20260405';
+            s.src = '/sync.js?v=' + ((window.ASSET_VERSIONS||{})['/sync.js'] || '20260405');
             s.onload = resolve;
             s.onerror = reject;
             document.head.appendChild(s);
@@ -1681,7 +1681,7 @@
         } else {
           await new Promise((resolve, reject) => {
             const s = document.createElement('script');
-            s.src = '/sync.js?v=20260405';
+            s.src = '/sync.js?v=' + ((window.ASSET_VERSIONS||{})['/sync.js'] || '20260405');
             s.onload = resolve;
             s.onerror = reject;
             document.head.appendChild(s);
@@ -1698,7 +1698,7 @@
         } else {
           await new Promise((resolve, reject) => {
             const s = document.createElement('script');
-            s.src = '/sync.js?v=20260405';
+            s.src = '/sync.js?v=' + ((window.ASSET_VERSIONS||{})['/sync.js'] || '20260405');
             s.onload = resolve;
             s.onerror = reject;
             document.head.appendChild(s);

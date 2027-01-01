@@ -332,10 +332,15 @@
 
   <!-- ═══ DRIVER SCRIPT LOADER ═══ -->
   <script>
+    function assetUrl(p) {
+      var v = window.ASSET_VERSIONS && window.ASSET_VERSIONS[p];
+      return v ? p + '?v=' + v : p;
+    }
     async function loadScript(src) {
       return new Promise(function(resolve, reject) {
         var s = document.createElement('script');
-        s.src = src;
+        s.src = src.indexOf('?v=') >= 0 ? src : assetUrl(src);
+        s.async = false;
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);
@@ -344,9 +349,11 @@
 
     (async function() {
       /* ═══ 1. Nạp core driver TRƯỚC (cần Drv.requireAuth) ═══ */
-      await loadScript('/js/driver/core.js?v=20261116s');
-      await loadScript('/js/driver/api-shim.js?v=20261116s');
-      await loadScript('/js/driver/shell.js?v=20261116s');
+      await Promise.all([
+        loadScript('/js/driver/core.js'),
+        loadScript('/js/driver/api-shim.js'),
+        loadScript('/js/driver/shell.js')
+      ]);
 
       /* ═══ 2. Xác thực tài xế (bắt buộc) ═══ */
       try {
@@ -422,23 +429,22 @@
           '</div>'
       });
 
-      /* ═══ 4. Load scripts — ĐÚNG THỨ TỰ ═══ */
-      // 4a. Script dùng chung với Admin
-      await loadScript('/js/utils.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/format.js');
-      await loadScript('/js/fuzzy-search.js');
-      await loadScript('/js/product-grid.js');
-      await loadScript('/js/toast.js');
-
-      // 4b. MODULE SALE GỐC CỦA ADMIN — nạp nguyên file, KHÔNG sửa 1 dòng
-      await loadScript('/js/sales-state.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-core.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-invoice.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-edit.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-pos.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-checkout.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales-kegs.js?v=' + (window.APP_VERSION || 'dev'));
-      await loadScript('/js/sales.js?v=' + (window.APP_VERSION || 'dev'));
+      /* ═══ 4. Load scripts — tải song song, thực thi đúng thứ tự (async=false) ═══ */
+      await Promise.all([
+        loadScript('/js/utils.js'),
+        loadScript('/js/format.js'),
+        loadScript('/js/fuzzy-search.js'),
+        loadScript('/js/product-grid.js'),
+        loadScript('/js/toast.js'),
+        loadScript('/js/sales-state.js'),
+        loadScript('/js/sales-core.js'),
+        loadScript('/js/sales-invoice.js'),
+        loadScript('/js/sales-edit.js'),
+        loadScript('/js/sales-pos.js'),
+        loadScript('/js/sales-checkout.js'),
+        loadScript('/js/sales-kegs.js'),
+        loadScript('/js/sales.js')
+      ]);
 
       // 4c. Tải dữ liệu (shim sẽ tự rewrite '/sale/data' → '/api/driver/sale/data')
       await loadSalesData();

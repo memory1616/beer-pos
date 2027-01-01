@@ -63,7 +63,7 @@ app.set('trust proxy', 1);
 // `req.cookies.driver_session_token` làm key (mỗi tài xế 1 quota riêng).
 app.use(cookieParser());
 const PORT = process.env.PORT || 3000;
-const HOST = process.env.HOST || '0.0.0.0';
+const HOST = process.env.HOST || '127.0.0.1'; // LAN mode: đặt HOST=0.0.0.0 trong .env
 
 
 // Rate limiting — skip /api/discover (LAN scan pings) and /api/auth/me (login check)
@@ -251,6 +251,41 @@ app.use('/auth', require('./routes/login'));
 app.use('/auth/driver', require('./routes/driverAuth'));
 
 // ==================== PAGE DATA ROUTES ====================
+// Bảo vệ endpoint dữ liệu của các trang nghiệp vụ (KHÔNG qua /api nên trước đây
+// không có requireAuth): chưa đăng nhập hoặc tài xế → 401/403.
+// Trang HTML vẫn phục vụ như cũ (client tự chuyển về /login), chỉ JSON/data bị chặn.
+function requireAdminData(req, res, next) {
+  requireAuth(req, res, () => {
+    if (req.user && req.user.role === 'DRIVER') {
+      return res.status(403).json({ error: 'Forbidden', code: 'DRIVER_FORBIDDEN' });
+    }
+    return next();
+  });
+}
+const PAGE_DATA_RULES = [
+  { prefix: '/customers', test: (m, p) => m === 'GET' && p === '/data' },
+  { prefix: '/sale', test: (m, p) => m !== 'GET' || p === '/data' || p === '/history' || /^\/\d+$/.test(p) },
+  { prefix: '/stock', test: (m, p) => m === 'GET' && p === '/data' },
+  { prefix: '/purchases', test: (m, p) => m === 'GET' && p === '/data' },
+  { prefix: '/dashboard', test: (m, p) => m === 'GET' && p === '/data' },
+  { prefix: '/analytics', test: (m, p) => m === 'GET' && p === '/summary' },
+  { prefix: '/devices', test: (m, p) => m !== 'GET' || p === '/summary' },
+  { prefix: '/products', test: (m, p) => m === 'GET' && p === '/' },
+  { prefix: '/delivery', test: (m, p) => m === 'GET' && p === '/' },
+  { prefix: '/expenses', test: (m, p) => m === 'GET' && p === '/' },
+  { prefix: '/report', test: (m, p) => m === 'GET' && ['/data', '/bonus-detail', '/bonus-report', '/bonus-months'].includes(p) },
+];
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api')) return next();
+  for (const rule of PAGE_DATA_RULES) {
+    if (req.path === rule.prefix || req.path.startsWith(rule.prefix + '/')) {
+      const sub = req.path.slice(rule.prefix.length) || '/';
+      if (rule.test(req.method, sub)) return requireAdminData(req, res, next);
+    }
+  }
+  return next();
+});
+
 app.use('/customers', require('./routes/customers'));
 app.use('/sale', require('./routes/sales'));
 app.use('/stock', require('./routes/stock'));
