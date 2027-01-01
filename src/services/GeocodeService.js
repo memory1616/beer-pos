@@ -94,7 +94,7 @@ const inflight = new Map();
 // ═══════════════════════════════════════════════════════════════════════════
 // GỌI DỊCH VỤ NGOÀI
 // ═══════════════════════════════════════════════════════════════════════════
-const UA = 'BeerPOS/2.2 (Bia Tuoi Tay Ninh POS; admin@biatuoitayninh.store)';
+const UA = 'BeerPOS/2.2 (Bia Tuoi Tay Ninh POS; admin@biatuoitayninh.com)';
 
 function fetchJson(url, timeoutMs = 8000) {
   const controller = new AbortController();

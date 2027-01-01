@@ -1,4 +1,4 @@
-User-agent: *
+﻿User-agent: *
 Allow: /
 
 # Admin / Driver — không cần index (không liên quan marketing)
@@ -21,4 +21,4 @@ Disallow: /login
 Disallow: /api/
 Disallow: /deploy
 
-Sitemap: https://biatuoitayninh.store/sitemap.xml
+Sitemap: https://biatuoitayninh.com/sitemap.xml

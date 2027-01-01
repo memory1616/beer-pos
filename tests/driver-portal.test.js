@@ -590,6 +590,16 @@ describe('Driver Portal — RBAC & Data Protection', () => {
       expect(getAppMode({
         headers: { host: 'biatuoitayninh.store', 'x-app-mode': 'public' },
       })).toBe('public');
+      // .com la domain chinh tu 2027-01-01 — van phai nhan dung mode
+      expect(getAppMode({
+        headers: { host: 'giaohang.biatuoitayninh.com', 'x-app-mode': 'admin' },
+      })).toBe('driver');
+      expect(getAppMode({
+        headers: { host: 'admin.biatuoitayninh.com', 'x-app-mode': 'public' },
+      })).toBe('admin');
+      expect(getAppMode({
+        headers: { host: 'biatuoitayninh.com', 'x-app-mode': 'public' },
+      })).toBe('public');
     });
 
     test('ghi nhận sai lệch → trạng thái DISCREPANCY', async () => {

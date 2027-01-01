@@ -75,7 +75,7 @@ function ensureVapid() {
     }
   }
 
-  const subject = getSetting('push_vapid_subject', 'mailto:admin@biatuoitayninh.store');
+  const subject = getSetting('push_vapid_subject', 'mailto:admin@biatuoitayninh.com');
   try {
     webpush.setVapidDetails(subject, publicKey, privateKey);
     _configured = true;

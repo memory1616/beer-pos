@@ -9,13 +9,16 @@
  *  1. HOST header trỏ tới subdomain driver (giaohang.*) → 'driver'
  *     (ưu tiên cao nhất — nginx có thể set X-App-Mode sai khi dùng chung
  *      server_block, còn Host luôn đúng theo domain người dùng gõ).
- *  2. Header X-App-Mode do nginx set (fallback cho domain khác).
- *  3. Host header (fallback khi không có header).
+ *  2. HOST header trỏ tới subdomain admin (admin.*) → 'admin'
+ *     (cùng lý do như driver: Host đáng tin hơn X-App-Mode do nginx gán sai
+ *      khi gộp server_name .com/.store trong một server_block).
+ *  3. Header X-App-Mode do nginx set (fallback cho domain khác).
+ *  4. Host localhost/loopback → 'admin'; còn lại → 'public'.
  */
 
-const ADMIN_DOMAIN = process.env.ADMIN_DOMAIN || 'admin.biatuoitayninh.store';
-const PUBLIC_DOMAIN = process.env.PUBLIC_DOMAIN || 'biatuoitayninh.store';
-const DRIVER_DOMAIN = process.env.DRIVER_DOMAIN || 'giaohang.biatuoitayninh.store';
+const ADMIN_DOMAIN = process.env.ADMIN_DOMAIN || 'admin.biatuoitayninh.com';
+const PUBLIC_DOMAIN = process.env.PUBLIC_DOMAIN || 'biatuoitayninh.com';
+const DRIVER_DOMAIN = process.env.DRIVER_DOMAIN || 'giaohang.biatuoitayninh.com';
 
 /**
  * @param {object} req - Express request (chỉ cần req.headers)
@@ -32,21 +35,22 @@ function getAppMode(req) {
     host.startsWith('giaohang.')
   ) return 'driver';
 
-  // ── 2. Header do nginx set ──
+  // ── 2. Admin subdomain — Host luôn đúng theo domain người dùng gõ ──
+  if (
+    host === ADMIN_DOMAIN ||
+    host.endsWith('.admin.' + PUBLIC_DOMAIN.replace('www.', '')) ||
+    host === 'admin.localhost' ||
+    host.startsWith('admin.')
+  ) return 'admin';
+
+  // ── 3. Header do nginx set ──
   const mode = headers['x-app-mode'];
   if (mode === 'driver') return 'driver';
   if (mode === 'admin') return 'admin';
   if (mode === 'public') return 'public';
 
-  // ── 3. Fallback theo Host ──
-  if (
-    host === ADMIN_DOMAIN ||
-    host.endsWith('.admin.' + PUBLIC_DOMAIN.replace('www.', '')) ||
-    host === 'admin.localhost' ||
-    host === 'localhost' ||
-    host === '127.0.0.1' ||
-    host.startsWith('admin.')
-  ) return 'admin';
+  // ── 4. Fallback loopback ──
+  if (host === 'localhost' || host === '127.0.0.1') return 'admin';
 
   return 'public';
 }

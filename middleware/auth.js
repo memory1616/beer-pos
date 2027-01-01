@@ -133,7 +133,7 @@ const AUTH_CONFIG = {
 };
 
 // ── Driver Portal: cookie riêng cho domain giaohang ───────────────────────
-// Host-only cookie → KHÔNG được gửi sang admin.biatuoitayninh.store và ngược lại.
+// Host-only cookie → KHÔNG được gửi sang admin.biatuoitayninh.com và ngược lại.
 // Điều này chặn nguy cơ "chiếm quyền phiên đăng nhập" giữa 2 subdomain.
 const DRIVER_COOKIE_NAME = 'driver_session_token';
 

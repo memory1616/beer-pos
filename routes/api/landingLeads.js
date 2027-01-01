@@ -242,7 +242,7 @@ router.post('/:id/convert', requireAdmin, (req, res) => {
     const noteParts = [];
     if (lead.volume) noteParts.push(`Lead landing — sản lượng dự kiến: ${lead.volume}`);
     if (lead.note) noteParts.push(lead.note);
-    const note = noteParts.length ? noteParts.join(' · ') : 'Lead từ landing biatuoitayninh.store';
+    const note = noteParts.length ? noteParts.join(' · ') : 'Lead từ landing biatuoitayninh.com';
 
     let customerId = null;
     const tx = db.transaction(() => {

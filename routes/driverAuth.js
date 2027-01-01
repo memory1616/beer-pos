@@ -1,11 +1,11 @@
 /**
  * Driver Login Routes — /auth/driver
  * ─────────────────────────────────────────────────────────────────────────────
- * Đăng nhập RIÊNG cho tài xế trên domain giaohang.biatuoitayninh.store.
+ * Đăng nhập RIÊNG cho tài xế trên domain giaohang.biatuoitayninh.com.
  *
  * Bảo mật session:
  *  - Cookie `driver_session_token` là HOST-ONLY (không có `domain=`) →
- *    trình duyệt KHÔNG gửi cookie này sang admin.biatuoitayninh.store,
+ *    trình duyệt KHÔNG gửi cookie này sang admin.biatuoitayninh.com,
  *    và ngược lại cookie `session_token` của admin cũng không sang domain driver.
  *  - sameSite=strict + httpOnly + secure (production).
  *  - Token lưu trong bảng `auth_sessions` với role='DRIVER'.

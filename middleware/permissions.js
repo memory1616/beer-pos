@@ -335,7 +335,7 @@ function adminPageGuard(req, res, next) {
     'p{color:#9aa3ad;line-height:1.6;font-size:14px}</style></head><body><div class="c">' +
     '<h1>403 — Không có quyền truy cập</h1>' +
     '<p>Tài khoản tài xế không được phép mở chức năng quản trị. ' +
-    'Vui lòng dùng Driver Portal tại giaohang.biatuoitayninh.store.</p>' +
+    'Vui lòng dùng Driver Portal tại giaohang.biatuoitayninh.com.</p>' +
     '<p><a href="/driver" style="color:#4ade80">→ Về Driver Portal</a></p>' +
     '</div></body></html>'
   );

@@ -28,7 +28,7 @@ const TILE_SOURCES = [
     name: 'esri-dark',
     url: (z, x, y) =>
       `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/${z}/${y}/${x}`,
-    referer: 'https://giaohang.biatuoitayninh.store/',
+    referer: 'https://giaohang.biatuoitayninh.com/',
     attribution: 'Tiles © Esri',
   },
   {
@@ -55,14 +55,14 @@ const TILE_SOURCES = [
     name: 'esri-img',
     url: (z, x, y) =>
       `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`,
-    referer: 'https://giaohang.biatuoitayninh.store/',
+    referer: 'https://giaohang.biatuoitayninh.com/',
     attribution: 'Tiles © Esri',
   },
   {
     name: 'esri-topo',
     url: (z, x, y) =>
       `https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/${z}/${y}/${x}`,
-    referer: 'https://giaohang.biatuoitayninh.store/',
+    referer: 'https://giaohang.biatuoitayninh.com/',
     attribution: 'Tiles © Esri',
   },
 ];
