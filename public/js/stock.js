@@ -63,7 +63,7 @@ async function loadAuditHistory() {
     const data = await res.json();
     renderAuditList(data);
   } catch (e) {
-    document.getElementById('auditList').innerHTML = '<div class="text-center py-4 text-danger">Lỗi tải lịch sử: ' + (e.message || '—') + '</div>';
+    document.getElementById('auditList').innerHTML = '<div class="text-center py-4 text-danger">Lỗi tải lịch sử: ' + escapeHtml(e.message || '—') + '</div>';
   }
 }
 

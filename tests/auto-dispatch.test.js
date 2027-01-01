@@ -325,6 +325,7 @@ describe('L. Tự động điều phố ở các luồng tạo đơn khác', () 
   test('K7. Đơn đồng bộ từ LAN (POST /api/sync/batch) cũng được tự điều phố', async () => {
     const app = express();
     app.use(express.json());
+    app.use((req, res, next) => { req.user = { role: 'ADMIN', username: 'sync-test' }; next(); });
     app.use('/api/sync', require('../routes/api/sync'));
 
     const res = await request(app).post('/api/sync/batch').send({

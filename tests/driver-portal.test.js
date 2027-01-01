@@ -277,7 +277,6 @@ describe('Driver Portal — RBAC & Data Protection', () => {
       '/api/stock/alerts',
       '/api/promotions',
       '/api/state/full',
-      '/api/sync/status',
       '/api/routing/route',
       '/api/devices',
       '/api/expenses/summary',

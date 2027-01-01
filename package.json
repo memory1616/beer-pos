@@ -18,7 +18,8 @@
       "/backups/",
       "/\\.backup/",
       "/\\.worktrees/",
-      "/beerpos-zalo-gateway/"
+      "/beerpos-zalo-gateway/",
+      "/\\.agents/"
     ],
     "collectCoverageFrom": [
       "routes/**/*.js",
@@ -72,7 +73,8 @@
     "supertest": "^7.3.1"
   },
   "overrides": {
-    "ws": "^8.23.2"
+    "ws": "^8.23.4",
+    "qs": "^6.17.2"
   },
   "lint-staged": {
     "*.{js,cjs}": [

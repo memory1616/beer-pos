@@ -59,7 +59,7 @@ function makeSettledTx(customerId, amount, debtTxId) {
        VALUES (?, 'NHAN TU 1234567890 TRACE 1 ND TEST', 'in', ?, ?, 'KH9999',
                'matched', ?, ?, 0, ?, CURRENT_TIMESTAMP)`
     )
-    .run(sepayId, amount, '2026-11-23 10:00:00', customerId, amount, debtTxId);
+    .run(sepayId, amount, new Date(Date.now() - 86400000).toISOString().slice(0, 19).replace('T', ' '), customerId, amount, debtTxId);
   return info.lastInsertRowid;
 }
 

@@ -1,0 +1,29 @@
+# Mẫu logrotate cho Beer POS trên máy chủ Linux.
+# Cài: sudo cp deploy/logrotate/beerpos /etc/logrotate.d/beerpos
+#      sudo logrotate -d /etc/logrotate.d/beerpos   (kiểm tra thử, không xoay thật)
+# Chỉnh lại đường dẫn log PM2/nginx cho đúng môi trường trước khi áp.
+
+/var/www/beer-pos/logs/*.log /home/*/.pm2/logs/*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su root adm
+}
+
+/var/log/nginx/beerpos*.log {
+    daily
+    rotate 14
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 www-data adm
+    sharedscripts
+    postrotate
+        [ -f /var/run/nginx.pid ] && kill -USR1 $(cat /var/run/nginx.pid)
+    endscript
+}

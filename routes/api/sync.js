@@ -19,10 +19,23 @@ const { ROLE_ADMIN } = require('../../middleware/permissions');
 // tồn kho / công nợ / số vỏ chỉ được phép khi có phiên ADMIN trong request;
 // request anonymous (SW, script lạ) bị từ chối TRƯỚC khi chạm DB. Sale hợp lệ
 // vẫn đi qua `applySaleChange` transaction hiện có.
+//
+// Cập nhật 2027-01-01 (audit toàn hệ thống): `sale` và `expense` cũng là ghi
+// lõi (đơn bán ảnh hưởng tồn kho + sản lượng + sổ vỏ; chi phí ảnh hưởng sổ
+// sách) nhưng KHÔNG thể đòi phiên ADMIN vì tài xế bán offline qua PWA —
+// client hợp lệ luôn có phiên (admin hoặc driver) khi xếp hàng đợi. Vì vậy:
+//   - product / payment / keg_transaction: chỉ ADMIN (như cũ).
+//   - sale / expense: bắt buộc có phiên hợp lệ BẤT KỲ role nào (đã đăng
+//     nhập), anonymous bị từ chối 403 trước khi chạm DB.
 const PROTECTED_SYNC_WRITES = new Set(['product', 'payment', 'keg_transaction']);
+const SESSION_REQUIRED_SYNC_WRITES = new Set(['sale', 'expense']);
 
 function isAdminSyncRequest(req) {
   return Boolean(req && req.user && req.user.role === ROLE_ADMIN);
+}
+
+function isAuthenticatedSyncRequest(req) {
+  return Boolean(req && req.user && req.user.role);
 }
 
 // ── Chặn lộ giá vốn/lợi nhuận qua kênh sync PUBLIC (audit 2026-12-30) ──────
@@ -63,14 +76,30 @@ function assertSyncWriteAllowed(req, entity, action = null, data = null) {
     // `keg_balance: 0` dù client chỉ đổi tên/địa chỉ. Chỉ chặn khi giá trị
     // lõi thực sự được ghi (khác null/undefined); mọi nỗ lực đổi công nợ,
     // tiền cọc hoặc số vỏ từ client ẩn danh vẫn bị từ chối.
+    //
+    // Cập nhật 2027-01-01: giá trị 0 là mặc định client cũ gửi kèm khi chỉ
+    // đổi tên/địa chỉ — không chặn cả bản ghi vì trường 0 (trước đây làm
+    // mất update hợp lệ). Thay vào đó `applyCustomerChange` sẽ BỎ QUA các
+    // trường lõi khi không phải ADMIN nên 0 cũng không ghi đè được dữ liệu
+    // thật. Giá trị khác 0 (đổi nợ thật) vẫn bị chặn như cũ.
+    const coreValue = (v) => v != null && Number(v) !== 0;
     const writesCoreField = data && (
-      data.debt != null ||
-      data.deposit != null ||
-      data.keg_balance != null
+      coreValue(data.debt) ||
+      coreValue(data.deposit) ||
+      coreValue(data.keg_balance)
     );
     if (action === 'delete' || writesCoreField) protectedEntity = true;
   }
   if (protectedEntity && !isAdminSyncRequest(req)) {
+    const err = new Error(`sync_write_forbidden:${entity}`);
+    err.code = 'SYNC_WRITE_FORBIDDEN';
+    err.status = 403;
+    throw err;
+  }
+  // 2027-01-01: sale/expense bắt buộc có phiên hợp lệ (bất kỳ role nào).
+  // Tài xế bán offline qua PWA luôn đã đăng nhập (cookie/Bearer được SW
+  // chuyển tiếp) nên không ảnh hưởng luồng hợp lệ; client ẩn danh bị chặn.
+  if (SESSION_REQUIRED_SYNC_WRITES.has(entity) && !isAuthenticatedSyncRequest(req)) {
     const err = new Error(`sync_write_forbidden:${entity}`);
     err.code = 'SYNC_WRITE_FORBIDDEN';
     err.status = 403;
@@ -335,8 +364,14 @@ router.post('/batch', async (req, res) => {
   let duplicates = 0;
   const startTime = Date.now();
 
-  // Dedup đã lưu trong DB (sống qua restart server)
-  const persistedDedup = loadPersistedDedup(items.map(i => i && i.syncId));
+  // Dedup đã lưu trong DB (sống qua restart server) — key đầy đủ
+  // syncId|entity|entityId|action để phát hiện tái sử dụng cho thao tác khác.
+  const batchKey = (i) => {
+    if (!i || !i.syncId) return null;
+    const eid = (i.data && i.data.id != null ? i.data.id : (i.entity_id != null ? i.entity_id : ''));
+    return [i.syncId, i.entity, eid, i.action].join('|');
+  };
+  const persistedDedup = loadPersistedDedup(items.map(batchKey).filter(Boolean));
   const newlyApplied = [];
 
   for (let i = 0; i < items.length; i++) {
@@ -360,9 +395,20 @@ router.post('/batch', async (req, res) => {
       continue;
     }
 
-    if (_processedIds.has(syncId) || persistedDedup.exact.has(syncId)) {
-      duplicates++;
-      results.push({ syncId, success: true, duplicate: true });
+    const bKey = batchKey(item);
+    if ((bKey && persistedDedup.exact.has(bKey)) || _processedIds.has(bKey || syncId)) {
+      // Chỉ ack duplicate khi đúng key đầy đủ (hoặc RAM còn key đầy đủ). RAM
+      // cũ lưu trần syncId vẫn được tôn trọng qua exact ở loadPersistedDedup;
+      // kiểm tra _processedIds theo syncId trần ở đây sẽ nuốt conflict khác entity.
+      if (!bKey || persistedDedup.exact.has(bKey) || _processedIds.has(bKey)) {
+        duplicates++;
+        results.push({ syncId, success: true, duplicate: true });
+        continue;
+      }
+    }
+    if (syncId && persistedDedup.syncIds.has(syncId)) {
+      results.push({ syncId, success: false, conflict: true, reason: 'sync_id_reused_for_other_operation' });
+      failed++;
       continue;
     }
 
@@ -414,8 +460,8 @@ router.post('/batch', async (req, res) => {
           continue;
       }
 
-      _processedIds.set(syncId, Date.now());
-      newlyApplied.push(syncId);
+      _processedIds.set(bKey || syncId, Date.now());
+      newlyApplied.push(bKey || syncId);
       results.push({ syncId, success: true });
       succeeded++;
 
@@ -557,6 +603,20 @@ router.post('/push', (req, res) => {
         return;
       }
 
+      // ── B6.1-D: idempotency TRƯỚC guard ghi lõi ─────────────────────────
+      // 2027-01-01: replay đúng thao tác đã xử lý phải được ack duplicate
+      // kể cả khi phiên hiện tại không còn; sync_id tái dùng cho thao tác
+      // khác phải là conflict. Thao tác MỚI vẫn bị guard chặn như cũ.
+      const key = dedupKey(change);
+      if (key && persistedDedup.exact.has(key)) {
+        duplicates.push({ index: idx, entity, entity_id, sync_id: change.sync_id });
+        return;
+      }
+      if (change.sync_id && persistedDedup.syncIds.has(change.sync_id)) {
+        conflicts.push({ index: idx, entity, entity_id, reason: 'sync_id_reused_for_other_operation' });
+        return;
+      }
+
       // Ổn định 2026-12-22: chặn ghi lõi và sale thiếu dòng hàng TRƯỚC khi
       // mở transaction/ghi DB. Entity vẫn nằm trong whitelist SQL để test
       // injection cũ không bị làm sai, nhưng write bị từ chối rõ ràng.
@@ -567,20 +627,6 @@ router.post('/push', (req, res) => {
         }
       } catch (guardErr) {
         failed.push({ index: idx, entity, entity_id, reason: guardErr.code || guardErr.message });
-        return;
-      }
-
-      // ── B6.1-D: idempotency contract theo KEY ĐẦY ĐỦ ─────────────────────
-      //  - key đã xử lý  → `duplicates` (ack an toàn, không ghi lại).
-      //  - `sync_id` đã tồn tại nhưng cho entity/action/entity_id KHÁC
-      //    → `conflicts` (KHÔNG ack nhầm thao tác).
-      const key = dedupKey(change);
-      if (key && persistedDedup.exact.has(key)) {
-        duplicates.push({ index: idx, entity, entity_id, sync_id: change.sync_id });
-        return;
-      }
-      if (change.sync_id && persistedDedup.syncIds.has(change.sync_id)) {
-        conflicts.push({ index: idx, entity, entity_id, reason: 'sync_id_reused_for_other_operation' });
         return;
       }
 
@@ -956,7 +1002,13 @@ function applyCustomerChange(req, action, entity_id, data) {
       // Ghi tuyệt đối từ snapshot offline sẽ đè mất số vỏ thiết bị khác vừa
       // ghi (last-writer-wins). Chỉnh tay vỏ dùng
       // `POST /api/payments/keg/update-balance` (có audit log).
-      const { name, phone, deposit, debt, address, lat, lng, note, horizontal_fridge, vertical_fridge, archived, region_id } = data || {};
+      const _dc = data || {};
+      const _isAdmin = isAdminSyncRequest(req);
+      // Non-ADMIN (kể cả kèm giá trị 0 của client cũ) không được ghi đè
+      // trường lõi công nợ/cọc — null ở đây = COALESCE giữ nguyên giá trị DB.
+      const { name, phone, address, lat, lng, note, horizontal_fridge, vertical_fridge, archived, region_id } = _dc;
+      const deposit = _isAdmin ? _dc.deposit : undefined;
+      const debt = _isAdmin ? _dc.debt : undefined;
       db.prepare(`
         UPDATE customers SET
           name = COALESCE(?, name),

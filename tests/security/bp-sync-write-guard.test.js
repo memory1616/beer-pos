@@ -105,7 +105,10 @@ describe('anonymous sync writes to core data are rejected', () => {
     const product = createProduct();
     const saleId = uniqueId();
     const restrictedId = uniqueId();
-    const res = await request(app).post('/api/sync/push').send({
+    // Sale đã đăng nhập (DRIVER) hợp lệ; product vẫn cần ADMIN nên bị chặn.
+    const res = await request(app).post('/api/sync/push')
+      .set('Authorization', `Bearer ${driverToken}`)
+      .send({
       changes: [
         {
           sync_id: `guard-mixed-restricted-${Date.now()}`,

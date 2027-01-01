@@ -50,7 +50,7 @@ module.exports = {
       env: {
         NODE_ENV: envOr('NODE_ENV', 'production'),
         PORT: envOr('PORT', '3000'),
-        HOST: envOr('HOST', '0.0.0.0'),
+        HOST: envOr('HOST', '127.0.0.1'),
         TZ: envOr('TZ', 'Asia/Ho_Chi_Minh'),
         ADMIN_DOMAIN: envOr('ADMIN_DOMAIN', 'admin.biatuoitayninh.store'),
         PUBLIC_DOMAIN: envOr('PUBLIC_DOMAIN', 'biatuoitayninh.store'),

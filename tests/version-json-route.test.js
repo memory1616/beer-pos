@@ -26,8 +26,11 @@ const workflowSrc = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'dep
 
 describe('/version.json dynamic route', () => {
   test('route được đăng ký trước express.static', () => {
-    const routeIdx = serverSrc.indexOf("app.get('/version.json'");
-    const staticIdx = serverSrc.indexOf('express.static(path.join');
+    // Route nằm trong appMiddleware.js; chỉ so thứ tự trong cùng file đó
+    // (server.js còn có express.static cho /fonts ở trước, không liên quan).
+    const mwSrc = fs.readFileSync(path.join(ROOT, 'src/http/appMiddleware.js'), 'utf8');
+    const routeIdx = mwSrc.indexOf("app.get('/version.json'");
+    const staticIdx = mwSrc.indexOf('express.static(path.join');
 
     expect(routeIdx).toBeGreaterThan(-1);
     expect(staticIdx).toBeGreaterThan(-1);

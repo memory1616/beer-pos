@@ -22,6 +22,7 @@ jest.setTimeout(30000);
 function buildApp() {
   const app = express();
   app.use(express.json());
+  app.use((req, res, next) => { req.user = { role: 'ADMIN', username: 'sync-test' }; next(); });
   app.use('/api/sync', require('../../routes/api/sync'));
   return app;
 }

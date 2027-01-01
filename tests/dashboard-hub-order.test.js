@@ -26,6 +26,8 @@ const EXPECTED_ORDER = [
   '/delivery-recon', // 🚚 Đối soát phiếu giao
   '/sessions',     // 🔐 Phiên đăng nhập
   '/push-notify',  // 🔔 Thông báo tài xế
+  '/landing-leads', // 👥 Khách tiềm năng (landing)
+  '/ops-alerts',    // 🚨 Cảnh báo vận hành
 ];
 
 /** Các ô đã bị gỡ khỏi hub (dư thừa) — không được xuất hiện lại. */

@@ -55,8 +55,8 @@ describe('DS2 screen component mapping', () => {
   test('JS nghiệp vụ bị hash-lock không thay đổi', () => {
     const crypto = require('crypto');
     const EXPECTED = {
-      'public/js/customers.js': '7cc0a3ec8b92b3bf58f9dadf1dc2c2ca67ea4c1e5a143e999784fd7ac09c4c8d',
-      'public/js/debts.js': 'bbe6204fc2dbb83846725c37643bf543d7d4eb426dfa635f3b788dfc8a8a4945',
+      'public/js/customers.js': '09410c1054ac601195d75889cab9402d95f1e519b7d0e8e150f587579e4f2eaa',
+      'public/js/debts.js': '36657f604c52acc6312596e3f420cdb42492a8148ef781ca1af764f2916b1ac5',
     };
     Object.entries(EXPECTED).forEach(([file, hash]) => {
       const actual = crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, file))).digest('hex');

@@ -21,10 +21,11 @@ describe('Driver login — critical rendering path', () => {
     expect(html).not.toContain('/css/design-system.css');
   });
 
-  test('chỉ nạp một stylesheet blocking cho login', () => {
+  test('chỉ nạp stylesheet blocking tối thiểu cho login (driver-login + glass)', () => {
     const links = html.match(/<link[^>]+rel="stylesheet"[^>]*>/g) || [];
-    expect(links).toHaveLength(1);
+    expect(links).toHaveLength(2);
     expect(links[0]).toContain('/css/driver-login.css');
+    expect(links[1]).toContain('/css/glass-system.css');
   });
 
   test('login CSS tự nạp token + icon cần thiết, không redirect 302 khi import', () => {

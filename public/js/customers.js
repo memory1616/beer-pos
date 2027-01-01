@@ -1848,7 +1848,7 @@ function getGPSLocation() {
           errorMsg = 'Hết thời gian chờ';
           break;
       }
-      statusEl.innerHTML = '<div style="color: var(--danger); font-size: var(--text-sm);">' + errorMsg + '</div>' +
+      statusEl.innerHTML = '<div style="color: var(--danger); font-size: var(--text-sm);">' + escapeHtml(errorMsg) + '</div>' +
         '<div class="cust-option-desc" style="margin-top: var(--space-1);">Vui lòng nhập tay hoặc thử lại</div>' +
         '<button type="button" onclick="getGPSLocation()" class="cust-btn cust-btn-ghost" style="margin-top: var(--space-3); align-self: center; padding: 0 var(--space-3); font-size: var(--text-sm); min-height: 44px; width: auto;">Thử lại</button>';
     },

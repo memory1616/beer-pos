@@ -66,6 +66,7 @@ const DRIVER_ALLOWED_API_PREFIXES = [
   '/api/push',        // Web Push: subscribe / unsubscribe / status (requireDriver trong file)
   '/api/regions',     // Danh mục khu vực (đọc) + /my = khu vực tài xế phụ trách
   '/api/geocode',     // Tra địa chỉ từ tọa độ GPS (tài xế cần khi chỉ đường)
+  '/api/sync',        // PWA offline: sale/expense khi đã đăng nhập; ghi lõi vẫn bị router chặn nếu không phải ADMIN
 ];
 
 const DRIVER_DENIED_PATH_PREFIXES = [
@@ -82,7 +83,6 @@ const DRIVER_DENIED_PATH_PREFIXES = [
   '/api/sales-staff',
   '/api/segments',
   '/api/batch',
-  '/api/sync',
   '/api/routing',      // tính chi phí giao hàng/km
   '/api/session',
   '/api/admin',       // quản lý tài khoản tài xế (chỉ ADMIN)
@@ -374,8 +374,14 @@ function canAccessSale(req, sale) {
     return sale.driver_username === req.user.username;
   }
 
-  const check = RegionService.canDriverAccessSale(sale, req.user.username, ROLE_DRIVER);
-  return !!check.allowed;
+  try {
+    const check = RegionService.canDriverAccessSale(sale, req.user.username, ROLE_DRIVER);
+    return !!check.allowed;
+  } catch (e) {
+    // Fail-closed: lỗi tra cứu khu vực không được mở quyền truy cập đơn.
+    logger.error('[permissions] canDriverAccessSale failed (fail-closed)', { error: e.message, saleId: sale && sale.id });
+    return false;
+  }
 }
 
 /**
@@ -393,11 +399,19 @@ function requireRegionAccess(lookup) {
     let RegionService;
     try {
       RegionService = require('../src/services/RegionService');
-    } catch (_) {
-      return next();
+    } catch (e) {
+      // Fail-closed: không tra được RegionService thì từ chối, không cho qua.
+      logger.error('[permissions] RegionService unavailable (fail-closed)', { error: e.message, saleId: sale.id });
+      return res.status(403).json({ error: 'Không kiểm tra được quyền khu vực', code: 'DRIVER_REGION_FORBIDDEN' });
     }
 
-  const check = RegionService.canDriverAccessSale(sale, req.user.username, ROLE_DRIVER);
+  let check;
+  try {
+    check = RegionService.canDriverAccessSale(sale, req.user.username, ROLE_DRIVER);
+  } catch (e) {
+    logger.error('[permissions] canDriverAccessSale failed (fail-closed)', { error: e.message, saleId: sale.id });
+    return res.status(403).json({ error: 'Không kiểm tra được quyền khu vực', code: 'DRIVER_REGION_FORBIDDEN' });
+  }
   if (!check.allowed) {
     // Tài xế CHƯA được gán khu vực nào → giữ hành vi cũ (chưa áp dụng
     // phân quyền khu vực) để không phá vỡ vận hành hiện tại.

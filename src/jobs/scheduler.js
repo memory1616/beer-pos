@@ -143,7 +143,7 @@ module.exports = function startScheduler({ dbFile }) {
   // ==================== MONTHLY REWARDS RESET (B17) ====================
   // Chạy 00:05 ngày 1 hàng tháng: tạo customer_monthly_stats row cho tháng mới
   // để đảm bảo đồng bộ purchased_liters, reward_claimed đúng cho mỗi khách.
-  cron.schedule('5 0 1 * *', async () => {
+  cron.schedule('12 0 1 * *', async () => {
     try {
       const { PromotionService } = require('../../src/services');
       if (PromotionService && typeof PromotionService.resetMonthlyRewards === 'function') {

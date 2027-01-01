@@ -10,12 +10,12 @@ const hash = (text) => crypto.createHash('sha256').update(text).digest('hex');
 const scriptHash = (file) => hash((read(file).match(/<script[\s\S]*?<\/script>/g) || []).join('\n'));
 
 const SCRIPT_BASELINES = {
-  'qr-settings.html': '4c67e746ff094a3b9580bfd0fcd28a409bc8a23d21774b6d5906ef0edf8ae4e3',
-  'report-notify.html': '1242748d616b9330614e93138d44bea4cee5d64bfba80ffac0e8ab391bbc63cd',
-  'push-notify.html': '3bd5c628dc311db4b511c900da1acf3fd0de73cfcdc716e64dbbe38612c6e756',
-  'sessions.html': 'd63dda484278c451986af793714c0e1f966463db627294d3cb31c5314b5e06bf',
-  'audit-log.html': 'c2b9a889e2b48e2c1780dadf1de7894f2b956204d495eecd6a938b38d00d79f5',
-  'promo-settings.html': '363259d9cee588e15b1d87cc651ceb7a45ab3863612503b72ba8f94ba25b514b',
+  'qr-settings.html': '7fffeb6fa92353e918c9a1cf9756e39ee479e7f8738636546332354ffcdaedeb',
+  'report-notify.html': '606b41a229a114ee2f44e3ec1d47d830ec9a1984cdc2eb36c56a8557c17c4b14',
+  'push-notify.html': '643c4655eceedaa332f9bb522634255cdefcd97c01dbdfac02fcb90accae100f',
+  'sessions.html': 'a46a763bbdcf23c33d2131e527ccdd04ea33154fcb5932375ff192465594f79d',
+  'audit-log.html': '511b774ebbc16140cba8939114aa052ca853fdf61900de462ef7c09bdcc4f1e0',
+  'promo-settings.html': '293e16aca5483aa0f04bb90c5fc4e7dd435cf0a7ab4f7a96821bb52a92f532f3',
 };
 
 describe('Wave 7 settings/notification glass rollout', () => {

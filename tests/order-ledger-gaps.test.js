@@ -20,6 +20,8 @@ let app;
 beforeAll(() => {
   app = express();
   app.use(express.json());
+  // Phiên ADMIN giả lập cho harness nghiệp vụ (sale qua sync bắt buộc có phiên).
+  app.use((req, res, next) => { req.user = { role: 'ADMIN', username: 'sync-test' }; next(); });
   app.use('/api/sync', require('../routes/api/sync'));
   app.use('/dashboard', require('../routes/dashboard'));
 });
@@ -75,7 +77,7 @@ function saleChange({ action, saleId, customerId, items, deliverKegs, returnKegs
   const data = {
     id: saleId,
     customer_id: customerId,
-    date: '2026-12-17',
+    date: db.getBusinessDateStr(),
     total: total == null ? 150000 : total,
     profit: 0,
     items,

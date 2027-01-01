@@ -299,7 +299,11 @@ async function handleDeployWebhook(req, res, opts = {}) {
 
   const ref = payload.ref || (payload.ref_override || 'manual');
   const message = payload.message || payload.head_commit?.message || null;
+  // Idempotency theo commit SHA khi có: replay cùng webhook (cùng commit)
+  // trong TTL bị bỏ qua thay vì tạo deployId ngẫu nhiên vô hiệu hoá chống replay.
   const deployId =
+    payload.after ||
+    payload.head_commit?.id ||
     payload.deploy_id ||
     req.get('x-deploy-id') ||
     `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
