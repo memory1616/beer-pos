@@ -995,8 +995,8 @@
           '<div class="drv-push-row__label"><svg class="ico" aria-hidden="true"><use href="#i-bell"></use></svg> Thông báo đơn giao mới</div>' +
           '<div class="drv-push-row__hint" id="drv-push-hint">Đang kiểm tra…</div>' +
         '</div>' +
-        '<button class="drv-btn drv-btn--primary" id="drv-push-toggle" type="button">' +
-          'Bật' +
+        '<button class="drv-btn drv-btn--primary" id="drv-push-toggle" type="button" aria-pressed="false" disabled>' +
+          'Đang kiểm tra…' +
         '</button>' +
       '</div>' +
       '<div class="drv-btn-row drv-mt-12">' +
@@ -1023,37 +1023,75 @@
       hint.textContent = text;
     }
 
-    if (!window.DrvPush || !window.DrvPush.isSupported()) {
-      btn.disabled = true;
-      setHint('Trình duyệt này không hỗ trợ thông báo đẩy');
-      return;
-    }
-    if (!window.isSecureContext) {
-      btn.disabled = true;
-      setHint('Cần kết nối HTTPS để bật thông báo đẩy');
-      return;
-    }
+    var state = { permission: 'default', enabled: false };
+    var pushPromise = null;
 
-    var state = { permission: window.DrvPush.permission(), enabled: false };
+    // push.js được nạp async (loadNotifyModules). Nếu modal mở trước khi
+    // script xong, chờ tối đa 5 giây thay vì kết luận "không hỗ trợ" vĩnh viễn.
+    function waitForPush() {
+      if (window.DrvPush) return Promise.resolve(window.DrvPush);
+      if (!pushPromise) {
+        pushPromise = new Promise(function (resolve) {
+          var tries = 0;
+          (function poll() {
+            if (window.DrvPush) return resolve(window.DrvPush);
+            if (++tries > 50) { pushPromise = null; return resolve(null); }
+            setTimeout(poll, 100);
+          })();
+        });
+      }
+      return pushPromise;
+    }
 
     async function render() {
-      state = await window.DrvPush.status();
+      btn.disabled = true;
+      btn.setAttribute('aria-pressed', 'false');
+      var push = await waitForPush();
+      if (!push || !push.isSupported()) {
+        btn.disabled = true;
+        btn.textContent = 'Không hỗ trợ';
+        setHint('Trình duyệt này không hỗ trợ thông báo đẩy');
+        return;
+      }
+      if (!window.isSecureContext) {
+        btn.disabled = true;
+        btn.textContent = 'Cần HTTPS';
+        setHint('Cần kết nối HTTPS để bật thông báo đẩy');
+        return;
+      }
+      try {
+        state = await push.status();
+      } catch (err) {
+        btn.textContent = 'Bật';
+        btn.disabled = false;
+        setHint('Không kiểm tra được trạng thái — bấm để thử bật thông báo');
+        return;
+      }
       if (state.permission === 'denied') {
         btn.disabled = true;
         btn.textContent = 'Đã chặn';
         setHint('Bạn đã chặn thông báo trong cài đặt trình duyệt');
         return;
       }
+      if (state.featureEnabled === false) {
+        btn.disabled = true;
+        btn.textContent = 'Đang tắt';
+        setHint('Quản trị viên đã tắt thông báo đẩy');
+        return;
+      }
       if (state.enabled) {
         btn.disabled = false;
         btn.textContent = 'Tắt';
-        setHint('Đang bật — bạn sẽ nhận thông báo khi có đơn giao mới');
+        btn.setAttribute('aria-pressed', 'true');
+        setHint('Đang bật trên thiết bị này — bạn sẽ nhận thông báo khi có đơn giao mới');
         return;
       }
       if (state.permission === 'granted') {
         btn.disabled = false;
-        btn.textContent = 'Kích hoạt lại';
-        setHint('Cần đồng bộ lại thiết bị để nhận thông báo đẩy');
+        btn.textContent = 'Bật lại';
+        setHint(state.optedOut
+          ? 'Thông báo đang tắt trên thiết bị này'
+          : 'Thiết bị chưa đồng bộ — bấm để nhận thông báo khi có đơn giao mới');
         return;
       }
       btn.disabled = false;
@@ -1066,12 +1104,14 @@
     btn.addEventListener('click', async function () {
       btn.disabled = true;
       try {
+        var pushApi = await waitForPush();
+        if (!pushApi) { toast('Không bật được thông báo', 'warning'); await render(); return; }
         if (state.enabled) {
-          var off = await window.DrvPush.disable();
+          var off = await pushApi.disable();
           if (off.ok) toast('Đã tắt thông báo đẩy', 'success');
-          else toast('Không tắt được thông báo', 'warning');
+          else toast(off.reason || 'Không tắt được thông báo', 'warning');
         } else {
-          var on = await window.DrvPush.enable();
+          var on = await pushApi.enable();
           if (on.ok) toast('Đã bật thông báo đơn giao mới', 'success');
           else toast(on.reason || 'Không bật được thông báo', 'warning');
         }
@@ -1079,7 +1119,6 @@
         toast('Lỗi: ' + (err.message || 'không rõ'), 'error');
       }
       await render();
-      btn.disabled = false;
     });
   }
 

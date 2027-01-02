@@ -313,6 +313,31 @@ describe('API /api/push — tài xế', () => {
     expect(typeof res.body.devices).toBe('number');
   });
 
+  test('GET /status?endpoint chỉ báo thisDevice cho đúng thiết bị hiện tại', async () => {
+    const endpoint = 'https://push.example.com/this-device';
+    try { db.prepare('DELETE FROM push_subscriptions').run(); } catch (e) { /* ignore */ }
+    PushService.saveSubscription(DRIVER_USER, {
+      endpoint, keys: { p256dh: 'P', auth: 'A' },
+    });
+
+    const mine = await request(app)
+      .get('/api/push/status')
+      .query({ endpoint })
+      .set('Authorization', `Bearer ${driverToken}`);
+    expect(mine.status).toBe(200);
+    expect(mine.body.thisDevice).toBe(true);
+    expect(mine.body.devices).toBe(1);
+
+    const otherDevice = await request(app)
+      .get('/api/push/status')
+      .query({ endpoint: 'https://push.example.com/not-this-device' })
+      .set('Authorization', `Bearer ${driverToken}`);
+    expect(otherDevice.status).toBe(200);
+    // Thiết bị khác của cùng tài khoản không được suy ra là "đang bật".
+    expect(otherDevice.body.thisDevice).toBe(false);
+    expect(otherDevice.body.devices).toBe(1);
+  });
+
   test('POST /unsubscribe xoá subscription', async () => {
     const endpoint = 'https://push.example.com/unsub-test';
     try { db.prepare('DELETE FROM push_subscriptions').run(); } catch (e) { /* ignore */ }
@@ -585,9 +610,37 @@ describe('Client push — trạng thái thật & VAPID', () => {
     expect(src).toContain("'/api/push/status'");
     expect(src).toContain('devices');
     const idx = src.indexOf('function status(');
-    const body = src.slice(idx, idx + 700);
+    const body = src.slice(idx, idx + 1800);
     expect(body).toContain('Promise.resolve');
     expect(body).toContain('devices');
+  });
+
+  test('status() suy enabled từ thisDevice, không suy từ tổng thiết bị của tài khoản', () => {
+    expect(src).toContain('getLocalSubscription');
+    expect(src).toContain('thisDevice');
+    expect(src).toContain('endpoint=');
+    const idx = src.indexOf('function status(');
+    const body = src.slice(idx, idx + 1800);
+    expect(body).toContain('enabled: thisDevice');
+    expect(body).not.toContain('enabled: devices > 0');
+  });
+
+  test('disable() tôn trọng lựa chọn Tắt: lưu opt-out và không báo ok giả khi server lỗi', () => {
+    expect(src).toContain('drv_push_opted_out');
+    expect(src).toContain("localStorage.setItem(OPT_OUT_KEY, '1')");
+    const idx = src.indexOf('function disable()');
+    const body = src.slice(idx, idx + 1400);
+    expect(body).toContain('sendUnsubscribe(endpoint)');
+    expect(body).toContain('reason:');
+    const autoIdx = src.indexOf('function autoEnableIfGranted()');
+    expect(src.slice(autoIdx, autoIdx + 300)).toContain('isOptedOut()');
+  });
+
+  test('sendUnsubscribe không nuốt lỗi HTTP', () => {
+    const idx = src.indexOf('function sendUnsubscribe(endpoint)');
+    const body = src.slice(idx, idx + 600);
+    expect(body).toContain('if (!res.ok) throw');
+    expect(body).not.toContain('.catch(function () {})');
   });
 });
 

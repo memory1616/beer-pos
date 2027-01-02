@@ -119,12 +119,16 @@ router.post('/unsubscribe', requireDriver, (req, res) => {
 });
 
 // GET /status — trạng thái push của chính mình
+// ?endpoint=<endpoint của thiết bị hiện tại> → thisDevice cho biết endpoint
+// này có trên server không. Thiếu endpoint → chỉ trả tổng số thiết bị.
 router.get('/status', requireDriver, (req, res) => {
   try {
     const rows = PushService.listSubscriptions(req.user.username);
+    const endpoint = String((req.query && req.query.endpoint) || '').trim();
     res.json({
       enabled: PushService.isEnabled(),
       devices: rows.length,
+      thisDevice: endpoint ? rows.some((r) => r.endpoint === endpoint) : false,
       lastUsedAt: rows.length ? rows[0].last_used_at : null,
     });
   } catch (err) {

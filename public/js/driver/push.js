@@ -24,6 +24,9 @@
   var UNSUBSCRIBE_URL = '/api/push/unsubscribe';
   var STORAGE_KEY = 'drv_push_subscription';
   var VAPID_KEY_STORAGE = 'drv_push_vapid_key';
+  // Người dùng đã chủ động Tắt trên thiết bị này → autoEnableIfGranted
+  // KHÔNG được tự bật lại ở lần mở app sau.
+  var OPT_OUT_KEY = 'drv_push_opted_out';
 
   var registration = null;
 
@@ -99,7 +102,7 @@
       });
   }
 
-  /** Xoá endpoint cũ khỏi server (khi huỷ / xoay VAPID). */
+  /** Xoá endpoint cũ khỏi server (khi huỷ / xoay VAPID). Ném lỗi nếu server từ chối. */
   function sendUnsubscribe(endpoint) {
     if (!endpoint) return Promise.resolve();
     return fetch(UNSUBSCRIBE_URL, {
@@ -107,7 +110,40 @@
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       credentials: 'include',
       body: JSON.stringify({ endpoint: endpoint }),
-    }).catch(function () {});
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+    });
+  }
+
+  /** Endpoint đã lưu lần subscribe gần nhất (dự phòng khi subscription cục bộ đã mất). */
+  function storedEndpoint() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var parsedSub = JSON.parse(raw);
+      return parsedSub && parsedSub.endpoint ? parsedSub.endpoint : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function isOptedOut() {
+    try { return localStorage.getItem(OPT_OUT_KEY) === '1'; } catch (_) { return false; }
+  }
+
+  /** Subscription của thiết bị hiện tại (null nếu chưa subscribe / không lấy được). */
+  function getLocalSubscription() {
+    if (!isSupported()) return Promise.resolve(null);
+    return ensureServiceWorker()
+      .then(function () { return navigator.serviceWorker.ready; })
+      .then(function (reg) {
+        registration = reg;
+        return reg.pushManager.getSubscription();
+      })
+      .catch(function (err) {
+        log('Không lấy được subscription cục bộ', err);
+        return null;
+      });
   }
 
   /**
@@ -163,6 +199,7 @@
 
     return Notification.requestPermission()
       .then(function (perm) {
+        try { localStorage.removeItem(OPT_OUT_KEY); } catch (_) {}
         if (perm !== 'granted') {
           return { ok: false, reason: 'Bạn chưa cho phép thông báo' };
         }
@@ -188,52 +225,77 @@
   function disable() {
     if (!isSupported()) return Promise.resolve({ ok: false });
 
-    return ensureServiceWorker()
-      .then(function () { return registration.pushManager.getSubscription(); })
+    return getLocalSubscription()
       .then(function (subscription) {
-        if (!subscription) return null;
-        var endpoint = subscription.endpoint;
-        return subscription
-          .unsubscribe()
-          .then(function () { return sendUnsubscribe(endpoint); });
+        var endpoint = (subscription && subscription.endpoint) || storedEndpoint();
+        var localOff = subscription
+          ? subscription.unsubscribe()
+          : Promise.resolve(true);
+        return localOff.then(function () {
+          // Chỉ báo đã tắt khi server thật sự xoá endpoint này.
+          return sendUnsubscribe(endpoint);
+        });
       })
       .then(function () {
         try {
           localStorage.removeItem(STORAGE_KEY);
           localStorage.removeItem(VAPID_KEY_STORAGE);
+          localStorage.setItem(OPT_OUT_KEY, '1');
         } catch (_) {}
         log('Push disabled');
         return { ok: true };
       })
       .catch(function (err) {
         log('Disable failed', err);
-        return { ok: false };
+        return { ok: false, reason: err.message || 'Không tắt được thông báo' };
       });
   }
 
-  /** Trạng thái THẬT hiện tại (dùng cho UI): granted + có thiết bị trên server. */
+  /**
+   * Trạng thái của THIẾT BỊ HIỆN TẠI: đã granted + subscription cục bộ tồn tại
+   * + endpoint này có trên server. Tổng số thiết bị của tài khoản chỉ để
+   * tham khảo — không suy ra "đang bật" cho thiết bị chưa đăng ký.
+   */
   function status() {
     var supported = isSupported();
     var perm = permission();
-    var base = { supported: supported, permission: perm, enabled: false };
+    var base = {
+      supported: supported,
+      permission: perm,
+      enabled: false,
+      thisDevice: false,
+      optedOut: isOptedOut(),
+    };
 
     if (!supported || perm !== 'granted' || !window.isSecureContext) {
       return Promise.resolve(base);
     }
 
-    return fetch(STATUS_URL, { headers: authHeaders(), credentials: 'include' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (data) {
-        var devices = (data && Number(data.devices)) || 0;
-        return {
-          supported: true,
-          permission: perm,
-          enabled: devices > 0,
-          devices: devices,
-        };
+    return getLocalSubscription()
+      .then(function (subscription) {
+        var endpoint = subscription && subscription.endpoint ? subscription.endpoint : null;
+        var qs = endpoint ? ('?endpoint=' + encodeURIComponent(endpoint)) : '';
+        return fetch(STATUS_URL + qs, { headers: authHeaders(), credentials: 'include' })
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.json();
+          })
+          .then(function (data) {
+            var devices = (data && Number(data.devices)) || 0;
+            // Chỉ tính "đang bật" khi thiết bị này có subscription cục bộ
+            // VÀ endpoint của nó còn trên server (không dùng endpoint cũ
+            // đã lưu để suy ra trạng thái hiện tại).
+            var thisDevice = !!(subscription && data && data.thisDevice);
+            return {
+              supported: true,
+              permission: perm,
+              enabled: thisDevice,
+              thisDevice: thisDevice,
+              devices: devices,
+              optedOut: isOptedOut(),
+              featureEnabled: !!(data && data.enabled),
+            };
+          });
       })
       .catch(function (err) {
         log('Status check failed', err);
@@ -260,6 +322,7 @@
    * Gọi 1 lần khi vào Driver Portal — không hỏi lại quyền.
    */
   function autoEnableIfGranted() {
+    if (isOptedOut()) return Promise.resolve();
     if (!isSupported() || permission() !== 'granted' || !window.isSecureContext) return Promise.resolve();
 
     return ensureServiceWorker()
@@ -278,5 +341,6 @@
     disable: disable,
     status: status,
     autoEnableIfGranted: autoEnableIfGranted,
+    isOptedOut: isOptedOut,
   };
 })();

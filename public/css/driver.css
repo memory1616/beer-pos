@@ -566,6 +566,17 @@ body.body--app .app-main {
   color: var(--text-muted, #9aa4b2);
 }
 
+#drv-push-toggle {
+  width: auto;
+  flex: 0 0 auto;
+  min-width: 96px;
+}
+
+#drv-push-toggle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .drv-cart__label { color: var(--text-secondary); }
 
 /* ── NAVIGATION (bottom tabs) ──────────────────────────────────────────── */
