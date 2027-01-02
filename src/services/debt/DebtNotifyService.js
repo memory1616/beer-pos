@@ -12,7 +12,7 @@
  *     → DebtNotifyService.notifyPaymentAsync()   [tạo sự kiện]
  *     → NotificationJobService.enqueueJob()        [ghi job vào DB — outbox]
  *     → NotificationWorker                         [lease → gửi → cập nhật]
- *     → Notification Provider Adapter              [beer_zalo_hub | gateway | mock]
+ *     → Notification Provider Adapter              [beer_zalo_hub | mock | disabled]
  *
  * Nguyên tắc (bất di bất dịch):
  *  1. **KHÔNG BAO GIỜ** chặn/lỗi nghiệp vụ ghi sổ công nợ. Mọi lỗi được
@@ -42,9 +42,7 @@ const { PLATFORMS, TRANSACTION_TYPES } = require('./constants');
  *
  * ⚠️ CP11 — kênh ghi vào `debt_notifications.channel`.
  *
- * Giá trị cũ `omicall_zalo_personal` được giữ lại vì HÀNH ĐỘNG LỊCH SỬ
- * trong bảng audit đã ghi kênh đó — đổi hằng số ở đây không viết lại quá
- * khứ, và cột `channel` là dữ liệu đối soát, không phải cấu hình runtime.
+ * Cột `channel` trong bảng audit là dữ liệu đối soát lịch sử.
  *
  * Cấu hình kênh CHẠY thật nằm ở `settings.debt_notify_channel` và được
  * đọc qua `NotificationSettings`.
@@ -65,10 +63,10 @@ const STATUS = {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 /**
- * Cờ bật/tắt thông báo CHUNG cho toàn hệ thống (không gắn với OmniCall).
+ * Cờ bật/tắt thông báo CHUNG cho toàn hệ thống.
  *
  * ⚠️ Vì sao không đọc trực tiếp từ cấu hình của một provider cụ thể?
- *    Khi chuyển sang Gateway, cờ bật/tắt vẫn phải có hiệu lực — nếu đọc từ
+ *    Khi chuyển kênh gửi, cờ bật/tắt vẫn phải có hiệu lực — nếu đọc từ
  *    `NotificationSettings` thì mọi provider sẽ bị "tắt" ngầm khi chưa cấu hình.
  *
  * @returns {boolean}
@@ -124,33 +122,6 @@ function findConvId(customerId) {
     ambiguous: g.ambiguous,
     activeCount: g.activeCount,
   };
-}
-
-/**
- * Provider đang chạy có phải Gateway không?
- *
- * ⚠️ Với Gateway, mapping khách ↔ nhóm nằm ở `gateway_groups` (nguồn sự thật).
- *    BeerPOS giữ `debt_customer_groups` chỉ để tương thích & dự phòng →
- *    KHÔNG được chặn thông báo chỉ vì thiếu mapping cục bộ.
- */
-function isGatewayProvider() {
-  return ProviderFactory.isGateway();
-}
-
-/**
- * Provider đang chạy có phải chuỗi fallback không?
- *
- * ⚠️ CP11 — CHUỖI FALLBACK KHÔNG CÒN TỒN TẠI.
- *
- * Không còn nhánh dự phòng nào ở phía BeerPOS. Khi connector Zalo mất
- * session, việc dự phòng là **Manual Group Relay** ở phía BeerZaloHub, và
- * nội dung tin được render ở đó từ CÙNG MỘT sự kiện đã chuẩn hoá.
- *
- * Vì vậy với BeerZaloHub, `content_snapshot` KHÔNG bắt buộc phải có ở phía
- * BeerPOS: adapter đẩy SỰ KIỆN, không phải tin nhắn.
- */
-function isFallbackProvider() {
-  return ProviderFactory.isFallback();
 }
 
 /**
@@ -372,9 +343,7 @@ async function notifyPayment(opts = {}) {
    * ⚠️ Kênh KHÔNG HỢP LỆ → bỏ qua, KHÔNG gửi.
    *
    * Kiểm tra bằng DANH SÁCH kênh hợp lệ chứ không phải so sánh với một
-   * hằng số: production đang có `debt_notify_channel = 'omicall_zalo_personal'`
-   * (giá trị cũ, hợp lệ về mặt kênh). So sánh bằng hằng số sẽ chặn toàn bộ
-   * thông báo — đúng thứ mà CP11 cấm.
+   * hằng số, để giá trị cấu hình lạ bị chặn rõ ràng.
    */
   if (!NotificationSettings.NOTIFY_CHANNELS.has(cfg.channel)) {
     return { status: STATUS.SKIPPED, error: 'CHANNEL_MISMATCH' };
@@ -426,7 +395,7 @@ async function notifyPayment(opts = {}) {
     groupName: group.groupName,
   });
 
-  // Auto-heal: conv đã chết → OmniCall tự chuyển sang conv đang sống.
+  // Auto-heal: provider tự chuyển sang conv đang sống (nếu có).
   if (result && result.healedTo && result.healedTo !== convId) {
     saveHealedConvId(group.rowId, result.healedTo);
     convId = result.healedTo;
@@ -521,7 +490,7 @@ async function notifyManualDebt(opts = {}) {
     groupName: group.groupName,
   });
 
-  // Auto-heal: conv đã chết → OmniCall tự chuyển sang conv đang sống.
+  // Auto-heal: provider tự chuyển sang conv đang sống (nếu có).
   if (result && result.healedTo && result.healedTo !== convId) {
     saveHealedConvId(group.rowId, result.healedTo);
     convId = result.healedTo;
@@ -579,11 +548,8 @@ function enqueuePaymentNotification(opts = {}) {
 
     // Tìm nhóm (chỉ để dựng nội dung & kiểm tra 1:1).
     const group = findConvId(customerId);
-    // Gateway tự tra mapping → vẫn dựng nội dung dù BeerPOS chưa có group.
-    // Chuỗi fallback: nhánh dự phòng OmniCall gửi TIN → cần nội dung.
-    const needsGroup = !isGatewayProvider() && !isFallbackProvider();
 
-    const content = group.convId || !needsGroup
+    const content = group.convId
       ? buildPaymentMessage({
           customerName,
           amount,
@@ -667,11 +633,8 @@ function buildPaymentNotificationPayload(ctx = {}) {
 
   // Tìm nhóm (chỉ để dựng nội dung & kiểm tra 1:1).
   const group = findConvId(customerId);
-  // Gateway tự tra mapping → vẫn dựng nội dung dù BeerPOS chưa có group.
-  // Chuỗi fallback: nhánh dự phòng OmniCall gửi TIN → cần nội dung.
-  const needsGroup = !isGatewayProvider() && !isFallbackProvider();
 
-  const content = group.convId || !needsGroup
+  const content = group.convId
     ? buildPaymentMessage({
         customerName,
         amount,
@@ -724,8 +687,7 @@ function enqueueManualDebtNotification(opts = {}) {
     const balanceAfter = roundMoney(opts.balanceAfter);
 
     const group = findConvId(customerId);
-    const needsGroup = !isGatewayProvider() && !isFallbackProvider();
-    const content = group.convId || !needsGroup
+    const content = group.convId
       ? buildDebtMessage({ customerName, amount, balanceAfter, title: cfg.title })
       : null;
 
@@ -1032,7 +994,6 @@ module.exports = {
   CHANNEL,
   EVENT_TYPES,
   STATUS,
-  isGatewayProvider,
   isNotifyEnabled,
   buildPaymentMessage,
   buildDebtMessage,

@@ -6,7 +6,7 @@ const path = require('path');
 
 const root = path.join(__dirname, '..', '..');
 const SRC_DIRS = ['src', 'routes', 'middleware', 'database'];
-const IGNORE = new Set(['node_modules', '.git', 'backups', 'beerpos-zalo-gateway']);
+const IGNORE = new Set(['node_modules', '.git', 'backups']);
 
 function normalizeBody(body) {
   return body

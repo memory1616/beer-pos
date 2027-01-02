@@ -145,7 +145,7 @@ try {
   }
 
   // Run driver portal migration (idempotent, chạy độc lập version gate)
-  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration, runPurgeOrphanNotificationJobsMigration, runBackfillRewardDeductionMigration, runPhase2kNotificationJobColumnsMigration, runAddMappingIdToCustomerGroupsMigration, runBackfillPhase2kNotificationJobEventDataMigration, runStaffBankPayoutMigration, runKegReconciliationMigration, runKegReconciliationHardeningMigration, runKegLossNotificationMigration, runPromoProgramsMigration, runSepayInvoiceReferenceMigration } = require('./database/migration');
+  const { runDriverPortalMigration, runDriverStaffMigration, runDriverKegReceiptMigration, runDriverWorkDaysMigration, runDriverSalaryAdvanceMigration, runMissingBusinessTablesMigration, runDailyReportNotifyMigration, runAuditLogMigration, runDriverPushMigration, runZaloOauthMigration, runDebtManagementMigration, runDebtSaleCreditFlagMigration, runBusinessDayCutoffMigration, runAuditLogUnificationMigration, runDriverAttendanceMigration, runBusinessRegionsMigration, runSaleDispatchStatusMigration, runSaleRegionDispatchBackfillMigration, runSepayDebtSettlementMigration, runDebtZaloNotifyMigration, runSepayAutoPollMigration, runCustomerClosureMigration, runCustomerClosureDevicesMigration, runSalePreorderMigration, runSepaySmartMatchingMigration, runDeliveryReconciliationLockMigration, runDebtNotificationJobsMigration, runDriverCashCollectionsMigration, runDropDuplicateIndexesMigration, runPurgeOrphanNotificationJobsMigration, runBackfillRewardDeductionMigration, runPhase2kNotificationJobColumnsMigration, runAddMappingIdToCustomerGroupsMigration, runBackfillPhase2kNotificationJobEventDataMigration, runStaffBankPayoutMigration, runKegReconciliationMigration, runKegReconciliationHardeningMigration, runKegLossNotificationMigration } = require('./database/migration');
   const driverResult = runDriverPortalMigration(db);
   if (driverResult.success) {
     logger.log('[MIGRATION] Driver portal schema ready');
@@ -261,10 +261,10 @@ try {
     logger.log('[MIGRATION] Sepay debt settlement schema ready');
   }
 
-  // Run debt Zalo notify migration (062) — gửi tin nhắn công nợ qua OmiCall
+  // Run debt Zalo notify migration (062) — schema thông báo công nợ Zalo
   const debtNotifyResult = runDebtZaloNotifyMigration(db);
   if (debtNotifyResult.success) {
-    logger.log('[MIGRATION] Debt Zalo notify (OmiCall) schema ready');
+    logger.log('[MIGRATION] Debt Zalo notify schema ready');
   }
 
   // Run Sepay auto-poll migration (063) — tự động đối soát định kỳ
@@ -465,6 +465,39 @@ try {
   }
 } catch (error) {
   logger.error('[MIGRATION] Salary expense ref error:', error.message);
+}
+
+// 086 — nhắc khuyến mãi cuối tháng: cột promo_* trên hàng đợi + settings mặc định tắt.
+try {
+  const { runPromoReminderNotificationMigration } = require('./database/migration');
+  const promoReminder = runPromoReminderNotificationMigration(db);
+  if (promoReminder.success) {
+    logger.log('[MIGRATION] Promo reminder notification ready');
+  }
+} catch (error) {
+  logger.error('[MIGRATION] Promo reminder migration error:', error.message);
+}
+
+// 087 — gỡ kênh cũ: chuyển cấu hình provider/channel cũ sang BeerZaloHub, xoá setting thừa.
+try {
+  const { runRemoveOmnicallChainMigration } = require('./database/migration');
+  const omnicallRemove = runRemoveOmnicallChainMigration(db);
+  if (omnicallRemove.success) {
+    logger.log('[MIGRATION] Remove old notify chain ready');
+  }
+} catch (error) {
+  logger.error('[MIGRATION] Remove old notify chain error:', error.message);
+}
+
+// 088 — gỡ BeerPOS Zalo Gateway: chuyển cấu hình gateway cũ sang BeerZaloHub, xoá setting thừa.
+try {
+  const { runRemoveGatewayMigration } = require('./database/migration');
+  const gatewayRemove = runRemoveGatewayMigration(db);
+  if (gatewayRemove.success) {
+    logger.log('[MIGRATION] Remove Zalo gateway ready');
+  }
+} catch (error) {
+  logger.error('[MIGRATION] Remove Zalo gateway error:', error.message);
 }
 
 // Helper: get current Vietnam date string (YYYY-MM-DD) in Asia/Ho_Chi_Minh timezone

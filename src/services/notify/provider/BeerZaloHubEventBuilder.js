@@ -53,7 +53,12 @@ const EVENT_TYPES = {
    * không có số dư, không có bút toán. Nó đi cùng hàng đợi thông báo để
    * tới được nhóm Zalo của khách.
    */
-  KEG_LOST: 'KEG_LOST'
+  KEG_LOST: 'KEG_LOST',
+  /**
+   * Nhắc khuyến mãi cuối tháng. KHÔNG phải sự kiện công nợ, không transaction.
+   * Mang block `promo` với số liệu tại thời điểm gửi.
+   */
+  PROMO_REMINDER: 'PROMO_REMINDER'
 };
 
 /**
@@ -288,8 +293,8 @@ function buildEvent({
   fallbackTransactionId = null
 } = {}) {
   if (!Object.values(EVENT_TYPES).includes(eventType)) return null;
-  // KEG_LOST không phải sự kiện công nợ — bắt buộc dựng bằng buildKegLostEvent().
-  if (eventType === EVENT_TYPES.KEG_LOST) return null;
+  // KEG_LOST/PROMO_REMINDER không phải sự kiện công nợ — bắt buộc dựng bằng builder riêng.
+  if (eventType === EVENT_TYPES.KEG_LOST || eventType === EVENT_TYPES.PROMO_REMINDER) return null;
 
   const custId = String(customerId ?? '').trim();
   if (!custId) return null;
@@ -731,6 +736,58 @@ function buildKegLostEvent({
   };
 }
 
+/**
+ * Dựng event NHẮC KHUYẾN MÃI (PROMO_REMINDER).
+ * eventId deterministic: beerpos:PROMO_REMINDER:cust:<id>:<YYYY-MM>
+ * → retry không gửi trùng; mỗi khách tối đa 1 tin/tháng (tin là mẫu chung 300L/500L).
+ */
+function buildPromoReminderEvent({
+  customerId,
+  customerName = null,
+  year,
+  month,
+  totalLiters,
+  litersToNext,
+  nextThreshold,
+  nextReward,
+  daysLeft,
+  occurredAt = null,
+  title = null,
+  note = null,
+} = {}) {
+  const custId = String(customerId ?? '').trim();
+  if (!custId) return null;
+  const y = Number(year); const m = Number(month);
+  const toNext = Number(litersToNext); const threshold = Number(nextThreshold);
+  const reward = Number(nextReward); const total = Number(totalLiters);
+  if (!Number.isInteger(y) || !Number.isInteger(m) || m < 1 || m > 12) return null;
+  if (![toNext, threshold, reward, total].every((n) => Number.isFinite(n) && n > 0)) return null;
+  const mm = String(m).padStart(2, '0');
+  const metadata = {};
+  if (title) metadata.title = truncate(title, 200);
+  if (note) metadata.note = truncate(note, 300);
+  return {
+    eventId: `${SOURCE}:PROMO_REMINDER:cust:${custId}:${y}-${mm}`,
+    eventType: EVENT_TYPES.PROMO_REMINDER,
+    source: SOURCE,
+    occurredAt: normalizeOccurredAt(occurredAt),
+    customer: {
+      customerId: custId,
+      customerName: customerName ? truncate(customerName, 200) : null,
+    },
+    promo: {
+      year: y,
+      month: m,
+      totalLiters: total,
+      litersToNext: toNext,
+      nextThreshold: threshold,
+      nextReward: reward,
+      daysLeft: Number.isFinite(Number(daysLeft)) ? Math.max(0, Number(daysLeft)) : null,
+    },
+    metadata,
+  };
+}
+
 module.exports = {
   SOURCE,
   CURRENCY,
@@ -743,6 +800,7 @@ module.exports = {
   buildEventId,
   buildEvent,
   buildKegLostEvent,
+  buildPromoReminderEvent,
   buildSepayPaymentEvent,
   buildManualPaymentEvent,
   buildDebtCreatedEvent,

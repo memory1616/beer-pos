@@ -28,7 +28,7 @@
  *  1. Biến môi trường `BEERZALOHUB_URL` / `BEERZALOHUB_INTEGRATION_SECRET`
  *  2. `settings.beerzalohub_url` / `settings.beerzalohub_integration_secret`
  *
- * Rollback: chỉ cần đổi `settings.debt_notify_provider` về 'omicall'.
+ * Đổi kênh gửi: ghi `settings.debt_notify_provider` sang provider hợp lệ khác.
  */
 
 const crypto = require('node:crypto');

@@ -93,12 +93,10 @@ function makeState() {
     notify: {
       enabled: true,
       hasApiKey: true,
-      channel: 'omicall_zalo_personal',
+      channel: 'beerzalo_hub_zalo_personal',
       baseUrl: 'https://example.invalid',
       summary: { total: 10, sent: 7, failed: 2, skipped: 1 },
-      provider: 'beer_zalo_hub_with_fallback',
-      isFallback: true,
-      fallbackChain: ['beer_zalo_hub', 'omicall'],
+      provider: 'beer_zalo_hub',
     },
     notifyHistory: [],
     notifyMissing: [],
@@ -107,7 +105,7 @@ function makeState() {
     notifyProviderStatus: {
       available: true,
       simulated: false,
-      configuredProvider: 'beer_zalo_hub_with_fallback',
+      configuredProvider: 'beer_zalo_hub',
     },
     notifyFallbackStatus: {
       isFallback: true,

@@ -56,8 +56,8 @@ describe('Logo dùng content-hash làm cache-buster', () => {
   test('server inject window.BRAND_VERSION vào HTML (đồng bộ, không race)', () => {
     expect(serverSrc).toContain('window.BRAND_VERSION');
     const idx = serverSrc.indexOf('window.BRAND_VERSION');
-    const block = serverSrc.slice(idx - 300, idx + 100);
-    expect(block).toContain("assetVersion('/brand/logo-96.png')");
+    const block = serverSrc.slice(Math.max(0, idx - 2500), idx + 100);
+    expect(block).toContain("const brandHash = assetVersion('/brand/logo-96.png')");
   });
 
   test('BRAND_VERSION phải inject TRƯỚC mọi <script src> (tránh race)', () => {

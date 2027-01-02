@@ -250,6 +250,13 @@ class BeerZaloHubAdapter extends BaseNotificationProvider {
       return this.buildKegLostEventFromJob(msg);
     }
 
+    const isPromoJob =
+      msg.eventType === 'promo_reminder' ||
+      msg.phase2kEventType === this.builder.EVENT_TYPES.PROMO_REMINDER;
+    if (isPromoJob) {
+      return this.buildPromoReminderEventFromJob(msg);
+    }
+
     /**
      * Đường ưu tiên: dùng wiring chung của module nghiệp vụ (`Phase2KWiring`),
      * vì đó là nơi quy tắc ánh xạ bút toán → event được định nghĩa MỘT LẦN.
@@ -330,6 +337,27 @@ class BeerZaloHubAdapter extends BaseNotificationProvider {
       occurredAt: msg.occurredAt || null,
       title: Phase2KWiring.readNotifyTitle(),
       note: msg.note || null
+    });
+  }
+
+  buildPromoReminderEventFromJob(msg = {}) {
+    const isPromoJob =
+      msg.eventType === 'promo_reminder' ||
+      msg.phase2kEventType === this.builder.EVENT_TYPES.PROMO_REMINDER;
+    if (!isPromoJob) return null;
+    return this.builder.buildPromoReminderEvent({
+      customerId: msg.customerId,
+      customerName: msg.customerName || null,
+      year: msg.promoYear,
+      month: msg.promoMonth,
+      totalLiters: msg.promoTotalLiters,
+      litersToNext: msg.promoLitersToNext,
+      nextThreshold: msg.promoNextThreshold,
+      nextReward: msg.promoNextReward,
+      daysLeft: msg.promoDaysLeft,
+      occurredAt: msg.occurredAt || null,
+      title: Phase2KWiring.readNotifyTitle(),
+      note: msg.note || null,
     });
   }
 

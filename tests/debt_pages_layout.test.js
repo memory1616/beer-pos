@@ -91,7 +91,6 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
       debts.indexOf('function renderNotify()'),
       debts.indexOf('// ── Render: Permissions')
     );
-    // ⚠️ CP11 — OmniCall đã bị gỡ → tiêu đề là "Cấu hình thông báo".
     const settingsIdx = fn.indexOf('href="#i-settings"></use></svg> Cấu hình thông báo');
     const missingIdx = fn.indexOf('href="#i-postbox"></use></svg> Tin chưa gửi');
     const historyIdx = fn.indexOf('href="#i-send"></use></svg> Lịch sử gửi tin nhắn');
@@ -162,7 +161,6 @@ describe('Trình bày lại trang sổ công nợ / thông báo / SePay', () => 
     // ID input cấu hình Sepay phải còn
     ['sepApiToken', 'sepWebhookSecret', 'sepPrefix', 'sepAutoPollInterval', 'sepAutoSettle', 'sepAutoPoll']
       .forEach((id) => expect(debts).toContain('id="' + id + '"'));
-    // ⚠️ CP11 — OmniCall đã bị gỡ → không còn ô API key / base URL.
     //    Chỉ còn các toggle + tiêu đề tin nhắn.
     ['omiTitle', 'omiEnabled', 'omiManualDebt']
       .forEach((id) => expect(debts).toContain('id="' + id + '"'));

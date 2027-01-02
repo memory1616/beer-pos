@@ -2,7 +2,7 @@
  * TEST - ProviderNotifyService (facade "provider-aware")
  * ---------------------------------------------------------------------------
  * Pham vi test:
- *  - Chon nguon du lieu theo provider dang chay (OmniCall vs BeerZaloHub).
+ *  - Chon nguon du lieu theo provider dang chay (provider khác vs BeerZaloHub).
  *  - `toUiConversation`: doi hinh dang catalog sang hinh dang UI.
  *  - `sendTestMessage`: tra "accepted" (KHONG bao "delivered").
  *  - Timeout -> `unknown` -> KHONG retry mu.
@@ -15,8 +15,6 @@ const ProviderFactory = require('../../src/services/notify/provider');
 jest.mock('../../src/services/notify/provider', () => ({
   PROVIDERS: {
     MOCK: 'mock',
-    OMICALL: 'omicall',
-    GATEWAY: 'gateway',
     BEER_ZALO_HUB: 'beer_zalo_hub',
     DISABLED: 'disabled',
     FALLBACK: 'beer_zalo_hub_with_fallback'
@@ -25,18 +23,7 @@ jest.mock('../../src/services/notify/provider', () => ({
   getProvider: jest.fn(),
   isBeerZaloHub: jest.fn(() => false),
   isSimulated: jest.fn(() => false),
-  isGateway: jest.fn(() => false),
-  isFallback: jest.fn(() => false),
   resetProviders: jest.fn()
-}));
-
-jest.mock('../../src/services/OmiCallService', () => ({
-  listConversationsBoth: jest.fn(),
-  listConversations: jest.fn(),
-  sendZaloPersonalMessage: jest.fn(),
-  testConnection: jest.fn(),
-  probeSendEndpoints: jest.fn(),
-  diagnoseAccount: jest.fn()
 }));
 
 jest.mock('../../src/services/notify/provider/BeerZaloHubCatalogClient', () => ({
@@ -51,15 +38,14 @@ jest.mock('../../src/services/notify/provider/BeerZaloHubTestSendClient', () => 
   getPublicConfig: jest.fn(() => ({ configured: true, baseUrl: 'http://127.0.0.1:3180', secretLength: 40 }))
 }));
 
-const OmiCallService = require('../../src/services/OmiCallService');
 const CatalogClient = require('../../src/services/notify/provider/BeerZaloHubCatalogClient');
 const TestSendClient = require('../../src/services/notify/provider/BeerZaloHubTestSendClient');
 
 const CONVERSATION_ID = '11111111-1111-4111-8111-111111111111';
 
-function useOmniCall() {
+function useOtherProvider() {
   ProviderFactory.isBeerZaloHub.mockReturnValue(false);
-  ProviderFactory.getProviderName.mockReturnValue('omicall');
+  ProviderFactory.getProviderName.mockReturnValue('mock');
 }
 
 function useBeerZaloHub() {
@@ -70,7 +56,7 @@ function useBeerZaloHub() {
 describe('ProviderNotifyService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    useOmniCall();
+    useOtherProvider();
   });
 
   // ── toUiConversation ─────────────────────────────────────────────────────
@@ -115,18 +101,16 @@ describe('ProviderNotifyService', () => {
   // ── listConversations ───────────────────────────────────────────────────
 
   describe('listConversations', () => {
-    test('CP11: provider KHONG phai BeerZaloHub -> fail-closed, KHONG goi OmniCall', async () => {
+    test('CP11: provider KHONG phai BeerZaloHub -> fail-closed, KHONG goi provider khac', async () => {
       const res = await ProviderNotifyService.listConversations({ page: 1, size: 50 });
 
-      // ⚠️ CP11 — OmniCall đã bị gỡ. Facade KHÔNG được gọi
-      // `OmiCallService` nữa (nó sẽ lặng lẽ dùng credential đã bị gỡ).
       expect(res.success).toBe(false);
       expect(res.code).toBe('PROVIDER_UNSUPPORTED');
       expect(String(res.error)).toMatch(/CP11|BeerZaloHub/i);
       expect(CatalogClient.listGroups).not.toHaveBeenCalled();
     });
 
-    test('BeerZaloHub: doc catalog, KHONG goi OmniCall', async () => {
+    test('BeerZaloHub: doc catalog, KHONG goi provider khac', async () => {
       useBeerZaloHub();
       CatalogClient.listGroups.mockResolvedValue({
         ok: true,
@@ -148,7 +132,6 @@ describe('ProviderNotifyService', () => {
       expect(res.success).toBe(true);
       expect(res.conversations[0].convId).toBe('7001');
       expect(res.healedLinks).toEqual([]);
-      expect(OmiCallService.listConversationsBoth).not.toHaveBeenCalled();
       expect(CatalogClient.listGroups).toHaveBeenCalled();
     });
 
@@ -173,7 +156,7 @@ describe('ProviderNotifyService', () => {
       expect(res.conversations[0].isStale).toBe(false);
     });
 
-    test('BeerZaloHub: catalog loi → tra loi CU THE, KHONG fallback sang OmniCall', async () => {
+    test('BeerZaloHub: catalog loi → tra loi CU THE, KHONG fallback sang provider khac', async () => {
       useBeerZaloHub();
       CatalogClient.listGroups.mockResolvedValue({
         ok: false,
@@ -185,7 +168,6 @@ describe('ProviderNotifyService', () => {
 
       expect(res.success).toBe(false);
       expect(res.code).toBe('CATALOG_NOT_CONFIGURED');
-      expect(OmiCallService.listConversationsBoth).not.toHaveBeenCalled();
     });
   });
 
@@ -264,7 +246,7 @@ describe('ProviderNotifyService', () => {
     expect(String(res.error)).toMatch(/CP11|BeerZaloHub/i);
   });
 
-  test('testConnection: BeerZaloHub dung provider, KHONG goi OmniCall', async () => {
+  test('testConnection: BeerZaloHub dung provider, KHONG goi provider khac', async () => {
     useBeerZaloHub();
     ProviderFactory.getProvider.mockReturnValue({
       testConnection: async () => ({ success: true, message: 'BeerZaloHub san sang' })
@@ -273,7 +255,6 @@ describe('ProviderNotifyService', () => {
     const res = await ProviderNotifyService.testConnection({});
 
     expect(res.success).toBe(true);
-    expect(OmiCallService.testConnection).not.toHaveBeenCalled();
   });
 
   test('probe: BeerZaloHub doc trang thai connector, KHONG gui tin thu', async () => {
@@ -288,7 +269,6 @@ describe('ProviderNotifyService', () => {
     expect(res.success).toBe(true);
     expect(res.data.reachable).toBe(true);
     expect(res.data.canSend).toBe(true);
-    expect(OmiCallService.probeSendEndpoints).not.toHaveBeenCalled();
   });
 
   test('diagnose: BeerZaloHub bao tung muc cau hinh', async () => {
@@ -306,6 +286,5 @@ describe('ProviderNotifyService', () => {
     expect(res.data.catalog.configured).toBe(true);
     expect(res.data.connector.reachable).toBe(true);
     expect(res.data.testSend.configured).toBe(true);
-    expect(OmiCallService.diagnoseAccount).not.toHaveBeenCalled();
   });
 });

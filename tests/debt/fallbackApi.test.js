@@ -1,5 +1,5 @@
 /**
- * CP11 — Chuỗi fallback (BeerZaloHub → OmniCall) ĐÃ BỊ GỎ.
+ * CP11 — Kênh cũ và chuỗi fallback ĐÃ BỊ GỎ hoàn toàn.
  *
  * ⚠️ Vì sao file test này tồn tại khi khái niệm đã bị gỡ:
  *    Nó là "cổng chặn" — chứng minh rằng endpoint cũ KHÔNG còn phục vụ
@@ -7,7 +7,7 @@
  *    hiện trong danh sách provider hợp lệ.
  *
  *    Đây là hành vi CỐ Ý: client cũ (UI build trước, script dài hạn) gọi
- *    endpoint này phải nhận 410 Gone — RÕ RÀNG — chứ không phải 404 im lặng
+ *    endpoint này phải nhận 404 — như mọi endpoint không tồn tại
  *    (dễ bị hiểu nhầm là sai URL) và không phải 200 với dữ liệu rỗng (dễ
  *    bị hiểu là "chưa cấu hình").
  *
@@ -81,25 +81,23 @@ describe('CP11 — danh sách provider hợp lệ', () => {
     expect(res.body.data.providerOptions).not.toContain('beer_zalo_hub_with_fallback');
   });
 
-  it('GET /notify/settings trả fallbackChain RỖNG và isFallback = false', async () => {
+  it('GET /notify/settings KHÔNG còn trường fallback', async () => {
     const res = await request(app).get('/api/debt-ledger/notify/settings').set(ADMIN);
 
     expect(res.status).toBe(200);
-    expect(res.body.data.fallbackChain).toEqual([]);
-    expect(res.body.data.isFallback).toBe(false);
+    expect(res.body.data).not.toHaveProperty('fallbackChain');
+    expect(res.body.data).not.toHaveProperty('isFallback');
   });
 });
 
 describe('CP11 — endpoint chuỗi dự phòng đã bị gỡ', () => {
-  it('POST /notify/fallback/chain → 410 (Gone), KHÔNG lưu gì', async () => {
+  it('POST /notify/fallback/chain → 404 (đã gỡ), KHÔNG lưu gì', async () => {
     const res = await request(app)
       .post('/api/debt-ledger/notify/fallback/chain')
       .set(ADMIN)
       .send({ chain: ['beer_zalo_hub'] });
 
-    expect(res.status).toBe(410);
-    expect(res.body.success).toBe(false);
-    expect(String(res.body.error)).toMatch(/fallback/i);
+    expect(res.status).toBe(404);
   });
 
   it('POST /notify/fallback/chain KHÔNG ghi vào settings', async () => {
@@ -114,19 +112,18 @@ describe('CP11 — endpoint chuỗi dự phòng đã bị gỡ', () => {
     expect(row ? row.value : null).toBeNull();
   });
 
-  it('GET /notify/fallback/status → 410 (Gone)', async () => {
+  it('GET /notify/fallback/status → 404 (đã gỡ)', async () => {
     const res = await request(app).get('/api/debt-ledger/notify/fallback/status').set(STAFF);
 
-    expect(res.status).toBe(410);
-    expect(res.body.success).toBe(false);
+    expect(res.status).toBe(404);
   });
 
   it('provider đã bị gỡ → ném lỗi cấu hình rõ ràng, KHÔNG rơi về provider khác', () => {
     expect(() => ProviderFactory.getProvider('omicall')).toThrow(
-      /đã bị loại bỏ/i
+      /không hợp lệ/i
     );
     expect(() => ProviderFactory.getProvider('beer_zalo_hub_with_fallback')).toThrow(
-      /đã bị loại bỏ/i
+      /không hợp lệ/i
     );
   });
 

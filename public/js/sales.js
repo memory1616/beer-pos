@@ -301,7 +301,7 @@ function renderVolumePromoNoteHtml(monthlyReward, invoice, snap) {
         '<div class="promo-note__row" title="' + escAttr(accumText) + '"><span>&#128200; Tích lũy</span><span>Vàng <strong>' + yellowVolume + 'L</strong>, Đen <strong>' + blackVolume + 'L</strong> (Tổng ' + monthlyLiters + 'L)</span></div>' +
       '</div>';
   } else if (nextThreshold && litersToNext > 0) {
-    // Có mốc tiếp theo
+    // Có mốc tiếp theo: nêu rõ loại bia cần nhập thêm để tăng thưởng
     var nextLabel = monthlyReward.nextTier || ('Mốc ' + nextThreshold + 'L');
     var accumText2 = 'Vàng ' + yellowVolume + 'L, Đen ' + blackVolume + 'L (Tổng ' + monthlyLiters + 'L)';
     var needText = litersToNext + 'L để đạt ' + nextLabel;
@@ -309,7 +309,7 @@ function renderVolumePromoNoteHtml(monthlyReward, invoice, snap) {
       '<div class="promo-note promo-note--volume is-pending">' +
         '<div class="promo-note__title">&#127919; Khuyến mãi Sản lượng Tháng</div>' +
         '<div class="promo-note__row" title="' + escAttr(accumText2) + '"><span>&#128200; Tích lũy</span><span>Vàng <strong>' + yellowVolume + 'L</strong>, Đen <strong>' + blackVolume + 'L</strong> (Tổng ' + monthlyLiters + 'L)</span></div>' +
-        '<div class="promo-note__row" title="' + escAttr(needText) + '"><span>&#127919; Cần thêm</span><span><strong>' + litersToNext + 'L</strong> để đạt <strong>' + nextLabel + '</strong></span></div>' +
+        '<div class="promo-note__row" title="' + escAttr(needText) + '"><span>&#127919; Cần thêm</span><span><strong>' + escAttr(litersToNext + 'L') + '</strong> để đạt <strong>' + escAttr(nextLabel) + '</strong></span></div>' +
       '</div>';
   } else if (monthlyLiters > 0) {
     // Có mua nhưng chưa đạt mốc nào

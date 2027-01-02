@@ -1,72 +1,34 @@
 /**
  * NotificationProviderFactory — Chọn provider theo cấu hình
  * ─────────────────────────────────────────────────────────────────────────────
- * CP11 — OMNICALL DECOMMISSION
- *
- * Provider hiện có:
- *  - 'mock'    : MockZaloAdapter — mô phỏng cho LOCAL DEVELOPMENT / test.
- *  - 'gateway' : GatewayAdapter — BeerPOS Zalo Gateway (dịch vụ độc lập).
+ * Provider hợp lệ:
  *  - 'beer_zalo_hub': BeerZaloHubAdapter — provider CHÍNH, đẩy SỰ KIỆN công
  *                    nợ sang BeerZaloHub (inbox + hàng đợi + mapping nhóm Zalo
- *                    + Manual Group Relay dự phòng).
- *  - 'disabled': không gửi thông báo nào (tắt hoàn toàn).
- *
- * ⚠️ OmniCall ĐÃ BỊ GỠ KHỎI RUNTIME (CP11.1):
- *  - `PROVIDERS.OMICALL` không còn tồn tại.
- *  - `PROVIDERS.FALLBACK` (`beer_zalo_hub_with_fallback`) không còn tồn tại:
- *    không có chuỗi dự phòng về OmniCall nữa.
- *  - Tên provider đã bị loại bỏ vẫn được nhận ra để báo lỗI RÕ RÀNG thay
- *    vì âm thầm rơi về `mock` (xem `DECOMMISSIONED_PROVIDERS`).
- *
- * Provider tương lai:
- *  - Chỉ được thêm vào SAU khi có API hợp lệ & được xác minh thực tế.
- *    Không viết connector giả lập, không reverse-engineer giao thức riêng tư,
- *    không điều khiển app Zalo.
+ *                    + Manual Group Relay dự phòng khi connector mất session).
+ *  - 'mock'         : MockZaloAdapter — mô phỏng cho LOCAL DEVELOPMENT / test.
+ *  - 'disabled'     : không gửi thông báo nào (tắt hoàn toàn).
  *
  * ƯU TIÊN CẤU HÌNH:
  *  1. `process.env.NOTIFICATION_PROVIDER` (dễ ghi đè khi chạy local/test)
  *  2. `settings.debt_notify_provider` (cấu hình trong UI)
- *  3. Mặc định: 'beer_zalo_hub' — hệ thống điều phối DUY NHẤT.
+ *  3. Mặc định: 'beer_zalo_hub'.
  *
- * ⚠️ Vì sao mặc định là 'beer_zalo_hub' chứ không phải 'mock'?
- *  Mặc định 'mock' sẽ khiến hệ thống NGỪNG gửi tin thật khi ai đó cài lại /
- *  deploy mà quên set biến môi trường → mất thông báo cho khách.
- *
- * ⚠️ Provider MOCK mô phỏng — KHÔNG gửi tin thật vào Zalo.
+ * Tên provider lạ (kể cả giá trị cũ của kênh đã gỡ) -> ném ProviderConfigurationError,
+ * KHÔNG âm thầm rơi về 'mock'. Migration 087/088 chuyển cấu hình cũ trong DB sang 'beer_zalo_hub'.
  */
 
 const logger = require('../../../utils/logger');
 const db = require('../../../../database');
 const { MockZaloAdapter } = require('./MockZaloAdapter');
-const { GatewayAdapter } = require('./GatewayAdapter');
 const { BeerZaloHubAdapter } = require('./BeerZaloHubAdapter');
 
 /** Tên provider hợp lệ. */
 const PROVIDERS = {
   MOCK: 'mock',
-  GATEWAY: 'gateway',
   BEER_ZALO_HUB: 'beer_zalo_hub',
   DISABLED: 'disabled',
 };
 
-/**
- * Tên provider ĐÃ BỊ LOẠI BỎ (CP11).
- *
- * ⚠️ Chúng được giữ lại ở đây KHÔNG phải để dùng lại, mà để báo lỗI RÕ
- *    RÀNG khi cấu hình cũ còn sót lại trong DB / env / UI:
- *
- *    `debt_notify_provider = 'omicall'` còn nằm trong production sau khi
- *    deploy → hệ thống phải báo "provider này đã bị gỡ" chứ không được im
- *    lặng rơi về `mock` (mất thông báo) hay tự rơi về BeerZaloHub (đổi hành
- *    vi ngoài ý muốn).
- *
- * @type {ReadonlySet<string>}
- */
-const DECOMMISSIONED_PROVIDERS = new Set([
-  'omicall',
-  'fallback',
-  'beer_zalo_hub_with_fallback',
-]);
 
 const registry = new Map();
 
@@ -149,24 +111,9 @@ function getConfiguredProviderName() {
   return PROVIDERS.BEER_ZALO_HUB;
 }
 
-/**
- * Chuỗi fallback KHÔNG CÒN tồn tại sau CP11.
- *
- * ⚠️ Hàm này được GIỮ LẠI như một "cổng chặn" để các caller cũ không gọi
- *    nhầm vào logic đã bị gỡ. Nó KHÔNG dựng chuỗi provider nào — chuỗi
- *    dự phòng về OmniCall không còn được phép tồn tại.
- *
- * @returns {string[]} luôn rỗng
- */
-function getConfiguredFallbackChain() {
-  return [];
-}
-
 /** Tạo instance provider theo tên (không cache). */
 function createProvider(name) {
   switch (name) {
-    case PROVIDERS.GATEWAY:
-      return new GatewayAdapter();
     case PROVIDERS.BEER_ZALO_HUB:
       return new BeerZaloHubAdapter();
     case PROVIDERS.MOCK:
@@ -188,8 +135,7 @@ function createProvider(name) {
 /**
  * Lấy provider đang cấu hình (singleton theo tên).
  *
- * ⚠️ Tên provider đã bị GỠ (OmniCall, chuỗi fallback) → ném lỗi cấu hình
- *    RÕ RÀNG, KHÔNG rơi về provider khác.
+ * ⚠️ Tên provider không hợp lệ → ném lỗi cấu hình RÕ RÀNG, KHÔNG rơi về provider khác.
  *
  * @param {string} [name] - ép dùng provider cụ thể
  */
@@ -197,14 +143,6 @@ function getProvider(name) {
   const target = String(name || getConfiguredProviderName() || PROVIDERS.BEER_ZALO_HUB)
     .trim()
     .toLowerCase();
-
-  if (DECOMMISSIONED_PROVIDERS.has(target)) {
-    throw new ProviderConfigurationError(
-      `Provider "${target}" đã bị loại bỏ (CP11). Hệ thống điều phối duy nhất là ` +
-        `"${PROVIDERS.BEER_ZALO_HUB}". Hãy cập nhật debt_notify_provider / NOTIFICATION_PROVIDER.`,
-      { provider: target, decommissioned: true }
-    );
-  }
 
   if (!registry.has(target)) {
     const instance = createProvider(target);
@@ -237,17 +175,6 @@ function isSimulated(name) {
 }
 
 /**
- * Provider có phải Gateway không.
- *
- * ⚠️ Với Gateway, `gateway_groups` là nguồn sự thật (source of truth) về
- *    liên kết khách ↔ nhóm. BeerPOS giữ `debt_customer_groups` chỉ để
- *    tương thích & dự phòng → KHÔNG được chặn job chỉ vì thiếu group cục bộ.
- */
-function isGateway(name) {
-  return String(name || getProviderName()).trim().toLowerCase() === PROVIDERS.GATEWAY;
-}
-
-/**
  * Provider có phải BeerZaloHub không.
  *
  * ⚠️ Với BeerZaloHub, việc tra cứu nhóm Zalo KHÔNG nằm ở BeerPOS:
@@ -263,31 +190,14 @@ function isBeerZaloHub(name) {
   return target === PROVIDERS.BEER_ZALO_HUB;
 }
 
-/**
- * Chuỗi fallback KHÔNG còn tồn tại (CP11).
- *
- * ⚠️ Hàm này luôn trả về `false`. Nó được giữ lại vì nhiều call site cũ vẫn
- *    hỏi "có đang chạy chuỗi fallback không" — và câu trả lời đúng là "không".
- *
- * @param {string} [_name]
- * @returns {boolean}
- */
-function isFallback(_name) {
-  return false;
-}
-
 module.exports = {
   PROVIDERS,
-  DECOMMISSIONED_PROVIDERS,
   ProviderConfigurationError,
   getProvider,
   getProviderName,
   getConfiguredProviderName,
-  getConfiguredFallbackChain,
   isSimulated,
-  isGateway,
   isBeerZaloHub,
-  isFallback,
   resetProviders,
   createProvider
 };

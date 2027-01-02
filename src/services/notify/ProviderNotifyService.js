@@ -1,53 +1,12 @@
 /**
  * ProviderNotifyService - Facade "provider-aware" cho cac endpoint nhan vien
  * -----------------------------------------------------------------------------
- * MUC TIEU:
- *  Khi provider dang chay la `beer_zalo_hub` (hoac chuoi fallback co BeerZaloHub
- *  dang dau), cac endpoint sau cua BeerPOS phai tra ve DUNG HINH DANG ma UI
- *  (`views/debts.html`) dang ky, nhung du lieu lay tu NGUON SU THAT cua
- *  BeerZaloHub:
- *
- *   - `GET  /notify/conversations` - danh sach nhom Zalo
- *   - `POST /notify/test-send`     - gui tin kiem tra vao 1 nhom that
- *   - `POST /notify/test`          - kiem tra ket noi
- *   - `GET  /notify/probe`         - do cac endpoint gui tin
- *   - `GET  /notify/diagnose`      - chan doan hien trang
- *
- * * VI SAO CO FACADE NAY, TAI SAO KHONG XOA THANG TRONG ROUTE?
- *   Route o `routes/api/debtLedger.js` la noi UI goi. No dang mo VOI OmniCall
- *   (`OmiCallService.listConversations`...). Khi doi provider sang
- *   BeerZaloHub, UI van goi CUNG mot endpoint, nhung du lieu phai den tu
- *   BeerZaloHub.
- *
- *   Hai cach lam:
- *   (a) Sua truc tiep trong route: nhieu `if (provider === ...)` lan, de doc
- *       va de sai - va moi endpoint lai phai bi sua rieng.
- *   (b) Facade nay: route goi DUNG MOT HAM, facade tu quyet dinh nguon du
- *       lieu theo provider hien hanh. Mot noi quyet dinh, tat ca endpoint
- *       deu dung chung quy tac.
- *
- *   -> Chon (b).
- *
- * * HINH DANG DU LIEU GIU NGUYEN:
- *   UI hien tai doc `convId`, `name`, `convSubType`, `isStale`,
- *   `lastActivityAt`. Facade chuyen nhom cua BeerZaloHub sang DUNG cac ten
- *   do, de UI KHONG phai sua. `convId` = `nativeGroupId` (id Zalo that).
- *
- * * RANH GIOI "ACCEPTED" vs "DELIVERED":
- *   BeerZaloHub tra `accepted` = "provider da nhan tin". Facade KHONG bao gi
- *   doi thanh "delivered" - vi do phia nhan bao gi "delivered" khi giu nguyen
- *   ranh gioi do.
- *
- * * FAIL-CLOSED:
- *   Khong co credential phia nhan -> facade tra loi CU THE, KHONG fallback sang
- *   OmniCall. Fallback sang OmniCall o day se gia ma nguon su that va che
- *   mat su that cua khoang cach.
- *
- * ⚠️ CP11 — OMNICALL DA BI GO:
- *   Mọi nhanh "khong phai BeerZaloHub" TRUOC DAY goi `OmiCallService` truc
- *   tiep. Cac nhanh do da duoc doi thanh FAIL-CLOSED: tra loi ro rang "provider
- *   nay khong duoc ho tro" thay vi im lang dung credential cua nha cung cap da
- *   bi go. Chi con MOT nguon su that: BeerZaloHub.
+ * Chi BeerZaloHub duoc ho tro cho cac endpoint nhan vien
+ * (`/notify/conversations`, `/notify/test-send`, `/notify/test`, `/notify/probe`,
+ * `/notify/diagnose`): facade lay du lieu tu NGUON SU THAT cua BeerZaloHub
+ * (catalog nhom + trang thai connector) va tra ve DUNG HINH DANG ma UI dang ky
+ * (`convId` = nativeGroupId, tra `accepted` chu KHONG bao "delivered").
+ * Provider khac -> fail-closed, tra loi ro rang thay vi gui bang credential khong lien quan.
  */
 
 const ProviderFactory = require('./provider');
@@ -118,23 +77,11 @@ function toUiConversation(item) {
  */
 async function listConversations(opts = {}) {
   if (!usesBeerZaloHub()) {
-    /**
-     * ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime.
-     *
-     *    Nhánh cũ gọi `OmiCallService.listConversationsBoth(...)`. Nhánh đó
-     *    KHÔNG được giữ lại: provider `omicall` không còn tồn tại, nên khi
-     *    cấu hình trỏ vào nó, `ProviderFactory.getProvider()` sẽ ném lỗi cấu
-     *    hình — nhưng ở đây ta gọi thẳng `OmiCallService` nên sẽ lặng lẽ
-     *    dùng credential đã bị gỡ.
-     *
-     *    Fail-closed với thông điệp rõ ràng thay vì im lặng dùng nhà cung
-     *    cấp đã bị gỡ.
-     */
     return {
       success: false,
       error:
         'Danh sách nhóm Zalo chỉ lấy được từ BeerZaloHub. Provider đang cấu hình ' +
-        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+        `("${activeProvider()}") không phải BeerZaloHub.`,
       code: 'PROVIDER_UNSUPPORTED'
     };
   }
@@ -160,7 +107,7 @@ async function listConversations(opts = {}) {
   const items = Array.isArray(res.data?.items) ? res.data.items : [];
 
   /**
-   * Catalog KHÔNG có khái niệm "conv đã chết" như OmniCall. Nhóm `archived`
+   * Catalog không có khái niệm "conv đã chết". Nhóm `archived`
    * là nhóm đã lưu trữ ở phía nhận - nó vẫn là một nhóm thật, chỉ là không
    * còn active. Đánh dấu `isStale` cho nó để UI bỏ qua, và KHÔNG tự xóa.
    */
@@ -179,7 +126,7 @@ async function listConversations(opts = {}) {
     conversations,
     /**
      * BeerZaloHub KHONG co hien tinh "tu dong va link nhom Zalo dang tro
-     * vao conv da chet" cua OmniCall. Ly do: nhom Zalo o phia nhan co mot
+     * vao conv da chet". Ly do: nhom Zalo o phia nhan co mot
      * id TON TAI, khong bi "chết" - agent roi nhom Zalo chi tao mot id moi
    * khi doi doi luu. Tra mang rong de UI giong nhet.
      */
@@ -193,8 +140,7 @@ async function listConversations(opts = {}) {
  * @param {object} params
  * @param {string} params.convId - id nhom Zalo (native group id)
  * @param {string} [params.text] - noi dung (BeerZaloHub tu pha doi chu thoi)
- * @param {string} [params.channelId] - id kenh (chi OmniCall dung)
- * @returns {Promise<{success:boolean, error?:string, data?:object}>}
+  * @returns {Promise<{success:boolean, error?:string, data?:object}>}
  */
 async function sendTestMessage(params = {}) {
   const convId = String(params.convId || '').trim();
@@ -203,12 +149,12 @@ async function sendTestMessage(params = {}) {
   }
 
   if (!usesBeerZaloHub()) {
-    // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
+    // Fail-closed: chi BeerZaloHub duoc ho tro o facade nay.
     return {
       success: false,
       error:
         'Gửi tin kiểm tra chỉ hỗ trợ BeerZaloHub. Provider đang cấu hình ' +
-        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+        `("${activeProvider()}") không phải BeerZaloHub.`,
       code: 'PROVIDER_UNSUPPORTED'
     };
   }
@@ -254,7 +200,7 @@ async function sendTestMessage(params = {}) {
       code: res.code || null,
       /**
        * `timeout` = KHONG XAC DINH duoc tin da gui hay chua. Facade KHONG
-       * cho phep gui lai tu dong - nguong giong "khong xac dinh" cua OmniCall.
+       * cho phep gui lai tu dong - nguong "khong xac dinh" da biet.
        */
       unknown: !!res.timeout,
       willNotRetry: !!res.timeout
@@ -302,12 +248,12 @@ function buildTestId(convId) {
  */
 async function testConnection(_opts = {}) {
   if (!usesBeerZaloHub()) {
-    // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
+    // Fail-closed: chi BeerZaloHub duoc ho tro o facade nay.
     return {
       success: false,
       error:
         'Kiểm tra kết nối chỉ hỗ trợ BeerZaloHub. Provider đang cấu hình ' +
-        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+        `("${activeProvider()}") không phải BeerZaloHub.`,
       code: 'PROVIDER_UNSUPPORTED'
     };
   }
@@ -324,9 +270,7 @@ async function testConnection(_opts = {}) {
 /**
  * Do cac endpoint gui tin (probe).
  *
- * ⚠️ `probe` cua OmniCall là "gọi thử các đường gửi tin để xem cái nào
- *    sống" - nó co the GỬI TIN THẬT nếu đường nào đó còn sống. Với
- *    BeerZaloHub, khong co "duong gui tin" nao de do: chi co MOT provider
+ * ⚠️ Voi BeerZaloHub, khong co "duong gui tin" nao de do: chi co MOT provider
  *    duy nhat, va no duoc bao ve boi connector + kill-switch.
  *    Vi vay probe cua BeerZaloHub doc trang thai connector - KHONG gui gi.
  *
@@ -335,12 +279,12 @@ async function testConnection(_opts = {}) {
  */
 async function probeSendEndpoints(_opts = {}) {
   if (!usesBeerZaloHub()) {
-    // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
+    // Fail-closed: chi BeerZaloHub duoc ho tro o facade nay.
     return {
       success: false,
       error:
         'Probe đường gửi tin chỉ hỗ trợ BeerZaloHub. Provider đang cấu hình ' +
-        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+        `("${activeProvider()}") không phải BeerZaloHub.`,
       code: 'PROVIDER_UNSUPPORTED'
     };
   }
@@ -360,7 +304,7 @@ async function probeSendEndpoints(_opts = {}) {
       lastSyncAt: (res.data && res.data.lastSyncAt) || null,
       note:
         'BeerZaloHub có MỘT provider duy nhất. Trạng thái connector là điểm kiểm tra ' +
-        'duy nhất; không có "đường gửi tin" để dò từng cái như OmniCall.'
+        'duy nhất; không có "đường gửi tin" để dò từng cái.'
     }
   };
 }
@@ -373,12 +317,12 @@ async function probeSendEndpoints(_opts = {}) {
  */
 async function diagnose() {
   if (!usesBeerZaloHub()) {
-    // ⚠️ CP11 — OmniCall đã bị gỡ khỏi runtime. Fail-closed.
+    // Fail-closed: chi BeerZaloHub duoc ho tro o facade nay.
     return {
       success: false,
       error:
         'Chẩn đoán chỉ hỗ trợ BeerZaloHub. Provider đang cấu hình ' +
-        `("${activeProvider()}") không phải BeerZaloHub, và OmniCall đã bị gỡ (CP11).`,
+        `("${activeProvider()}") không phải BeerZaloHub.`,
       code: 'PROVIDER_UNSUPPORTED'
     };
   }
@@ -416,7 +360,7 @@ async function diagnose() {
         secretLength: testSendCfg.secretLength
       },
       note:
-        'BeerZaloHub không có tenant/API-key như OmniCall. Nguồn sự thật là connector ' +
+        'BeerZaloHub không có tenant/API-key. Nguồn sự thật là connector ' +
         'Zalo + catalog nhóm. Cấu hình thiếu được báo rõ từng mục.'
     }
   };

@@ -18,7 +18,6 @@
       "/backups/",
       "/\\.backup/",
       "/\\.worktrees/",
-      "/beerpos-zalo-gateway/",
       "/\\.agents/"
     ],
     "collectCoverageFrom": [

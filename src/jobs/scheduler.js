@@ -327,5 +327,22 @@ module.exports = function startScheduler({ dbFile }) {
     }
   }, TZ);
 
+  // ==================== PROMO REMINDER SCAN (nhắc khuyến mãi cuối tháng) =====
+  // 08:05 và 14:05 mỗi ngày: trong service chỉ quét đúng ngày còn 7 ngày cuối tháng,
+  // khách đã tham gia khuyến mãi sản lượng tháng này (đã mua > 0L, chưa đạt 500L)
+  // thì xếp 1 job duy nhất/tháng; gửi giãn cách 2–4 phút qua hàng đợi Zalo.
+  cron.schedule('5 8,14 * * *', async () => {
+    try {
+      const PromoReminderService = require('../services/promo/PromoReminderService');
+      if (!PromoReminderService.isEnabled()) return;
+      const result = PromoReminderService.scanAndEnqueue({});
+      if (result && result.enqueued > 0) {
+        logger.info('[PROMO_REMINDER] Đã xếp tin nhắc khuyến mãi', { candidates: result.candidates, enqueued: result.enqueued });
+      }
+    } catch (e) {
+      logger.error('[PROMO_REMINDER] scan cron error', { error: e.message });
+    }
+  }, TZ);
+
   return { createBackup };
 };

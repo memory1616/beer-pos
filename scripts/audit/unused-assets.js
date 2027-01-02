@@ -8,7 +8,7 @@ const root = path.join(__dirname, '..', '..');
 const publicDir = path.join(root, 'public');
 
 // Thu thap tat ca file text trong repo (bo qua node_modules, .git, backups)
-const IGNORE_DIRS = new Set(['node_modules', '.git', 'backups', 'beerpos-zalo-gateway', 'coverage', '.tmp']);
+const IGNORE_DIRS = new Set(['node_modules', '.git', 'backups', 'coverage', '.tmp']);
 const textExts = new Set(['.html', '.js', '.css', '.json', '.md', '.txt', '.webmanifest']);
 
 function walk(dir, out = []) {

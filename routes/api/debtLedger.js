@@ -45,13 +45,11 @@ const DebtAuditService = require('../../src/services/debt/DebtAuditService');
 const DebtReconciliationService = require('../../src/services/debt/DebtReconciliationService');
 const DebtNotifyService = require('../../src/services/debt/DebtNotifyService');
 const Phase2KWiring = require('../../src/services/debt/Phase2KEventWiring');
-const OmiCallService = require('../../src/services/OmiCallService');
 const NotificationJobService = require('../../src/services/notify/NotificationJobService');
 const NotificationSettings = require('../../src/services/notify/NotificationSettings');
 const CustomerGroupService = require('../../src/services/notify/CustomerGroupService');
 const ProviderFactory = require('../../src/services/notify/provider');
 const ProviderNotifyService = require('../../src/services/notify/ProviderNotifyService');
-const GatewayClient = require('../../src/services/notify/GatewayClient');
 const BeerZaloHubClient = require('../../src/services/notify/provider/BeerZaloHubClient');
 const MappingClient = require('../../src/services/notify/provider/BeerZaloHubMappingClient');
 const KegLossNotifyService = require('../../src/services/keg/KegLossNotifyService');
@@ -531,7 +529,7 @@ router.get('/groups', requireAuth, (req, res) => {
   }
 });
 
-router.post('/groups', requireAuth, requireAdmin, async (req, res) => {
+router.post('/groups', requireAuth, requireAdmin, (req, res) => {
   try {
     const { customerId, groupId, groupName, platform } = req.body || {};
     const custId = parseInt(customerId, 10);
@@ -601,47 +599,7 @@ router.post('/groups', requireAuth, requireAdmin, async (req, res) => {
       });
     }
 
-    /**
-     * Tự động gán agent hiện tại vào nhóm Zalo.
-     *
-     * ⚠️ CP11 — OmniCall ĐÃ BỊ GỠ.
-     *
-     *    Bước gán agent là khái niệm RIÊNG của OmniCall. Connector Zalo
-     *    Personal (BeerZaloHub) không có khái niệm "agent" — nên khi kênh là
-     *    `beer_zalo_hub`, bước này bị bỏ qua hoàn toàn. Không gọi OmniCall ở
-     *    đây nữa: không còn phụ thuộc nào với nhà cung cấp đã gỡ.
-     *
-     *    Fail-open: lỗi ở đây KHÔNG được làm hỏng việc liên kết nhóm.
-     */
-    const providerName = ProviderFactory.getProviderName();
-    const needsOmniCallAgent =
-      ProviderFactory.DECOMMISSIONED_PROVIDERS.has(providerName);
-
-    let agentAssigned = false;
-    let agentAssignNote = '';
-    if (needsOmniCallAgent) {
-      try {
-        const assign = await OmiCallService.assignAgentToGroup(String(groupId));
-        agentAssigned = !!assign.assigned;
-        agentAssignNote = assign.reason || '';
-      } catch (e) {
-        agentAssignNote = e.message;
-        logger.warn('[DEBT_LEDGER] Không gán được agent vào nhóm Zalo', {
-          groupId: String(groupId),
-          error: e.message,
-        });
-      }
-    } else {
-      agentAssignNote = 'Kênh hiện tại là BeerZaloHub — bỏ qua bước gán agent của OmniCall.';
-    }
-
-    res.json({
-      success: true,
-      data: {
-        agentAssigned,
-        agentAssignNote: agentAssigned ? '' : agentAssignNote,
-      },
-    });
+    res.json({ success: true, data: {} });
   } catch (e) {
     logger.error('[DEBT_LEDGER] link group error', { error: e.message });
     res.status(500).json({ success: false, error: e.message });
@@ -889,14 +847,11 @@ router.get('/notify/settings', requireAuth, (req, res) => {
       success: true,
       data: {
         /**
-         * ⚠️ CP11 — cấu hình thông báo đọc từ `NotificationSettings` (bảng
-         *    `settings`), KHÔNG phải từ `OmiCallService`. OmniCall đã bị gỡ
-         *    nên không còn service nào để đọc cấu hình provider từ đó.
+         * ⚠️ CP11 — cấu hình thông báo đọc từ `NotificationSettings` (bảng `settings`).
          */
         ...NotificationSettings.getPublicConfig(),
         summary: DebtNotifyService.getSummary(),
         provider: ProviderFactory.getProviderName(),
-        gateway: GatewayClient.getPublicConfig(),
         /**
          * PHASE 2K — cấu hình BeerZaloHub.
          * `secretMasked` KHÔNG lộ secret dạng rõ.
@@ -905,15 +860,6 @@ router.get('/notify/settings', requireAuth, (req, res) => {
         beerzalohubEventsEnabled: Phase2KWiring.isPhase2kEventsEnabled(),
         /** Cờ bật/tắt thông báo vỏ thất lạc qua Zalo (`KEG_LOST`). */
         kegLostNotifyEnabled: KegLossNotifyService.isEnabled(),
-        /**
-         * CHUỖI FALLBACK — KHÔNG CÒN TỒN TẠI (CP11).
-         *
-         * Hai trường này được giữ lại (luôn rỗng / luôn `false`) để client cũ
-         * không gặp `undefined` khi đọc response — chúng chỉ là dữ liệu lịch
-         * sử của một khái niệm đã bị gỡ.
-         */
-        fallbackChain: ProviderFactory.getConfiguredFallbackChain(),
-        isFallback: ProviderFactory.isFallback(),
         providerOptions: Object.values(ProviderFactory.PROVIDERS),
       },
     });
@@ -927,7 +873,7 @@ router.post('/notify/settings', requireAuth, requireAdmin, (req, res) => {
   try {
     const body = req.body || {};
     // ⚠️ CP11 — `NotificationSettings.saveConfig` bỏ qua `apiKey` / `baseUrl`
-    //    (thuộc OmniCall đã bị gỡ) và trả về `ignored` để admin biết cấu hình
+    //    và trả về `ignored` để admin biết cấu hình
     //    đó không còn tác dụng.
     const result = NotificationSettings.saveConfig({
       enabled: body.enabled,
@@ -947,7 +893,6 @@ router.post('/notify/settings', requireAuth, requireAdmin, (req, res) => {
         ...NotificationSettings.getPublicConfig(),
         kegLostNotifyEnabled: KegLossNotifyService.isEnabled(),
       },
-      ignored: result.ignored,
     });
   } catch (e) {
     logger.error('[DEBT_NOTIFY_API] save settings error', { error: e.message });
@@ -1032,55 +977,15 @@ router.put('/notify/keg-lost-template', requireAuth, requireAdmin, async (req, r
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// BEERPOS ZALO GATEWAY (dịch vụ độc lập)
-//   POST /api/debt-ledger/notify/gateway/settings  — Lưu cấu hình (ADMIN)
-//   GET  /api/debt-ledger/notify/gateway/health    — Kiểm tra Gateway (STAFF)
-//   POST /api/debt-ledger/notify/gateway/provider  — Đổi provider (ADMIN)
-// ⚠️ Rollback: chỉ cần đổi `debt_notify_provider` về 'omicall'.
+// Đổi kênh gửi tin (provider)
+//   POST /api/debt-ledger/notify/gateway/provider — Đổi provider (ADMIN)
+// ⚠️ Đường dẫn giữ nguyên để tương thích UI hiện có; provider hợp lệ chỉ còn:
+//    beer_zalo_hub | mock | disabled.
 // ═══════════════════════════════════════════════════════════════════════════
-
-/** POST /notify/gateway/settings — lưu URL / API key của Gateway. */
-router.post('/notify/gateway/settings', requireAuth, requireAdmin, (req, res) => {
-  try {
-    const body = req.body || {};
-    const result = GatewayClient.saveConfig({
-      apiKey: body.apiKey,
-      baseUrl: body.baseUrl,
-      timeoutMs: body.timeoutMs,
-    });
-    if (!result.success) {
-      return res.status(400).json({ success: false, error: result.error });
-    }
-    res.json({ success: true, data: GatewayClient.getPublicConfig() });
-  } catch (e) {
-    logger.error('[DEBT_NOTIFY_API] save gateway settings error', { error: e.message });
-    res.status(500).json({ success: false, error: e.message });
-  }
-});
-
-/** GET /notify/gateway/health — kiểm tra Gateway còn sống không. */
-router.get('/notify/gateway/health', requireAuth, requireStaff, async (req, res) => {
-  try {
-    const result = await GatewayClient.health();
-    res.json({
-      success: true,
-      data: {
-        ...GatewayClient.getPublicConfig(),
-        reachable: !!result.success,
-        status: result.status,
-        gateway: result.data || null,
-        error: result.error || null,
-      },
-    });
-  } catch (e) {
-    logger.error('[DEBT_NOTIFY_API] gateway health error', { error: e.message });
-    res.status(500).json({ success: false, error: e.message });
-  }
-});
 
 /**
  * POST /notify/gateway/provider — đổi kênh gửi.
- * Body: { provider: 'omicall' | 'gateway' | 'mock' | 'disabled' }
+ * Body: { provider: 'beer_zalo_hub' | 'mock' | 'disabled' }
  *
  * ⚠️ CHỈ cho phép một phương thức gửi hoạt động cho cùng một sự kiện.
  * ⚠️ Đổi provider KHÔNG xoá dữ liệu — rollback chỉ là đổi ngược giá trị.
@@ -1116,49 +1021,11 @@ router.post('/notify/gateway/provider', requireAuth, requireAdmin, (req, res) =>
 });
 
 // ═══════════════════════════════════════════════════════════════════════════
-// CHUOI FALLBACK — ĐÃ BỊ GỠ (CP11)
-//   POST /api/debt-ledger/notify/fallback/chain  — KHÔNG còn tồn tại (410)
-//   GET  /api/debt-ledger/notify/fallback/status — KHÔNG còn tồn tại (410)
-//
-// ⚠️ Vì sao trả 410 thay vì 404: endpoint ĐÃ TỪNG tồn tại và client/UI cũ
-//    vẫn có thể gọi. 410 nói rõ "có, nhưng đã bị gỡ vĩnh viễn" — giúp phân
-//    biệt với "sai URL" (404) và tránh việc client âm thầm coi như OK.
-// ═══════════════════════════════════════════════════════════════════════════
-
-/**
- * POST /notify/fallback/chain — chuỗi dự phòng không còn tồn tại (CP11).
- *
- * Khi connector Zalo mất session, việc dự phòng là **Manual Group Relay**
- * ở phía BeerZaloHub (nhân viên chép & xác nhận) — KHÔNG phải một provider
- * khác ở phía BeerPOS. Vì vậy không có chuỗi nào để lưu.
- */
-router.post('/notify/fallback/chain', requireAuth, requireAdmin, (_req, res) => {
-  logger.warn('[DEBT_NOTIFY_API] Co client go endpoint chuoi fallback da bi go');
-  res.status(410).json({
-    success: false,
-    error:
-      'Chuoi fallback da bi go (CP11). He thong dieu phoi duy nhat la "beer_zalo_hub". ' +
-      'Khi connector Zalo mat session, dung Manual Group Relay o phia BeerZaloHub.',
-  });
-});
-
-/**
- * GET /notify/fallback/status — chuỗi dự phòng không còn tồn tại (CP11).
- */
-router.get('/notify/fallback/status', requireAuth, requireStaff, (_req, res) => {
-  res.status(410).json({
-    success: false,
-    error:
-      'Chuoi fallback da bi go (CP11). He thong dieu phoi duy nhat la "beer_zalo_hub".',
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════════════════
 // BEERZALOHUB — PHASE 2K (dịch vụ độc lập)
 //   POST /api/debt-ledger/notify/beerzalohub/settings — Lưu cấu hình (ADMIN)
 //   GET  /api/debt-ledger/notify/beerzalohub/health   — Kiểm tra (STAFF)
 //   POST /api/debt-ledger/notify/beerzalohub/events   — Bật/tắt đẩy sự kiện (ADMIN)
-// ⚠️ Rollback: `debt_notify_provider` về 'omicall' + `beerzalohub_events_enabled` về '0'.
+// ⚠️ Tắt kênh BeerZaloHub: đặt `beerzalohub_events_enabled` về '0'.
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
@@ -1302,7 +1169,7 @@ router.post('/notify/resend', requireAuth, requireStaff, async (req, res) => {
  * POST /notify/test — kiểm tra kết nối của provider ĐANG CHẠY.
  *
  * ⚠️ Provider-aware: khi đang chạy BeerZaloHub thì kiểm tra BeerZaloHub,
- *    không phải OmniCall. Xem `ProviderNotifyService`.
+ *    BeerZaloHub. Xem `ProviderNotifyService`.
  */
 router.post('/notify/test', requireAuth, requireAdmin, async (req, res) => {
   try {
@@ -1324,13 +1191,13 @@ router.post('/notify/test', requireAuth, requireAdmin, async (req, res) => {
 /**
  * POST /notify/test-send — gửi tin KIỂM TRA vào 1 nhóm Zalo thật.
  *
- * ⚠️ Provider-aware: OmniCall thì gọi OmniCall; BeerZaloHub thì gọi API
+ * ⚠️ Provider-aware: BeerZaloHub thì gọi API
  *    test-send của BeerZaloHub (nơi quyết định nội dung tin và chặn gửi
  *    trùng). Xem `ProviderNotifyService`.
  *
  * ⚠️ Ràng buộc "chỉ gửi vào nhóm ĐÃ liên kết" được giữ nguyên cho cả hai
  *    phía. Với BeerZaloHub, `debt_customer_groups.group_id` vẫn là native
- *    group id - cùng định danh với OmniCall - nên kiểm tra này vẫn có
+ *    group id Zalo thật - nên kiểm tra này vẫn có
  *    nghĩa và vẫn ngăn gửi nhầm.
  */
 router.post('/notify/test-send', requireAuth, requireAdmin, async (req, res) => {
@@ -1401,7 +1268,7 @@ router.get('/notify/probe', requireAuth, requireAdmin, async (req, res) => {
     const result = await ProviderNotifyService.probeSendEndpoints({
       convId: String(convId || '').trim(),
       channelId: String(channelId || '').trim(),
-      text: String(text || 'BIA TƯƠI — kiểm tra kết nối OmiCall').trim(),
+      text: String(text || 'BIA TƯƠI — kiểm tra kết nối BeerZaloHub').trim(),
     });
     res.json({ success: true, data: result.data || result });
   } catch (e) {
@@ -1414,7 +1281,7 @@ router.get('/notify/probe', requireAuth, requireAdmin, async (req, res) => {
  * GET /notify/conversations — danh sách nhóm Zalo.
  *
  * ⚠️ Provider-aware: nguồn dữ liệu là provider ĐANG CHẠY.
- *    - OmniCall → `OmiCallService.listConversations[Both]`
+ *    - BeerZaloHub → catalog phía nhận
  *    - BeerZaloHub → catalog của BeerZaloHub (đã đổi sang đúng hình dạng
  *      UI: `convId` / `name` / `convSubType` / `isStale` / `lastActivityAt`)
  *
@@ -1442,14 +1309,14 @@ router.get('/notify/conversations', requireAuth, requireAdmin, async (req, res) 
     }
 
     // ── Tự động vá link nhóm Zalo đang trỏ vào conv ĐÃ CHẾT ────────────────
-    // Khi agent rời nhóm Zalo rồi vào lại, OmiCall tạo conv MỚI cho cùng
+    // Khi agent rời nhóm Zalo rồi vào lại, kênh cũ tạo conv MỚI cho cùng
     // nhóm và giữ conv CŨ (đã chết) trong danh sách. Link trong DB vẫn trỏ
     // về conv cũ → mọi tin công nợ đều fail với "error_occurred".
     //
     // → Dùng danh sách conv vừa tải để tự tìm conv sống cùng tên và sửa link.
     //    Nhờ vậy admin không bao giờ phải tự liên kết lại nhóm.
     //
-    // ⚠️ CHỈ áp dụng cho OmniCall. Với BeerZaloHub, nhóm Zalo có id TỒN
+    // Với BeerZaloHub, nhóm Zalo có id TỒN
     //    TẠI ở phía nhận — không có khái niệm "conv đã chết", nên không có
     //    gì để vá. Chạy đoạn này với dữ liệu BeerZaloHub sẽ là SỬA NHẦM
     //    link dựa trên trùng TÊN — mà trùng tên không phải bằng chứng cùng
@@ -1540,7 +1407,7 @@ router.get('/notify/conversations', requireAuth, requireAdmin, async (req, res) 
 /**
  * GET /notify/diagnose — chẩn đoán hiện trạng của provider ĐANG CHẠY.
  *
- * ⚠️ Provider-aware: OmniCall → probe các endpoint OmniCall;
+ * ⚠️ Provider-aware: BeerZaloHub → đọc trạng thái connector;
  *    BeerZaloHub → trạng thái catalog + connector + cấu hình test-send.
  *    Xem `ProviderNotifyService`.
  */

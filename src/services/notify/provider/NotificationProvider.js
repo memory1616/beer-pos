@@ -3,7 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * MỤC TIÊU:
  *  Tách "nghiệp vụ công nợ" khỏi "phương thức gửi tin". DebtNotifyService và
- *  NotificationWorker chỉ biết interface này → đổi nhà cung cấp (OmniCall →
+ *  NotificationWorker chỉ biết interface này → đổi nhà cung cấp (
  *  Zalo OA chính thức → nhà cung cấp khác) KHÔNG phải sửa nghiệp vụ công nợ.
  *
  * HỢP ĐỒNG (contract):

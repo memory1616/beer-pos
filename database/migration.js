@@ -212,7 +212,7 @@ function migrateGenerateUUIDs(db) {
 
   const tables = ['customers', 'products', 'sales', 'expenses', 'purchases', 'payments', 'devices'];
 
-  function generateUUID() {
+function generateUUID() {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
       const r = Math.random() * 16 | 0;
       const v = c === 'x' ? r : (r & 0x3 | 0x8);
@@ -899,10 +899,9 @@ function runSepayDebtSettlementMigration(db) {
   }
 }
 
-// ── Debt Zalo notify via OmiCall migration (062) ─────────────────────────────
-// Gửi tin nhắn thông báo công nợ tới nhóm Zalo của khách qua OmiCall
-// (kênh Zalo Personal multi-channel). Tạo bảng `debt_notifications` (nhật ký
-// gửi) + seed settings OmiCall (API key, base URL, bật/tắt).
+// ── Debt Zalo notify migration (062) ─────────────────────────────────────────
+// Schema thông báo công nợ Zalo: bảng `debt_notifications` (nhật ký gửi)
+// + settings liên quan. Kênh gửi hiện tại là BeerZaloHub (xem migration 087/088).
 // Chạy ĐỘC LẬP, idempotent.
 function runDebtZaloNotifyMigration(db) {
   try {
@@ -1268,6 +1267,47 @@ function runSalaryExpenseRefMigration(db) {
   }
 }
 
+// ── Nhắc khuyến mãi cuối tháng (086) ──────────────────────────────────────────
+// Cột số liệu promo nullable trên debt_notification_jobs + settings promo_reminder_*.
+// ADDITIVE — mặc định tắt tới khi BeerZaloHub có template PROMO_REMINDER.
+function runPromoReminderNotificationMigration(db) {
+  try {
+    const migration = require('./migrations/086_promo_reminder_notification');
+    migration.up(db);
+    log('[PROMO-REMINDER] Migration 086 applied');
+    return { success: true };
+  } catch (e) {
+    log('[PROMO-REMINDER] Migration 086 error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+// ── Gỡ kênh cũ khỏi cấu hình runtime (087) ───────────────────────────────────
+function runRemoveOmnicallChainMigration(db) {
+  try {
+    const migration = require('./migrations/087_remove_omicall_chain');
+    migration.up(db);
+    log('[OMNICALL-REMOVE] Migration 087 applied');
+    return { success: true };
+  } catch (e) {
+    log('[OMNICALL-REMOVE] Migration 087 error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+// ── Gỡ BeerPOS Zalo Gateway khỏi cấu hình runtime (088) ──────────────────────
+function runRemoveGatewayMigration(db) {
+  try {
+    const migration = require('./migrations/088_remove_beerpos_zalo_gateway');
+    migration.up(db);
+    log('[GATEWAY-REMOVE] Migration 088 applied');
+    return { success: true };
+  } catch (e) {
+    log('[GATEWAY-REMOVE] Migration 088 error: ' + e.message);
+    return { success: false, error: e.message };
+  }
+}
+
 // ── Utility: Generate UUID ─────────────────────────────────────────────────────
 
 function generateUUID() {
@@ -1327,6 +1367,9 @@ module.exports = {
   runSepayInvoiceReferenceMigration,
   runLandingLeadsOpsAlertsMigration,
   runSalaryExpenseRefMigration,
+  runPromoReminderNotificationMigration,
+  runRemoveOmnicallChainMigration,
+  runRemoveGatewayMigration,
   generateUUID,
   getCurrentVersion,
   setVersion,

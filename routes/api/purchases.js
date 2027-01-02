@@ -183,7 +183,6 @@ router.put('/:id', (req, res) => {
     let totalAmount = 0;
     if (items && items.length > 0) {
       const stmtInsertItem = db.prepare('INSERT INTO purchase_items (purchase_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)');
-      const stmtStockIn = db.prepare('UPDATE products SET stock = stock + ?, cost_price = ? WHERE id = ?');
       for (const item of items) {
         const product = resolveProduct(item.product_id || item.productSlug);
         if (!product) {

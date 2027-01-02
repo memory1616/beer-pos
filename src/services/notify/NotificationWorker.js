@@ -30,15 +30,14 @@ const WORKER_STATE = {
 let _instance = null;
 
 /**
- * Idempotency key dùng chung giữa BeerPOS và Gateway.
- *
- * ⚠️ Cùng format ở cả 2 hệ thống → nếu chuyển đổi qua lại giữa OmniCall và
- *    Gateway thì vẫn KHÔNG gửi trùng cho cùng 1 giao dịch.
+ * Idempotency key cho job thông báo.
  *
  * - Có transaction_id → key ổn định (chống gửi trùng khi webhook retry).
- * - Không có transaction_id → key theo thời điểm + khách (mỗi lần gọi là 1 job).
+ * - Không có transaction_id → key theo khách + job (mỗi job một key).
+ * Format giữ nguyên `payment-notification:<txId>` để không tạo job trùng
+ * với các job đã ghi trước đây.
  */
-function buildGatewayIdempotencyKey(job = {}) {
+function buildNotificationIdempotencyKey(job = {}) {
   if (job.event_type === 'keg_lost' || job.phase2k_event_type === 'KEG_LOST') {
     const reconId = job.keg_reconciliation_id ?? job.id;
     return `keg-lost-notification:${reconId}`;
@@ -207,25 +206,19 @@ class NotificationWorker {
     const jobId = job.id;
     const groupId = String(job.group_id || '').trim();
     const providerName = String(job.provider || '').trim().toLowerCase();
-    const isGateway = providerName === ProviderFactory.PROVIDERS.GATEWAY;
     const isBeerZaloHub = providerName === ProviderFactory.PROVIDERS.BEER_ZALO_HUB;
     //
-    // ⚠️ Chuỗi fallback (BeerZaloHub → OmniCall) KHÔNG còn tồn tại (CP11).
     //    Job cũ ghi `provider = 'beer_zalo_hub_with_fallback'` vẫn phải được
     //    đọc được, nhưng KHÔNG được gửi lại — provider đó không tồn tại.
     const isLegacyFallbackChain = providerName === 'beer_zalo_hub_with_fallback';
 
-    // Provider GATEWAY tự tra cứu Group ID từ Customer ID (mapping nằm ở
-    // `gateway_groups`) → KHÔNG chặn job vì thiếu group cục bộ.
-    // BeerPOS giữ `debt_customer_groups` chỉ để tương thích & dự phòng.
-    //
     // Provider BEER_ZALO_HUB cũng vậy: nhóm Zalo nằm ở `customer_mappings`
     // phía BeerZaloHub. Adapter đẩy SỰ KIỆN, không phải tin nhắn — nên
     // không cần group cục bộ.
     //
     // Job cũ của chuỗi fallback vẫn phải đọc được (để đối soát), nhưng KHÔNG
     // được chặn lại vì thiếu group cục bộ — và cũng không được gửi lại.
-    if (!groupId && !isGateway && !isBeerZaloHub && !isLegacyFallbackChain) {
+    if (!groupId && !isBeerZaloHub && !isLegacyFallbackChain) {
       NotificationJobService.markFailed(
         jobId,
         {
@@ -243,6 +236,28 @@ class NotificationWorker {
       return { status: 'no_group' };
     }
 
+    // Job nhắc khuyến mãi: kiểm tra lại ngay trước khi gửi — khách đã đạt mốc
+    // giữa lúc chờ thì hủy tin, không gửi thừa. Đủ điều kiện thì cập nhật
+    // số liệu mới nhất xuống job để adapter dựng event đúng thời điểm gửi.
+    const isPromoJob = job.event_type === 'promo_reminder' || job.phase2k_event_type === 'PROMO_REMINDER';
+    let promoSnapshot = null;
+    if (isPromoJob) {
+      try {
+        const PromoReminderService = require('../promo/PromoReminderService');
+        const check = PromoReminderService.revalidateJob(job);
+        if (!check.ok) {
+          NotificationJobService.cancelJob(jobId, `Hủy nhắc khuyến mãi: khách không còn đủ điều kiện (${check.reason || 'NO_LONGER_ELIGIBLE'})`);
+          this._writeHistory(job, { status: 'skipped', error: 'Khách đã đạt mốc 500L hoặc chưa tham gia khuyến mãi tháng này — đã hủy tin nhắc', groupId: groupId || null });
+          logger.info('[NOTIFY_WORKER] Đã hủy job nhắc khuyến mãi (đạt mốc giữa lúc chờ)', { jobId, customerId: job.customer_id });
+          return { status: 'cancelled' };
+        }
+        promoSnapshot = check.snapshot;
+        NotificationJobService.updatePromoSnapshot(jobId, promoSnapshot);
+      } catch (e) {
+        logger.error('[NOTIFY_WORKER] Kiểm tra lại job khuyến mãi lỗi', { jobId, error: e.message });
+      }
+    }
+
     const provider = ProviderFactory.getProvider(job.provider);
 
     let result;
@@ -251,12 +266,12 @@ class NotificationWorker {
         groupId,
         text: job.content_snapshot || '',
         groupName: job.group_name_snapshot || null,
-        // Gateway tra cứu theo customerId → PHẢI truyền customerId.
+        // Provider tra cứu theo customerId (BeerZaloHub) → PHẢI truyền customerId.
         customerId: job.customer_id,
         paymentId: job.transaction_id ?? null,
-        // Idempotency key dùng chung cho cả 2 hệ thống → không gửi trùng khi
+        // Idempotency key ổn định theo giao dịch → không gửi trùng khi
         // webhook retry (SePay giữ nguyên transaction_id qua các lần retry).
-        idempotencyKey: buildGatewayIdempotencyKey(job),
+        idempotencyKey: buildNotificationIdempotencyKey(job),
 
         // ── Dữ liệu nghiệp vụ cho adapter BEER_ZALO_HUB ──────────────────
         // Adapter này đẩy SỰ KIỆN Phase 2K, nên nó cần sự thật nghiệp vụ
@@ -285,6 +300,14 @@ class NotificationWorker {
         kegDeliveryId: job.keg_delivery_id ?? null,
         kegReconciliationId: job.keg_reconciliation_id ?? null,
         driverUsername: job.keg_driver_username ?? null,
+        // ── Số liệu khuyến mãi cho event PROMO_REMINDER (snapshot mới nhất) ──
+        promoYear: promoSnapshot ? promoSnapshot.year : (job.promo_year ?? null),
+        promoMonth: promoSnapshot ? promoSnapshot.month : (job.promo_month ?? null),
+        promoTotalLiters: promoSnapshot ? promoSnapshot.totalLiters : (job.promo_total_liters ?? null),
+        promoLitersToNext: promoSnapshot ? promoSnapshot.litersToNext : (job.promo_liters_to_next ?? null),
+        promoNextThreshold: promoSnapshot ? promoSnapshot.nextThreshold : (job.promo_next_threshold ?? null),
+        promoNextReward: promoSnapshot ? promoSnapshot.nextReward : (job.promo_next_reward ?? null),
+        promoDaysLeft: promoSnapshot ? promoSnapshot.daysLeft : (job.promo_days_left ?? null),
       });
     } catch (e) {
       logger.error('[NOTIFY_WORKER] Provider ném exception', {
@@ -382,7 +405,8 @@ class NotificationWorker {
         return null;
       }
 
-      const isKegLost = job.event_type === 'keg_lost' || job.phase2k_event_type === 'KEG_LOST';
+      const isKegLost = job.event_type === 'keg_lost' || job.phase2k_event_type === 'KEG_LOST'
+        || job.event_type === 'promo_reminder' || job.phase2k_event_type === 'PROMO_REMINDER';
       const info = db
         .prepare(
           `INSERT INTO debt_notifications
@@ -495,5 +519,5 @@ module.exports = {
   createWorker,
   stopWorker,
   startBackgroundWorker,
-  buildGatewayIdempotencyKey,
+  buildNotificationIdempotencyKey,
 };

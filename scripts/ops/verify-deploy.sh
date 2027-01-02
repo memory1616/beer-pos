@@ -8,4 +8,3 @@ PY
 echo "HEAD   = $(git log --oneline -1)"
 echo "DB     = $(du -h database.sqlite | cut -f1)"
 echo "health = $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/health)"
-echo "gateway= $(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/health)"

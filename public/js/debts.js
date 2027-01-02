@@ -36,7 +36,6 @@
     notifyJobs: null,
     notifyJobSummary: null,
     notifyProviderStatus: null,
-    // Trạng thái chuỗi dự phòng (BeerZaloHub → OmniCall)
     notifyFallbackStatus: null,
     // Bộ lọc trạng thái job: '' = tất cả
     notifyJobFilter: '',
@@ -1203,7 +1202,6 @@
     if (!n) return '<div class="dbt-empty"><svg class="ico" aria-hidden="true"><use href="#i-hourglass"></use></svg> Đang tải cấu hình thông báo...</div>';
 
     var sum = n.summary || {};
-    // ⚠️ CP11 — OmniCall đã bị gỡ. Cấu hình thông báo giờ đọc thẳng bảng
     // `settings` (module `NotificationSettings`), nên không còn "API key" để
     // nhập. "Đã cấu hình" = cờ bật/tắt + kênh hợp lệ.
     var configured = n.channelIsKnown !== false;
@@ -1353,7 +1351,6 @@
     }
 
     // ── Chọn kênh gửi (provider) ──────────────────────────────────────
-    // ⚠️ CP11 — chuỗi dự phòng (BeerZaloHub → OmniCall) đã bị gỡ. Hệ thống
     //    điều phối DUY NHẤT là BeerZaloHub; khi connector Zalo mất session,
     //    việc dự phòng là Manual Group Relay ở phía BeerZaloHub.
     var providerSwitchHtml = '';
@@ -1362,12 +1359,11 @@
 
       var providerLabels = {
         beer_zalo_hub: 'BeerZaloHub (kênh duy nhất)',
-        gateway: 'BeerPOS Zalo Gateway',
         mock: 'Mô phỏng (KHÔNG gửi tin thật)',
         disabled: 'Tắt hoàn toàn'
       };
 
-      var providerOptions = ['beer_zalo_hub', 'gateway', 'mock', 'disabled']
+      var providerOptions = ['beer_zalo_hub', 'mock', 'disabled']
         .map(function (key) {
           var sel = currentProvider === key ? ' selected' : '';
           return '<option value="' + key + '"' + sel + '>' +
@@ -3172,7 +3168,6 @@
   }
 
   function saveNotifySettings() {
-    // ⚠️ CP11 — không còn ô "OmiCall API key" / "Base URL": OmniCall đã bị
     // gỡ khỏi runtime. Cấu hình thông báo giờ chỉ gồm bật/tắt, kênh và
     // tiêu đề — tất cả đọc thẳng từ bảng `settings`.
     var titleEl = document.getElementById('omiTitle');
@@ -3227,23 +3222,6 @@
       loadNotify();
     }).catch(function (e) { toast(' ' + e.message, 'err'); });
   }
-
-  /**
-   * ⚠️ CP11 — `saveFallbackChain()` và `moveFallbackProvider()` đã bị gỡ.
-   *
-   * Chuỗi dự phòng (BeerZaloHub → OmniCall) không còn tồn tại. Khi connector
-   * Zalo mất session, việc dự phòng là **Manual Group Relay** ở phía
-   * BeerZaloHub (nhân viên chép & xác nhận) — không phải một provider khác.
-   */
-
-  /**
-   * ⚠️ CP11 — `testOmiCallConnection()` đã bị gỡ.
-   *
-   * OmniCall không còn tồn tại nên không có "API key" để dán và không có
-   * endpoint OmniCall để kiểm tra. Việc kiểm tra kết nối của hệ thống bây
-   * giờ là trạng thái connector BeerZaloHub (xem mục "Trạng thái kết nối"
-   * trong phần trên).
-   */
 
   function openNotifyTestSendModal() {
     // CHỈ cho phép gửi thử vào nhóm đã liên kết trong tab "Nhóm Zalo" của Sổ công nợ.
@@ -3550,7 +3528,6 @@
   window.toggleNotifyManualDebt = toggleNotifyManualDebt;
   window.toggleNotifyKegLost = toggleNotifyKegLost;
   window.saveNotifySettings = saveNotifySettings;
-  // CP11 — testOmiCallConnection đã bị gỡ (OmniCall không còn tồn tại)
   window.openNotifyTestSendModal = openNotifyTestSendModal;
   window.sendNotifyTest = sendNotifyTest;
   window.resendNotify = resendNotify;

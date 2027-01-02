@@ -327,11 +327,10 @@ router.post('/:id/return-items', (req, res) => {
     // trước đó, số còn trả được tính bằng delivered - (phần đã trả suy từ
     // returned_amount/price) — chỉ áp dụng khi giá > 0. Đơn giản và an toàn:
     // từ chối khi tổng lũy kế vượt quantity gốc.
-    const alreadyReturnedQtyByProduct = {};
     // Không có ledger theo dòng: dùng returned_quantity tổng để chặn tổng thể
     // ở bước cuối (xem dưới). Validate từng dòng theo quantity gốc tại đây.
     for (const returnItem of returnItems) {
-      const { productId, quantity } = returnItem;
+      const { productId } = returnItem;
       const saleItem = saleItems.find(si => si.product_id === productId);
       if (!saleItem) {
         return res.status(400).json({ error: 'Sản phẩm không có trong hóa đơn' });

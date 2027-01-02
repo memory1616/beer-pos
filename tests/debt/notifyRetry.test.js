@@ -142,7 +142,7 @@ describe('listMissingNotifications — không tự động gửi', () => {
       `INSERT INTO debt_notifications
          (customer_id, customer_name, channel, event_type, amount,
           applied_amount, balance_after, status, transaction_id, sent_at)
-       VALUES (?, (SELECT name FROM customers WHERE id = ?), 'omicall_zalo_personal',
+       VALUES (?, (SELECT name FROM customers WHERE id = ?), 'beerzalo_hub_zalo_personal',
                'payment', 300000, 300000, 0, 'sent', ?, CURRENT_TIMESTAMP)`
     ).run(custId, custId, debtTxId);
 
@@ -160,7 +160,7 @@ describe('listMissingNotifications — không tự động gửi', () => {
       `INSERT INTO debt_notifications
          (customer_id, customer_name, channel, event_type, amount,
           applied_amount, balance_after, status, error, transaction_id, created_at)
-       VALUES (?, (SELECT name FROM customers WHERE id = ?), 'omicall_zalo_personal',
+       VALUES (?, (SELECT name FROM customers WHERE id = ?), 'beerzalo_hub_zalo_personal',
                'payment', 200000, 200000, 0, 'failed', 'lỗi cũ', ?,
                datetime('now', '-3 days'))`
     ).run(custId, custId, debtTxId);
@@ -179,7 +179,7 @@ describe('listMissingNotifications — không tự động gửi', () => {
       `INSERT INTO debt_notifications
          (customer_id, customer_name, channel, event_type, amount,
           applied_amount, balance_after, status, error, transaction_id, created_at)
-       VALUES (?, (SELECT name FROM customers WHERE id = ?), 'omicall_zalo_personal',
+       VALUES (?, (SELECT name FROM customers WHERE id = ?), 'beerzalo_hub_zalo_personal',
                'payment', 200000, 200000, 0, 'failed', 'lỗi mới', ?,
                datetime('now', '-5 minutes'))`
     ).run(custId, custId, debtTxId);

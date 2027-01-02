@@ -3,7 +3,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  * MỤC TIÊU:
  *  Cho phép kiểm thử TOÀN BỘ luồng thông báo công nợ (enqueue → worker →
- *  provider → lịch sử → retry) mà KHÔNG cần tài khoản OmniCall thật và KHÔNG
+ *  provider → lịch sử → retry) mà KHÔNG cần tài khoản Zalo thật và KHÔNG
  *  gửi tin vào nhóm Zalo thật của khách.
  *
  * ⚠️ QUY TẮC TUYỆT ĐỐI:

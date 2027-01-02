@@ -31,12 +31,12 @@ Dữ liệu thật nằm ở `database.sqlite` (WAL). Trình duyệt còn Dexie 
 Đang dùng Zalo cá nhân (BeerZaloHub), không dùng Zalo OA.
 
 - Báo cáo cuối ngày qua OA đang tắt (`report_notify_enabled=0`). Đừng bật lại nếu chưa đổi kênh. Cron 03:15 vẫn thử refresh token OA khi trong settings còn refresh token. Token đó không phải đường gửi tin cho khách.
-- Gateway `beerpos-zalo-gateway` (cổng 3100) có bảng nhóm riêng, ngày 16/12 bảng đó trống. Mapping khách nằm ở app chính.
+- Kênh gửi tin duy nhất là BeerZaloHub. Mapping khách ↔ nhóm nằm ở BeerZaloHub (`customer_mappings`).
 - Cảnh báo máy chủ không có chỗ để gửi. Watchdog chỉ ghi log.
 
 ## Máy chủ
 
-Hai process PM2: `beer-pos` cổng 3000, `beerpos-zalo-gateway` cổng 3100.
+Một process PM2 chính: `beer-pos` cổng 3000. (Gateway cũ cổng 3100 đã gỡ hoàn toàn.)
 
 Đưa code lên máy: push nhánh `main` → GitHub gọi `POST /deploy` (HMAC) → `deploy/deploy.sh` chạy `git reset --hard origin/main` rồi restart PM2. **Đã thấy ngày 16/12:** webhook tự deploy, không phải deploy tay. Đừng thêm GitHub Actions song song. Một đường là đủ.
 

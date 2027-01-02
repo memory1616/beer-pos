@@ -404,7 +404,7 @@ const server = app.listen(PORT, HOST, () => {
 
   // ── Worker thông báo công nợ (durable queue) ──────────────────────────
   //  Worker đọc job từ `debt_notification_jobs`, gửi qua provider adapter
-  //  (mock | omicall) và cập nhật trạng thái + lịch sử.
+  //  (beer_zalo_hub | mock | disabled) và cập nhật trạng thái + lịch sử.
   //  Bật/tắt qua `NOTIFICATION_WORKER_ENABLED` hoặc
   //  `settings.debt_notify_worker_enabled`.
   try {

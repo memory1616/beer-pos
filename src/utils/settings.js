@@ -76,7 +76,7 @@ function getSettingRaw(key, fallback = null) {
  * Đọc 1 setting, ép về chuỗi, nhưng **giữ** chuỗi rỗng `''` (không phải fallback).
  *
  * ⚠️ Khác `getSettingString`: `''` vẫn được trả về. Dùng khi chuỗi rỗng là giá
- *    trị hợp lệ (ví dụ `NotificationService`, `OmiCallService`).
+ *    trị hợp lệ (ví dụ `NotificationService`).
  *
  * @param {string} key
  * @param {*} [fallback='']

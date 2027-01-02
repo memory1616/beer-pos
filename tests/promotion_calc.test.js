@@ -88,37 +88,37 @@ describe('promotionCalc.formatRewardLabel', () => {
   });
 });
 
-describe('promotionCalc.getNextTierProgress', () => {
-  test('dưới 300L → next 300', () => {
+describe('promotionCalc.getNextTierProgress (mốc TỔNG 300L/500L)', () => {
+  test('dưới 300L tổng → mốc 300, thưởng 20', () => {
     const p = getNextTierProgress(100, 50);
     expect(p.nextThreshold).toBe(300);
     expect(p.litersToNext).toBe(150);
-    expect(p.isSeparate).toBe(false);
+    expect(p.nextReward).toBe(20);
+    expect(p.currentReward).toBe(0);
   });
-
-  test('300–500L → next 500', () => {
-    const p = getNextTierProgress(350, 0);
+  test('220 vàng + 220 đen (tổng 440) → mốc 500, thiếu 60, thưởng 40', () => {
+    const p = getNextTierProgress(220, 220);
     expect(p.nextThreshold).toBe(500);
-    expect(p.litersToNext).toBe(150);
-    expect(p.isMixed).toBe(true);
+    expect(p.litersToNext).toBe(60);
+    expect(p.nextReward).toBe(40);
+    expect(p.currentReward).toBe(20);
   });
-
-  test('≥500L → không còn mốc', () => {
-    const p = getNextTierProgress(600, 0);
-    expect(p.nextThreshold).toBeNull();
-    expect(p.litersToNext).toBe(0);
+  test('tổng ≥500 → không còn mốc nhắc (kể cả 500 vàng + 220 đen)', () => {
+    expect(getNextTierProgress(500, 220).nextThreshold).toBeNull();
+    expect(getNextTierProgress(500, 500).nextThreshold).toBeNull();
+    expect(getNextTierProgress(600, 0).nextThreshold).toBeNull();
   });
-
-  test('SEPARATE đã đạt cả 40L → không còn mốc', () => {
-    const p = getNextTierProgress(500, 500);
-    expect(p.nextThreshold).toBeNull();
-    expect(p.isSeparate).toBe(true);
-  });
-
-  test('SEPARATE mới đạt 1 loại → next 500', () => {
-    const p = getNextTierProgress(300, 300);
+  test('đúng 300 tổng → mốc 500, thiếu 200', () => {
+    const p = getNextTierProgress(300, 0);
     expect(p.nextThreshold).toBe(500);
-    expect(p.isSeparate).toBe(true);
+    expect(p.litersToNext).toBe(200);
+    expect(p.nextReward).toBe(40);
+  });
+  test('ngưỡng tùy chỉnh theo tổng', () => {
+    const p = getNextTierProgress(50, 10, { lowThreshold: 100, lowReward: 5, highThreshold: 200, highReward: 9 });
+    expect(p.nextThreshold).toBe(100);
+    expect(p.litersToNext).toBe(40);
+    expect(p.nextReward).toBe(5);
   });
 });
 

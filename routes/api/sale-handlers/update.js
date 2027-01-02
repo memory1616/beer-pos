@@ -78,36 +78,6 @@ router.put('/:id', (req, res) => {
     //    qua điều chỉnh sản lượng tháng và không áp thưởng.
     const effectiveCustomerId = customerId || currentSale.customer_id || null;
 
-    // ⚠️ Sản lượng mua CŨ (theo `paid_quantity`) — PHẢI tính TRƯỚC khi xóa
-    //    `sale_items` cũ (dùng để hoàn lại sản lượng tháng khi sửa đơn).
-    //
-    //    Cùng quy tắc với `saleDelete.js` / `PAID_QUANTITY_SQL` (SSOT):
-    //      - Dòng CÓ thưởng → CHỈ `paid_quantity` (có thể = 0 khi thưởng trọn).
-    //        Nếu fallback `quantity` sẽ TRỪ THỪA sản lượng chưa từng được cộng.
-    //      - Dòng thường → `paid_quantity`, fallback `quantity` (dữ liệu legacy).
-    const oldPaidRows = db.prepare(`
-      SELECT si.paid_quantity, si.reward_quantity, si.reward_source,
-             si.quantity, p.name AS product_name, p.type
-      FROM sale_items si
-      LEFT JOIN products p ON p.id = si.product_id
-      WHERE si.sale_id = ? AND si.price > 0
-    `).all(saleId);
-    let oldPaid = 0;
-    let oldYellow = 0;
-    let oldBlack = 0;
-    for (const it of oldPaidRows) {
-      if (it.type && it.type !== 'keg') continue;
-      const hasReward = it.reward_source !== null && it.reward_source !== undefined
-        || (Number(it.reward_quantity) || 0) > 0;
-      const q = hasReward
-        ? (Number(it.paid_quantity) || 0)
-        : ((Number(it.paid_quantity) || 0) || (Number(it.quantity) || 0));
-      if (q <= 0) continue;
-      oldPaid += q;
-      if (PromotionService.classifyBeer(it.product_name) === 'black') oldBlack += q;
-      else oldYellow += q;
-    }
-
     // ⚠️ DECISION-01 BP-BIZ-02: hoàn kho cũ + `DELETE FROM sale_items` đã được
     //    CHUYỂN xuống trong `applyUpdate()` (transaction) — validate TRƯỚC, mutate SAU.
 

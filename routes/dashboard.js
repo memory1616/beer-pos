@@ -335,20 +335,15 @@ router.get('/data', (req, res) => {
           const PromoCalc = require('../src/services/promotionCalc');
           const yellowV = c.yellowLiters || 0;
           const blackV = c.blackLiters || 0;
-          const tierCalc = PromoCalc.calculatePromotion(yellowV, blackV);
           const nextInfo = PromoCalc.getNextTierProgress(yellowV, blackV);
           const totalLiters = (yellowV || 0) + (blackV || 0);
           let nextTierLabel;
-          if (tierCalc.totalReward >= 40) {
-            nextTierLabel = 'Đã đạt tối đa';
-          } else if (nextInfo.nextThreshold === 300) {
-            nextTierLabel = 'Mốc 300L (+20L vàng)';
-          } else if (nextInfo.nextThreshold === 500) {
-            nextTierLabel = 'Mốc 500L (+40L vàng)';
+          if (!nextInfo.nextThreshold) {
+            nextTierLabel = 'Đã đạt mốc 500L';
           } else {
-            nextTierLabel = '—';
+            nextTierLabel = 'thưởng ' + nextInfo.nextReward + 'L';
           }
-          const toNext = nextInfo.litersToNext || 0;
+                    const toNext = nextInfo.litersToNext || 0;
           const pct = nextInfo.nextThreshold
             ? Math.min(100, Math.round((totalLiters / nextInfo.nextThreshold) * 100))
             : 100;

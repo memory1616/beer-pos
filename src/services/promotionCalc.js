@@ -175,41 +175,43 @@ function calculatePromotion(yellowVolume, blackVolume, thresholds) {
   };
 }
 
+function cleanLiters(n) {
+  const v = Math.round((Number(n) || 0) * 1000) / 1000;
+  return Object.is(v, -0) ? 0 : v;
+}
+
 /**
- * Tính tier tiếp theo cho mục đích hiển thị progress.
- *
- * @param {number} yellowVolume
- * @param {number} blackVolume
- * @returns {{ nextThreshold: number|null, litersToNext: number, isSeparate: boolean, isMixed: boolean }}
+ * Mốc nhắc/hiển thị kế tiếp theo TỔNG sản lượng tháng — đơn giản đúng 2 mốc:
+ *   tổng < 300        → mốc 300L, còn thiếu (300 - tổng), thưởng 20L
+ *   300 ≤ tổng < 500  → mốc 500L, còn thiếu (500 - tổng), thưởng 40L
+ *   tổng ≥ 500        → đã đạt mốc cao nhất của nhắc nhở → không còn mốc
+ * Không xét tách vàng/đen ở đây: tin nhắc chỉ nói tổng lít, khách mua loại
+ * nào cũng tính vào tổng. (calculatePromotion vẫn giữ nguyên logic thưởng
+ * thật theo từng loại; hàm này chỉ phục vụ nhắc nhở + thanh tiến trình.)
  */
 function getNextTierProgress(yellowVolume, blackVolume, thresholds) {
   const t = resolveThresholds(thresholds);
-  const y = Math.max(0, Number(yellowVolume) || 0);
-  const b = Math.max(0, Number(blackVolume) || 0);
-  const total = y + b;
+  const y = Math.max(0, cleanLiters(yellowVolume));
+  const b = Math.max(0, cleanLiters(blackVolume));
+  const total = cleanLiters(y + b);
+  const cur = calculatePromotion(y, b, t);
 
-  if (y > 0 && b > 0 && y >= t.lowThreshold && b >= t.lowThreshold) {
-    const yTier = tierReward(y, t);
-    const bTier = tierReward(b, t);
-    if (yTier >= t.highReward && bTier >= t.highReward) {
-      return { nextThreshold: null, litersToNext: 0, isSeparate: true, isMixed: false };
-    }
-    if (yTier < t.highReward) {
-      return { nextThreshold: t.highThreshold, litersToNext: Math.max(0, t.highThreshold - y), isSeparate: true, isMixed: false };
-    }
-    if (bTier < t.highReward) {
-      return { nextThreshold: t.highThreshold, litersToNext: Math.max(0, t.highThreshold - b), isSeparate: true, isMixed: false };
-    }
-    return { nextThreshold: null, litersToNext: 0, isSeparate: true, isMixed: false };
-  }
-
+  let nextThreshold = null;
+  let nextReward = cur.totalReward;
   if (total < t.lowThreshold) {
-    return { nextThreshold: t.lowThreshold, litersToNext: t.lowThreshold - total, isSeparate: false, isMixed: total > 0 };
+    nextThreshold = t.lowThreshold;
+    nextReward = t.lowReward;
+  } else if (total < t.highThreshold) {
+    nextThreshold = t.highThreshold;
+    nextReward = t.highReward;
   }
-  if (total < t.highThreshold) {
-    return { nextThreshold: t.highThreshold, litersToNext: t.highThreshold - total, isSeparate: false, isMixed: true };
-  }
-  return { nextThreshold: null, litersToNext: 0, isSeparate: false, isMixed: true };
+
+  return {
+    nextThreshold,
+    litersToNext: nextThreshold ? cleanLiters(nextThreshold - total) : 0,
+    currentReward: cur.totalReward,
+    nextReward,
+  };
 }
 
 /**

@@ -552,12 +552,12 @@ describe('NotificationJobService — provider beer_zalo_hub', () => {
     });
     expect(dup.duplicate).toBe(true);
 
-    // Provider khác (gateway) với CÙNG transaction → KHÔNG bị job BZH chặn.
+    // Provider khác (mock) với CÙNG transaction → KHÔNG bị job BZH chặn.
     const gw = NotificationJobService.enqueueJob({
       customerId: custId,
       transactionId: txId,
       eventType: 'payment',
-      provider: 'gateway',
+      provider: 'mock',
       transactionType: 'PAYMENT'
     });
     expect(gw.success).toBe(true);
@@ -582,6 +582,6 @@ describe('Provider factory', () => {
     const provider = ProviderFactory.createProvider('beer_zalo_hub');
     expect(provider.name).toBe('beer_zalo_hub');
     expect(ProviderFactory.isBeerZaloHub('beer_zalo_hub')).toBe(true);
-    expect(ProviderFactory.isBeerZaloHub('gateway')).toBe(false);
+    expect(ProviderFactory.isBeerZaloHub('mock')).toBe(false);
   });
 });

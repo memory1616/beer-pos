@@ -72,7 +72,7 @@ describe('view — không có biến mồ côi (no-undef)', () => {
         return y.provider;   // 'y' thuộc về function khác
       }
       function renderB() {
-        var y = { provider: 'omicall' };
+        var y = { provider: 'mock' };
         return y.provider;
       }
     `;

@@ -1,5 +1,5 @@
 /**
- * THÔNG BÁO CÔNG NỢ ZALO QUA OMICALL — API routes + RBAC
+ * THÔNG BÁO CÔNG NỢ ZALO — API routes + RBAC
  * ─────────────────────────────────────────────────────────────────────────────
  * Phạm vi test:
  *  - GET  /api/debt-ledger/notify/settings  — trả cấu hình (mask API key)
@@ -14,7 +14,6 @@ const request = require('supertest');
 const express = require('express');
 const db = require('../../database');
 const debtLedgerRouter = require('../../routes/api/debtLedger');
-const OmiCallService = require('../../src/services/OmiCallService');
 
 jest.setTimeout(25000);
 
@@ -40,8 +39,6 @@ const CUSTOMER = { 'x-test-user': 'cust_x', 'x-test-role': 'CUSTOMER' };
 // ── Settings backup/restore ─────────────────────────────────────────────────
 const savedSettings = {};
 const KEYS = [
-  'omicall_api_key',
-  'omicall_base_url',
   'debt_notify_enabled',
   'debt_notify_channel',
   'debt_notify_manual_debt',
@@ -66,7 +63,6 @@ afterAll(() => {
       ).run(k, v);
     }
   });
-  OmiCallService.clearTokenCache();
   if (global.fetch && global.fetch.mockRestore) global.fetch.mockRestore();
 });
 
@@ -86,12 +82,11 @@ describe('GET /notify/settings', () => {
   it('trả cấu hình, KHÔNG lộ secret nào', async () => {
     db.prepare(
       'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
-    ).run('omicall_api_key', 'SECRET_KEY_XYZ');
+    ).run('beerzalohub_integration_secret', 'SECRET_KEY_XYZ');
 
     const res = await request(app).get('/api/debt-ledger/notify/settings').set(ADMIN);
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    // ⚠️ CP11 — không còn `hasApiKey` / `apiKeyMasked`: key của OmniCall đã
     // bị gỡ, và cấu hình thông báo giờ đọc từ `NotificationSettings`
     // (bảng settings) — không có secret nào để mask.
     expect(res.body.data).toHaveProperty('enabled');
@@ -143,7 +138,6 @@ describe('POST /notify/settings', () => {
 // ═══════════════════════════════════════════════════════════════════════════
 describe('POST /notify/test', () => {
   it('ADMIN kiểm tra kết nối — provider KHÔNG phải BeerZaloHub → 400 (CP11)', async () => {
-    // ⚠️ CP11 — OmniCall đã bị gỡ. `ProviderNotifyService.testConnection`
     // fail-closed với provider khác BeerZaloHub, nên endpoint báo lỗi RÕ
     // RÀNG thay vì im lặng dùng credential của nhà cung cấp đã gỡ.
     const res = await request(app)
@@ -188,7 +182,6 @@ describe('POST /notify/test-send', () => {
   });
 
   it('ADMIN gửi tin thử — provider KHÔNG phải BeerZaloHub → 400 (CP11)', async () => {
-    // ⚠️ CP11 — OmniCall đã bị gỡ. `ProviderNotifyService.sendTestMessage`
     // fail-closed với provider khác BeerZaloHub.
     const res = await request(app)
       .post('/api/debt-ledger/notify/test-send')

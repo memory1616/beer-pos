@@ -994,25 +994,17 @@ class PromotionService {
     const claimedLiters = this._getHighestRewardClaimed(customerId, year, month);
     const remainingReward = Math.max(0, calc.totalReward - claimedLiters);
 
-    // Tính next tier progress
+    // Mốc kế tiếp theo TỔNG sản lượng: 300L → 20L, 500L → 40L; ≥500L hết mốc nhắc.
     const nextTierInfo = promotionCalc.getNextTierProgress(yellowVolume, blackVolume, colorThresholds || undefined);
     let progressToNext = 0;
     const litersToNext = nextTierInfo.litersToNext;
     if (nextTierInfo.nextThreshold && nextTierInfo.nextThreshold > 0) {
-      // Dùng volume tương ứng với mode để tính %
-      let progressVolume = totalVolume;
-      if (nextTierInfo.isSeparate) {
-        // Nếu vàng chưa đạt 500 → dùng yellowVolume; ngược lại dùng blackVolume
-        if (yellowVolume < nextTierInfo.nextThreshold) progressVolume = yellowVolume;
-        else progressVolume = blackVolume;
-      }
-      progressToNext = Math.min(100, Math.round((progressVolume / nextTierInfo.nextThreshold) * 100));
+      progressToNext = Math.min(100, Math.round((totalVolume / nextTierInfo.nextThreshold) * 100));
     } else {
       progressToNext = 100;
     }
 
-    // nextTier label dựa trên reward tiếp theo (chỉ mang tính chất label)
-    const nextReward = nextTierInfo.nextThreshold ? promotionCalc.tierReward(nextTierInfo.nextThreshold, colorThresholds || undefined) : 0;
+    const nextReward = nextTierInfo.nextThreshold ? nextTierInfo.nextReward : 0;
     const nextTierLabel = nextTierInfo.nextThreshold ? `BONUS_${nextReward}L` : null;
 
     return {
@@ -1027,11 +1019,12 @@ class PromotionService {
       yellowVolume,
       blackVolume,
       totalVolume,
-      // Progress
+      // Progress theo mốc tổng kế tiếp (300L/500L)
       nextTier: nextTierLabel,
       nextTierLiters: nextTierInfo.nextThreshold || 0,
       progressToNext,
       litersToNext,
+      nextReward,
       // Claim tracking
       totalRewardEarned: claimedLiters,
       remainingReward,
@@ -1052,9 +1045,10 @@ class PromotionService {
       blackVolume: 0,
       totalVolume: 0,
       nextTier: null,
-      nextTierLiters: 0,
+      nextTierLiters: 300,
       progressToNext: 0,
-      litersToNext: 0,
+      litersToNext: 300,
+      nextReward: 20,
       totalRewardEarned: 0,
       remainingReward: 0,
       monthlyLiters: 0,

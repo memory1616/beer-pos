@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────────────────
-# Watchdog mo rong: giu app + gateway chay VA canh bao khi co su co.
+# Watchdog mo rong: giu app chay VA canh bao khi co su co.
 #
 # Khac ban cu:
-#   - Theo doi CA HAI: beer-pos (3000) va beerpos-zalo-gateway (3100)
+#   - Theo doi beer-pos (3000)
 #   - Kiem HTTP health that (pm2 "online" van co the treo khong tra loi)
 #   - Canh bao (ALERT_WEBHOOK_URL) khi: restart, chet, health fail
 #   - Khong gui Zalo OA. Zalo dang dung la Zalo ca nhan theo khach.
@@ -135,5 +135,4 @@ check_app() {
 
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
     check_app beer-pos 3000
-    check_app beerpos-zalo-gateway 3100
 fi

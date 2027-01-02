@@ -294,7 +294,7 @@ describe('CustomerGroupService — liên kết 1 khách ↔ 1 nhóm', () => {
     db.prepare(
       `INSERT INTO debt_notifications (customer_id, customer_name, channel, group_id, event_type,
                                        amount, status, source)
-       VALUES (?, '__NOTIFYJOB_TEST__', 'omicall_zalo_personal', 'GRP_UNLINK', 'payment', 1, 'sent', 'TEST')`
+       VALUES (?, '__NOTIFYJOB_TEST__', 'beerzalo_hub_zalo_personal', 'GRP_UNLINK', 'payment', 1, 'sent', 'TEST')`
     ).run(custId);
 
     const res = CustomerGroupService.unlink(gid);

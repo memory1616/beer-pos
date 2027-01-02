@@ -60,15 +60,9 @@ const JOB_EVENT_TYPES = {
    * sự kiện `KEG_LOST` từ đó.
    */
   KEG_LOST: 'keg_lost',
+  /** Nhắc khuyến mãi cuối tháng. Không phải công nợ; số liệu ở cột promo_*. */
+  PROMO_REMINDER: 'promo_reminder',
 };
-
-/**
- * Tên provider Gateway.
- *
- * ⚠️ Khi provider = gateway, mapping khách ↔ nhóm nằm ở Gateway
- *    (`gateway_groups`) — BeerPOS KHÔNG chặn job chỉ vì thiếu group cục bộ.
- */
-const PROVIDER_GATEWAY = 'gateway';
 
 /**
  * Tên provider BeerZaloHub (Phase 2K).
@@ -78,20 +72,6 @@ const PROVIDER_GATEWAY = 'gateway';
  *    group cục bộ. Adapter đẩy SỰ KIỆN, không phải tin nhắn.
  */
 const PROVIDER_BEER_ZALO_HUB = 'beer_zalo_hub';
-
-/**
- * ⚠️ CHUỖI FALLBACK KHÔNG CÒN TỒN TẠI (CP11).
- *
- * `beer_zalo_hub_with_fallback` (BeerZaloHub → OmniCall) đã bị gỡ khỏi
- * runtime. Không còn nhánh dự phòng nào ở phía BeerPOS: khi connector
- * Zalo mất session, việc dự phòng là **Manual Group Relay** ở phía
- * BeerZaloHub (nhân viên chép & xác nhận), KHÔNG phải một provider khác.
- *
- * Hằng số này được giữ lại CHỈ để các job CŨ đã ghi trong DB vẫn được
- * nhận diện khi đọc lại (một job cũ có `provider =
- * 'beer_zalo_hub_with_fallback'` không được coi là job hỏng dữ liệu).
- */
-const PROVIDER_FALLBACK = 'beer_zalo_hub_with_fallback';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -104,9 +84,17 @@ function roundMoney(n) {
  * - Có transaction_id → key ổn định (chống tạo job trùng khi webhook retry).
  * - Không có transaction_id → dùng khoá dự phòng theo thời điểm + khách.
  */
+function promoReminderKey(opts = {}) {
+  const y = Number(opts.promoYear); const m = Number(opts.promoMonth);
+  // Tin nhắc là mẫu chung (không số liệu từng khách) → chỉ 1 lần/khách/tháng,
+  // bất kể khách đang ở vùng mốc 300L hay tiến lên vùng 500L trong cùng tháng.
+  return `promo_reminder:thang:${y}-${String(m).padStart(2, '0')}:cust:${opts.customerId || 0}`;
+}
+
 function buildIdempotencyKey(opts = {}) {
   const eventType = opts.eventType || JOB_EVENT_TYPES.PAYMENT;
   const groupId = opts.groupId ? String(opts.groupId).trim() : 'NO_GROUP';
+  if (eventType === JOB_EVENT_TYPES.PROMO_REMINDER) return promoReminderKey(opts);
   // Với sự kiện vỏ thất lạc, danh tính là kegReconciliationId (không dùng
   // transaction_id để tránh trùng ID với bảng debt_transactions).
   const entityId =
@@ -244,26 +232,15 @@ function enqueueJob(opts = {}) {
   const group = findCustomerGroup(customerId);
   const provider = String(opts.provider || getSetting('debt_notify_provider', 'mock')).trim();
 
-  // ── Provider GATEWAY: mapping nằm ở Gateway (`gateway_groups`) ──────────
-  // Gateway tự tra Group ID từ Customer ID. BeerPOS giữ `debt_customer_groups`
-  // chỉ để tương thích & dự phòng → KHÔNG chặn job khi thiếu group cục bộ.
-  // Job vẫn được tạo (queued) để Gateway tra cứu & báo lại nếu chưa liên kết.
   const providerKey = provider.toLowerCase();
-  const isGateway = providerKey === PROVIDER_GATEWAY;
 
   // ── Provider BEER_ZALO_HUB: mapping nằm ở BeerZaloHub ──────────────────
   // Adapter đẩy SỰ KIỆN công nợ; nhóm Zalo được tra ở phía nhận. Nên cũng
   // KHÔNG chặn job khi BeerPOS chưa có group cục bộ.
   const isBeerZaloHub = providerKey === PROVIDER_BEER_ZALO_HUB;
 
-  // ── Chuỗi fallback KHÔNG còn tồn tại (CP11) ─────────────────────────────
-  // Hằng số `PROVIDER_FALLBACK` chỉ còn để đọc lại job CŨ đã ghi trong DB.
-  // Một job cũ KHÔNG được chặn lại (nó có thể đã gửi xong), và cũng KHÔNG
-  // được gửi lại: provider chuỗi fallback không còn tồn tại.
-  const isLegacyFallbackChain = providerKey === PROVIDER_FALLBACK;
-
   // ── Không có nhóm hợp lệ → job 'no_group' (KHÔNG gửi, KHÔNG phải lỗi) ────
-  if (!group.groupId && !isGateway && !isBeerZaloHub && !isLegacyFallbackChain) {
+  if (!group.groupId && !isBeerZaloHub) {
     const reason = group.ambiguous
       ? 'Khách đang liên kết nhiều nhóm Zalo — cần sửa dữ liệu (1 khách = 1 nhóm)'
       : 'Chưa liên kết nhóm Zalo cho khách này';
@@ -323,29 +300,21 @@ function enqueueJob(opts = {}) {
     }
   }
 
-  // ── Có nhóm (hoặc provider=GATEWAY / BEER_ZALO_HUB) → tạo job 'queued' ───
-  // Gateway & BeerZaloHub tự tra Group ID → dùng placeholder trong
-  // idempotency key khi BeerPOS chưa có mapping cục bộ.
-  //
-  // ⚠️ Placeholder PHẢI KHÁC NHAU giữa các provider. Nếu cả hai dùng
-  // 'NO_GROUP' thì một job `no_group` đã tồn tại (tạo khi provider cũ đang
-  // chạy) sẽ chặn job của provider mới — và sự kiện SẼ KHÔNG BAO GIỜ được
-  // đẩy đi. Đây là lý do dùng 'GATEWAY_LOOKUP' / 'BZH_LOOKUP' riêng.
+  // ── Có nhóm (hoặc provider=BEER_ZALO_HUB) → tạo job 'queued' ───
+  // BeerZaloHub tự tra Group ID → dùng placeholder trong idempotency key
+  // khi BeerPOS chưa có mapping cục bộ. Placeholder 'BZH_LOOKUP' phải khác
+  // 'NO_GROUP' để job `no_group` cũ không chặn job của provider mới.
   const groupKey =
     group.groupId ||
-    (isGateway
-      ? 'GATEWAY_LOOKUP'
-      : isBeerZaloHub
-        ? 'BZH_LOOKUP'
-        : isLegacyFallbackChain
-          ? 'FALLBACK_LOOKUP'
-          : 'NO_GROUP');
+    (isBeerZaloHub ? 'BZH_LOOKUP' : 'NO_GROUP');
   const key = buildIdempotencyKey({
     customerId,
     eventType,
     groupId: groupKey,
     transactionId: opts.transactionId,
     kegReconciliationId: opts.kegReconciliationId,
+    promoYear: opts.promoYear,
+    promoMonth: opts.promoMonth,
   });
 
   const nullableMoney = (v) => (v === null || v === undefined ? null : roundMoney(v));
@@ -362,8 +331,10 @@ function enqueueJob(opts = {}) {
             occurred_at, business_date, note,
             keg_lost_kegs, keg_holding_before, keg_delivered_kegs,
             keg_returned_empty, keg_full_in_stock, keg_delivery_id,
-            keg_reconciliation_id, keg_driver_username)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+            keg_reconciliation_id, keg_driver_username,
+            promo_year, promo_month, promo_total_liters, promo_liters_to_next,
+            promo_next_threshold, promo_next_reward, promo_days_left, next_retry_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
       .run(
         customerId,
@@ -400,7 +371,15 @@ function enqueueJob(opts = {}) {
         opts.kegFullInStock ?? null,
         opts.kegDeliveryId ?? null,
         opts.kegReconciliationId ?? null,
-        opts.kegDriverUsername ?? null
+        opts.kegDriverUsername ?? null,
+        opts.promoYear ?? null,
+        opts.promoMonth ?? null,
+        opts.promoTotalLiters ?? null,
+        opts.promoLitersToNext ?? null,
+        opts.promoNextThreshold ?? null,
+        opts.promoNextReward ?? null,
+        opts.promoDaysLeft ?? null,
+        opts.nextRetryAt ?? null,
       );
 
     // INSERT OR IGNORE → nếu key đã tồn tại thì KHÔNG có dòng mới được tạo.
@@ -963,11 +942,29 @@ function hasHistoryRow(jobId) {
   }
 }
 
+function updatePromoSnapshot(jobId, s = {}) {
+  const id = parseInt(jobId, 10);
+  if (!id) return false;
+  try {
+    const col = db.prepare("PRAGMA table_info(debt_notification_jobs)").all().map((c) => c.name);
+    if (!col.includes('promo_year')) return false;
+    const sets = [
+      'promo_total_liters=?', 'promo_liters_to_next=?', 'promo_next_threshold=?',
+      'promo_next_reward=?', 'promo_days_left=?',
+      'promo_year=COALESCE(?,promo_year)', 'promo_month=COALESCE(?,promo_month)',
+    ];
+    const vals = [s.totalLiters ?? null, s.litersToNext ?? null, s.nextThreshold ?? null,
+      s.nextReward ?? null, s.daysLeft ?? null, s.year ?? null, s.month ?? null];
+    sets.push('updated_at=CURRENT_TIMESTAMP');
+    db.prepare(`UPDATE debt_notification_jobs SET ${sets.join(', ')} WHERE id=?`).run(...vals, id);
+    return true;
+  } catch (e) { logger.error('[NOTIFY_JOB] updatePromoSnapshot error', { error: e.message }); return false; }
+}
+
 module.exports = {
   JOB_STATUS,
   JOB_EVENT_TYPES,
   TERMINAL_STATUSES,
-  PROVIDER_GATEWAY,
   buildIdempotencyKey,
   findCustomerGroup,
   enqueueJob,
@@ -985,4 +982,5 @@ module.exports = {
   maxAttempts,
   backoffDelayMs,
   leaseMsDefault,
+  updatePromoSnapshot,
 };
