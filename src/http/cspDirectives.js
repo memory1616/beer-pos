@@ -48,6 +48,7 @@ module.exports = {
     'https://*.arcgisonline.com',
     'https://tile.openstreetmap.org',
     'https://cloudflareinsights.com',
+    'https://static.cloudflareinsights.com',
     'wss://admin.biatuoitayninh.com',
     'wss://giaohang.biatuoitayninh.com',
     'ws://admin.biatuoitayninh.com',

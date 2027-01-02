@@ -755,6 +755,13 @@ self.addEventListener('fetch', event => {
 
   const parsed = new URL(url);
 
+  // ── Cross-origin: KHÔNG intercept ─────────────────────────────────────────
+  // Beacon Cloudflare (static.cloudflareinsights.com), CDN, tile bản đồ...
+  // SW không cache được các origin này; fetch() trong SW còn bị CSP
+  // connect-src chặn + cacheFirst trả 503 giả (lỗi beacon/driver 503).
+  // Không gọi respondWith → browser tự tải thẳng theo CSP của trang.
+  if (parsed.origin !== self.location.origin) return;
+
   // ── Fallback cho file JS/CSS ───────────────────────────────────────────────
   // Nếu trả JSON cho một request .js → browser nạp JSON như JavaScript →
   // "Uncaught SyntaxError: Unexpected token ':'" → script chết trong im lặng
